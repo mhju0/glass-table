@@ -15,6 +15,8 @@ final class BestFiveComparisonTests: XCTestCase {
     func testENLessonThenRestored() { lessonThenRestored("en", ax: false) }
     func testKOAXLessonThenRestored() { lessonThenRestored("ko", ax: true) }
     func testENAXLessonThenRestored() { lessonThenRestored("en", ax: true) }
+    func testENOptionalKickerPractice() { optionalKickerPractice("en", ax: false) }
+    func testKOAXOptionalKickerPractice() { optionalKickerPractice("ko", ax: true) }
 
     func testKOKickerAndSplit() {
         for (name, spot) in [("kicker", Self.kicker), ("split", Self.split)] {
@@ -114,6 +116,51 @@ final class BestFiveComparisonTests: XCTestCase {
     }
 
     // MARK: Flows
+
+    private func optionalKickerPractice(_ language: String, ax: Bool) {
+        let ko = language == "ko"
+        let app = launchLesson(language, ax: ax, spot: Self.kicker, store: UUID().uuidString)
+        let offer = app.buttons["summary-showdown-practice"]
+        let advance = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "drill-completion-")).firstMatch
+        let win = ko ? "내가 이김" : "I win"
+        for label in [ko ? "무승부" : "Tie", win, win] {
+            let choice = app.buttons[label]
+            reach(choice, app: app)
+            XCTAssertFalse(offer.exists)
+            choice.tap()
+            reach(advance, app: app)
+            advance.tap()
+        }
+
+        let result = app.staticTexts[ko ? "3문제 중 2문제를 맞혔어요." : "You got 2 of 3 right."]
+        XCTAssertTrue(result.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["summary-next-lesson"].exists)
+        reach(offer, app: app)
+        offer.tap()
+        let back = app.buttons["showdown-practice-return"]
+        let myWin = app.buttons["showdown-practice-choice-0"]
+        XCTAssertTrue(myWin.waitForExistence(timeout: 10))
+        XCTAssertFalse(comparison(app).exists)
+        reach(back, app: app)
+        back.tap()
+
+        reach(offer, app: app)
+        offer.tap()
+        // The original K pair won for me. The fresh 9 pair wins for the opponent.
+        reach(myWin, app: app)
+        myWin.tap()
+        let verdict = app.descendants(matching: .any)["showdown-practice-verdict"]
+        XCTAssertTrue(verdict.waitForExistence(timeout: 10))
+        XCTAssertTrue(verdict.label.contains(ko ? "상대가 이김" : "Opponent wins"), verdict.label)
+        let why = app.staticTexts["best-five-why"]
+        show(app, why)
+        XCTAssertTrue(why.label.contains(ko ? "둘 다 9 원 페어" : "Both have a pair of 9s"), why.label)
+        assertCardsFit(app)
+        reach(back, app: app)
+        back.tap()
+        XCTAssertTrue(result.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["summary-next-lesson"].exists)
+    }
 
     private func lessonThenRestored(_ language: String, ax: Bool) {
         let ko = language == "ko"
