@@ -18,6 +18,37 @@ final class BestFiveComparisonTests: XCTestCase {
     func testENOptionalKickerPractice() { optionalKickerPractice("en", ax: false) }
     func testKOAXOptionalKickerPractice() { optionalKickerPractice("ko", ax: true) }
 
+    func testENNextLessonStartsAtFirstExerciseAndResumes() {
+        let app = launchLesson("en", ax: false, spot: Self.kicker, store: UUID().uuidString,
+                               useDemoProgress: false)
+        let advance = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "drill-completion-")).firstMatch
+        for label in ["Tie", "I win", "I win"] {
+            let choice = app.buttons[label]
+            reach(choice, app: app)
+            choice.tap()
+            reach(advance, app: app)
+            advance.tap()
+        }
+
+        XCTAssertTrue(app.staticTexts["You got 2 of 3 right."].waitForExistence(timeout: 10))
+        let firstPosition = continueToFirstPositionExercise(app)
+        let questionID = firstPosition.identifier
+        attach(app, "en-next-lesson-first-position-exercise")
+
+        app.terminate()
+        var environment = app.launchEnvironment
+        environment.removeValue(forKey: "GT_DEMO_NODE")
+        app.launchEnvironment = environment
+        app.launch()
+        let resume = app.buttons["learn-continue"]
+        reach(resume, app: app)
+        XCTAssertTrue(app.buttons["lesson-u1-showdown"].label.contains("Passed"))
+        resume.tap()
+        let restored = app.staticTexts[questionID]
+        XCTAssertTrue(restored.waitForExistence(timeout: 10))
+        XCTAssertEqual(restored.label, "1/3")
+    }
+
     func testKOKickerAndSplit() {
         for (name, spot) in [("kicker", Self.kicker), ("split", Self.split)] {
             let app = launchLesson("ko", ax: false, spot: spot, store: UUID().uuidString)
@@ -119,7 +150,8 @@ final class BestFiveComparisonTests: XCTestCase {
 
     private func optionalKickerPractice(_ language: String, ax: Bool) {
         let ko = language == "ko"
-        let app = launchLesson(language, ax: ax, spot: Self.kicker, store: UUID().uuidString)
+        let app = launchLesson(language, ax: ax, spot: Self.kicker, store: UUID().uuidString,
+                               useDemoProgress: ax)
         let offer = app.buttons["summary-showdown-practice"]
         let advance = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "drill-completion-")).firstMatch
         let win = ko ? "내가 이김" : "I win"
@@ -160,6 +192,30 @@ final class BestFiveComparisonTests: XCTestCase {
         back.tap()
         XCTAssertTrue(result.waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["summary-next-lesson"].exists)
+        if !ax { _ = continueToFirstPositionExercise(app) }
+    }
+
+    private func continueToFirstPositionExercise(_ app: XCUIApplication) -> XCUIElement {
+        let next = app.buttons["summary-next-lesson"]
+        XCTAssertTrue(next.waitForExistence(timeout: 10))
+        for _ in 0..<8 {
+            if next.isHittable { break }
+            if next.frame.midY < app.frame.midY { app.swipeDown(velocity: .slow) }
+            else { app.swipeUp(velocity: .slow) }
+        }
+        XCTAssertTrue(next.isHittable)
+        next.tap()
+
+        let firstPosition = app.staticTexts.matching(NSPredicate(
+            format: "identifier BEGINSWITH %@ AND label == %@", "drill-question-position/", "1/3")).firstMatch
+        let emptyResult = app.staticTexts["You got 0 of 3 right. You need 2 to pass."]
+        let arrived = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            firstPosition.exists || emptyResult.exists
+        }, object: nil)
+        _ = XCTWaiter.wait(for: [arrived], timeout: 10)
+        XCTAssertFalse(emptyResult.exists, "Next Lesson must not open a 0/3 Position result.")
+        XCTAssertTrue(firstPosition.exists, "Next Lesson must open the first Position exercise.")
+        return firstPosition
     }
 
     private func lessonThenRestored(_ language: String, ax: Bool) {
@@ -364,11 +420,13 @@ final class BestFiveComparisonTests: XCTestCase {
         return arguments
     }
 
-    private func launchLesson(_ language: String, ax: Bool, spot: String, store: String) -> XCUIApplication {
+    private func launchLesson(_ language: String, ax: Bool, spot: String, store: String,
+                              useDemoProgress: Bool = true) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = arguments(language, ax: ax)
-        app.launchEnvironment = ["GT_TEST_STORE_ID": store, "GT_TEST_FIRST_LESSON": "0", "GT_DEMO_SEED": "1",
+        app.launchEnvironment = ["GT_TEST_STORE_ID": store, "GT_TEST_FIRST_LESSON": "0",
                                  "GT_DEMO_NODE": "u1-showdown", "GT_DEMO_SHOWDOWN_SPOT": spot]
+        if useDemoProgress { app.launchEnvironment["GT_DEMO_SEED"] = "1" }
         app.launch()
         return app
     }
