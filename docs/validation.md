@@ -29,6 +29,44 @@ Run relevant package/app tests and the required CI gates. A fresh full UI workfl
 can run separately; inspect any failures on the exact candidate and record whether
 they are fixed, reproduced, or still unresolved. Do not silently call them flakes.
 
+## Local Debug UI smoke
+
+Use this two-case check for the legacy welcome route and the English AX5 raise
+dock's Decision help pill. The focused UI job, Release smoke and full UI suite
+are still required where applicable.
+
+From the repo root, set `GATE_SIMULATOR_UDID` to a dedicated Audit iPhone 17.
+Build the current checkout once, and rebuild after source or project edits:
+
+```bash
+: "${GATE_SIMULATOR_UDID:?Set this to the dedicated Audit simulator UDID}"
+xcodegen generate
+xcodebuild -project GlassTable.xcodeproj -scheme GlassTable -configuration Debug \
+  -destination "platform=iOS Simulator,id=$GATE_SIMULATOR_UDID" \
+  -derivedDataPath "$PWD/.build/ui-smoke/DerivedData" \
+  -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO build-for-testing
+```
+
+Reuse the matching Debug products for each run:
+
+```bash
+: "${GATE_SIMULATOR_UDID:?Set this to the dedicated Audit simulator UDID}"
+gt_smoke_run=$(mktemp -d "$PWD/.build/ui-smoke/run.XXXXXX") &&
+xcodebuild -project GlassTable.xcodeproj -scheme GlassTable -configuration Debug \
+  -destination "platform=iOS Simulator,id=$GATE_SIMULATOR_UDID" \
+  -derivedDataPath "$PWD/.build/ui-smoke/DerivedData" \
+  -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO \
+  -resultBundlePath "$gt_smoke_run/smoke.xcresult" \
+  -only-testing:GlassTableUITests/BilingualConsistencyB20Tests/testLegacyWelcomeB22RespectsSelectedLightAppearance \
+  -only-testing:GlassTableUITests/FreeRaiseFlowTests/testRaiseAXENHelpPillStaysInsideTheDock \
+  test-without-building
+```
+
+The result bundle should show two passes. One paired-benchmark session on
+iPhone 17, iOS 26.5 and Xcode 27.2 measured 16.45 seconds in the two cases
+and 38.38 seconds for the command with prebuilt products. Build time is
+additional, and simulator startup can vary.
+
 ## Motion checks
 
 Use Apple's [Motion HIG](https://developer.apple.com/design/human-interface-guidelines/motion)
