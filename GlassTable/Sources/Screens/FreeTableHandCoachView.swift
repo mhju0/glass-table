@@ -99,9 +99,10 @@ struct FreeTableHandCoachView: View {
         if !isExample {
             section(language.text("초보자 차트", "The beginner chart says")) {
                 let facts = step.facts
-                let advice = facts.toCall > 0 && facts.netCallCost == 0 && !facts.hasPendingOpponentCall
-                    ? FreeTableWords.refundedCallAdvice(language)
-                    : FreeTableWords.chartAdvice(step.strength, language: language)
+                let advice = FreeTableWords.chartAdvice(
+                    step.strength, recommendation: step.recommendation,
+                    isRefundedCall: facts.netCallCost == 0 && !facts.hasPendingOpponentCall,
+                    language: language)
                 Text(advice).font(GT.body(15))
             }
         }
@@ -173,15 +174,17 @@ struct FreeTableHandCoachView: View {
                                     "Pot \(facts.pot) · \(facts.toCall) to call")
         guard !isExample, facts.requiredEquityPercent != nil else { return upfront }
         let share = FreeTableWords.potShare(callCost: facts.netCallCost, pot: facts.potAfterCall, in: language)
-        let threshold = language.text("본전에 필요한 비율은 \(share)예요.",
-                                      "Break-even equity is \(share).")
+        let threshold = facts.hasPendingOpponentCall
+            ? language.text("다른 상대가 콜하지 않으면 본전에 필요한 비율은 \(share)예요.",
+                            "If no other player calls, break-even equity is \(share).")
+            : language.text("본전에 필요한 비율은 \(share)예요.", "Break-even equity is \(share).")
         guard facts.netCallCost < facts.toCall else { return upfront + ". " + threshold }
         let afterRefund = facts.hasPendingOpponentCall
-            ? language.text("다른 상대가 콜하지 않으면 반환 후 \(facts.netCallCost)칩이 들어요.",
-                            "If no other player calls, the cost after refunds is \(facts.netCallCost) chips.")
+            ? language.text("그 경우 반환 후 \(facts.netCallCost)칩이 들어요.",
+                            "In that case, the cost after refunds is \(facts.netCallCost) chips.")
             : language.text("반환 후 \(facts.netCallCost)칩이 들어요.",
                             "The cost after refunds is \(facts.netCallCost) chips.")
-        return upfront + ". " + afterRefund + " " + threshold
+        return upfront + ". " + threshold + " " + afterRefund
     }
 
     private func actionLine(_ step: PracticeCoachStep) -> String {

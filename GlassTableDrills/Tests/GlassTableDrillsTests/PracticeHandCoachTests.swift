@@ -55,6 +55,24 @@ import GlassTableEngine
     #expect(sawPostflop && sawPressure)
 }
 
+@Test func coachAgreesWithHintWhenAPremiumHandCannotRaiseOverAnAllIn() throws {
+    let opening = try #require((0..<100 as Range<UInt64>)
+        .lazy.map { PracticeTableState(seed: $0, styles: [.casual], startingStack: 40) }
+        .first { PracticeHint(table: $0)?.strength == .premium })
+    var table = opening
+    try table.apply(.call, actionID: "complete-the-blind")
+    try table.apply(.raise(to: 40), actionID: "opponent-all-in")
+    let hint = try #require(PracticeHint(table: table))
+    #expect(hint.verdict == .call)
+    #expect(table.legalActions == [.fold, .call])
+    try table.apply(.call, actionID: "call-the-all-in")
+
+    let reviewed = try #require(PracticeHandCoach.steps(for: table).last)
+    #expect(reviewed.strength == .premium)
+    #expect(reviewed.recommendation == hint.verdict)
+    #expect(reviewed.verdict == .good)
+}
+
 @Test func coachCallsABetWithNothingABluffOnlyWhenTheCardsWereShown() throws {
     var bluffs = 0, honest = 0
     for seed in 0..<300 as Range<UInt64> {

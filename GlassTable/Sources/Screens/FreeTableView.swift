@@ -1568,13 +1568,23 @@ enum FreeTableWords {
         return language.text("팟의 약 \(value)%", "about \(value)% of the pot")
     }
 
-    static func refundedCallAdvice(_ language: LearningLanguage) -> String {
-        language.text("받아 주는 상대가 없는 칩은 돌아와요. 이 콜은 무료예요.",
-                      "Unmatched chips come back, so calling here costs nothing.")
-    }
-
-    static func chartAdvice(_ strength: PracticeCoachStep.Strength, language: LearningLanguage) -> String {
-        switch strength {
+    static func chartAdvice(_ strength: PracticeCoachStep.Strength, recommendation: PracticeAction?,
+                            isRefundedCall: Bool, language: LearningLanguage) -> String {
+        if recommendation == .call && isRefundedCall {
+            return language.text("받아 주는 상대가 없는 칩은 돌아와요. 이 콜은 무료예요.",
+                                 "Unmatched chips come back, so calling here costs nothing.")
+        }
+        switch (strength, recommendation) {
+        case (.premium, .call), (.strong, .call), (.topPair, .call):
+            return language.text("지금은 레이즈할 수 없어요. 콜하면 계속할 수 있어요.",
+                                 "Raising is unavailable here. Call to stay in the hand.")
+        case (.premium, .check), (.strong, .check), (.topPair, .check):
+            return language.text("지금은 추가로 걸 수 없어요. 체크하면 계속할 수 있어요.",
+                                 "You can't bet here. Check to stay in the hand.")
+        default:
+            break
+        }
+        return switch strength {
         case .premium: language.text("가장 좋은 시작 패(상위 \(PracticeHandCoach.premiumPercent)%)는 레이즈해요.",
                                      "Raise your best starting hands (the top \(PracticeHandCoach.premiumPercent)%).")
         case .playable: language.text("이 차트는 괜찮은 시작 패면 가격과 관계없이 콜해요. 무료면 체크해요.",

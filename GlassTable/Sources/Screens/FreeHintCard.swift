@@ -228,19 +228,9 @@ struct FreeHintCard: View {
     }
 
     static func rule(_ hint: PracticeHint, in language: LearningLanguage) -> String {
-        if hint.verdict == .call, hint.callCost == 0, !hint.hasPendingOpponentCall {
-            return FreeTableWords.refundedCallAdvice(language)
-        }
-        switch (hint.strength, hint.verdict) {
-        case (.premium, .call), (.strong, .call), (.topPair, .call):
-            return language.text("지금은 레이즈할 수 없어요. 콜하면 계속할 수 있어요.",
-                                 "Raising is unavailable here. Call to stay in the hand.")
-        case (.premium, .check), (.strong, .check), (.topPair, .check):
-            return language.text("지금은 추가로 걸 수 없어요. 체크하면 계속할 수 있어요.",
-                                 "You can't bet here. Check to stay in the hand.")
-        default:
-            return FreeTableWords.chartAdvice(hint.strength, language: language)
-        }
+        FreeTableWords.chartAdvice(hint.strength, recommendation: hint.verdict,
+                                   isRefundedCall: hint.callCost == 0 && !hint.hasPendingOpponentCall,
+                                   language: language)
     }
 }
 

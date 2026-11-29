@@ -34,6 +34,7 @@ public struct PracticeCoachStep: Equatable {
     public let facts: PracticeDecisionFacts
     public let strength: Strength
     public let pressure: [Pressure]
+    public let recommendation: PracticeAction?
     public let verdict: Verdict
 }
 
@@ -55,6 +56,10 @@ public enum PracticeHandCoach {
     /// One step per learner action in a settled hand, in the order they happened.
     public static func steps(for table: PracticeTableState) -> [PracticeCoachStep] {
         guard let review = table.review, let hole = Card.parse(table.learnerHole.joined()) else { return [] }
+        var legalAtDecision: [String: [PracticeAction]] = [:]
+        table.publicReplay { before, event in
+            if event.seat == 0 { legalAtDecision[event.id] = before.legalActions }
+        }
         var result: [PracticeCoachStep] = []
         for (stepIndex, step) in table.replaySteps.enumerated() {
             guard case let .action(eventIndex) = step else { continue }
@@ -69,11 +74,16 @@ public enum PracticeHandCoach {
                 guard let last = frame.lastEvent[seat], last.action != nil else { return nil }
                 return .init(seat: seat, label: last.label, chips: last.chips)
             }
+            let recommendation = suggestion(strength: strength, toCall: facts.coachCallCost,
+                                            needed: facts.coachEquityPercent, boardCount: board.count,
+                                            legal: legalAtDecision[event.id] ?? [])
+            let grade: PracticeCoachStep.Verdict = recommendation == action ? .good
+                : verdict(action: action, strength: strength, toCall: facts.coachCallCost,
+                          needed: facts.coachEquityPercent, boardCount: board.count)
             result.append(PracticeCoachStep(
                 eventIndex: eventIndex, stepIndex: stepIndex, street: event.street, action: action,
                 chips: event.chips, facts: facts, strength: strength, pressure: pressure,
-                verdict: verdict(action: action, strength: strength, toCall: facts.coachCallCost,
-                                 needed: facts.coachEquityPercent, boardCount: board.count)))
+                recommendation: recommendation, verdict: grade))
         }
         return result
     }
