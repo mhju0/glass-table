@@ -288,8 +288,10 @@ struct FreeTableView: View {
                     .safeAreaInset(edge: .bottom, spacing: 0) {
                         let limit = availableHeight * 0.62 - 40
                         let hintIsOpen = hint.face(at: PracticeHintPanel.decision(table)) != .closed
-                        let hintLimit = min(availableHeight - 48, max(480, limit))
-                        stableDock(table, heightLimit: max(0, hintIsOpen ? hintLimit : limit))
+                        let canPinActions = !raising && !isReplaying(table)
+                            && table.review == nil && table.currentSeat == 0
+                        let actionLimit = min(availableHeight - 48, max(hintIsOpen ? 480 : 380, limit))
+                        stableDock(table, heightLimit: max(0, canPinActions ? actionLimit : limit))
                     }
             } else {
                 VStack(spacing: 0) {
@@ -492,20 +494,13 @@ struct FreeTableView: View {
     // MARK: Controls
 
     private func stableDock(_ table: PracticeTableState, heightLimit: CGFloat?) -> some View {
-        let decision = PracticeHintPanel.decision(table)
-        return ActionSheet {
+        ActionSheet {
             GTStableDockLayout(heightLimit: heightLimit) {
                 GeometryReader { geometry in
-                    // Three 87-point actions, their gaps, and room for the Hint header.
+                    // Keep all three actions below the scrolling header on both live faces.
                     if heightLimit != nil, geometry.size.height >= 370, !raising,
-                       hint.face(at: decision) != .closed, let live = liveHint(table) {
-                        GTAnchoredDockFaceLayout(minimumHeight: geometry.size.height, scrollsHeader: true) {
-                            ScrollView { hintCard(live, at: decision) }
-                                .scrollBounceBehavior(.basedOnSize)
-                                .accessibilityIdentifier("free-hint-content")
-                            actionRow(table, enabled: true)
-                        }
-                        .disabled(model.saveError != nil)
+                       !isReplaying(table), table.review == nil, table.currentSeat == 0 {
+                        controls(table, minimumHeight: geometry.size.height, scrollsHeader: true)
                     } else if heightLimit != nil {
                         scrollingDockFace(table, height: geometry.size.height)
                     } else {
@@ -570,23 +565,37 @@ struct FreeTableView: View {
             .disabled(!enabled)
     }
 
-    private func controls(_ table: PracticeTableState, minimumHeight: CGFloat) -> some View {
-        GTAnchoredDockFaceLayout(minimumHeight: minimumHeight,
-                                 scrollsBody: !isReplaying(table) && table.review != nil) {
-            if raising && !isReplaying(table), table.review == nil {
-                raiseHeader(FreeRaisePresentation(table: table), amount: raiseAmount,
-                            onCancel: { withDockMotion { raising = false } })
-            } else if !isReplaying(table), table.review == nil, table.currentSeat == 0 {
-                let decision = PracticeHintPanel.decision(table)
-                if let live = liveHint(table), hint.face(at: decision) != .closed {
-                    hintCard(live, at: decision).transition(.opacity)
-                } else {
-                    let frame = table.frame(after: shownCount(table))
-                    turnHeader(warning: warning(table), price: FreeDockChoices(frame: frame).price, pot: frame.pot,
-                               onHint: liveHint(table) == nil ? nil : { withDockMotion { hint.show(at: decision) } })
-                }
+    @ViewBuilder
+    private func dockHeading(_ table: PracticeTableState) -> some View {
+        if raising && !isReplaying(table), table.review == nil {
+            raiseHeader(FreeRaisePresentation(table: table), amount: raiseAmount,
+                        onCancel: { withDockMotion { raising = false } })
+        } else if !isReplaying(table), table.review == nil, table.currentSeat == 0 {
+            let decision = PracticeHintPanel.decision(table)
+            if let live = liveHint(table), hint.face(at: decision) != .closed {
+                hintCard(live, at: decision).transition(.opacity)
             } else {
-                statusRow(table)
+                let frame = table.frame(after: shownCount(table))
+                turnHeader(warning: warning(table), price: FreeDockChoices(frame: frame).price, pot: frame.pot,
+                           onHint: liveHint(table) == nil ? nil : { withDockMotion { hint.show(at: decision) } })
+            }
+        } else {
+            statusRow(table)
+        }
+    }
+
+    private func controls(_ table: PracticeTableState, minimumHeight: CGFloat,
+                          scrollsHeader: Bool = false) -> some View {
+        GTAnchoredDockFaceLayout(minimumHeight: minimumHeight,
+                                 scrollsBody: !isReplaying(table) && table.review != nil,
+                                 scrollsHeader: scrollsHeader) {
+            if scrollsHeader {
+                let hintIsOpen = hint.face(at: PracticeHintPanel.decision(table)) != .closed
+                ScrollView { dockHeading(table) }
+                    .scrollBounceBehavior(.basedOnSize)
+                    .accessibilityIdentifier(hintIsOpen ? "free-hint-content" : "free-dock-content")
+            } else {
+                dockHeading(table)
             }
             Group {
             if isReplaying(table) {

@@ -50,6 +50,7 @@ final class FreeTableBackFlowTests: XCTestCase {
         let estimate = expectation(for: NSPredicate(format: "label CONTAINS %@", "Estimated pot share"),
                                    evaluatedWith: bar)
         wait(for: [estimate], timeout: 10)
+        XCTAssertTrue(bar.label.contains("assumes no further betting"), bar.label)
         XCTAssertFalse(show.exists)
         // The actions stay usable, and the suggested one is marked.
         for id in ["free-fold", "free-call", "free-raise"] { XCTAssertTrue(app.buttons[id].isHittable, id) }
@@ -76,6 +77,7 @@ final class FreeTableBackFlowTests: XCTestCase {
         XCTAssertTrue(win.waitForExistence(timeout: 10))
         XCTAssertTrue(win.label.contains("33%"), win.label)
         XCTAssertTrue(app.staticTexts["free-hint-win-basis"].exists)
+        XCTAssertTrue(app.staticTexts["free-hint-assumptions"].label.contains("assumes no further betting"))
         XCTAssertFalse(app.descendants(matching: .any)["free-hint-bar"].exists)
         XCTAssertEqual(why.label, "Hide")
         fold.waitForStableFrame()
@@ -394,6 +396,8 @@ final class FreeTableBackFlowTests: XCTestCase {
         XCTAssertEqual(dock.frame.maxY, bottom, accuracy: 0.5)
         let show = app.buttons["free-hint-show"]
         reveal(show, app: app, scroll: outer)
+        let bettingActions = ["free-fold", "free-call", "free-raise"].map { app.buttons[$0] }
+        let closedFrames = bettingActions.map { $0.waitForStableFrame(); return $0.frame }
         show.tap()
         let why = app.buttons["free-hint-why"]
         let hintBody = app.scrollViews["free-hint-content"]
@@ -406,8 +410,10 @@ final class FreeTableBackFlowTests: XCTestCase {
         attach(app, "\(language)-AX-hint-why")
         let rule = app.descendants(matching: .any)["free-hint-rule"]
         reveal(rule, app: app, scroll: hintBody.exists ? hintBody : outer)
-        for action in ["free-fold", "free-call", "free-raise"] {
-            XCTAssertTrue(app.buttons[action].isHittable, "\(action) stays visible while Hint scrolls")
+        for (action, closedFrame) in zip(bettingActions, closedFrames) {
+            XCTAssertTrue(action.isHittable, "\(action.identifier) stays visible while Hint scrolls")
+            XCTAssertEqual(action.frame.minY, closedFrame.minY, accuracy: 1,
+                           "\(action.identifier) stays in the same place")
         }
         let close = app.buttons["free-hint-close"]
         reveal(close, app: app, scroll: hintBody.exists ? hintBody : outer)
@@ -422,7 +428,7 @@ final class FreeTableBackFlowTests: XCTestCase {
         XCTAssertTrue(policy.isHittable)
         closeSheet(app)
         let raise = app.buttons["free-raise"]
-        reveal(raise, app: app, scroll: outer)
+        XCTAssertTrue(raise.isHittable, "Raise stays in reach when Hint closes")
         raise.tap()
         XCTAssertTrue(app.buttons["free-raise-confirm"].waitForExistence(timeout: 5))
         XCTAssertEqual(dock.frame.maxY, bottom, accuracy: 0.5)

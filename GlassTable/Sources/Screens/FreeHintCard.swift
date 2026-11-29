@@ -23,7 +23,8 @@ struct FreeHintCard: View {
             if expanded {
                 rows
             } else if let need = hint.requiredEquityPercent {
-                FreeHintBar(need: need, win: hint.winPercent, hasPendingOpponentCall: hint.hasPendingOpponentCall)
+                FreeHintBar(need: need, win: hint.winPercent, comparesToPrice: comparesToPrice,
+                            assumptions: comparisonAssumptions)
             }
         }
         .padding(.horizontal, 12).padding(.top, 4).padding(.bottom, 12)
@@ -73,14 +74,20 @@ struct FreeHintCard: View {
             if hint.toCall > 0 {
                 row(language.text("가져올 수 있는 팟", "Pot you can win"), chips(hint.potAfterCall), id: "pot")
                 let refunded = hint.callCost < hint.toCall
-                row(refunded ? language.text("반환 후 콜 비용", "Call cost after refunds")
-                    : language.text("콜 비용", "Cost to call"), chips(hint.callCost), id: "cost")
+                if refunded && hint.hasPendingOpponentCall {
+                    row(language.text("지금 넣는 칩", "Chips to put in now"), chips(hint.toCall), id: "cost")
+                    row(language.text("반환될 수 있는 칩", "Possible refund"),
+                        chips(hint.toCall - hint.callCost), id: "possible-refund")
+                } else {
+                    row(refunded ? language.text("반환 후 콜 비용", "Call cost after refunds")
+                        : language.text("콜 비용", "Cost to call"), chips(hint.callCost), id: "cost")
+                }
                 if let need = hint.requiredEquityPercent {
                     Divider().overlay(GT.supportEdge.opacity(0.5))
                     row(language.text("본전에 필요한 비율", "Share to break even"), Self.share(need, in: language), id: "need")
                     if let win = hint.winPercent {
                         row(language.text("예상 팟 지분", "Estimated pot share"), "\(win)%", id: "win",
-                            ink: !hint.hasPendingOpponentCall && win < need ? GT.suitRed : GT.supportInk)
+                            ink: comparesToPrice && win < need ? GT.suitRed : GT.supportInk)
                     }
                     if hint.winPercent != nil {
                         Text(hint.winFollowsActions
@@ -91,18 +98,18 @@ struct FreeHintCard: View {
                             .font(GT.body(13)).foregroundStyle(GT.supportInk)
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityIdentifier("free-hint-win-basis")
-                        if hint.hasPendingOpponentCall {
-                            Text(language.text("다른 상대도 콜하면 팟 크기가 달라져요.",
-                                               "The pot changes if other players call."))
-                                .font(GT.body(13)).foregroundStyle(GT.supportInk)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
                     } else if hint.hasContestedSidePot {
                         Text(language.text("사이드 팟이 생길 수 있어 팟 지분을 표시하지 않아요.",
                                            "A side pot can change your share, so no estimate is shown."))
                             .font(GT.body(13)).foregroundStyle(GT.supportInk)
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityIdentifier("free-hint-win-basis")
+                    }
+                    if !comparisonAssumptions.isEmpty {
+                        Text(comparisonAssumptions)
+                            .font(GT.body(13)).foregroundStyle(GT.supportInk)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("free-hint-assumptions")
                     }
                 }
             } else {
@@ -117,6 +124,23 @@ struct FreeHintCard: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("free-hint-rows")
+    }
+
+    private var comparesToPrice: Bool {
+        hint.boardCount == 5 && !hint.hasPendingOpponentCall
+    }
+
+    private var comparisonAssumptions: String {
+        var notes: [String] = []
+        if hint.hasPendingOpponentCall {
+            notes.append(language.text("다른 상대가 콜하지 않을 때의 계산이에요.",
+                                       "Pot and price assume no other player calls."))
+        }
+        if hint.winPercent != nil && hint.boardCount < 5 {
+            notes.append(language.text("예상 지분은 추가 베팅이 없다고 가정해요.",
+                                       "The estimate assumes no further betting."))
+        }
+        return notes.joined(separator: " ")
     }
 
     private func row(_ label: String, _ value: String, id: String, ink: Color = GT.supportInk) -> some View {
@@ -191,7 +215,8 @@ struct FreeHintBar: View {
     @Environment(\.learningLanguage) private var language
     let need: Int
     let win: Int?
-    let hasPendingOpponentCall: Bool
+    let comparesToPrice: Bool
+    let assumptions: String
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -200,7 +225,7 @@ struct FreeHintBar: View {
                 ZStack(alignment: .leading) {
                     RoundedRectangle(cornerRadius: 3).fill(GT.progressTrack)
                         .frame(height: 6)
-                    if let win, !hasPendingOpponentCall {
+                    if let win, comparesToPrice {
                         RoundedRectangle(cornerRadius: 3).fill(win < need ? GT.suitRed : GT.green)
                             .frame(width: width * CGFloat(min(win, 100)) / 100, height: 6)
                     }
@@ -224,6 +249,11 @@ struct FreeHintBar: View {
             }
             .font(GT.semibold(13).monospacedDigit()).foregroundStyle(GT.supportInk)
             .fixedSize(horizontal: false, vertical: true)
+            if !assumptions.isEmpty {
+                Text(assumptions)
+                    .font(GT.body(13)).foregroundStyle(GT.supportInk)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel(barLabel)
@@ -232,12 +262,10 @@ struct FreeHintBar: View {
 
     private var barLabel: String {
         let needText = FreeHintCard.share(need, in: language)
-        let needLine = language.text("\(needText)만큼 가져와야 본전이에요", "To break even you need \(needText)")
-        guard let win else { return needLine }
-        let estimate = language.text("예상 팟 지분 \(win)%. ", "Estimated pot share \(win)%. ")
-        let pending = hasPendingOpponentCall
-            ? language.text(". 다른 상대도 콜하면 팟 크기가 달라져요.", ". The pot changes if other players call.")
-            : ""
-        return estimate + needLine + pending
+        let needLine = language.text("\(needText)만큼 가져와야 본전이에요.", "To break even you need \(needText).")
+        let estimate = win.map {
+            language.text("예상 팟 지분 \($0)%.", "Estimated pot share \($0)%.")
+        } ?? ""
+        return [estimate, needLine, assumptions].filter { !$0.isEmpty }.joined(separator: " ")
     }
 }
