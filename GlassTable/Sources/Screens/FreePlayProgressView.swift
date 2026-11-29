@@ -163,6 +163,8 @@ struct FreePlayReviewSheet: View {
                 let delta = net > 0 ? "+\(net)" : "\(net)"
                 Text(language.text("내 칩 \(delta)", "Your chips \(delta)"))
                     .font(GT.title(20).monospacedDigit())
+                SecondaryCTAButton(title: language.text("선택 하나씩 보기", "Review decisions"), action: onDetail)
+                    .accessibilityIdentifier("free-review-decisions")
                 if let showdown = review.bestFiveShowdownPair,
                    review.holeCards.indices.contains(showdown.winner),
                    let cards = Card.parse((review.holeCards[showdown.winner] + review.board).joined()), cards.count == 7 {
@@ -176,8 +178,6 @@ struct FreePlayReviewSheet: View {
                     Text(language.text("쇼다운에서 비교할 카드가 없어요.",
                                        "There were no showdown cards to compare.")).font(GT.body(16))
                 }
-                SecondaryCTAButton(title: language.text("선택 하나씩 보기", "Review decisions"), action: onDetail)
-                    .accessibilityIdentifier("free-review-decisions")
             }
             .foregroundStyle(GT.ink)
             .padding(GT.Space.edge).padding(.top, GT.Space.related)
