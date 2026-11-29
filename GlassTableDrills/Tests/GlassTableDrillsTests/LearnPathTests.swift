@@ -190,8 +190,9 @@ final class LearnPathTests: XCTestCase {
         let card = try XCTUnwrap(unit.cards.first { $0.lesson == .table(.i5) })
         XCTAssertEqual(card.destination, .review(.tableUnit(.capstone)))
 
-        state.courseReview = try XCTUnwrap(CourseReviewSession(scope: .lesson(.kickers),
-                                                               eligibleSkills: [.kickers], seed: 2))
+        let scope = CourseReviewScope.unitB
+        let eligible = CourseReviewSession.eligibleSkills(in: state, scope: scope)
+        state.courseReview = try XCTUnwrap(CourseReviewSession(scope: scope, eligibleSkills: eligible, seed: 2))
         let busyPath = LearnPath(state: state)
         let savedUnit = try XCTUnwrap(busyPath.units.first { $0.unit == .table(.capstone) })
         let busyCard = try XCTUnwrap(savedUnit.cards.first { $0.lesson == .table(.i5) })
