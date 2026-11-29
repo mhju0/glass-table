@@ -107,6 +107,7 @@ final class CourseReviewFlowTests: XCTestCase {
         XCTAssertFalse(button("submit", app).exists)
         XCTAssertEqual(element("coverage", app).label, "Skills practised 1/9")
         if firstActivity.pick != nil {
+            for card in wrongCards { XCTAssertTrue(app.buttons["ownership-card-\(card)"].isSelected) }
             tap("try-again", app)
             try answerCorrectly(firstActivity, in: app)
         } else {

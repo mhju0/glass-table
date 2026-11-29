@@ -148,7 +148,7 @@ struct UnitAView: View {
         if model.state.unitACardDraft?.usesMultipleChoice == true { return nil }
         if !progress.revealed { return CardOwnershipAttempt(pick: pick, restoring: nil, draft: model.state.unitACardDraft) }
         if let pickDraft, pickDraft.key == pickKey(activity, progress: progress) { return pickDraft.attempt }
-        return CardOwnershipAttempt(pick: pick, restoring: progress.answeredCorrectly)
+        return CardOwnershipAttempt(pick: pick, restoring: progress.answeredCorrectly, draft: model.state.unitACardDraft)
     }
 
     private func updateAttempt(_ activity: UnitAActivity, progress: UnitAProgress,

@@ -185,10 +185,10 @@ carrying the quest under an earlier schema are rejected.
 ## Schema 18 · Card-pick drafts
 
 The optional `unitACardDraft` and `courseReviewCardDraft` save the selected
-cards for the current activity before Check. Each draft names its activity
-and must contain unique cards from that activity. Check clears the draft
-in the same save that records the scored answer. Restarting, leaving the
-review, or moving to another question clears the corresponding draft.
+cards for the current activity before and after Check. Each entry names
+its activity and contains unique cards from that activity. A checked pick
+must match the saved score. Reopening a wrong reveal marks the original
+cards. Advancing or completing the review clears the corresponding entry.
 
 Migration copies the original schema 17 bytes. Earlier multiple-choice
 selections and reveals keep their original multiple-choice UI until the

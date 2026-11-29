@@ -770,6 +770,28 @@ final class ProgressionGoldenFileTests: XCTestCase {
         XCTAssertEqual(reopened.unitACardDraft?.usesMultipleChoice, true)
     }
 
+    func testCheckedOwnershipRestoresTheWrongCardAndKeepsTheRightOne() throws {
+        let s = try store(with: fixture("schema18-card-ownership-draft"))
+        guard case var .loaded(state) = s.load() else { return XCTFail("Card pick must load") }
+        var unit = try XCTUnwrap(state.unitA)
+        let activity = try XCTUnwrap(unit.activity)
+        let pick = try XCTUnwrap(activity.pick)
+        let right = try XCTUnwrap(Card.parse("Qh")?.first)
+        let wrong = try XCTUnwrap(Card.parse("2s")?.first)
+        state.unitACardDraft = CardOwnershipDraft(activityID: activity.id, picked: [right, wrong])
+        XCTAssertTrue(unit.apply(.select(1)))
+        XCTAssertTrue(unit.apply(.submit))
+        state.unitA = unit
+        let reopened = try s.importData(s.exportData(state))
+
+        var attempt = CardOwnershipAttempt(pick: pick, restoring: reopened.unitA?.answeredCorrectly,
+                                            draft: reopened.unitACardDraft)
+        XCTAssertEqual(attempt.picked, [right, wrong])
+        XCTAssertEqual(attempt.phase, .wrong([wrong]))
+        attempt.tryAgain()
+        XCTAssertEqual(attempt.picked, [right])
+    }
+
     func testSchemaEighteenRestoresAnUnconfirmedCardPick() throws {
         let bytes = try fixture("schema18-card-ownership-draft")
         let s = try store(with: bytes)

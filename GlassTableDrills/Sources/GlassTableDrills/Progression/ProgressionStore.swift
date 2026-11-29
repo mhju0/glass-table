@@ -271,7 +271,7 @@ public struct ProgressionStore {
                   guard state.schemaVersion >= 18, let progress = state.unitA,
                         let activity = progress.activity, let pick = activity.pick else { return false }
                   return draft.isValid(activityID: activity.id, pick: pick,
-                                       hasSelection: progress.selection != nil, revealed: progress.revealed)
+                                       hasSelection: progress.selection != nil, checkedCorrect: progress.answeredCorrectly)
               }) ?? true,
               state.unitB.map({ state.schemaVersion >= 9 && $0.isValid }) ?? true,
               state.unitB?.pairBestFirstRight.map({ $0 <= (state.pairLesson?.bestFirstRight ?? 0) }) ?? true,
@@ -290,7 +290,7 @@ public struct ProgressionStore {
                   guard state.schemaVersion >= 18, let review = state.courseReview,
                         let activity = review.activity, let pick = activity.pick else { return false }
                   return draft.isValid(activityID: activity.id, pick: pick,
-                                       hasSelection: review.selection != nil, revealed: review.revealed)
+                                       hasSelection: review.selection != nil, checkedCorrect: review.answeredCorrectly)
               }) ?? true,
               state.recentHands.count <= 200,
               Set(state.recentHands.map(\.handID)).count == state.recentHands.count,

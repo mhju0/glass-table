@@ -325,7 +325,7 @@ struct CourseReviewView: View {
             return CardOwnershipAttempt(pick: pick, restoring: nil, draft: model.state.courseReviewCardDraft)
         }
         if let pickDraft, pickDraft.key == pickKey(activity, session: session) { return pickDraft.attempt }
-        return CardOwnershipAttempt(pick: pick, restoring: session.answeredCorrectly)
+        return CardOwnershipAttempt(pick: pick, restoring: session.answeredCorrectly, draft: model.state.courseReviewCardDraft)
     }
 
     private func updateAttempt(_ activity: CourseReviewActivity, session: CourseReviewSession,

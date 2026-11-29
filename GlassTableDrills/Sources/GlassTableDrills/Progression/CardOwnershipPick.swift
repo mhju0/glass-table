@@ -89,12 +89,16 @@ public struct CardOwnershipDraft: Codable, Equatable, Sendable {
         legacyChoice = true
     }
 
-    func isValid(activityID: String, pick: CardOwnershipPick, hasSelection: Bool, revealed: Bool) -> Bool {
+    func isValid(activityID: String, pick: CardOwnershipPick, hasSelection: Bool, checkedCorrect: Bool?) -> Bool {
         guard self.activityID == activityID else { return false }
         if usesMultipleChoice { return hasSelection && cards.isEmpty }
-        return !revealed && !cards.isEmpty && cards.count <= pick.required
-            && Set(cards).count == cards.count
-            && Set(cards).isSubset(of: Set((pick.mine + pick.shared).map(\.description)))
+        let selected = Set(cards)
+        guard !cards.isEmpty, cards.count <= pick.required, selected.count == cards.count,
+              selected.isSubset(of: Set((pick.mine + pick.shared).map(\.description))) else { return false }
+        if let checkedCorrect {
+            return cards.count == pick.required && (selected == Set(pick.answer.map(\.description))) == checkedCorrect
+        }
+        return true
     }
 }
 
@@ -115,20 +119,20 @@ public struct CardOwnershipAttempt: Equatable, Sendable {
         self.pick = pick
     }
 
-    /// Rebuilds the screen after a relaunch. A saved right answer shows the right
-    /// picks; a saved miss shows the miss with nothing to keep.
+    /// Restores the unchecked pick or the particular cards the learner checked.
     public init(pick: CardOwnershipPick, restoring correct: Bool?, draft: CardOwnershipDraft? = nil) {
         self.pick = pick
+        if let draft {
+            for card in pick.mine + pick.shared where draft.cards.contains(card.description) { toggle(card) }
+        }
         switch correct {
         case .some(true):
             picked = pick.answer
             phase = .correct
         case .some(false):
-            phase = .wrong([])
+            phase = .wrong(picked.subtracting(pick.answer))
         case .none:
-            if let draft {
-                for card in pick.mine + pick.shared where draft.cards.contains(card.description) { toggle(card) }
-            }
+            break
         }
     }
 
