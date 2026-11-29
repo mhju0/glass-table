@@ -261,10 +261,10 @@ struct TableCourseView: View {
             case .turns: .chips
             case .chips: .allIns
             case .allIns:
-                if model.state.progress(in: .chips)?.phase == .finished {
-                    path.allowsOpening(.startingHands) ? .milestone : nil
+                if path.allowsOpening(.startingHands) {
+                    model.state.progress(in: .chips)?.phase == .finished ? .milestone : .chips
                 } else {
-                    .chips
+                    nil
                 }
             case .milestone: .startingHands
             case .startingHands: .possibleHands
