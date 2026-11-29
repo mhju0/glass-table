@@ -239,7 +239,7 @@ public struct LearnPath: Equatable, Sendable {
             guard let progress = state.progress(in: unit) else { return nil }
             return Saved(lessonIndex: unit.lessons.firstIndex(of: progress.lesson) ?? 0,
                          finished: progress.phase == .finished,
-                         resumes: progress.phase != .lesson || progress.stepNumber > 1)
+                         resumes: progress.phase != .lesson || progress.stepNumber > 1 || progress.selection != nil)
         }
     }
 }

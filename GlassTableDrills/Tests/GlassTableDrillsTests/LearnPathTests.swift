@@ -165,6 +165,19 @@ final class LearnPathTests: XCTestCase {
         XCTAssertEqual(row.cards.map(\.destination), allIns.completedResults.map { .lessonResult($0) })
     }
 
+    func testFirstFinalAssessmentAnswerMarksTheCardAsResumable() throws {
+        var state = ProgressState()
+        var unit = TableCourseProgress(unit: .decideHands)
+        while unit.lesson != .s11 { try finishLesson(&unit) }
+        XCTAssertTrue(unit.apply(.select(0)))
+        state.tableCourse = [TableCourseUnit.decideHands.rawValue: unit]
+
+        let path = LearnPath(state: state)
+        let row = try XCTUnwrap(path.units.first { $0.unit == .table(.decideHands) })
+        let card = try XCTUnwrap(row.cards.first { $0.lesson == .table(.s11) })
+        XCTAssertTrue(card.resumes)
+    }
+
     func testCapstoneShowdownReplaysTheUnitInsteadOfAnEarlierSharedSkill() throws {
         var state = ProgressState()
         state.unitB = try unitB()
