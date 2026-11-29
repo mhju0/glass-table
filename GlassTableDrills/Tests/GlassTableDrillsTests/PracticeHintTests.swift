@@ -56,7 +56,7 @@ import GlassTableEngine
                 let strength = PracticeHandCoach.strength(hole: hole, board: board, topPercent: facts.startingHandTopPercent)
                 #expect(hint.strength == strength)
                 #expect(hint.verdict == PracticeHandCoach.suggestion(
-                    strength: strength, toCall: facts.toCall, needed: facts.requiredEquityPercent,
+                    strength: strength, toCall: facts.coachCallCost, needed: facts.requiredEquityPercent,
                     boardCount: board.count, legal: table.legalActions))
                 #expect(table.legalActions.contains(hint.verdict))
                 #expect(hint.toCall == facts.toCall)
@@ -116,6 +116,20 @@ import GlassTableEngine
     shortBlinds.committed = [0, 1, 1, 0]
     shortBlinds.stacks = [10, 0, 0, 10]
     #expect(PracticeHint.hasContestedSidePot(shortBlinds, call: 2), "The funded opponent can match the full call")
+}
+
+@Test func shortBigBlindLeavesTheHeadsUpCallFreeAfterRefund() throws {
+    let table = PracticeTableState(seed: 97, styles: [.station])
+    var frame = table.frame(after: table.replaySteps.count)
+    frame.streetCommitted = [1, 1]
+    frame.committed = [1, 1]
+    frame.stacks = [99, 0]
+
+    let facts = try #require(PracticeDecisionFacts(frame: frame, learnerHole: ["7c", "2d"], visibleBoard: []))
+    #expect(facts.toCall == 1)
+    #expect(facts.coachCallCost == 0)
+    #expect(PracticeHandCoach.suggestion(strength: .weak, toCall: facts.coachCallCost, needed: facts.requiredEquityPercent,
+                                         boardCount: 0, legal: [.fold, .call]) == .call)
 }
 
 @Test func riverHintComparesUnroundedShares() {

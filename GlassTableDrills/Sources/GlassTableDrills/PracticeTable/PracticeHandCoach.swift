@@ -72,7 +72,7 @@ public enum PracticeHandCoach {
             result.append(PracticeCoachStep(
                 eventIndex: eventIndex, stepIndex: stepIndex, street: event.street, action: action,
                 chips: event.chips, facts: facts, strength: strength, pressure: pressure,
-                verdict: verdict(action: action, strength: strength, toCall: facts.toCall,
+                verdict: verdict(action: action, strength: strength, toCall: facts.coachCallCost,
                                  needed: facts.requiredEquityPercent, boardCount: board.count)))
         }
         return result
@@ -119,6 +119,10 @@ public enum PracticeHandCoach {
     /// better, keep small pairs and draws cheap, and let nothing-hands go.
     public static func verdict(action: PracticeAction, strength: PracticeCoachStep.Strength,
                                toCall: Int, needed: Int?, boardCount: Int) -> PracticeCoachStep.Verdict {
+        if toCall == 0 {
+            if action == .call { return .good }
+            if action == .fold { return .risky }
+        }
         let raised: Bool = if case .raise = action { true } else { false }
         switch strength {
         case .premium, .strong, .topPair:

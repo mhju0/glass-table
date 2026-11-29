@@ -66,7 +66,7 @@ public struct PracticeHint: Equatable, Sendable {
               let board = Card.parse(table.visibleBoard.joined()) else { return nil }
         let strength = PracticeHandCoach.strength(hole: hole, board: board,
                                                   topPercent: facts.startingHandTopPercent)
-        guard let verdict = PracticeHandCoach.suggestion(strength: strength, toCall: facts.toCall,
+        guard let verdict = PracticeHandCoach.suggestion(strength: strength, toCall: facts.coachCallCost,
                                                          needed: facts.requiredEquityPercent,
                                                          boardCount: board.count, legal: table.legalActions)
         else { return nil }
@@ -77,18 +77,14 @@ public struct PracticeHint: Equatable, Sendable {
         toCall = facts.toCall
         let frame = table.frame(after: table.replaySteps.count)
         isAllInCall = toCall > 0 && toCall == frame.stacks[0]
-        let price = facts.toCall > 0
-            ? PracticeDecisionFacts.callPrice(contributions: frame.committed, call: facts.toCall) : nil
-        callCost = price?.cost ?? facts.toCall
-        potAfterCall = price?.potAfterCall ?? facts.pot + facts.toCall
+        callCost = facts.netCallCost
+        potAfterCall = facts.potAfterCall
         requiredEquityPercent = facts.requiredEquityPercent
         winShare = nil
         winFollowsActions = true
         winIsSampled = false
         hasContestedSidePot = Self.hasContestedSidePot(frame, call: toCall)
-        hasPendingOpponentCall = frame.streetCommitted.indices.dropFirst().contains {
-            !frame.folded[$0] && frame.stacks[$0] > 0 && frame.streetCommitted[$0] < facts.streetWager
-        }
+        hasPendingOpponentCall = facts.hasPendingOpponentCall
     }
 
     static func hasContestedSidePot(_ frame: PracticeTableFrame, call: Int) -> Bool {

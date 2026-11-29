@@ -105,9 +105,14 @@ public struct PracticeDecisionFacts: Equatable {
     public let startingHand: String?
     /// The best made hand with the shared cards, after the flop.
     public let madeHand: HandBrief?
-    let streetWager: Int
     public let toCall: Int
     public let pot: Int
+    let netCallCost: Int
+    let potAfterCall: Int
+    let hasPendingOpponentCall: Bool
+
+    var coachCallCost: Int { hasPendingOpponentCall ? toCall : netCallCost }
+
     /// Share of the final pot a call must win to break even, as a whole percent.
     public let requiredEquityPercent: Int?
 
@@ -131,11 +136,17 @@ public struct PracticeDecisionFacts: Equatable {
             startingHand = nil
         }
         madeHand = board.count >= 3 ? bestHandOfAny(hole + board) : nil
-        streetWager = max(frame.street == .preflop ? 2 : 0, frame.streetCommitted.max() ?? 0)
+        let streetWager = max(frame.street == .preflop ? 2 : 0, frame.streetCommitted.max() ?? 0)
         toCall = frame.settled || frame.folded[0] ? 0
             : min(frame.stacks[0], max(0, streetWager - frame.streetCommitted[0]))
         pot = frame.pot
-        requiredEquityPercent = Self.requiredEquityPercent(contributions: frame.committed, call: toCall)
+        let price = toCall > 0 ? Self.callPrice(contributions: frame.committed, call: toCall) : nil
+        netCallCost = price?.cost ?? toCall
+        potAfterCall = price?.potAfterCall ?? pot + toCall
+        requiredEquityPercent = price.map { Self.equityPercent(cost: $0.cost, pot: $0.potAfterCall) }
+        hasPendingOpponentCall = frame.streetCommitted.indices.dropFirst().contains {
+            !frame.folded[$0] && frame.stacks[$0] > 0 && frame.streetCommitted[$0] < streetWager
+        }
     }
 
     /// `startingHandTopPercent` in words that say whose ranking it is.
@@ -146,7 +157,11 @@ public struct PracticeDecisionFacts: Equatable {
     /// Only the learner's contestable chips count; unmatched excess is returned.
     public static func requiredEquityPercent(contributions: [Int], call: Int) -> Int? {
         guard call > 0, let price = callPrice(contributions: contributions, call: call) else { return nil }
-        return Int((Double(price.cost) / Double(price.potAfterCall) * 100).rounded())
+        return equityPercent(cost: price.cost, pot: price.potAfterCall)
+    }
+
+    private static func equityPercent(cost: Int, pot: Int) -> Int {
+        Int((Double(cost) / Double(pot) * 100).rounded())
     }
 
     /// What a call really costs and the pot it can win, after unmatched chips are returned.

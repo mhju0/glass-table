@@ -107,8 +107,8 @@ struct FreeHintCard: View {
                         Text(hint.winFollowsActions
                              ? language.text("상대의 행동에 맞는 패로 추정했어요. 무승부면 팟을 나눠요.",
                                              "Estimated from hands that fit how they've played. Ties split the pot.")
-                             : language.text("상대가 가질 수 있는 모든 패로 추정했어요. 무승부면 팟을 나눠요.",
-                                             "Estimated from every hand they could hold. Ties split the pot."))
+                             : language.text("모델과 행동이 맞지 않는 상대만 가능한 모든 패를 써요. 무승부면 팟을 나눠요.",
+                                             "Uses all possible hands only for opponents whose actions don't fit the model. Ties split the pot."))
                             .font(GT.body(13)).foregroundStyle(GT.supportInk)
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityIdentifier("free-hint-win-basis")
@@ -233,6 +233,10 @@ struct FreeHintCard: View {
     }
 
     static func rule(_ hint: PracticeHint, in language: LearningLanguage) -> String {
+        if hint.verdict == .call, hint.callCost == 0, !hint.hasPendingOpponentCall {
+            return language.text("받아 주는 상대가 없는 칩은 돌아와요. 이 콜은 무료예요.",
+                                 "Unmatched chips come back, so calling here costs nothing.")
+        }
         switch (hint.strength, hint.verdict) {
         case (.premium, .call), (.strong, .call), (.topPair, .call):
             return language.text("지금은 레이즈할 수 없어요. 콜하면 계속할 수 있어요.",
