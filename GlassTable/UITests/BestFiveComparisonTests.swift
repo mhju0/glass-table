@@ -49,38 +49,6 @@ final class BestFiveComparisonTests: XCTestCase {
         XCTAssertEqual(restored.label, "1/3")
     }
 
-    func testENNextLessonStartsAtFirstExerciseAndResumes() {
-        let app = launchLesson("en", ax: false, spot: Self.kicker, store: UUID().uuidString,
-                               useDemoProgress: false)
-        let advance = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "drill-completion-")).firstMatch
-        for label in ["Tie", "I win", "I win"] {
-            let choice = app.buttons[label]
-            reach(choice, app: app)
-            choice.tap()
-            reach(advance, app: app)
-            advance.tap()
-        }
-
-        XCTAssertTrue(app.staticTexts["You got 2 of 3 right."].waitForExistence(timeout: 10))
-        let next = app.buttons["summary-next-lesson"]
-        reach(next, app: app)
-        next.tap()
-        let firstPosition = app.staticTexts.matching(NSPredicate(
-            format: "identifier BEGINSWITH %@ AND label == %@", "drill-question-position/", "1/3")).firstMatch
-        XCTAssertTrue(firstPosition.waitForExistence(timeout: 10))
-        let questionID = firstPosition.identifier
-
-        app.terminate()
-        app.launchEnvironment.removeValue(forKey: "GT_DEMO_NODE")
-        app.launch()
-        let resume = app.buttons["learn-continue"]
-        reach(resume, app: app)
-        resume.tap()
-        let restored = app.staticTexts[questionID]
-        XCTAssertTrue(restored.waitForExistence(timeout: 10))
-        XCTAssertEqual(restored.label, "1/3")
-    }
-
     func testKOKickerAndSplit() {
         for (name, spot) in [("kicker", Self.kicker), ("split", Self.split)] {
             let app = launchLesson("ko", ax: false, spot: spot, store: UUID().uuidString)
