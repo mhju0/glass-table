@@ -472,6 +472,7 @@ final class ProgressionGoldenFileTests: XCTestCase {
         var unit = try XCTUnwrap(state.unitA)
         var expected = legacy
         expected.unitA = unit
+        expected.unitACardDraft = CardOwnershipDraft(legacyChoiceActivityID: "A1-01")
         XCTAssertEqual(state, expected)
         XCTAssertTrue(unit.isValid)
         XCTAssertEqual(unit.lesson, .privateCards)
