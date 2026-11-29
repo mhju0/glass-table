@@ -23,7 +23,7 @@ struct FreeHintCard: View {
             if expanded {
                 rows
             } else if let needShare = hint.breakEvenShare {
-                FreeHintBar(needText: Self.share(callCost: hint.callCost, pot: hint.potAfterCall, in: language),
+                FreeHintBar(needText: FreeTableWords.potShare(callCost: hint.callCost, pot: hint.potAfterCall, in: language),
                             needShare: needShare, winText: Self.estimatedShare(hint), winShare: hint.winShare,
                             comparison: hint.isEstimateBelowBreakEven, drawEstimate: !hint.hasPendingOpponentCall,
                             assumptions: comparisonNotes)
@@ -99,7 +99,7 @@ struct FreeHintCard: View {
                 if hint.breakEvenShare != nil {
                     Divider().overlay(GT.supportEdge.opacity(0.5))
                     row(language.text("본전에 필요한 비율", "Share to break even"),
-                        Self.share(callCost: hint.callCost, pot: hint.potAfterCall, in: language), id: "need")
+                        FreeTableWords.potShare(callCost: hint.callCost, pot: hint.potAfterCall, in: language), id: "need")
                     if let winText = Self.estimatedShare(hint) {
                         row(language.text("예상 팟 지분", "Estimated pot share"), winText, id: "win")
                     }
@@ -225,19 +225,6 @@ struct FreeHintCard: View {
             return String(format: "%.2f%%", share * 100)
         }
         return hint.winPercent.map { "\($0)%" }
-    }
-
-    static func share(callCost: Int, pot: Int, in language: LearningLanguage) -> String {
-        if let denominator = PracticeHint.oneIn(callCost: callCost, pot: pot) {
-            return language.text("팟의 1/\(denominator)", "1/\(denominator) of the pot")
-        }
-        let percent = 100 * Double(callCost) / Double(pot)
-        if abs(percent - percent.rounded()) < 0.000_001 {
-            let value = Int(percent.rounded())
-            return language.text("팟의 \(value)%", "\(value)% of the pot")
-        }
-        let value = String(format: "%.2f", percent)
-        return language.text("팟의 약 \(value)%", "about \(value)% of the pot")
     }
 
     static func rule(_ hint: PracticeHint, in language: LearningLanguage) -> String {

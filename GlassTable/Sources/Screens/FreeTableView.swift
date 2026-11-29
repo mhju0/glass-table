@@ -1555,6 +1555,19 @@ enum FreeTableWords {
 
     /// The beginner chart's rule for a hand of this strength. The hint and the hand
     /// review both read it from here.
+    static func potShare(callCost: Int, pot: Int, in language: LearningLanguage) -> String {
+        if let denominator = PracticeHint.oneIn(callCost: callCost, pot: pot) {
+            return language.text("팟의 1/\(denominator)", "1/\(denominator) of the pot")
+        }
+        let percent = 100 * Double(callCost) / Double(pot)
+        if abs(percent - percent.rounded()) < 0.000_001 {
+            let value = Int(percent.rounded())
+            return language.text("팟의 \(value)%", "\(value)% of the pot")
+        }
+        let value = String(format: "%.2f", percent)
+        return language.text("팟의 약 \(value)%", "about \(value)% of the pot")
+    }
+
     static func refundedCallAdvice(_ language: LearningLanguage) -> String {
         language.text("받아 주는 상대가 없는 칩은 돌아와요. 이 콜은 무료예요.",
                       "Unmatched chips come back, so calling here costs nothing.")

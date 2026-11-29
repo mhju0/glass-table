@@ -171,8 +171,10 @@ struct FreeTableHandCoachView: View {
         let facts = step.facts
         let upfront = language.text("팟 \(facts.pot)칩 · 콜 \(facts.toCall)칩",
                                     "Pot \(facts.pot) · \(facts.toCall) to call")
-        guard !isExample, let need = facts.requiredEquityPercent else { return upfront }
-        let threshold = PracticePriceCopy.threshold(need, language: language)
+        guard !isExample, facts.requiredEquityPercent != nil else { return upfront }
+        let share = FreeTableWords.potShare(callCost: facts.netCallCost, pot: facts.potAfterCall, in: language)
+        let threshold = language.text("본전에 필요한 비율은 \(share)예요.",
+                                      "Break-even equity is \(share).")
         guard facts.netCallCost < facts.toCall else { return upfront + ". " + threshold }
         let afterRefund = facts.hasPendingOpponentCall
             ? language.text("다른 상대가 콜하지 않으면 반환 후 \(facts.netCallCost)칩이 들어요.",

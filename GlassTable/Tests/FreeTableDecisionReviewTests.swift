@@ -94,11 +94,11 @@ struct FreeTableDecisionReviewTests {
     }
 
     @Test func hintShowsAnExactFractionOrAnApproximatePercentage() {
-        #expect(FreeHintCard.share(callCost: 2, pot: 8, in: .english) == "1/4 of the pot")
-        #expect(FreeHintCard.share(callCost: 5, pot: 30, in: .english) == "1/6 of the pot")
-        #expect(FreeHintCard.share(callCost: 3, pot: 10, in: .english) == "30% of the pot")
-        #expect(FreeHintCard.share(callCost: 2, pot: 8, in: .korean) == "팟의 1/4")
-        #expect(FreeHintCard.share(callCost: 14, pot: 57, in: .english) == "about 24.56% of the pot")
+        #expect(FreeTableWords.potShare(callCost: 2, pot: 8, in: .english) == "1/4 of the pot")
+        #expect(FreeTableWords.potShare(callCost: 5, pot: 30, in: .english) == "1/6 of the pot")
+        #expect(FreeTableWords.potShare(callCost: 3, pot: 10, in: .english) == "30% of the pot")
+        #expect(FreeTableWords.potShare(callCost: 2, pot: 8, in: .korean) == "팟의 1/4")
+        #expect(FreeTableWords.potShare(callCost: 14, pot: 57, in: .english) == "about 24.56% of the pot")
         let bet = PracticeHint(verdict: .raise(to: 6), strength: .topPair, boardCount: 3, toCall: 0,
                                potAfterCall: 12, requiredEquityPercent: nil)
         let raise = PracticeHint(verdict: .raise(to: 6), strength: .premium, boardCount: 0, toCall: 2,
