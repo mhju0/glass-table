@@ -333,6 +333,9 @@ struct TableSurface: View {
             Text("\(amount)").font(GT.semibold(12)).monospacedDigit()
         }
         .foregroundStyle(GT.onTable)
+        .padding(.horizontal, 5)
+        .padding(.vertical, 2)
+        .background(GT.tableFeltDeep, in: Capsule())
         .gtTablePartTextCap()
         .accessibilityHidden(true)
     }
