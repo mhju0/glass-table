@@ -14,6 +14,8 @@ public struct CourseReviewActivity: Identifiable, Equatable, Sendable {
     public let opponentFive: [Card]
     public internal(set) var tableEvidence: TableCourseEvidence?
     public internal(set) var revealedTableEvidence: TableCourseEvidence?
+    /// Set when the learner answers by tapping cards on the table instead of choosing a label.
+    public internal(set) var pick: CardOwnershipPick?
 
     fileprivate let heading: UnitACopy
     fileprivate let instruction: UnitACopy
@@ -24,6 +26,12 @@ public struct CourseReviewActivity: Identifiable, Equatable, Sendable {
     public func detail(in language: LearningLanguage) -> String { instruction.text(in: language) }
     public func choices(in language: LearningLanguage) -> [String] { options.map { $0.text(in: language) } }
     public func explanation(in language: LearningLanguage) -> String { reason.text(in: language) }
+
+    /// The choice a checked card pick records, so scoring and saved progress stay index-based.
+    public func pickChoice(correct: Bool) -> Int? {
+        guard pick != nil, let correctChoice else { return nil }
+        return CardOwnershipAttempt.choice(correct: correct, rightIndex: correctChoice, choiceCount: options.count)
+    }
 }
 
 /// Held-out deals and option order are stable within this version. Review stores
@@ -48,12 +56,10 @@ public enum CourseReviewContent {
 
     private static let basics: [CourseReviewSkill: [CourseReviewActivity]] = [
         .privateCards: [
-            choice(.privateCards, 1, "9h4s", "2d5sQc",
-                   Copy("나만 쓰는 카드는?", "Which cards are yours alone?"), [privateCards, sharedCards],
-                   Copy("내 카드 두 장은 나만 써요.", "Only you can use your two cards.")),
-            choice(.privateCards, 2, "Js6h", "Ac8d3s2c",
-                   Copy("두 사람 모두 쓸 카드는?", "Which cards can both players use?"), [privateCards, sharedCards],
-                   Copy("공용 카드는 둘 다 써요.", "Both players can use the shared cards."), answer: 1),
+            picking(.privateCards, 1, "9h4s", "2d5sQc",
+                    Copy("내 카드 두 장은 나만 써요.", "Only you can use your two cards.")),
+            picking(.sharedCards, 2, "Js6h", "Ac8d3s2c",
+                    Copy("공용 카드는 둘 다 써요.", "Both players can use the shared cards.")),
         ],
         .fiveCardHand: [
             choice(.fiveCardHand, 1, "7sJc", "Jh4d2s9cQh",
@@ -271,6 +277,19 @@ public enum CourseReviewContent {
         return CourseReviewActivity(id: id(skill, number), kind: .choice, learner: learner, board: board,
                                     opponent: [], correctChoice: answer, correctFive: correctFive, opponentFive: [],
                                     heading: title, instruction: detail, options: choices, reason: explanation)
+    }
+
+    /// "Whose cards?" answered by tapping the table. The heading is the tap prompt, and
+    /// the saved answer stays the same two-choice index: private cards first.
+    private static func picking(_ target: CardOwnershipPick.Target, _ number: Int, _ own: String,
+                                _ shared: String, _ explanation: Copy) -> CourseReviewActivity {
+        let pick = CardOwnershipPick(target: target, mine: cards(own), shared: cards(shared))
+        let title = Copy(pick.prompt(in: .korean).split(separator: "\n").joined(separator: " "),
+                         pick.prompt(in: .english).split(separator: "\n").joined(separator: " "))
+        var activity = choice(.privateCards, number, own, shared, title, [privateCards, sharedCards], explanation,
+                              answer: target == .privateCards ? 0 : 1)
+        activity.pick = pick
+        return activity
     }
 
     private static func sharedBest(_ number: Int, _ own: String, _ shared: String,
