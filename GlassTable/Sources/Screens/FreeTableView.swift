@@ -1555,6 +1555,11 @@ enum FreeTableWords {
 
     /// The beginner chart's rule for a hand of this strength. The hint and the hand
     /// review both read it from here.
+    static func refundedCallAdvice(_ language: LearningLanguage) -> String {
+        language.text("받아 주는 상대가 없는 칩은 돌아와요. 이 콜은 무료예요.",
+                      "Unmatched chips come back, so calling here costs nothing.")
+    }
+
     static func chartAdvice(_ strength: PracticeCoachStep.Strength, language: LearningLanguage) -> String {
         switch strength {
         case .premium: language.text("가장 좋은 시작 패(상위 \(PracticeHandCoach.premiumPercent)%)는 레이즈해요.",

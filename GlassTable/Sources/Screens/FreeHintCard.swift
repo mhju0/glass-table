@@ -150,6 +150,10 @@ struct FreeHintCard: View {
                                            "The estimate includes every opponent still in the hand."))
             }
         }
+        if !expanded, hint.winPercent != nil, !hint.winFollowsActions {
+            notes.append(language.text("모델과 행동이 맞지 않는 상대만 가능한 모든 패를 써요.",
+                                       "Uses all possible hands only for opponents whose actions don't fit the model."))
+        }
         if hint.winPercent != nil && hint.winIsSampled {
             notes.append(language.text("가능한 경우 중 일부를 뽑아 추정했어요.", "Estimated from sampled deals."))
         }
@@ -238,8 +242,7 @@ struct FreeHintCard: View {
 
     static func rule(_ hint: PracticeHint, in language: LearningLanguage) -> String {
         if hint.verdict == .call, hint.callCost == 0, !hint.hasPendingOpponentCall {
-            return language.text("받아 주는 상대가 없는 칩은 돌아와요. 이 콜은 무료예요.",
-                                 "Unmatched chips come back, so calling here costs nothing.")
+            return FreeTableWords.refundedCallAdvice(language)
         }
         switch (hint.strength, hint.verdict) {
         case (.premium, .call), (.strong, .call), (.topPair, .call):

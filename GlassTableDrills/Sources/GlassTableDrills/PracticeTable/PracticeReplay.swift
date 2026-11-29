@@ -107,9 +107,9 @@ public struct PracticeDecisionFacts: Equatable {
     public let madeHand: HandBrief?
     public let toCall: Int
     public let pot: Int
-    let netCallCost: Int
+    public let netCallCost: Int
     let potAfterCall: Int
-    let hasPendingOpponentCall: Bool
+    public let hasPendingOpponentCall: Bool
 
     var coachCallCost: Int { hasPendingOpponentCall ? toCall : netCallCost }
 
