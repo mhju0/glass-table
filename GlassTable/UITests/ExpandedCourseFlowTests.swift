@@ -58,13 +58,16 @@ final class ExpandedCourseFlowTests: XCTestCase {
 
     func testCapstoneIsRecommendedAndContinuesThroughCoachToIndependentAnalysis() {
         let landing = launch(nil, coreBefore: .capstone)
-        let proposed = landing.buttons["learn-table-capstone"]
+        let proposed = landing.learnDeck
         XCTAssertTrue(proposed.waitForExistence(timeout: 15))
         XCTAssertTrue(proposed.isHittable)
-        XCTAssertTrue(landing.buttons["learn-table-combinations"].exists)
-        XCTAssertGreaterThan(landing.buttons["learn-table-turns"].frame.minY, proposed.frame.minY)
+        XCTAssertTrue(proposed.deckValue.contains(TableCourseLesson.i1.title(in: .english)))
+        let elective = landing.buttons["learn-table-combinations"]
+        XCTAssertTrue(elective.exists)
+        XCTAssertGreaterThan(elective.frame.minY, proposed.frame.minY)
+        XCTAssertFalse(landing.buttons["learn-table-turns"].exists, "Finished path units leave the list")
         attach(landing, "core-recommendation-en-light")
-        proposed.tap()
+        landing.openDeckLesson()
         XCTAssertTrue(element("activity-I1-example", landing).waitForExistence(timeout: 12))
         landing.terminate()
 
@@ -91,9 +94,7 @@ final class ExpandedCourseFlowTests: XCTestCase {
 
     func testAllInLessonsOpenFromLessonsAndResumeExactDraftAndReview() throws {
         let app = launch(nil, coreBefore: .allIns)
-        let row = app.buttons["learn-table-allIns"]
-        XCTAssertTrue(row.waitForExistence(timeout: 12) && row.isHittable)
-        row.tap()
+        app.openDeckLesson()
         let lessons = TableCourseUnit.allIns
         let questions = lessons.activities(for: .d7)
         tap("next", app)
@@ -103,8 +104,7 @@ final class ExpandedCourseFlowTests: XCTestCase {
         tap("close", app)
         app.terminate()
         app.launch()
-        XCTAssertTrue(row.waitForExistence(timeout: 12) && row.isHittable)
-        row.tap()
+        app.openDeckLesson()
         assertActivity(first, in: app)
         XCTAssertTrue(button("choice-0", app).isSelected)
         XCTAssertFalse(element("feedback", app).exists)
@@ -157,30 +157,23 @@ final class ExpandedCourseFlowTests: XCTestCase {
         let app = launch(.d8, language: .korean)
         // Seed the second all-in lesson only. Use Learn to open the draft without its prerequisite.
         tap("close", app)
-        let row = app.buttons["learn-table-allIns"]
-        let path = app.scrollViews.firstMatch
-        for _ in 0..<12 where !row.isHittable { path.swipeUp() }
-        XCTAssertTrue(row.exists && row.isHittable)
-        row.tap()
+        // The deck stays on Unit A; the started lesson opens from the course sheet.
+        XCTAssertTrue(app.learnDeck.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.learnDeck.deckValue.contains(UnitALesson.privateCards.title(in: .korean)))
+        app.openCourseLesson(TableCourseLesson.d8.rawValue)
         finish(.d8, in: app)
         tap("done", app)
         XCTAssertTrue(element("activity-D1-example", app).waitForExistence(timeout: 10))
     }
 
     private func openCourseReviewHub(_ app: XCUIApplication) {
-        let row = app.buttons["learn-course-review"]
-        let path = app.scrollViews.firstMatch
-        for _ in 0..<10 where !row.isHittable { path.swipeUp() }
-        XCTAssertTrue(row.exists && row.isHittable)
-        row.tap()
+        app.openCourseReviewFromProgress()
         XCTAssertTrue(app.scrollViews["course-review-hub"].waitForExistence(timeout: 10))
     }
 
     func testIndependentHandKeepsKoreanAX5PriceEvidenceAndChoicesReachable() throws {
         let app = launch(nil, language: .korean, accessible: true, coreBefore: .independentHands)
-        let row = app.buttons["learn-table-independentHands"]
-        XCTAssertTrue(row.waitForExistence(timeout: 12) && row.isHittable)
-        row.tap()
+        app.openDeckLesson()
         let lesson = TableCourseUnit.independentHands.activities(for: .n1)
         assertActivity(lesson[0], in: app)
         attach(app, "independent-example-ko-dark-ax5")
@@ -194,8 +187,7 @@ final class ExpandedCourseFlowTests: XCTestCase {
         XCTAssertTrue(element("feedback", app).exists)
         attach(app, "independent-reveal-ko-dark-ax5")
         tap("close", app)
-        XCTAssertTrue(row.waitForExistence(timeout: 10) && row.isHittable)
-        row.tap()
+        app.openDeckLesson()
         assertActivity(lesson[1], in: app)
         XCTAssertTrue(element("feedback", app).exists)
     }
@@ -224,11 +216,11 @@ final class ExpandedCourseFlowTests: XCTestCase {
         let core = app.descendants(matching: .any)["learn-course-complete"]
         XCTAssertTrue(core.waitForExistence(timeout: 10))
         XCTAssertFalse(app.descendants(matching: .any)["learn-journey-complete"].exists)
-        let row = app.buttons["learn-table-readHands"]
-        XCTAssertTrue(row.waitForExistence(timeout: 10) && row.isHittable)
-        XCTAssertTrue(row.label.contains("Read hands street by street"))
+        let unit = app.descendants(matching: .any)["learn-unit-line"]
+        XCTAssertTrue(unit.waitForExistence(timeout: 10))
+        XCTAssertTrue(unit.label.contains(TableCourseUnit.readHands.title(in: .english)), unit.label)
         attach(app, "journey-recommendation-en")
-        row.tap()
+        app.openDeckLesson()
         let activities = TableCourseUnit.readHands.activities(for: .r1)
         for activity in activities {
             assertActivity(activity, in: app)
@@ -250,8 +242,7 @@ final class ExpandedCourseFlowTests: XCTestCase {
         app.terminate()
         app.launch()
         XCTAssertTrue(core.waitForExistence(timeout: 10))
-        XCTAssertTrue(row.isHittable)
-        row.tap()
+        app.openDeckLesson()
         XCTAssertTrue(element("retry", app).exists)
         assertActivity(miss, in: app)
         XCTAssertFalse(button("submit", app).isEnabled)
@@ -282,7 +273,7 @@ final class ExpandedCourseFlowTests: XCTestCase {
         attach(app, "journey-final-result-ko")
         tap("done", app)
         XCTAssertTrue(app.descendants(matching: .any)["learn-journey-complete"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.descendants(matching: .any)["learn-course-complete"].exists)
+        XCTAssertFalse(app.descendants(matching: .any)["learn-course-complete"].exists, "One completion line")
     }
 
     func testOptionalWeightedCombosResumesDraftAndRetriesTheSameItem() throws {

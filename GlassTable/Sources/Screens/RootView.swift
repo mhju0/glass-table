@@ -65,10 +65,10 @@ struct RootView: View {
     private static func unitADemo(_ start: String) -> UnitAProgress {
         let lesson: UnitALesson
         switch start {
-        case "rankAndSuit": lesson = .rankAndSuit
-        case "findPair": lesson = .findPair
-        case "streets": lesson = .streets
-        case "endings": lesson = .endings
+        case "rankAndSuit", "a2": lesson = .rankAndSuit
+        case "findPair", "a3": lesson = .findPair
+        case "streets", "a4": lesson = .streets
+        case "endings", "a5": lesson = .endings
         default: lesson = .privateCards
         }
         var progress = UnitAProgress()
@@ -225,7 +225,7 @@ struct RootView: View {
             NavigationStack {
                 LearnView(onOpenNode: { journey.present(.lesson($0)) },
                           onOpenReview: { showReview = true },
-                          onOpenCourseReview: { openCourseReview(nil) },
+                          onOpenCourseReview: { openCourseReview($0) },
                           onOpenPractice: { practiceConcept = $0 },
                           onChoosePractice: { showFreePlay = true },
                           onOpenBasics: { journey.present(.basics) },
@@ -251,7 +251,8 @@ struct RootView: View {
             .tag(Tab.play)
 
             NavigationStack {
-                RecordsView(onContinue: { tab = .learn }, onOpenReview: { showReview = true })
+                RecordsView(onContinue: { tab = .learn }, onOpenReview: { showReview = true },
+                            onOpenCourseReview: { openCourseReview(nil) })
                     .modifier(ProgressSaveNotice())
                     .toolbar(.hidden, for: .navigationBar)
             }
@@ -393,6 +394,8 @@ struct RootView: View {
             }
             if env["GT_TEST_STORE_ID"].flatMap(UUID.init(uuidString:)) != nil,
                let start = env["GT_DEMO_UNIT_B"], let lesson = UnitBLesson(rawValue: start),
+               // Learn opens Unit B once Unit A is finished.
+               model.beginUnitA(expectedEpoch: model.epoch, initial: Self.unitADemo("finished")),
                model.beginUnitBDemo(at: lesson, expectedEpoch: model.epoch) {
                 journey.present(.unitB)
             }
@@ -410,6 +413,25 @@ struct RootView: View {
                 _ = model.beginUnitA(expectedEpoch: model.epoch, initial: Self.unitADemo("finished"))
                 _ = model.beginUnitBDemo(at: nil, expectedEpoch: model.epoch)
                 _ = model.completeEarlierCoreDemo(before: unit, expectedEpoch: model.epoch)
+            }
+            // GT_DEMO_LEARN_AT=<lesson id>|complete saves the path up to that lesson and
+            // stays on Learn, for the deck's returning-learner screenshots.
+            if env["GT_TEST_STORE_ID"].flatMap(UUID.init(uuidString:)) != nil,
+               let raw = env["GT_DEMO_LEARN_AT"] {
+                let epoch = model.epoch
+                if UnitALesson(rawValue: raw) != nil {
+                    _ = model.beginUnitA(expectedEpoch: epoch, initial: Self.unitADemo(raw))
+                } else {
+                    _ = model.beginUnitA(expectedEpoch: epoch, initial: Self.unitADemo("finished"))
+                    _ = model.beginUnitBDemo(at: UnitBLesson(rawValue: raw), expectedEpoch: epoch)
+                    if let lesson = TableCourseLesson(rawValue: raw) {
+                        _ = model.completeEarlierCoreDemo(before: lesson.unit, expectedEpoch: epoch)
+                        _ = model.beginTableCourseDemo(lesson, expectedEpoch: epoch)
+                    } else if raw == "complete" {
+                        _ = model.completeEarlierCoreDemo(before: nil, expectedEpoch: epoch)
+                    }
+                }
+                tab = .learn
             }
             if env["GT_TEST_STORE_ID"].flatMap(UUID.init(uuidString:)) != nil,
                let raw = env["GT_DEMO_TABLE_COURSE"], let lesson = TableCourseLesson(rawValue: raw),

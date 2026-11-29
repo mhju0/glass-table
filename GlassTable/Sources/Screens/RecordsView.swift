@@ -12,6 +12,8 @@ struct RecordsView: View {
     @State private var detailsExpanded = false
     var onContinue: () -> Void = {}
     var onOpenReview: () -> Void = {}
+    /// Fresh questions on lessons already studied; Learn's deck replays one lesson.
+    var onOpenCourseReview: () -> Void = {}
     @State private var replay: Concept?
     @State private var replaySeed: UInt64 = 0
     @State private var selectedPracticeConcept: Concept?
@@ -20,6 +22,21 @@ struct RecordsView: View {
     /// to-do list, which is the path's job, not this screen's.
     private var studied: [Concept] {
         Concept.allCases.filter { model.record(for: $0).total > 0 }
+    }
+
+    private var courseReviewEntry: some View {
+        Button(action: onOpenCourseReview) {
+            TapCardLabel(title: language.text("레슨 복습", "Review lessons"),
+                         detail: model.state.courseReview.map {
+                             $0.phase == .finished ? language.text("지난 복습 결과를 볼 수 있어요.",
+                                                                   "Your last review's results are ready.")
+                                 : language.text("하던 복습을 이어서 풀어요.", "Pick up the review you started.")
+                         } ?? language.text("앞 과정의 레슨과 단원, 그리고 열려 있는 새 문제를 복습해요.",
+                                            "Review earlier lessons and units or try available fresh questions."),
+                         icon: "arrow.counterclockwise")
+        }
+        .buttonStyle(GTPress())
+        .accessibilityIdentifier("progress-course-review")
     }
 
     var body: some View {
@@ -35,6 +52,7 @@ struct RecordsView: View {
                         .padding(.top, GT.Space.edge)
                     ProgressSummaryView(overview: ProgressOverview(state: model.state, now: now, calendar: .current),
                                         onContinue: onContinue, onOpenReview: onOpenReview)
+                    courseReviewEntry
                     DisclosureGroup(isExpanded: $detailsExpanded) {
                         VStack(alignment: .leading, spacing: GT.Space.section) {
                             practiceCard(now: now)

@@ -46,6 +46,10 @@ done
 
 SCREENS=(
   "learn:GT_DEMO_TAB=learn"
+  "learn-mid-unit:GT_DEMO_LEARN_AT=a3"
+  "learn-next-unit:GT_DEMO_LEARN_AT=b1"
+  "learn-complete:GT_DEMO_LEARN_AT=complete"
+  "learn-course:GT_DEMO_LEARN_AT=a3 GT_DEMO_COURSE_SHEET=1"
   "placement:GT_DEMO_PLACEMENT=1"
   "play:GT_DEMO_TAB=play"
   "play-open:GT_DEMO_TAB=play GT_DEMO_PLAY_OPEN=6"
