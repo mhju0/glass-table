@@ -240,7 +240,11 @@ final class FreeTableBackFlowTests: XCTestCase {
         reveal(policy, app: app, scroll: body)
         let chip = app.buttons["free-policy-chen-glossary"]
         expand(policy, showing: chip)
-        reveal(chip, app: app, scroll: body, avoid: policy)
+        // The chip sits far down the long guide. A slow drag near the open toggle can
+        // read as a tap that folds it again, so flick the sheet instead.
+        for _ in 0..<20 where !chip.isHittable { body.swipeUp(velocity: .slow) }
+        for _ in 0..<4 where !chip.isHittable { body.swipeDown(velocity: .slow) }
+        XCTAssertTrue(chip.isHittable)
         attach(app, "policy-chen-chip")
         chip.tap()
         let entry = app.staticTexts["Starting-hand score (Chen)"]
@@ -449,9 +453,7 @@ final class FreeTableBackFlowTests: XCTestCase {
         if !content.waitForExistence(timeout: 1) { toggle.tap() }
     }
 
-    /// `avoid` is a button the drag must not start on, such as an open disclosure toggle.
-    private func reveal(_ target: XCUIElement, app: XCUIApplication, scroll: XCUIElement, windowBottomInset: CGFloat = 20,
-                        avoid: XCUIElement? = nil) {
+    private func reveal(_ target: XCUIElement, app: XCUIApplication, scroll: XCUIElement, windowBottomInset: CGFloat = 20) {
         XCTAssertTrue(target.waitForExistence(timeout: 5))
         let window = app.windows.firstMatch.frame
         for _ in 0..<60 {
@@ -465,9 +467,6 @@ final class FreeTableBackFlowTests: XCTestCase {
             // A short slow drag that starts on a button can register as a tap on it.
             if startY >= frame.minY && startY <= frame.maxY {
                 startY = frame.minY - 10 > top + 10 ? frame.minY - 10 : min(frame.maxY + 10, bottom - 10)
-            }
-            if let avoid, avoid.exists, startY >= avoid.frame.minY - 4, startY <= avoid.frame.maxY + 4 {
-                startY = avoid.frame.minY - 14
             }
             let start = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: max(25, scroll.frame.minX + 5), dy: startY))
             let delta: CGFloat = frame.maxY > bottom
