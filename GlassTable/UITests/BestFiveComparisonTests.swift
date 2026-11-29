@@ -183,6 +183,7 @@ final class BestFiveComparisonTests: XCTestCase {
         myWin.tap()
         let verdict = app.descendants(matching: .any)["showdown-practice-verdict"]
         XCTAssertTrue(verdict.waitForExistence(timeout: 10))
+        XCTAssertTrue(verdict.isHittable, "Answer feedback should be visible without another swipe")
         XCTAssertTrue(verdict.label.contains(ko ? "상대가 이김" : "Opponent wins"), verdict.label)
         let why = app.staticTexts["best-five-why"]
         show(app, why)

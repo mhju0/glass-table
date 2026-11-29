@@ -61,7 +61,7 @@ struct PairLessonView: View {
 
     private func lessonPage(_ lesson: PairLessonProgress) -> some View {
         activityPage(phaseTitle(lesson), revealed: lesson.revealed,
-                     revealTarget: textSize.isAccessibilitySize ? .feedback : nil) {
+                     revealTarget: textSize.isAccessibilitySize ? .feedback : .table) {
             progress(lesson).id(ScrollTarget.start)
             if let question = lesson.currentQuestion {
                 questionContent(question, in: lesson)
@@ -75,7 +75,7 @@ struct PairLessonView: View {
     }
 
     private func activityPage<Content: View, Dock: View>(
-        _ phase: String, revealed: Bool, revealTarget: ScrollTarget?,
+        _ phase: String, revealed: Bool, revealTarget: ScrollTarget,
         @ViewBuilder content: @escaping () -> Content, @ViewBuilder dock: @escaping () -> Dock
     ) -> some View {
         ScrollViewReader { proxy in
@@ -93,7 +93,7 @@ struct PairLessonView: View {
             }
             .onChange(of: revealed) { _, revealed in
                 guard revealed else { return }
-                if let revealTarget { proxy.scrollTo(revealTarget, anchor: .top) }
+                proxy.scrollTo(revealTarget, anchor: .top)
                 focus = .feedback
             }
         }
