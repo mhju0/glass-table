@@ -193,10 +193,15 @@ final class CourseReviewFlowTests: XCTestCase {
     }
 
     private func pickCards(_ cards: [Card], _ app: XCUIApplication) {
+        let scroll = app.scrollViews["course-review-scroll"]
         for card in cards {
             let target = app.buttons["ownership-card-\(card)"]
             XCTAssertTrue(target.waitForExistence(timeout: 6), card.description)
-            bringIntoView(target, in: app)
+            for _ in 0..<8 where !target.isHittable {
+                if target.frame.midY < scroll.frame.midY { scroll.swipeDown() }
+                else { scroll.swipeUp() }
+            }
+            XCTAssertTrue(target.isHittable, card.description)
             if !target.isSelected { target.tap() }
         }
     }

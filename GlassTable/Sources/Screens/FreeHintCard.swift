@@ -15,7 +15,7 @@ struct FreeHintCard: View {
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: GT.Radius.panel, style: .continuous)
         VStack(alignment: .leading, spacing: 8) {
-            topRow
+            topRow.gtTablePartTextCap()
             Text(Self.line(hint, in: language))
                 .font(GT.semibold(15)).foregroundStyle(GT.supportInk)
                 .fixedSize(horizontal: false, vertical: true)
@@ -30,7 +30,6 @@ struct FreeHintCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(GT.supportFill, in: shape)
         .overlay(shape.strokeBorder(GT.supportEdge, lineWidth: 1))
-        .gtTablePartTextCap()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("free-hint")
     }
@@ -110,7 +109,7 @@ struct FreeHintCard: View {
                 row(language.text("팟", "Pot"), chips(hint.potAfterCall), id: "pot")
                 row(language.text("체크 비용", "Cost to check"), language.text("무료", "Free"), id: "cost")
             }
-            Text(FreeTableWords.chartAdvice(hint.strength, language: language))
+            Text(Self.rule(hint, in: language))
                 .font(GT.body(13)).foregroundStyle(GT.supportInk)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 2)
@@ -170,6 +169,19 @@ struct FreeHintCard: View {
     static func share(_ percent: Int, in language: LearningLanguage) -> String {
         let share = PracticeHint.oneIn(percent: percent).map { "1/\($0)" } ?? "\(percent)%"
         return language.text("팟의 \(share)", "\(share) of the pot")
+    }
+
+    static func rule(_ hint: PracticeHint, in language: LearningLanguage) -> String {
+        switch (hint.strength, hint.verdict) {
+        case (.premium, .call), (.strong, .call), (.topPair, .call):
+            return language.text("지금은 레이즈할 수 없어요. 콜하면 계속할 수 있어요.",
+                                 "Raising is unavailable here. Call to stay in the hand.")
+        case (.premium, .check), (.strong, .check), (.topPair, .check):
+            return language.text("지금은 추가로 걸 수 없어요. 체크하면 계속할 수 있어요.",
+                                 "You can't bet here. Check to stay in the hand.")
+        default:
+            return FreeTableWords.chartAdvice(hint.strength, language: language)
+        }
     }
 }
 

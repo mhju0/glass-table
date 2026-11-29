@@ -108,6 +108,15 @@ struct FreeTableDecisionReviewTests {
         #expect(FreeTableView.role(of: .raise(to: 6)) == .aggressive)
     }
 
+    @Test func hintExplainsTheAvailableActionWhenARaiseIsBlocked() {
+        let call = PracticeHint(verdict: .call, strength: .premium, boardCount: 0, toCall: 4,
+                                potAfterCall: 8, requiredEquityPercent: 50)
+        let raise = PracticeHint(verdict: .raise(to: 8), strength: .premium, boardCount: 0, toCall: 4,
+                                 potAfterCall: 8, requiredEquityPercent: 50)
+        #expect(FreeHintCard.rule(call, in: .english) == "Raising is unavailable here. Call to stay in the hand.")
+        #expect(FreeHintCard.rule(raise, in: .english).hasPrefix("Raise your best starting hands"))
+    }
+
     @Test func gameRecapUsesSavedActionCountsAndExactDenominator() {
         let english = QuickPlayRecapWords.headline(folds: 1, checks: 2, calls: 5, bets: 1, raises: 1,
                                                    language: .english)

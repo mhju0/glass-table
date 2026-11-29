@@ -68,6 +68,11 @@ struct UnitAView: View {
                     focus = .feedback
                 }
             }
+            .onChange(of: pickDraft?.attempt.phase) { _, phase in
+                guard let phase, phase != .picking else { return }
+                proxy.scrollTo(ScrollTarget.feedback, anchor: .top)
+                focus = .feedback
+            }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             action(progress)
