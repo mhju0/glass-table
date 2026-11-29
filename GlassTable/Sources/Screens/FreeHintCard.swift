@@ -25,7 +25,8 @@ struct FreeHintCard: View {
             } else if let needShare = hint.breakEvenShare {
                 FreeHintBar(needText: Self.share(callCost: hint.callCost, pot: hint.potAfterCall, in: language),
                             needShare: needShare, win: hint.winPercent, winShare: hint.winShare,
-                            comparison: hint.isEstimateBelowBreakEven, assumptions: comparisonAssumptions)
+                            comparison: hint.isEstimateBelowBreakEven, drawEstimate: !hint.hasPendingOpponentCall,
+                            assumptions: comparisonAssumptions)
             }
         }
         .padding(.horizontal, 12).padding(.top, 4).padding(.bottom, 12)
@@ -236,6 +237,7 @@ struct FreeHintBar: View {
     let win: Int?
     let winShare: Double?
     let comparison: Bool?
+    let drawEstimate: Bool
     let assumptions: String
 
     var body: some View {
@@ -245,8 +247,9 @@ struct FreeHintBar: View {
                 ZStack(alignment: .leading) {
                     RoundedRectangle(cornerRadius: 3).fill(GT.progressTrack)
                         .frame(height: 6)
-                    if let winShare, let comparison {
-                        RoundedRectangle(cornerRadius: 3).fill(comparison ? GT.suitRed : GT.green)
+                    if let winShare, drawEstimate {
+                        let color = comparison.map { $0 ? GT.suitRed : GT.green } ?? GT.supportInk
+                        RoundedRectangle(cornerRadius: 3).fill(color)
                             .frame(width: width * CGFloat(min(winShare, 1)), height: 6)
                     }
                     Rectangle().fill(GT.ink)
