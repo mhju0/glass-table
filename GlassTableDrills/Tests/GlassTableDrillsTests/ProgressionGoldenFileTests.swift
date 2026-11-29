@@ -484,6 +484,7 @@ final class ProgressionGoldenFileTests: XCTestCase {
         XCTAssertTrue(unit.apply(.advance))
 
         expected.unitA = unit
+        expected.unitACardDraft = nil
         try s.save(expected)
         guard case let .loaded(restored) = s.load() else {
             return XCTFail("Unit A must resume at the next activity")
