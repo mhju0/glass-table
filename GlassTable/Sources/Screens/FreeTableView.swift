@@ -602,7 +602,7 @@ struct FreeTableView: View {
     private func winRequest(_ table: PracticeTableState) -> String? {
         let decision = PracticeHintPanel.decision(table)
         guard hint.face(at: decision) != .closed, winDecision != decision,
-              liveHint(table)?.toCall ?? 0 > 0 else { return nil }
+              let live = liveHint(table), live.toCall > 0, !live.hasContestedSidePot else { return nil }
         return decision
     }
 
