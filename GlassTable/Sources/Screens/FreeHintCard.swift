@@ -157,6 +157,10 @@ struct FreeHintCard: View {
             notes.append(language.text("예상 지분은 추가 베팅이 없다고 가정해요.",
                                        "The estimate assumes no further betting."))
         }
+        if hint.winPercent != nil, hint.boardCount == 5, !hint.potAfterCall.isMultiple(of: 2) {
+            notes.append(language.text("추정치는 무승부 팟을 똑같이 나눠요. 남는 칩은 자리 순서대로 가요.",
+                                       "The estimate splits ties evenly. The table awards an odd chip by seat order."))
+        }
         if let fallsShort = hint.isEstimateBelowBreakEven {
             notes.append(fallsShort
                          ? language.text("예상 지분이 본전에 못 미쳐요.", "The estimate falls short of break-even.")

@@ -27,7 +27,9 @@ public struct PracticeHint: Equatable, Sendable {
     }
 
     public var isEstimateBelowBreakEven: Bool? {
-        guard boardCount == 5, !hasPendingOpponentCall, !winIsSampled, let winShare, let breakEvenShare else { return nil }
+        // Exact heads-up equity splits ties evenly. An odd chip goes by seat order.
+        guard boardCount == 5, potAfterCall.isMultiple(of: 2), !hasPendingOpponentCall, !winIsSampled,
+              let winShare, let breakEvenShare else { return nil }
         return winShare < breakEvenShare
     }
     /// A single-pot estimate cannot be compared with the call price when a live opponent

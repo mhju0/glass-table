@@ -140,6 +140,10 @@ import GlassTableEngine
     #expect(hint.with(winShare: 0.25).isEstimateBelowBreakEven == false)
     #expect(hint.with(winShare: 0.2464, sampled: true).isEstimateBelowBreakEven == nil)
 
+    let oddPot = PracticeHint(verdict: .call, strength: .weakPair, boardCount: 5, toCall: 2,
+                              potAfterCall: 13, requiredEquityPercent: 15, winShare: 0.155)
+    #expect(oddPot.isEstimateBelowBreakEven == nil)
+
     let earlier = PracticeHint(verdict: .call, strength: .weakPair, boardCount: 4, toCall: 2,
                                potAfterCall: 8, requiredEquityPercent: 25, winShare: 0.2464)
     #expect(earlier.isEstimateBelowBreakEven == nil)
