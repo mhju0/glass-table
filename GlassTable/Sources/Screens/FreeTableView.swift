@@ -40,7 +40,7 @@ struct FreeTableView: View {
     @State private var hint = PracticeHintPanel()
     /// The win estimate for the decision `winDecision`, worked out once the hint opens.
     @State private var winDecision = ""
-    @State private var winPercent: Int?
+    @State private var winShare: Double?
     @State private var winFollowsActions = true
     @State private var revealFolded = false
     @State private var confirmNewTable = false
@@ -650,7 +650,7 @@ struct FreeTableView: View {
               PracticeHintPanel.decision(shown) == decision else { return }
         withDockMotion {
             winDecision = decision
-            winPercent = chance?.percent
+            winShare = chance?.share
             winFollowsActions = chance?.followsActions ?? true
         }
     }
@@ -697,7 +697,7 @@ struct FreeTableView: View {
               visualProjection(table)?.heroExposed ?? true,
               let hint = PracticeHint(table: table) else { return nil }
         guard winDecision == PracticeHintPanel.decision(table) else { return hint }
-        return hint.with(winPercent: winPercent, followsActions: winFollowsActions)
+        return hint.with(winShare: winShare, followsActions: winFollowsActions)
     }
 
     /// "Your turn", the price and the pot on one line, and the Hint button.
@@ -852,7 +852,7 @@ struct FreeTableView: View {
             ? language.text("먼저 걸기", "Bet first") : language.text("더 올리기", "Increase")
         }
         return GTActionButton(title: title, price: price, role: role,
-                       freeTablePresentation: true, secondaryTitle: meaning,
+                       freeTablePresentation: true, secondaryTitle: meaning, cancelOnDrag: true,
                        minHeight: 87, action: action)
             .overlay {
                 // The hint's pick: a green edge, so the suggestion is visible without covering the price.

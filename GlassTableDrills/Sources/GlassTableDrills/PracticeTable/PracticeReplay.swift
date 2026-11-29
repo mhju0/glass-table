@@ -105,6 +105,7 @@ public struct PracticeDecisionFacts: Equatable {
     public let startingHand: String?
     /// The best made hand with the shared cards, after the flop.
     public let madeHand: HandBrief?
+    let streetWager: Int
     public let toCall: Int
     public let pot: Int
     /// Share of the final pot a call must win to break even, as a whole percent.
@@ -130,9 +131,9 @@ public struct PracticeDecisionFacts: Equatable {
             startingHand = nil
         }
         madeHand = board.count >= 3 ? bestHandOfAny(hole + board) : nil
-        let currentBet = max(frame.street == .preflop ? 2 : 0, frame.streetCommitted.max() ?? 0)
+        streetWager = max(frame.street == .preflop ? 2 : 0, frame.streetCommitted.max() ?? 0)
         toCall = frame.settled || frame.folded[0] ? 0
-            : min(frame.stacks[0], max(0, currentBet - frame.streetCommitted[0]))
+            : min(frame.stacks[0], max(0, streetWager - frame.streetCommitted[0]))
         pot = frame.pot
         requiredEquityPercent = Self.requiredEquityPercent(contributions: frame.committed, call: toCall)
     }

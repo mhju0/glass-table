@@ -1146,6 +1146,7 @@ struct GTActionButton: View {
     let role: GTActionRole
     var freeTablePresentation = false
     var secondaryTitle: String? = nil
+    var cancelOnDrag = false
     var minHeight: CGFloat = 56
     let action: () -> Void
 
@@ -1156,7 +1157,7 @@ struct GTActionButton: View {
     }
 
     @ViewBuilder private var styledButton: some View {
-        if freeTablePresentation {
+        if cancelOnDrag {
             button.buttonStyle(GTReleaseInsidePress())
         } else {
             button.buttonStyle(GTPress())

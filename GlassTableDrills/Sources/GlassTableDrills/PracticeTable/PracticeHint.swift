@@ -10,6 +10,7 @@ public struct PracticeHint: Equatable, Sendable {
     public let boardCount: Int
     public let madeHand: HandBrief?
     public let toCall: Int
+    public let isAllInCall: Bool
     /// Net call cost after any unmatched chips are returned.
     public let callCost: Int
     /// The pot the learner can win once they call: today's pot when nothing is owed.
@@ -17,7 +18,18 @@ public struct PracticeHint: Equatable, Sendable {
     /// Share of `potAfterCall` a call must win to break even. Nil when nothing is owed.
     public let requiredEquityPercent: Int?
     /// The learner's estimated share at showdown, including split pots.
-    public let winPercent: Int?
+    public let winShare: Double?
+    public var winPercent: Int? { winShare.map { Int(($0 * 100).rounded()) } }
+
+    public var breakEvenShare: Double? {
+        guard toCall > 0, potAfterCall > 0 else { return nil }
+        return Double(callCost) / Double(potAfterCall)
+    }
+
+    public var isEstimateBelowBreakEven: Bool? {
+        guard boardCount == 5, !hasPendingOpponentCall, let winShare, let breakEvenShare else { return nil }
+        return winShare < breakEvenShare
+    }
     /// A single-pot estimate cannot be compared with the call price when a live opponent
     /// cannot match the portion that the learner and another opponent can contest.
     public let hasContestedSidePot: Bool
@@ -27,18 +39,20 @@ public struct PracticeHint: Equatable, Sendable {
     public let winFollowsActions: Bool
 
     public init(verdict: PracticeAction, strength: PracticeCoachStep.Strength, boardCount: Int, toCall: Int,
-                potAfterCall: Int, requiredEquityPercent: Int?, winPercent: Int? = nil,
+                potAfterCall: Int, requiredEquityPercent: Int?, winShare: Double? = nil,
                 winFollowsActions: Bool = true, hasContestedSidePot: Bool = false,
-                hasPendingOpponentCall: Bool = false, callCost: Int? = nil, madeHand: HandBrief? = nil) {
+                hasPendingOpponentCall: Bool = false, callCost: Int? = nil, madeHand: HandBrief? = nil,
+                isAllInCall: Bool = false) {
         self.verdict = verdict
         self.strength = strength
         self.boardCount = boardCount
         self.madeHand = madeHand
         self.toCall = toCall
+        self.isAllInCall = isAllInCall
         self.callCost = callCost ?? toCall
         self.potAfterCall = potAfterCall
         self.requiredEquityPercent = requiredEquityPercent
-        self.winPercent = hasContestedSidePot ? nil : winPercent
+        self.winShare = hasContestedSidePot ? nil : winShare
         self.winFollowsActions = winFollowsActions
         self.hasContestedSidePot = hasContestedSidePot
         self.hasPendingOpponentCall = hasPendingOpponentCall
@@ -60,17 +74,17 @@ public struct PracticeHint: Equatable, Sendable {
         madeHand = facts.madeHand
         toCall = facts.toCall
         let frame = table.frame(after: table.replaySteps.count)
+        isAllInCall = toCall > 0 && toCall == frame.stacks[0]
         let price = facts.toCall > 0
             ? PracticeDecisionFacts.callPrice(contributions: frame.committed, call: facts.toCall) : nil
         callCost = price?.cost ?? facts.toCall
         potAfterCall = price?.potAfterCall ?? facts.pot + facts.toCall
         requiredEquityPercent = facts.requiredEquityPercent
-        winPercent = nil
+        winShare = nil
         winFollowsActions = true
         hasContestedSidePot = Self.hasContestedSidePot(frame, call: toCall)
-        let learnerWager = frame.streetCommitted[0] + toCall
         hasPendingOpponentCall = frame.streetCommitted.indices.dropFirst().contains {
-            !frame.folded[$0] && frame.stacks[$0] > 0 && frame.streetCommitted[$0] < learnerWager
+            !frame.folded[$0] && frame.stacks[$0] > 0 && frame.streetCommitted[$0] < facts.streetWager
         }
     }
 
@@ -84,12 +98,12 @@ public struct PracticeHint: Equatable, Sendable {
 
     /// The same hint with the learner's estimated pot share. It only fills the bar
     /// and the "Why?" row: the verdict stays the beginner chart's.
-    public func with(winPercent: Int?, followsActions: Bool = true) -> PracticeHint {
+    public func with(winShare: Double?, followsActions: Bool = true) -> PracticeHint {
         PracticeHint(verdict: verdict, strength: strength, boardCount: boardCount, toCall: toCall,
                      potAfterCall: potAfterCall, requiredEquityPercent: requiredEquityPercent,
-                     winPercent: winPercent, winFollowsActions: followsActions,
+                     winShare: winShare, winFollowsActions: followsActions,
                      hasContestedSidePot: hasContestedSidePot, hasPendingOpponentCall: hasPendingOpponentCall,
-                     callCost: callCost, madeHand: madeHand)
+                     callCost: callCost, madeHand: madeHand, isAllInCall: isAllInCall)
     }
 
     /// "1 in N" for a percent, only when that fraction rounds to the same whole percent.

@@ -157,4 +157,10 @@ struct FreeTableDecisionReviewTests {
         }
     }
 
+    @Test func hintCallsOutWhenTheCallCommitsTheWholeStack() {
+        let hint = PracticeHint(verdict: .call, strength: .topPair, boardCount: 5, toCall: 4,
+                                potAfterCall: 10, requiredEquityPercent: 40, isAllInCall: true)
+        #expect(FreeHintCard.verdictName(hint, in: .english) == "All-in call")
+        #expect(FreeHintCard.verdictName(hint, in: .korean) == "올인 콜")
+    }
 }

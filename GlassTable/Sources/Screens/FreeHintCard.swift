@@ -23,8 +23,8 @@ struct FreeHintCard: View {
             if expanded {
                 rows
             } else if let need = hint.requiredEquityPercent {
-                FreeHintBar(need: need, win: hint.winPercent, comparesToPrice: comparesToPrice,
-                            assumptions: comparisonAssumptions)
+                FreeHintBar(need: need, needShare: hint.breakEvenShare, win: hint.winPercent, winShare: hint.winShare,
+                            comparison: hint.isEstimateBelowBreakEven, assumptions: comparisonAssumptions)
             }
         }
         .padding(.horizontal, 12).padding(.top, 4).padding(.bottom, 12)
@@ -86,8 +86,7 @@ struct FreeHintCard: View {
                     Divider().overlay(GT.supportEdge.opacity(0.5))
                     row(language.text("본전에 필요한 비율", "Share to break even"), Self.share(need, in: language), id: "need")
                     if let win = hint.winPercent {
-                        row(language.text("예상 팟 지분", "Estimated pot share"), "\(win)%", id: "win",
-                            ink: comparesToPrice && win < need ? GT.suitRed : GT.supportInk)
+                        row(language.text("예상 팟 지분", "Estimated pot share"), "\(win)%", id: "win")
                     }
                     if hint.winPercent != nil {
                         Text(hint.winFollowsActions
@@ -126,10 +125,6 @@ struct FreeHintCard: View {
         .accessibilityIdentifier("free-hint-rows")
     }
 
-    private var comparesToPrice: Bool {
-        hint.boardCount == 5 && !hint.hasPendingOpponentCall
-    }
-
     private var comparisonAssumptions: String {
         var notes: [String] = []
         if hint.hasPendingOpponentCall {
@@ -147,7 +142,7 @@ struct FreeHintCard: View {
         return notes.joined(separator: " ")
     }
 
-    private func row(_ label: String, _ value: String, id: String, ink: Color = GT.supportInk) -> some View {
+    private func row(_ label: String, _ value: String, id: String) -> some View {
         let layout = typeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
             : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 8))
@@ -155,7 +150,7 @@ struct FreeHintCard: View {
             Text(label).font(GT.body(14)).foregroundStyle(GT.supportInk)
                 .fixedSize(horizontal: false, vertical: true)
             if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
-            Text(value).font(GT.semibold(15).monospacedDigit()).foregroundStyle(ink)
+            Text(value).font(GT.semibold(15).monospacedDigit()).foregroundStyle(GT.supportInk)
                 .fixedSize()
         }
         .accessibilityElement(children: .combine)
@@ -172,7 +167,7 @@ struct FreeHintCard: View {
         switch hint.verdict {
         case .fold: language.text("폴드", "Fold")
         case .check: language.text("체크", "Check")
-        case .call: language.text("콜", "Call")
+        case .call: hint.isAllInCall ? language.text("올인 콜", "All-in call") : language.text("콜", "Call")
         case .raise: hint.toCall == 0 && hint.boardCount >= 3
             ? language.text("벳", "Bet") : language.text("레이즈", "Raise")
         }
@@ -218,8 +213,10 @@ struct FreeHintCard: View {
 struct FreeHintBar: View {
     @Environment(\.learningLanguage) private var language
     let need: Int
+    let needShare: Double?
     let win: Int?
-    let comparesToPrice: Bool
+    let winShare: Double?
+    let comparison: Bool?
     let assumptions: String
 
     var body: some View {
@@ -229,13 +226,13 @@ struct FreeHintBar: View {
                 ZStack(alignment: .leading) {
                     RoundedRectangle(cornerRadius: 3).fill(GT.progressTrack)
                         .frame(height: 6)
-                    if let win, comparesToPrice {
-                        RoundedRectangle(cornerRadius: 3).fill(win < need ? GT.suitRed : GT.green)
-                            .frame(width: width * CGFloat(min(win, 100)) / 100, height: 6)
+                    if let winShare, let comparison {
+                        RoundedRectangle(cornerRadius: 3).fill(comparison ? GT.suitRed : GT.green)
+                            .frame(width: width * CGFloat(min(winShare, 1)), height: 6)
                     }
                     Rectangle().fill(GT.ink)
                         .frame(width: 2, height: 16)
-                        .offset(x: min(max(0, width * CGFloat(need) / 100 - 1), width - 2))
+                        .offset(x: min(max(0, width * CGFloat(needShare ?? Double(need) / 100) - 1), width - 2))
                 }
                 .frame(height: 16)
             }

@@ -122,3 +122,15 @@ import GlassTableEngine
     shortBlinds.stacks = [10, 0, 0, 10]
     #expect(PracticeHint.hasContestedSidePot(shortBlinds, call: 2), "The funded opponent can match the full call")
 }
+
+@Test func riverHintComparesUnroundedShares() {
+    let hint = PracticeHint(verdict: .call, strength: .weakPair, boardCount: 5, toCall: 2,
+                            potAfterCall: 8, requiredEquityPercent: 25, winShare: 0.2464)
+    #expect(hint.winPercent == 25)
+    #expect(hint.isEstimateBelowBreakEven == true)
+    #expect(hint.with(winShare: 0.25).isEstimateBelowBreakEven == false)
+
+    let earlier = PracticeHint(verdict: .call, strength: .weakPair, boardCount: 4, toCall: 2,
+                               potAfterCall: 8, requiredEquityPercent: 25, winShare: 0.2464)
+    #expect(earlier.isEstimateBelowBreakEven == nil)
+}
