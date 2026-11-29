@@ -35,25 +35,20 @@ private struct GTReleaseInsidePress: PrimitiveButtonStyle {
     }
 
     private struct Press: View {
-        @Environment(\.accessibilityReduceMotion) private var reduceMotion
         @Environment(\.isEnabled) private var isEnabled
-        @GestureState private var pressed = false
         @State private var size = CGSize.zero
         let configuration: Configuration
 
         var body: some View {
             configuration.label
-                .scaleEffect(pressed && !reduceMotion ? 0.97 : 1)
-                .opacity(pressed ? 0.78 : 1)
-                .animation(reduceMotion ? nil : GT.Motion.press, value: pressed)
                 .contentShape(Rectangle())
                 .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
                 .simultaneousGesture(
-                    DragGesture(minimumDistance: 0)
-                        .updating($pressed) { value, state, _ in state = accepts(value) }
-                        .onEnded { value in
-                            if accepts(value) { configuration.trigger() }
+                    SpatialTapGesture().onEnded { value in
+                        if isEnabled && CGRect(origin: .zero, size: size).contains(value.location) {
+                            configuration.trigger()
                         }
+                    }
                 )
                 .accessibilityAddTraits(.isButton)
                 .accessibilityAction {
@@ -61,11 +56,6 @@ private struct GTReleaseInsidePress: PrimitiveButtonStyle {
                 }
         }
 
-        private func accepts(_ value: DragGesture.Value) -> Bool {
-            let bounds = CGRect(origin: .zero, size: size)
-            return isEnabled && bounds.contains(value.startLocation) && bounds.contains(value.location)
-                && abs(value.translation.width) <= 16 && abs(value.translation.height) <= 16
-        }
     }
 }
 
