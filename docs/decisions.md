@@ -1235,3 +1235,18 @@ its shard on the first attempt. Before any macOS runner starts, `ui-tests.yml` c
 list (`tools/ci_flaky_allowlist.py`): every listed test must exist and every listed issue
 must be open with the `flaky-test` label, or the run fails. A fixed flake leaves the list
 when its issue is closed.
+
+### D66 · Match lesson length to the skill and revisit misses in the same lesson
+**Status: ACTIVE for the pilot (owner direction, 2026-11-26).**
+
+Choose the number of lessons and scheduled questions that the skill needs. Ten is
+not a target. After the scheduled questions, return to the missed questions in
+their original order. The one-pair Showdown lesson (B2) is the pilot. It uses the
+existing worked example, two guided comparisons and eight independent comparisons
+with balanced wins for each side. Other lesson lengths stay as they are.
+
+B2 retains its existing once-per-miss limit for the pilot. The first independent
+answers still determine the score and pass, with hinted answers excluded from
+independent credit. The retry answers are separate. The saved session, next-day
+review and Unit B completion rules stay as they are. Show scheduled progress and
+remaining retries separately so the scheduled progress bar stays full during retries.
