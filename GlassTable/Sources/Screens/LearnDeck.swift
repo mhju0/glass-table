@@ -524,8 +524,11 @@ struct LearnLessonResult: View {
                     .font(GT.title(26)).foregroundStyle(GT.ink)
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityIdentifier("learn-lesson-result-title")
-                Text(language.text("첫 답변 \(result.firstRight) / \(result.questionCount)",
-                                   "First answers \(result.firstRight) / \(result.questionCount)"))
+                Text(lesson == .unitB(.pairComparison)
+                     ? language.text("이전 최고 기록 \(result.firstRight)/\(result.questionCount)",
+                                     "Previous best \(result.firstRight)/\(result.questionCount)")
+                     : language.text("첫 답변 \(result.firstRight)/\(result.questionCount)",
+                                     "First answers \(result.firstRight)/\(result.questionCount)"))
                 if result.retryCount > 0 {
                     Text(language.text("정정 \(result.retryRight) / \(result.retryCount)",
                                        "Corrections \(result.retryRight) / \(result.retryCount)"))

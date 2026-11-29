@@ -230,11 +230,13 @@ final class FreeDockFlowTests: XCTestCase {
         XCTAssertGreaterThan(visible.height, 20)
         let start = app.coordinate(withNormalizedOffset: .zero)
             .withOffset(CGVector(dx: visible.midX, dy: visible.midY))
-        let end = start.withOffset(CGVector(dx: 0, dy: -100))
-        start.press(forDuration: 0.2, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.3)
-        XCTAssertTrue(fold.isEnabled, "A drag from Fold must cancel the press")
-        XCTAssertEqual(facts.label, before)
-        XCTAssertFalse(app.buttons["free-next-hand"].exists)
+        for distance: CGFloat in [11, 100] {
+            let end = start.withOffset(CGVector(dx: 0, dy: -distance))
+            start.press(forDuration: 0.2, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.3)
+            XCTAssertTrue(fold.isEnabled, "A \(distance)-point drag from Fold must cancel the press")
+            XCTAssertEqual(facts.label, before)
+            XCTAssertFalse(app.buttons["free-next-hand"].exists)
+        }
         if scroll.exists {
             XCTAssertLessThan(fold.frame.minY, original.minY, "The dock pan still scrolls")
         }

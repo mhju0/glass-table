@@ -84,9 +84,14 @@ private struct GTReleaseInsideTouch: UIViewRepresentable {
         context.coordinator.touch = self
     }
 
+    static func dismantleUIView(_ view: UIView, coordinator: Coordinator) {
+        coordinator.stopWatchingScroll()
+    }
+
     final class Coordinator: NSObject, UIGestureRecognizerDelegate {
         var touch: GTReleaseInsideTouch
         private var start: CGPoint?
+        private var scrollPans: [UIPanGestureRecognizer] = []
 
         init(touch: GTReleaseInsideTouch) { self.touch = touch }
 
@@ -102,23 +107,54 @@ private struct GTReleaseInsideTouch: UIViewRepresentable {
             switch gesture.state {
             case .began:
                 start = location
-                touch.pressing(true)
+                watchScroll(from: view)
+                if scrollPans.contains(where: { Self.hasPanned($0) }) { finishPress() }
+                else { touch.pressing(true) }
             case .changed, .ended:
-                let accepted = start.map {
-                    view.bounds.contains(gesture.location(in: view))
-                        && hypot(location.x - $0.x, location.y - $0.y) <= 12
-                } ?? false
+                guard let start else { return }
+                let accepted = view.bounds.contains(gesture.location(in: view))
+                    && hypot(location.x - start.x, location.y - start.y) <= 8
+                    && !scrollPans.contains(where: { Self.hasPanned($0) })
                 if !accepted || gesture.state == .ended {
-                    start = nil
-                    touch.pressing(false)
+                    finishPress()
                     if accepted { touch.activate() }
                 }
             case .cancelled, .failed:
-                start = nil
-                touch.pressing(false)
+                finishPress()
             default:
                 break
             }
+        }
+
+        private func watchScroll(from view: UIView) {
+            var ancestor = view.superview
+            while let parent = ancestor {
+                if let scroll = parent as? UIScrollView {
+                    let pan = scroll.panGestureRecognizer
+                    pan.addTarget(self, action: #selector(scrollDidPan(_:)))
+                    scrollPans.append(pan)
+                }
+                ancestor = parent.superview
+            }
+        }
+
+        func stopWatchingScroll() {
+            for pan in scrollPans { pan.removeTarget(self, action: #selector(scrollDidPan(_:))) }
+            scrollPans.removeAll()
+        }
+
+        private static func hasPanned(_ pan: UIPanGestureRecognizer) -> Bool {
+            pan.state == .began || pan.state == .changed || pan.state == .ended
+        }
+
+        @objc private func scrollDidPan(_ pan: UIPanGestureRecognizer) {
+            if Self.hasPanned(pan) { finishPress() }
+        }
+
+        private func finishPress() {
+            start = nil
+            stopWatchingScroll()
+            touch.pressing(false)
         }
     }
 }
