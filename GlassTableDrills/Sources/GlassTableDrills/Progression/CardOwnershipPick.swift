@@ -68,9 +68,25 @@ public struct CardOwnershipPick: Equatable, Sendable {
     }
 }
 
-/// One learner's tapping on a `CardOwnershipPick`: pick, check, and after a miss try
-/// again with the right picks kept. The saved lesson progress records only the first
-/// check; later tries happen on screen until the learner gets it right.
+/// The cards picked before Check, tied to the authored activity.
+public struct CardOwnershipDraft: Codable, Equatable, Sendable {
+    public let activityID: String
+    public let cards: [String]
+
+    public init?(activityID: String, picked: Set<Card>) {
+        guard !picked.isEmpty else { return nil }
+        self.activityID = activityID
+        self.cards = picked.map(\.description).sorted()
+    }
+
+    func isValid(activityID: String, pick: CardOwnershipPick) -> Bool {
+        self.activityID == activityID && !cards.isEmpty && cards.count <= pick.required
+            && Set(cards).count == cards.count
+            && Set(cards).isSubset(of: Set((pick.mine + pick.shared).map(\.description)))
+    }
+}
+
+/// Tracks the picks on screen. The score records the first check only.
 public struct CardOwnershipAttempt: Equatable, Sendable {
     public enum Phase: Equatable, Sendable {
         case picking
@@ -89,7 +105,7 @@ public struct CardOwnershipAttempt: Equatable, Sendable {
 
     /// Rebuilds the screen after a relaunch. A saved right answer shows the right
     /// picks; a saved miss shows the miss with nothing to keep.
-    public init(pick: CardOwnershipPick, restoring correct: Bool?) {
+    public init(pick: CardOwnershipPick, restoring correct: Bool?, draft: CardOwnershipDraft? = nil) {
         self.pick = pick
         switch correct {
         case .some(true):
@@ -98,7 +114,9 @@ public struct CardOwnershipAttempt: Equatable, Sendable {
         case .some(false):
             phase = .wrong([])
         case .none:
-            break
+            if let draft {
+                for card in pick.mine + pick.shared where draft.cards.contains(card.description) { toggle(card) }
+            }
         }
     }
 

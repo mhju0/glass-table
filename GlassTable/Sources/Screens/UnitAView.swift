@@ -145,15 +145,21 @@ struct UnitAView: View {
 
     private func attempt(for activity: UnitAActivity, progress: UnitAProgress) -> CardOwnershipAttempt? {
         guard let pick = activity.pick else { return nil }
+        if !progress.revealed { return CardOwnershipAttempt(pick: pick, restoring: nil, draft: model.state.unitACardDraft) }
         if let pickDraft, pickDraft.key == pickKey(activity, progress: progress) { return pickDraft.attempt }
-        return CardOwnershipAttempt(pick: pick, restoring: progress.revealed ? progress.answeredCorrectly : nil)
+        return CardOwnershipAttempt(pick: pick, restoring: progress.answeredCorrectly)
     }
 
     private func updateAttempt(_ activity: UnitAActivity, progress: UnitAProgress,
                                _ change: (inout CardOwnershipAttempt) -> Void) {
         guard var attempt = attempt(for: activity, progress: progress) else { return }
         change(&attempt)
-        pickDraft = (pickKey(activity, progress: progress), attempt)
+        if progress.revealed {
+            pickDraft = (pickKey(activity, progress: progress), attempt)
+        } else if let openingEpoch, model.state.unitA == progress {
+            let draft = CardOwnershipDraft(activityID: activity.id, picked: attempt.picked)
+            model.saveCardOwnershipDraft(draft, at: \.unitACardDraft, expectedEpoch: openingEpoch)
+        }
     }
 
     /// Check grades on screen; the first check of a question is also the saved answer.
@@ -161,10 +167,8 @@ struct UnitAView: View {
         guard var attempt = attempt(for: activity, progress: progress),
               let correct = attempt.check() else { return }
         if !progress.revealed, let choice = activity.pickChoice(correct: correct) {
-            if progress.selection != choice { apply(.select(choice), from: progress) }
-            guard let selected = model.state.unitA, selected.selection == choice else { return }
-            apply(.submit, from: selected)
-            guard model.state.unitA?.revealed == true else { return }
+            guard let openingEpoch, model.applyUnitA(.submit, from: progress, expectedEpoch: openingEpoch,
+                                                    selecting: choice) else { return }
         }
         pickDraft = (pickKey(activity, progress: progress), attempt)
         focus = .feedback

@@ -260,6 +260,11 @@ public struct ProgressionStore {
                   state.schemaVersion >= 7 && state.pairLesson?.bestFirstRight != nil && $0.isValid
               }) ?? true,
               state.unitA.map({ state.schemaVersion >= 8 && $0.isValid }) ?? true,
+              state.unitACardDraft.map({ draft in
+                  guard state.schemaVersion >= 18, let progress = state.unitA, !progress.revealed,
+                        let activity = progress.activity, let pick = activity.pick else { return false }
+                  return draft.isValid(activityID: activity.id, pick: pick)
+              }) ?? true,
               state.unitB.map({ state.schemaVersion >= 9 && $0.isValid }) ?? true,
               state.unitB?.pairBestFirstRight.map({ $0 <= (state.pairLesson?.bestFirstRight ?? 0) }) ?? true,
               state.tableCourse.map({
@@ -273,6 +278,11 @@ public struct ProgressionStore {
               state.hasValidMasteryReview,
               state.progress(in: .milestone) == nil || state.progress(in: .chips)?.phase == .finished,
               state.courseReview.map({ state.schemaVersion >= 10 && $0.isValid(in: state) }) ?? true,
+              state.courseReviewCardDraft.map({ draft in
+                  guard state.schemaVersion >= 18, let review = state.courseReview, !review.revealed,
+                        let activity = review.activity, let pick = activity.pick else { return false }
+                  return draft.isValid(activityID: activity.id, pick: pick)
+              }) ?? true,
               state.recentHands.count <= 200,
               Set(state.recentHands.map(\.handID)).count == state.recentHands.count,
               state.recentHands.allSatisfy({ DayKey(raw: $0.day) != nil }),

@@ -320,15 +320,23 @@ struct CourseReviewView: View {
 
     private func attempt(for activity: CourseReviewActivity, session: CourseReviewSession) -> CardOwnershipAttempt? {
         guard let pick = activity.pick else { return nil }
+        if !session.revealed {
+            return CardOwnershipAttempt(pick: pick, restoring: nil, draft: model.state.courseReviewCardDraft)
+        }
         if let pickDraft, pickDraft.key == pickKey(activity, session: session) { return pickDraft.attempt }
-        return CardOwnershipAttempt(pick: pick, restoring: session.revealed ? session.answeredCorrectly : nil)
+        return CardOwnershipAttempt(pick: pick, restoring: session.answeredCorrectly)
     }
 
     private func updateAttempt(_ activity: CourseReviewActivity, session: CourseReviewSession,
                                _ change: (inout CardOwnershipAttempt) -> Void) {
         guard var attempt = attempt(for: activity, session: session) else { return }
         change(&attempt)
-        pickDraft = (pickKey(activity, session: session), attempt)
+        if session.revealed {
+            pickDraft = (pickKey(activity, session: session), attempt)
+        } else if let openingEpoch, model.state.courseReview == session {
+            let draft = CardOwnershipDraft(activityID: activity.id, picked: attempt.picked)
+            model.saveCardOwnershipDraft(draft, at: \.courseReviewCardDraft, expectedEpoch: openingEpoch)
+        }
     }
 
     /// Check grades on screen; the first check of a question is also the saved answer.
@@ -336,10 +344,8 @@ struct CourseReviewView: View {
         guard var attempt = attempt(for: activity, session: session),
               let correct = attempt.check() else { return }
         if !session.revealed, let choice = activity.pickChoice(correct: correct) {
-            if session.selection != choice { apply(.select(choice), to: session) }
-            guard let selected = model.state.courseReview, selected.selection == choice else { return }
-            apply(.submit, to: selected)
-            guard model.state.courseReview?.revealed == true else { return }
+            guard let openingEpoch, model.applyCourseReview(.submit, from: session, expectedEpoch: openingEpoch,
+                                                            selecting: choice) else { return }
         }
         pickDraft = (pickKey(activity, session: session), attempt)
         focus = .feedback

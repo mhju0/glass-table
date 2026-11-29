@@ -221,7 +221,7 @@ public struct FirstLessonSnapshot: Codable, Equatable, Sendable {
 /// `pairLesson`. Schema 7 adds `pairLessonFollowUp`. Schema 8 adds `unitA` and schema 9 adds `unitB`.
 /// Any new key or new meaning bumps the schema (ADR 0001).
 public struct ProgressState: Codable, Equatable, Sendable {
-    public static let currentSchemaVersion = 17
+    public static let currentSchemaVersion = 18
     /// Ring-buffer cap for the answer log. Bounded on purpose — an unbounded history
     /// is the one thing that would make a single-file store the wrong choice.
     public static let answerLogCap = 500
@@ -267,8 +267,10 @@ public struct ProgressState: Codable, Equatable, Sendable {
     public var pairLesson: PairLessonProgress?
     public var pairLessonFollowUp: PairLessonFollowUpProgress?
     public var unitA: UnitAProgress?
+    public var unitACardDraft: CardOwnershipDraft?
     public var unitB: UnitBProgress?
     public var courseReview: CourseReviewSession?
+    public var courseReviewCardDraft: CardOwnershipDraft?
     public var tableCourse: [String: TableCourseProgress]?
     public internal(set) var masteryReview: [String: MasteryReviewAppointment]?
 
@@ -333,11 +335,17 @@ public struct ProgressState: Codable, Equatable, Sendable {
              tableState, freePlayQuest, recentHands, quickPlaySessions, activeQuickPlaySessionID
         case processedAttemptIDs, basicsLessonCompleted, lessonTrend, openingDismissed, pendingFirstLesson
         case lastNodeID, pairLesson, pairLessonFollowUp, unitA, unitB, courseReview, tableCourse, masteryReview
+        case unitACardDraft, courseReviewCardDraft
     }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         schemaVersion = try c.decode(Int.self, forKey: .schemaVersion)
+        if schemaVersion < 18, c.contains(.unitACardDraft) || c.contains(.courseReviewCardDraft) {
+            throw DecodingError.dataCorruptedError(
+                forKey: c.contains(.unitACardDraft) ? .unitACardDraft : .courseReviewCardDraft, in: c,
+                debugDescription: "Card-pick drafts require schema 18 or newer")
+        }
         if schemaVersion < 17, c.contains(.freePlayQuest) {
             throw DecodingError.dataCorruptedError(forKey: .freePlayQuest, in: c,
                 debugDescription: "Free Play quest progress requires schema 17 or newer")
@@ -403,8 +411,10 @@ public struct ProgressState: Codable, Equatable, Sendable {
         pairLessonFollowUp = try c.decodeIfPresent(PairLessonFollowUpProgress.self,
                                                    forKey: .pairLessonFollowUp)
         unitA = try c.decodeIfPresent(UnitAProgress.self, forKey: .unitA)
+        unitACardDraft = try c.decodeIfPresent(CardOwnershipDraft.self, forKey: .unitACardDraft)
         unitB = try c.decodeIfPresent(UnitBProgress.self, forKey: .unitB)
         courseReview = try c.decodeIfPresent(CourseReviewSession.self, forKey: .courseReview)
+        courseReviewCardDraft = try c.decodeIfPresent(CardOwnershipDraft.self, forKey: .courseReviewCardDraft)
         tableCourse = try c.decodeIfPresent([String: TableCourseProgress].self, forKey: .tableCourse)
         masteryReview = try c.decodeIfPresent([String: MasteryReviewAppointment].self, forKey: .masteryReview)
     }

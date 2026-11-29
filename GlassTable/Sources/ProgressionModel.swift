@@ -354,11 +354,16 @@ final class ProgressionModel {
     }
 
     @discardableResult
-    func applyUnitA(_ action: UnitAAction, from previous: UnitAProgress, expectedEpoch: UUID) -> Bool {
+    func applyUnitA(_ action: UnitAAction, from previous: UnitAProgress, expectedEpoch: UUID,
+                    selecting choice: Int? = nil) -> Bool {
         guard expectedEpoch == epoch, state.unitA == previous else { return false }
         var updated = previous
+        if let choice, updated.selection != choice, !updated.apply(.select(choice)) { return false }
         guard updated.apply(action) else { return false }
-        return commit { $0.unitA = updated }
+        return commit {
+            $0.unitA = updated
+            if updated.revealed || updated.activity?.id != previous.activity?.id { $0.unitACardDraft = nil }
+        }
     }
 
     @discardableResult
@@ -520,11 +525,24 @@ final class ProgressionModel {
 
     @discardableResult
     func applyCourseReview(_ action: CourseReviewAction, from previous: CourseReviewSession,
-                           expectedEpoch: UUID) -> Bool {
+                           expectedEpoch: UUID, selecting choice: Int? = nil) -> Bool {
         guard expectedEpoch == epoch, state.courseReview == previous else { return false }
         var updated = previous
+        if let choice, updated.selection != choice, !updated.apply(.select(choice)) { return false }
         guard updated.apply(action) else { return false }
-        return commit(startsDetailedTracking: false) { $0.courseReview = updated }
+        return commit(startsDetailedTracking: false) {
+            $0.courseReview = updated
+            if updated.revealed || updated.activity?.id != previous.activity?.id { $0.courseReviewCardDraft = nil }
+        }
+    }
+
+    @discardableResult
+    func saveCardOwnershipDraft(_ draft: CardOwnershipDraft?,
+                                at path: WritableKeyPath<ProgressState, CardOwnershipDraft?>,
+                                expectedEpoch: UUID) -> Bool {
+        guard expectedEpoch == epoch else { return false }
+        if state[keyPath: path] == draft { return true }
+        return commit(startsDetailedTracking: false) { $0[keyPath: path] = draft }
     }
 
     @discardableResult
@@ -534,6 +552,7 @@ final class ProgressionModel {
         return commit(startsDetailedTracking: false) {
             $0.finishMasteryReview(previous)
             $0.courseReview = nil
+            $0.courseReviewCardDraft = nil
         }
     }
 

@@ -88,8 +88,8 @@ final class CourseReviewFlowTests: XCTestCase {
         XCTAssertEqual(activityID(app), firstID)
         XCTAssertEqual(evidence(app), firstCards)
         if firstActivity.pick != nil {
-            XCTAssertFalse(button("submit", app).isEnabled, "Unconfirmed card picks are local")
-            pickCards(wrongCards, app)
+            XCTAssertTrue(button("submit", app).isEnabled, "Relaunch restores the unconfirmed cards")
+            for card in wrongCards { XCTAssertTrue(app.buttons["ownership-card-\(card)"].isSelected) }
         } else {
             XCTAssertTrue(button("choice-\(wrong)", app).isSelected)
         }

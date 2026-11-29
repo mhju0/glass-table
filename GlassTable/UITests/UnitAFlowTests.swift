@@ -17,6 +17,8 @@ final class UnitAFlowTests: XCTestCase {
         XCTAssertFalse(button("submit", app).isEnabled)
         pick(["Qh"], app)
         XCTAssertFalse(button("submit", app).isEnabled, "Check waits for both cards")
+        reopen(app)
+        XCTAssertTrue(ownershipCard("Qh", app).isSelected, "Relaunch restores the unconfirmed card")
         pick(["2s"], app)
         XCTAssertTrue(button("submit", app).isEnabled)
         tap("submit", app)

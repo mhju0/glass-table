@@ -181,3 +181,15 @@ uses the existing hand number and settlement, so it adds no saved counter.
 The schema 16 bytes are copied before migration. The existing course results,
 drafts, scheduled reviews, and table snapshot retain their values. Files
 carrying the quest under an earlier schema are rejected.
+
+## Schema 18 · Card-pick drafts
+
+The optional `unitACardDraft` and `courseReviewCardDraft` save the selected
+cards for the current activity before Check. Each draft names its activity
+and must contain unique cards from that activity. Check clears the draft
+in the same save that records the scored answer. Restarting, leaving the
+review, or moving to another question clears the corresponding draft.
+
+Migration copies the original schema 17 bytes. Earlier multiple-choice
+selections retain their saved values. They contain no individual cards,
+so a question now presented as a card pick begins with no cards selected.
