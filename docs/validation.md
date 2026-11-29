@@ -39,9 +39,9 @@ From the repo root, set `GATE_SIMULATOR_UDID` to a dedicated Audit iPhone 17.
 Build the current checkout once, and rebuild after source or project edits:
 
 ```bash
-: "${GATE_SIMULATOR_UDID:?Set this to the dedicated Audit simulator UDID}"
-xcodegen generate
-xcodebuild -project GlassTable.xcodeproj -scheme GlassTable -configuration Debug \
+: "${GATE_SIMULATOR_UDID:?Set this to the dedicated Audit simulator UDID}" &&
+xcodegen generate &&
+~/.agents/bin/heavy xcode -- xcodebuild -project GlassTable.xcodeproj -scheme GlassTable -configuration Debug \
   -destination "platform=iOS Simulator,id=$GATE_SIMULATOR_UDID" \
   -derivedDataPath "$PWD/.build/ui-smoke/DerivedData" \
   -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO build-for-testing
@@ -50,9 +50,9 @@ xcodebuild -project GlassTable.xcodeproj -scheme GlassTable -configuration Debug
 Reuse the matching Debug products for each run:
 
 ```bash
-: "${GATE_SIMULATOR_UDID:?Set this to the dedicated Audit simulator UDID}"
+: "${GATE_SIMULATOR_UDID:?Set this to the dedicated Audit simulator UDID}" &&
 gt_smoke_run=$(mktemp -d "$PWD/.build/ui-smoke/run.XXXXXX") &&
-xcodebuild -project GlassTable.xcodeproj -scheme GlassTable -configuration Debug \
+~/.agents/bin/heavy xcode -- xcodebuild -project GlassTable.xcodeproj -scheme GlassTable -configuration Debug \
   -destination "platform=iOS Simulator,id=$GATE_SIMULATOR_UDID" \
   -derivedDataPath "$PWD/.build/ui-smoke/DerivedData" \
   -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO \
