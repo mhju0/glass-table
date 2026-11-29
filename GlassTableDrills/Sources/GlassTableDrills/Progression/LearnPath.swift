@@ -111,6 +111,8 @@ public enum LearnLessonDestination: Equatable, Sendable {
     case unit(LearnPathUnit)
     /// Fresh questions on a finished lesson, or on its unit.
     case review(CourseReviewScope)
+    /// Saved results when this lesson has no immediate review.
+    case lessonResult(TableCourseLessonResult)
 }
 
 public struct LearnPathCard: Identifiable, Equatable, Sendable {
@@ -152,6 +154,10 @@ public struct LearnPath: Equatable, Sendable {
     public var lessonCount: Int { units.reduce(0) { $0 + $1.cards.count } }
     public var doneLessonCount: Int { units.reduce(0) { $0 + $1.doneCount } }
     public var doneUnitCount: Int { units.filter { $0.doneCount == $0.cards.count }.count }
+
+    public func allowsOpening(_ unit: TableCourseUnit) -> Bool {
+        units.first { $0.unit == .table(unit) }?.isLocked != true
+    }
 
     /// The card the deck opens on: the current lesson, else the last lesson.
     public var deckStartIndex: Int { currentLessonIndex ?? currentUnit.cards.count - 1 }
@@ -195,6 +201,9 @@ public struct LearnPath: Equatable, Sendable {
                         destination = .review(unitReview)
                     } else if progress?.finished == true {
                         destination = .unit(unit)
+                    } else if case .table(let lesson) = lesson,
+                              let result = state.progress(in: lesson.unit)?.completedResults.first(where: { $0.lesson == lesson }) {
+                        destination = .lessonResult(result)
                     } else {
                         destination = nil
                     }

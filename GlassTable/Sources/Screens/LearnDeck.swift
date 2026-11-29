@@ -44,7 +44,7 @@ enum LearnPathCopy {
         switch card.destination {
         case nil:
             return nil
-        case .unit where card.status == .done:
+        case .unit where card.status == .done, .lessonResult:
             return language.text("결과 보기", "View results")
         case .unit:
             return card.resumes ? language.text("이어서", "Continue") : language.text("시작", "Start")
@@ -392,13 +392,18 @@ struct CourseSheet: View {
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: GT.Space.related) {
-                    header
                     ForEach(path.units) { unitRow($0).id($0.id) }
                 }
                 .padding(GT.Space.sheet)
             }
             .accessibilityIdentifier("course-sheet")
             .onAppear { proxy.scrollTo(path.currentUnit.id, anchor: .center) }
+        }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            header
+                .padding(.horizontal, GT.Space.sheet)
+                .padding(.vertical, GT.Space.related)
+                .background(GT.sheet)
         }
         .presentationDetents([.large])
         .presentationCornerRadius(GT.Radius.panel)
@@ -492,5 +497,42 @@ struct CourseSheet: View {
                 .accessibilityValue(value)
                 .accessibilityIdentifier("course-lesson-\(card.id)")
         }
+    }
+}
+
+struct LearnLessonResult: View {
+    @Environment(\.learningLanguage) private var language
+    @Environment(\.dismiss) private var dismiss
+    let result: TableCourseLessonResult
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: GT.Space.related) {
+                Text(result.lesson.title(in: language))
+                    .font(GT.title(26)).foregroundStyle(GT.ink)
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier("learn-lesson-result-title")
+                Text(language.text("첫 답변 \(result.firstRight) / \(result.questionCount)",
+                                   "First answers \(result.firstRight) / \(result.questionCount)"))
+                if result.retryCount > 0 {
+                    Text(language.text("정정 \(result.retryRight) / \(result.retryCount)",
+                                       "Corrections \(result.retryRight) / \(result.retryCount)"))
+                }
+            }
+            .font(GT.body(16)).foregroundStyle(GT.inkSecondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(GT.Space.sheet)
+        }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            ChromeButton.close { dismiss() }
+                .accessibilityIdentifier("learn-lesson-result-close")
+                .frame(maxWidth: .infinity, alignment: .trailing)
+                .padding(.horizontal, GT.Space.sheet)
+                .padding(.vertical, GT.Space.related)
+                .background(GT.sheet)
+        }
+        .presentationDetents([.large])
+        .presentationBackground(GT.sheet)
+        .gtSheetSurface()
     }
 }
