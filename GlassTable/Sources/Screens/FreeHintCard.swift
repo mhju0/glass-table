@@ -182,7 +182,7 @@ struct FreeHintCard: View {
                 .fixedSize(horizontal: false, vertical: true)
             if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
             Text(value).font(GT.semibold(15).monospacedDigit()).foregroundStyle(GT.supportInk)
-                .fixedSize()
+                .fixedSize(horizontal: false, vertical: true)
         }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("free-hint-row-\(id)")
