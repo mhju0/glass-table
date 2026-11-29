@@ -69,7 +69,7 @@ public struct PracticeHint: Equatable, Sendable {
         let strength = PracticeHandCoach.strength(hole: hole, board: board,
                                                   topPercent: facts.startingHandTopPercent)
         guard let verdict = PracticeHandCoach.suggestion(strength: strength, toCall: facts.coachCallCost,
-                                                         needed: facts.requiredEquityPercent,
+                                                         needed: facts.coachEquityPercent,
                                                          boardCount: board.count, legal: table.legalActions)
         else { return nil }
         self.verdict = verdict

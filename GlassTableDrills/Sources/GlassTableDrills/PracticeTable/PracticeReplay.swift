@@ -113,6 +113,12 @@ public struct PracticeDecisionFacts: Equatable {
 
     var coachCallCost: Int { hasPendingOpponentCall ? toCall : netCallCost }
 
+    /// Rounding the minimum up preserves the chart's whole-percent cutoffs.
+    var coachEquityPercent: Int? {
+        guard requiredEquityPercent != nil else { return nil }
+        return Int((100 * Double(netCallCost) / Double(potAfterCall)).rounded(.up))
+    }
+
     /// Share of the final pot a call must win to break even, as a whole percent.
     public let requiredEquityPercent: Int?
 

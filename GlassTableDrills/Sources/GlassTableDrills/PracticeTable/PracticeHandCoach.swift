@@ -73,7 +73,7 @@ public enum PracticeHandCoach {
                 eventIndex: eventIndex, stepIndex: stepIndex, street: event.street, action: action,
                 chips: event.chips, facts: facts, strength: strength, pressure: pressure,
                 verdict: verdict(action: action, strength: strength, toCall: facts.coachCallCost,
-                                 needed: facts.requiredEquityPercent, boardCount: board.count)))
+                                 needed: facts.coachEquityPercent, boardCount: board.count)))
         }
         return result
     }

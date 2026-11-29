@@ -56,7 +56,7 @@ import GlassTableEngine
                 let strength = PracticeHandCoach.strength(hole: hole, board: board, topPercent: facts.startingHandTopPercent)
                 #expect(hint.strength == strength)
                 #expect(hint.verdict == PracticeHandCoach.suggestion(
-                    strength: strength, toCall: facts.coachCallCost, needed: facts.requiredEquityPercent,
+                    strength: strength, toCall: facts.coachCallCost, needed: facts.coachEquityPercent,
                     boardCount: board.count, legal: table.legalActions))
                 #expect(table.legalActions.contains(hint.verdict))
                 #expect(hint.toCall == facts.toCall)
@@ -128,8 +128,28 @@ import GlassTableEngine
     let facts = try #require(PracticeDecisionFacts(frame: frame, learnerHole: ["7c", "2d"], visibleBoard: []))
     #expect(facts.toCall == 1)
     #expect(facts.coachCallCost == 0)
-    #expect(PracticeHandCoach.suggestion(strength: .weak, toCall: facts.coachCallCost, needed: facts.requiredEquityPercent,
+    #expect(PracticeHandCoach.suggestion(strength: .weak, toCall: facts.coachCallCost, needed: facts.coachEquityPercent,
                                          boardCount: 0, legal: [.fold, .call]) == .call)
+}
+
+@Test func hintAndCoachRejectADrawJustAboveTheTurnPriceCutoff() throws {
+    let table = PracticeTableState(seed: 97, styles: [.station])
+    var frame = table.frame(after: table.replaySteps.count)
+    frame.committed = [31, 52]
+    frame.streetCommitted = [0, 21]
+    frame.stacks = [69, 48]
+    frame.street = .turn
+    frame.boardCount = 4
+
+    let facts = try #require(PracticeDecisionFacts(frame: frame, learnerHole: ["5c", "6d"],
+                                                   visibleBoard: ["8h", "9s", "Kc", "2d"]))
+    #expect(facts.requiredEquityPercent == 20)
+    #expect(facts.coachEquityPercent == 21)
+    #expect(PracticeHandCoach.suggestion(strength: .draw, toCall: facts.coachCallCost,
+                                         needed: facts.coachEquityPercent, boardCount: 4,
+                                         legal: [.fold, .call]) == .fold)
+    #expect(PracticeHandCoach.verdict(action: .call, strength: .draw, toCall: facts.coachCallCost,
+                                      needed: facts.coachEquityPercent, boardCount: 4) == .risky)
 }
 
 @Test func riverHintComparesUnroundedShares() {
