@@ -112,6 +112,17 @@ final class LearnDeckFlowTests: XCTestCase {
         XCTAssertTrue(deck.waitForExistence(timeout: 15))
         XCTAssertEqual(deck.deckValue, "레슨 3 / 5, 페어 찾기, 지금 할 레슨, 문제 4개")
         attach(app, "deck-mid-unit-ko-dark-ax5")
+        let tabBar = app.tabBars.firstMatch
+        XCTAssertTrue(tabBar.exists)
+        XCTAssertLessThanOrEqual(deck.frame.maxY, tabBar.frame.minY, "The full deck fits above the tab bar")
+        deck.swipeLeft()
+        XCTAssertTrue(waitForValue(deck, prefix: "레슨 4 / 5"), deck.deckValue)
+        deck.swipeRight()
+        XCTAssertTrue(waitForValue(deck, prefix: "레슨 3 / 5"), deck.deckValue)
+        deck.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.87)).tap()
+        let close = app.buttons["unit-a-close"]
+        XCTAssertTrue(close.waitForExistence(timeout: 10))
+        close.tap()
         app.swipeUp()
         attach(app, "deck-mid-unit-ko-dark-ax5-hand")
         let hand = app.buttons["learn-hand"]

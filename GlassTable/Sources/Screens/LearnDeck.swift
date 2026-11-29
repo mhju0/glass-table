@@ -79,13 +79,16 @@ enum LearnPathCopy {
 /// finished lessons sit to the left and locked ones peek in from the right.
 struct LearnDeck: View {
     @Environment(\.learningLanguage) private var language
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let row: LearnPathUnitRow
     @Binding var focusedID: String?
     let onOpen: (LearnPathCard) -> Void
     @State private var width: CGFloat = 0
 
-    private var cardWidth: CGFloat { max(0, min(width * 0.76, 360)) }
+    private var cardWidth: CGFloat {
+        max(0, min(width * (dynamicTypeSize.isAccessibilitySize ? 0.83 : 0.76), 360))
+    }
     private var focused: LearnPathCard? { row.cards.first { $0.id == focusedID } }
 
     var body: some View {
@@ -180,7 +183,9 @@ private struct LessonDeckCard: View {
                 .font(GT.title(22))
                 .foregroundStyle(GT.ink)
                 .fixedSize(horizontal: false, vertical: true)
-            art
+            if !dynamicTypeSize.isAccessibilitySize {
+                art
+            }
             Text(LearnPathCopy.questions(card.lesson.questionCount, language))
                 .font(GT.body(14))
                 .foregroundStyle(GT.inkSecondary)

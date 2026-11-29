@@ -149,7 +149,8 @@ struct LearnView: View {
     private func unitLine(_ path: LearnPath) -> some View {
         let row = path.currentUnit
         let text = Label {
-            Text(LearnPathCopy.keepingLastWords(LearnPathCopy.unitLine(row, language), dynamicTypeSize))
+            Text(stacks ? row.unit.title(in: language)
+                        : LearnPathCopy.keepingLastWords(LearnPathCopy.unitLine(row, language), dynamicTypeSize))
                 .font(GT.semibold(15)).foregroundStyle(GT.onFeltSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         } icon: {
