@@ -66,13 +66,13 @@ public enum LearnPathLesson: Hashable, Sendable {
         }
     }
 
-    /// Graded questions in the lesson, counted the way its progress counts them.
+    /// Scheduled questions, excluding worked examples and optional retries.
     public var questionCount: Int {
         switch self {
         case .unitA(let lesson):
             UnitAContentV1.activities(for: lesson).filter { $0.kind == .question }.count
         case .unitB(.pairComparison):
-            8
+            PairLessonProgress.answerTotal
         case .unitB(let lesson):
             UnitBContentV1.activities(for: lesson).filter { $0.kind != .example }.count
         case .table(let lesson):

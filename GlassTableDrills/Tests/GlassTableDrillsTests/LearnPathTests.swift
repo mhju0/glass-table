@@ -176,7 +176,7 @@ final class LearnPathTests: XCTestCase {
     func testQuestionCountsMatchWhatTheLessonGrades() throws {
         XCTAssertEqual(LearnPathLesson.unitA(.privateCards).questionCount, UnitAProgress().questionCount)
         XCTAssertEqual(LearnPathLesson.unitB(.pairBeatsHighCard).questionCount, UnitBProgress().questionCount)
-        XCTAssertEqual(LearnPathLesson.unitB(.pairComparison).questionCount, 8)
+        XCTAssertEqual(LearnPathLesson.unitB(.pairComparison).questionCount, 10)
         for unit in TableCourseUnit.corePath + TableCourseUnit.completionPractice {
             var progress = TableCourseProgress(unit: unit)
             for lesson in unit.lessons {

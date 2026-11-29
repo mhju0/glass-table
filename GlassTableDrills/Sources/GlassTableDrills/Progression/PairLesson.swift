@@ -27,7 +27,7 @@ public struct PairLessonQuestion: Identifiable, Equatable, Sendable {
 public struct PairLessonProgress: Codable, Equatable, Sendable {
     private static let guidedTotal = 2
     private static let soloTotal = 8
-    private static let answerTotal = guidedTotal + soloTotal
+    static let answerTotal = guidedTotal + soloTotal
     private static let activityTotal = 1 + answerTotal
 
     private let contentVersion: Int
