@@ -1,0 +1,96 @@
+// Copyright (c) 2026 Michael Ju (github.com/mhju0)
+import GlassTableEngine
+
+/// What the free table's Hint shows for the learner's current decision: the beginner
+/// chart's pick and the price facts behind it. Built only from what the learner can see.
+public struct PracticeHint: Equatable, Sendable {
+    /// The beginner chart's pick, the same rule the hand review grades against.
+    public let verdict: PracticeAction
+    public let strength: PracticeCoachStep.Strength
+    public let boardCount: Int
+    public let toCall: Int
+    /// The pot the learner can win once they call: today's pot when nothing is owed.
+    public let potAfterCall: Int
+    /// Share of `potAfterCall` a call must win to break even. Nil when nothing is owed.
+    public let requiredEquityPercent: Int?
+    /// The learner's estimated chance to win. Nil until an equity estimate exists.
+    public let winPercent: Int?
+
+    public init(verdict: PracticeAction, strength: PracticeCoachStep.Strength, boardCount: Int, toCall: Int,
+                potAfterCall: Int, requiredEquityPercent: Int?, winPercent: Int? = nil) {
+        self.verdict = verdict
+        self.strength = strength
+        self.boardCount = boardCount
+        self.toCall = toCall
+        self.potAfterCall = potAfterCall
+        self.requiredEquityPercent = requiredEquityPercent
+        self.winPercent = winPercent
+    }
+
+    public init?(table: PracticeTableState) {
+        guard let facts = PracticeDecisionFacts(table: table),
+              let hole = Card.parse(table.learnerHole.joined()),
+              let board = Card.parse(table.visibleBoard.joined()) else { return nil }
+        let strength = PracticeHandCoach.strength(hole: hole, board: board,
+                                                  topPercent: facts.startingHandTopPercent)
+        guard let verdict = PracticeHandCoach.suggestion(strength: strength, toCall: facts.toCall,
+                                                         needed: facts.requiredEquityPercent,
+                                                         boardCount: board.count, legal: table.legalActions)
+        else { return nil }
+        self.verdict = verdict
+        self.strength = strength
+        boardCount = board.count
+        toCall = facts.toCall
+        let frame = table.frame(after: table.replaySteps.count)
+        potAfterCall = facts.toCall > 0
+            ? PracticeDecisionFacts.callPrice(contributions: frame.committed, call: facts.toCall)?.potAfterCall
+                ?? facts.pot + facts.toCall
+            : facts.pot
+        requiredEquityPercent = facts.requiredEquityPercent
+        winPercent = nil
+    }
+
+    /// "1 in N" for a percent, only when that fraction rounds to the same whole percent.
+    /// 25 is 1 in 4 and 17 is 1 in 6, but 30 has no honest "1 in N" and stays a percent.
+    public static func oneIn(percent: Int) -> Int? {
+        (2...10).first { Int((100 / Double($0)).rounded()) == percent }
+    }
+}
+
+/// Whether the Hint is closed, open, or open with its "Why?" math, for one decision.
+/// A new decision, an action, or the close button closes it.
+public struct PracticeHintPanel: Equatable, Sendable {
+    public enum Face: Equatable, Sendable { case closed, verdict, why }
+
+    private var decision: String?
+    private var expanded = false
+
+    public init() {}
+
+    /// The key of a decision: the same hand and the same number of actions so far.
+    public static func decision(_ table: PracticeTableState) -> String {
+        "\(table.handID)#\(table.events.count)"
+    }
+
+    public func face(at decision: String) -> Face {
+        guard self.decision == decision else { return .closed }
+        return expanded ? .why : .verdict
+    }
+
+    public mutating func show(at decision: String) {
+        self.decision = decision
+        expanded = false
+    }
+
+    /// "Why?" opens the math; "Hide" folds it back. Does nothing while closed.
+    public mutating func toggleWhy() {
+        guard decision != nil else { return }
+        expanded.toggle()
+    }
+
+    /// The close button and every action, Raise's amount picker included.
+    public mutating func dismiss() {
+        decision = nil
+        expanded = false
+    }
+}

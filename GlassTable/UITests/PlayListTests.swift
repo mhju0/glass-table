@@ -211,7 +211,7 @@ final class PlayListTests: XCTestCase {
     }
 
     private func closeTableGuide(in app: XCUIApplication) {
-        let close = app.buttons["free-table-back-close"]
+        let close = app.buttons["free-info-close"]
         guard close.waitForExistence(timeout: 3) else { return }
         for _ in 0..<6 where !close.isHittable { app.swipeUp() }
         close.tap()

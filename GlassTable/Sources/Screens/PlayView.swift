@@ -399,9 +399,9 @@ struct PlayTableGuideList: View {
             ("minus", language.text("버튼 아래 색", "Colour under each button"),
              language.text("회색은 포기, 주황은 그대로 따라가기, 초록은 금액을 올리는 선택이에요.",
                            "Grey gives up, amber stays in for the same price, green raises the price.")),
-            ("lightbulb", language.text("계산", "Math"),
-             language.text("계산 버튼은 필요할 때만 열어요. 내 핸드와 콜 가격 같은 사실을 보여 주고, 무엇을 고를지는 정해 주지 않아요.",
-                           "Open Math only when you want it. It shows facts like your hand and the price to call, never a pick.")),
+            ("lightbulb", language.text("힌트", "Hint"),
+             language.text("힌트는 필요할 때만 열어요. 초보자 차트가 고를 행동과 콜 가격을 보여 주고, ‘왜?’를 누르면 계산이 나와요.",
+                           "Open Hint only when you want it. It shows the beginner chart's pick and the price to call; Why? shows the math.")),
         ]
     }
 

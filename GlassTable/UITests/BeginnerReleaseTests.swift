@@ -527,9 +527,9 @@ final class BeginnerReleaseTests: XCTestCase {
         app.buttons["play-quick"].tap()
         XCTAssertTrue(app.buttons["table-start"].waitForExistence(timeout: 5))
         app.buttons["table-start"].tap()
-        let close = app.buttons["free-table-back-close"]
+        let close = app.buttons["free-info-close"]
         XCTAssertTrue(app.staticTexts["Your cards"].waitForExistence(timeout: 10))
-        let guide = app.scrollViews["free-back-content"]
+        let guide = app.scrollViews["free-info-content"]
         let firstUse = XCTAttachment(screenshot: app.screenshot())
         firstUse.name = "actual-first-use-Rules-clipped"
         firstUse.lifetime = .keepAlways
@@ -557,11 +557,11 @@ final class BeginnerReleaseTests: XCTestCase {
         XCTAssertTrue(table.waitForExistence(timeout: 10))
         XCTAssertFalse(app.staticTexts["Your cards"].exists, "The guide shows only once")
         XCTAssertFalse(app.buttons["play-table-guide"].exists)
-        app.buttons["free-table-help"].tap()
-        XCTAssertTrue(app.buttons["free-back-rules"].waitForExistence(timeout: 5))
-        app.buttons["free-back-rules"].tap()
+        app.buttons["free-game-menu"].tap()
+        XCTAssertTrue(app.buttons["free-menu-guide"].waitForExistence(timeout: 5))
+        app.buttons["free-menu-guide"].tap()
         XCTAssertTrue(app.staticTexts["Your cards"].waitForExistence(timeout: 5))
-        app.buttons["free-table-back-close"].tap()
+        app.buttons["free-info-close"].tap()
         XCTAssertTrue(table.waitForExistence(timeout: 5))
 
     }
@@ -586,7 +586,7 @@ final class BeginnerReleaseTests: XCTestCase {
     }
 
     private func closeTableGuide(in app: XCUIApplication) {
-        let close = app.buttons["free-table-back-close"]
+        let close = app.buttons["free-info-close"]
         guard close.waitForExistence(timeout: 10) else { return }
         for _ in 0..<6 where !close.isHittable { app.swipeUp() }
         close.tap()

@@ -13,6 +13,8 @@ struct CourseReviewView: View {
     @State private var openingEpoch: UUID?
     @State private var showsSession = false
     @State private var reviewDay: DayKey?
+    /// On-screen tapping for a card-pick question. Saved progress keeps only the first check.
+    @State private var pickDraft: (key: String, attempt: CardOwnershipAttempt)?
 
     var initialScope: CourseReviewScope? = nil
     var onStartLesson: () -> Void = {}
@@ -274,6 +276,63 @@ struct CourseReviewView: View {
 
     @ViewBuilder
     private func question(_ activity: CourseReviewActivity, in session: CourseReviewSession) -> some View {
+        if let attempt = attempt(for: activity, session: session) {
+            pickQuestion(attempt, activity: activity, session: session)
+        } else {
+            choiceQuestion(activity, in: session)
+        }
+    }
+
+    @ViewBuilder
+    private func pickQuestion(_ attempt: CardOwnershipAttempt, activity: CourseReviewActivity,
+                              session: CourseReviewSession) -> some View {
+        heading(attempt.pick.prompt(in: language), id: "course-review-activity-\(activity.id)")
+        CardOwnershipTable(attempt: attempt, enabled: model.saveError == nil) { card in
+            updateAttempt(activity, session: session) { $0.toggle(card) }
+        }
+        switch attempt.phase {
+        case .picking:
+            CardOwnershipPips(picked: attempt.picked.count, required: attempt.pick.required)
+        case .correct, .wrong:
+            CardOwnershipFeedback(pick: attempt.pick, correct: attempt.phase == .correct,
+                                  focus: $focus, focusValue: .feedback, identifier: "course-review-feedback")
+                .id(ScrollTarget.feedback)
+        }
+    }
+
+    private func pickKey(_ activity: CourseReviewActivity, session: CourseReviewSession) -> String {
+        "\(session.phase)-\(session.setNumber)-\(session.stepNumber)-\(activity.id)"
+    }
+
+    private func attempt(for activity: CourseReviewActivity, session: CourseReviewSession) -> CardOwnershipAttempt? {
+        guard let pick = activity.pick else { return nil }
+        if let pickDraft, pickDraft.key == pickKey(activity, session: session) { return pickDraft.attempt }
+        return CardOwnershipAttempt(pick: pick, restoring: session.revealed ? session.answeredCorrectly : nil)
+    }
+
+    private func updateAttempt(_ activity: CourseReviewActivity, session: CourseReviewSession,
+                               _ change: (inout CardOwnershipAttempt) -> Void) {
+        guard var attempt = attempt(for: activity, session: session) else { return }
+        change(&attempt)
+        pickDraft = (pickKey(activity, session: session), attempt)
+    }
+
+    /// Check grades on screen; the first check of a question is also the saved answer.
+    private func checkPick(_ activity: CourseReviewActivity, session: CourseReviewSession) {
+        guard var attempt = attempt(for: activity, session: session),
+              let correct = attempt.check() else { return }
+        if !session.revealed, let choice = activity.pickChoice(correct: correct) {
+            if session.selection != choice { apply(.select(choice), to: session) }
+            guard let selected = model.state.courseReview, selected.selection == choice else { return }
+            apply(.submit, to: selected)
+            guard model.state.courseReview?.revealed == true else { return }
+        }
+        pickDraft = (pickKey(activity, session: session), attempt)
+        focus = .feedback
+    }
+
+    @ViewBuilder
+    private func choiceQuestion(_ activity: CourseReviewActivity, in session: CourseReviewSession) -> some View {
         VStack(alignment: .leading, spacing: GT.Space.compact) {
             heading(activity.title(in: language), id: "course-review-activity-\(activity.id)")
             let note = activity.detail(in: language)
@@ -503,6 +562,18 @@ struct CourseReviewView: View {
             }
             .disabled(model.saveError != nil)
             .accessibilityIdentifier("course-review-done")
+        } else if let activity = session.activity, let attempt = attempt(for: activity, session: session) {
+            CardOwnershipDockButton(phase: attempt.phase,
+                                    nextTitle: attempt.phase == .correct ? advanceLabel(session) : nil) {
+                switch attempt.phase {
+                case .picking: checkPick(activity, session: session)
+                case .wrong: updateAttempt(activity, session: session) { $0.tryAgain() }
+                case .correct: apply(.advance, to: session)
+                }
+            }
+            .disabled(model.saveError != nil || (attempt.phase == .picking && !attempt.canCheck))
+            .accessibilityIdentifier(attempt.phase == .picking ? "course-review-submit"
+                                     : attempt.phase == .correct ? "course-review-next" : "course-review-try-again")
         } else if session.activity != nil && !session.revealed {
             PrimaryCTAButton(title: language.text("답 확인", "Check answer")) { apply(.submit, to: session) }
                 .disabled(!session.canSubmit || model.saveError != nil)

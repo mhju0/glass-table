@@ -35,7 +35,7 @@ enum UnitAContentV1 {
                          "Only you can use your two cards. Everyone can use the shared cards. Your hand uses the strongest five. Here, all five are shared."),
                     [Group(role: .mine, cards: exampleOwn, highlighted: []),
                      Group(role: .shared, cards: exampleBoard, highlighted: exampleBest)]),
-            question("A1-01", Copy("나만 쓸 수 있는 카드는?", "Which cards are yours alone?"),
+            picking(.privateCards, "A1-01",
                      [group(.mine, "Qh4c"), group(.shared, "2s5d8c")],
                      [Copy("내 카드", "My cards"), Copy("공용 카드", "Shared cards")], right: 0,
                      feedback: Copy("내 카드 두 장은 나만 쓸 수 있어요.", "Only you can use your two private cards."),
@@ -58,7 +58,7 @@ enum UnitAContentV1 {
                                     "Your hand is the strongest five of the cards you can use."),
                      reveal: [Group(role: .mine, cards: countOwn, highlighted: countOwn.filter(countBest.contains)),
                               Group(role: .shared, cards: countBoard, highlighted: countBoard.filter(countBest.contains))]),
-            question("A1-04", Copy("상대도 쓸 수 있는 카드는?", "Which cards can your opponent use too?"),
+            picking(.sharedCards, "A1-04",
                      [group(.mine, "6sJd"), group(.shared, "4s7h9dKh")],
                      [Copy("공용 카드", "Shared cards"), Copy("내 카드", "My cards")], right: 0,
                      feedback: Copy("가운데 놓인 공용 카드는 모두 함께 써요.", "Everyone can use the shared cards in the middle."),
@@ -181,7 +181,7 @@ enum UnitAContentV1 {
                                    "Both players stay through the river and show their cards. Your pair of aces wins this example.")
                           ],
                           revealGroups: [[own, flop], winningCards + [opponent]]),
-            question("A5-01", Copy("나만 쓸 수 있는 카드는?", "Which cards are yours alone?"),
+            picking(.privateCards, "A5-01",
                      [group(.mine, "7hJd"), group(.shared, "2d4h8s")],
                      [Copy("공용 카드", "Shared cards"), Copy("내 카드", "My cards")], right: 1,
                      feedback: Copy("내 카드 두 장은 나만 쓸 수 있어요.", "Only you can use your two private cards."),
@@ -202,6 +202,20 @@ enum UnitAContentV1 {
                      reveal: [group(.mine, "3c7h"), group(.shared, "6h9sTdKs", highlighted: "Ks")])
         ]
     }()
+
+    /// A "whose cards?" question the learner answers by tapping cards on the table.
+    /// The heading is the tap prompt; the two choices stay as the saved answer's meaning.
+    private static func picking(_ target: CardOwnershipPick.Target, _ id: String, _ groups: [Group],
+                                _ options: [Copy], right: Int, feedback: Copy, reveal: [Group]) -> UnitAActivity {
+        let mine = groups.first { $0.role == .mine }?.cards ?? []
+        let shared = groups.first { $0.role == .shared }?.cards ?? []
+        let pick = CardOwnershipPick(target: target, mine: mine, shared: shared)
+        let title = Copy(pick.prompt(in: .korean).split(separator: "\n").joined(separator: " "),
+                         pick.prompt(in: .english).split(separator: "\n").joined(separator: " "))
+        var activity = question(id, title, groups, options, right: right, feedback: feedback, reveal: reveal)
+        activity.pick = pick
+        return activity
+    }
 
     private static func cards(_ tokens: String) -> [Card] {
         guard let cards = Card.parse(tokens) else {

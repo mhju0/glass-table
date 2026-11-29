@@ -1,0 +1,99 @@
+// Copyright (c) 2026 Michael Ju (github.com/mhju0)
+import Testing
+@testable import GlassTableDrills
+import GlassTableEngine
+
+@Test func hintPanelShowsExpandsAndCloses() {
+    var panel = PracticeHintPanel()
+    #expect(panel.face(at: "h#3") == .closed)
+    panel.toggleWhy()
+    #expect(panel.face(at: "h#3") == .closed, "Why? does nothing while the hint is closed")
+
+    panel.show(at: "h#3")
+    #expect(panel.face(at: "h#3") == .verdict)
+    panel.toggleWhy()
+    #expect(panel.face(at: "h#3") == .why)
+    panel.toggleWhy()
+    #expect(panel.face(at: "h#3") == .verdict, "Hide folds the math back")
+
+    panel.toggleWhy()
+    panel.dismiss()
+    #expect(panel.face(at: "h#3") == .closed)
+    panel.show(at: "h#3")
+    #expect(panel.face(at: "h#3") == .verdict, "Reopening starts without the math")
+}
+
+@Test func hintClosesOnceTheLearnerActs() throws {
+    for seed in 0..<40 as Range<UInt64> {
+        var table = PracticeTableState(seed: seed, styles: [.station, .tag])
+        try table.advanceBots()
+        guard table.currentSeat == 0, table.street != .finished else { continue }
+        var panel = PracticeHintPanel()
+        let before = PracticeHintPanel.decision(table)
+        panel.show(at: before)
+        panel.toggleWhy()
+        try table.apply(table.legalActions.contains(.check) ? .check : .call, actionID: "hint-\(seed)")
+        // The next decision is a new key, so a stale hint never carries over.
+        #expect(PracticeHintPanel.decision(table) != before)
+        #expect(panel.face(at: PracticeHintPanel.decision(table)) == .closed)
+        return
+    }
+    Issue.record("No seed reached a learner decision")
+}
+
+@Test func hintUsesTheBeginnerChartAndThePublicPrice() throws {
+    var sawCall = false, sawFree = false
+    for seed in 0..<120 as Range<UInt64> {
+        var table = PracticeTableState(seed: seed, styles: [.casual, .lag, .station], startingStack: 40)
+        var turn = 0
+        try table.advanceBots()
+        while table.street != .finished {
+            #expect(PracticeHint(table: table) != nil || table.currentSeat != 0)
+            if table.currentSeat == 0, let hint = PracticeHint(table: table),
+               let facts = PracticeDecisionFacts(table: table) {
+                let hole = try #require(Card.parse(table.learnerHole.joined()))
+                let board = try #require(Card.parse(table.visibleBoard.joined()))
+                let strength = PracticeHandCoach.strength(hole: hole, board: board, topPercent: facts.startingHandTopPercent)
+                #expect(hint.strength == strength)
+                #expect(hint.verdict == PracticeHandCoach.suggestion(
+                    strength: strength, toCall: facts.toCall, needed: facts.requiredEquityPercent,
+                    boardCount: board.count, legal: table.legalActions))
+                #expect(table.legalActions.contains(hint.verdict))
+                #expect(hint.toCall == facts.toCall)
+                #expect(hint.requiredEquityPercent == facts.requiredEquityPercent)
+                #expect(hint.winPercent == nil, "No equity estimate is shown yet")
+                if facts.toCall > 0 {
+                    sawCall = true
+                    let need = try #require(hint.requiredEquityPercent)
+                    // The need is the call's share of the pot it can win.
+                    #expect(abs(Double(need) - Double(facts.toCall) * 100 / Double(hint.potAfterCall)) <= 0.5
+                            || hint.potAfterCall < facts.pot + facts.toCall)
+                    #expect(hint.potAfterCall <= facts.pot + facts.toCall)
+                } else {
+                    sawFree = true
+                    #expect(hint.potAfterCall == facts.pot)
+                    #expect(hint.requiredEquityPercent == nil)
+                }
+                try table.apply(table.legalActions.contains(.call) ? .call : .check, actionID: "a\(turn)")
+            }
+            try table.advanceBots()
+            turn += 1
+        }
+        #expect(PracticeHint(table: table) == nil, "A finished hand has no decision")
+    }
+    #expect(sawCall && sawFree)
+}
+
+@Test func oneInIsShownOnlyWhenItRoundsHonestly() {
+    #expect(PracticeHint.oneIn(percent: 50) == 2)
+    #expect(PracticeHint.oneIn(percent: 33) == 3)
+    #expect(PracticeHint.oneIn(percent: 25) == 4)
+    #expect(PracticeHint.oneIn(percent: 20) == 5)
+    #expect(PracticeHint.oneIn(percent: 17) == 6)
+    #expect(PracticeHint.oneIn(percent: 14) == 7)
+    #expect(PracticeHint.oneIn(percent: 10) == 10)
+    #expect(PracticeHint.oneIn(percent: 30) == nil)
+    #expect(PracticeHint.oneIn(percent: 40) == nil)
+    #expect(PracticeHint.oneIn(percent: 24) == nil)
+    #expect(PracticeHint.oneIn(percent: 0) == nil)
+}
