@@ -3,6 +3,7 @@ import io
 import json
 import os
 from pathlib import Path
+import select
 import signal
 import subprocess
 import sys
@@ -208,6 +209,26 @@ sys.exit(19)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.log.read_bytes(), b"original stdout\noriginal stderr\n")
         self.assertFalse(any(e["event"] == "capture" for e in self.events()))
+
+    def test_case_failure_is_reported_before_child_exits(self):
+        failed = ("Test Case '-[GlassTableUITests.AccessibilityAuditTests testLessonSummaryWithMilestone]'"
+                  " failed (54.272 seconds).")
+        passed = "Test Case '-[GlassTableUITests.AccessibilityAuditTests testLessonQuestion]' passed (1.000 seconds)."
+        release = self.root / "finish-command"
+        body = (f"print({passed!r}, flush=True)\nprint({failed!r}, flush=True)\n"
+                + self.child_wait_for(f"pathlib.Path({str(release)!r}).exists()")
+                + "import sys\nsys.exit(65)\n")
+        with subprocess.Popen(self.command(body), stderr=subprocess.PIPE, text=True) as process:
+            try:
+                self.assertTrue(select.select([process.stderr], [], [], 3)[0],
+                                "No failure was printed while the test command was still running")
+                self.assertEqual(process.stderr.readline().strip(),
+                                 f"UI observer: XCTest failure (run still in progress): {failed}")
+                self.assertIsNone(process.poll())
+            finally:
+                release.touch()
+            self.assertEqual(process.wait(timeout=5), 65)
+        self.assertEqual(self.log.read_text(), passed + "\n" + failed + "\n")
 
     def test_nonzero_exit_survives_unavailable_diagnostics(self):
         self.diagnostics.write_text("cannot create a directory here")
