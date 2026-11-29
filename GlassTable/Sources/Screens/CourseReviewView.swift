@@ -14,7 +14,6 @@ struct CourseReviewView: View {
     @State private var showsSession = false
     @State private var reviewDay: DayKey?
     /// On-screen tapping for a card-pick question. Saved progress keeps only the first check.
-    @State private var pickDraft: (key: String, attempt: CardOwnershipAttempt)?
 
     var initialScope: CourseReviewScope? = nil
     var onStartLesson: () -> Void = {}
@@ -53,7 +52,6 @@ struct CourseReviewView: View {
         .onChange(of: model.epoch) { _, _ in dismiss() }
         .onChange(of: model.state.courseReview == nil) { _, cleared in
             if cleared {
-                pickDraft = nil
                 showsSession = false
             }
         }
@@ -216,8 +214,9 @@ struct CourseReviewView: View {
             }
             .accessibilityIdentifier("course-review-scroll")
             .onAppear {
-                if session.revealed { proxy.scrollTo(ScrollTarget.feedback, anchor: .bottom) }
-                focus = session.revealed ? .feedback : .heading
+                let hasFeedback = session.revealed && model.state.courseReviewCardDraft?.correctionPhase != .picking
+                if hasFeedback { proxy.scrollTo(ScrollTarget.feedback, anchor: .bottom) }
+                focus = hasFeedback ? .feedback : .heading
             }
             .onChange(of: position) { _, _ in
                 proxy.scrollTo(ScrollTarget.start, anchor: .top)
@@ -229,7 +228,7 @@ struct CourseReviewView: View {
                     focus = .feedback
                 }
             }
-            .onChange(of: pickDraft?.attempt.phase) { _, phase in
+            .onChange(of: model.state.courseReviewCardDraft?.correctionPhase) { _, phase in
                 guard let phase, phase != .picking else { return }
                 proxy.scrollTo(ScrollTarget.feedback, anchor: .bottom)
                 focus = .feedback
@@ -314,41 +313,34 @@ struct CourseReviewView: View {
         }
     }
 
-    private func pickKey(_ activity: CourseReviewActivity, session: CourseReviewSession) -> String {
-        "\(session.phase)-\(session.setNumber)-\(session.stepNumber)-\(activity.id)"
-    }
-
     private func attempt(for activity: CourseReviewActivity, session: CourseReviewSession) -> CardOwnershipAttempt? {
-        guard let pick = activity.pick else { return nil }
-        if model.state.courseReviewCardDraft?.usesMultipleChoice == true { return nil }
-        if !session.revealed {
-            return CardOwnershipAttempt(pick: pick, restoring: nil, draft: model.state.courseReviewCardDraft)
-        }
-        if let pickDraft, pickDraft.key == pickKey(activity, session: session) { return pickDraft.attempt }
-        return CardOwnershipAttempt(pick: pick, restoring: session.answeredCorrectly, draft: model.state.courseReviewCardDraft)
+        let draft = model.state.courseReviewCardDraft
+        guard let pick = activity.pick, draft?.usesMultipleChoice != true else { return nil }
+        return CardOwnershipAttempt(pick: pick, restoring: session.answeredCorrectly, draft: draft)
     }
 
     private func updateAttempt(_ activity: CourseReviewActivity, session: CourseReviewSession,
                                _ change: (inout CardOwnershipAttempt) -> Void) {
-        guard var attempt = attempt(for: activity, session: session) else { return }
+        guard let openingEpoch, model.state.courseReview == session,
+              var attempt = attempt(for: activity, session: session) else { return }
         change(&attempt)
-        if session.revealed {
-            pickDraft = (pickKey(activity, session: session), attempt)
-        } else if let openingEpoch, model.state.courseReview == session {
-            let draft = CardOwnershipDraft(activityID: activity.id, picked: attempt.picked)
-            model.saveCardOwnershipDraft(draft, at: \.courseReviewCardDraft, expectedEpoch: openingEpoch)
-        }
+        let draft = session.revealed
+            ? CardOwnershipDraft(activityID: activity.id, correction: attempt)
+            : CardOwnershipDraft(activityID: activity.id, picked: attempt.picked)
+        model.saveCardOwnershipDraft(draft, at: \.courseReviewCardDraft, expectedEpoch: openingEpoch)
     }
 
-    /// Check grades on screen; the first check of a question is also the saved answer.
     private func checkPick(_ activity: CourseReviewActivity, session: CourseReviewSession) {
-        guard var attempt = attempt(for: activity, session: session),
-              let correct = attempt.check() else { return }
-        if !session.revealed, let choice = activity.pickChoice(correct: correct) {
-            guard let openingEpoch, model.applyCourseReview(.submit, from: session, expectedEpoch: openingEpoch,
-                                                            selecting: choice) else { return }
+        guard let openingEpoch, model.state.courseReview == session,
+              var attempt = attempt(for: activity, session: session), let correct = attempt.check() else { return }
+        if session.revealed {
+            let draft = CardOwnershipDraft(activityID: activity.id, correction: attempt)
+            guard model.saveCardOwnershipDraft(draft, at: \.courseReviewCardDraft, expectedEpoch: openingEpoch) else { return }
+        } else {
+            guard let choice = activity.pickChoice(correct: correct),
+                  model.applyCourseReview(.submit, from: session, expectedEpoch: openingEpoch,
+                                        selecting: choice) else { return }
         }
-        pickDraft = (pickKey(activity, session: session), attempt)
         focus = .feedback
     }
 
@@ -624,7 +616,6 @@ struct CourseReviewView: View {
         if let existing = model.state.courseReview {
             showsSession = existing.scope == scope
         } else if model.beginCourseReview(scope, expectedEpoch: openingEpoch) {
-            pickDraft = nil
             showsSession = true
         }
     }

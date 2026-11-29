@@ -70,9 +70,12 @@ public struct CardOwnershipPick: Equatable, Sendable {
 
 /// Selected cards or a legacy multiple-choice answer, tied to the current activity.
 public struct CardOwnershipDraft: Codable, Equatable, Sendable {
+    public enum CorrectionPhase: String, Codable, Sendable { case picking, wrong, correct }
+
     public let activityID: String
     public let cards: [String]
     private let legacyChoice: Bool?
+    public let correctionPhase: CorrectionPhase?
 
     public var usesMultipleChoice: Bool { legacyChoice == true }
 
@@ -81,22 +84,42 @@ public struct CardOwnershipDraft: Codable, Equatable, Sendable {
         self.activityID = activityID
         self.cards = picked.map(\.description).sorted()
         legacyChoice = nil
+        correctionPhase = nil
+    }
+
+    public init(activityID: String, correction: CardOwnershipAttempt) {
+        self.activityID = activityID
+        cards = correction.picked.map(\.description).sorted()
+        legacyChoice = nil
+        correctionPhase = switch correction.phase {
+        case .picking: .picking
+        case .wrong: .wrong
+        case .correct: .correct
+        }
     }
 
     init(legacyChoiceActivityID: String) {
         activityID = legacyChoiceActivityID
         cards = []
         legacyChoice = true
+        correctionPhase = nil
     }
 
     func isValid(activityID: String, pick: CardOwnershipPick, hasSelection: Bool, checkedCorrect: Bool?) -> Bool {
         guard self.activityID == activityID else { return false }
-        if usesMultipleChoice { return hasSelection && cards.isEmpty }
+        if usesMultipleChoice { return hasSelection && cards.isEmpty && correctionPhase == nil }
         let selected = Set(cards)
-        guard !cards.isEmpty, cards.count <= pick.required, selected.count == cards.count,
+        guard cards.count <= pick.required, selected.count == cards.count,
               selected.isSubset(of: Set((pick.mine + pick.shared).map(\.description))) else { return false }
+        let isCorrectPick = selected == Set(pick.answer.map(\.description))
+        if let correctionPhase {
+            guard checkedCorrect == false else { return false }
+            if correctionPhase == .picking { return true }
+            return cards.count == pick.required && (correctionPhase == .correct) == isCorrectPick
+        }
+        guard !cards.isEmpty else { return false }
         if let checkedCorrect {
-            return cards.count == pick.required && (selected == Set(pick.answer.map(\.description))) == checkedCorrect
+            return cards.count == pick.required && isCorrectPick == checkedCorrect
         }
         return true
     }
@@ -124,6 +147,14 @@ public struct CardOwnershipAttempt: Equatable, Sendable {
         self.pick = pick
         if let draft {
             for card in pick.mine + pick.shared where draft.cards.contains(card.description) { toggle(card) }
+        }
+        if correct == false, let correctionPhase = draft?.correctionPhase {
+            switch correctionPhase {
+            case .picking: break
+            case .wrong: phase = .wrong(picked.subtracting(pick.answer))
+            case .correct: phase = .correct
+            }
+            return
         }
         switch correct {
         case .some(true):

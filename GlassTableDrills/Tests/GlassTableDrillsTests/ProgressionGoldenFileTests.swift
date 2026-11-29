@@ -790,6 +790,21 @@ final class ProgressionGoldenFileTests: XCTestCase {
         XCTAssertEqual(attempt.phase, .wrong([wrong]))
         attempt.tryAgain()
         XCTAssertEqual(attempt.picked, [right])
+        state.unitACardDraft = CardOwnershipDraft(activityID: activity.id, correction: attempt)
+        let reopenedCorrection = try s.importData(s.exportData(state))
+        attempt = CardOwnershipAttempt(pick: pick, restoring: reopenedCorrection.unitA?.answeredCorrectly,
+                                       draft: reopenedCorrection.unitACardDraft)
+        XCTAssertEqual(attempt.phase, .picking)
+        XCTAssertEqual(attempt.picked, [right])
+
+        let remaining = try XCTUnwrap(pick.answer.first { $0 != right })
+        XCTAssertTrue(attempt.toggle(remaining))
+        XCTAssertEqual(attempt.check(), true)
+        state.unitACardDraft = CardOwnershipDraft(activityID: activity.id, correction: attempt)
+        let reopenedSuccess = try s.importData(s.exportData(state))
+        XCTAssertEqual(reopenedSuccess.unitA?.answeredCorrectly, false)
+        XCTAssertEqual(CardOwnershipAttempt(pick: pick, restoring: false, draft: reopenedSuccess.unitACardDraft).phase,
+                       .correct)
     }
 
     func testSchemaEighteenRestoresAnUnconfirmedCardPick() throws {

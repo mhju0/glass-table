@@ -12,7 +12,6 @@ struct UnitAView: View {
     @AccessibilityFocusState(for: .voiceOver) private var focus: Focus?
     @State private var openingEpoch: UUID?
     /// On-screen tapping for a card-pick question. Saved progress keeps only the first check.
-    @State private var pickDraft: (key: String, attempt: CardOwnershipAttempt)?
     let onReview: (CourseReviewScope) -> Void
 
     private enum Focus: Hashable { case heading, feedback }
@@ -55,8 +54,9 @@ struct UnitAView: View {
             }
             .accessibilityIdentifier("unit-a-scroll")
             .onAppear {
-                if progress.revealed { proxy.scrollTo(ScrollTarget.feedback, anchor: .top) }
-                focus = progress.revealed ? .feedback : .heading
+                let hasFeedback = progress.revealed && model.state.unitACardDraft?.correctionPhase != .picking
+                if hasFeedback { proxy.scrollTo(ScrollTarget.feedback, anchor: .top) }
+                focus = hasFeedback ? .feedback : .heading
             }
             .onChange(of: position) { _, _ in
                 proxy.scrollTo(ScrollTarget.start, anchor: .top)
@@ -68,7 +68,7 @@ struct UnitAView: View {
                     focus = .feedback
                 }
             }
-            .onChange(of: pickDraft?.attempt.phase) { _, phase in
+            .onChange(of: model.state.unitACardDraft?.correctionPhase) { _, phase in
                 guard let phase, phase != .picking else { return }
                 proxy.scrollTo(ScrollTarget.feedback, anchor: .top)
                 focus = .feedback
@@ -139,39 +139,34 @@ struct UnitAView: View {
         }
     }
 
-    private func pickKey(_ activity: UnitAActivity, progress: UnitAProgress) -> String {
-        "\(progress.phase)-\(progress.stepNumber)-\(activity.id)"
-    }
-
     private func attempt(for activity: UnitAActivity, progress: UnitAProgress) -> CardOwnershipAttempt? {
-        guard let pick = activity.pick else { return nil }
-        if model.state.unitACardDraft?.usesMultipleChoice == true { return nil }
-        if !progress.revealed { return CardOwnershipAttempt(pick: pick, restoring: nil, draft: model.state.unitACardDraft) }
-        if let pickDraft, pickDraft.key == pickKey(activity, progress: progress) { return pickDraft.attempt }
-        return CardOwnershipAttempt(pick: pick, restoring: progress.answeredCorrectly, draft: model.state.unitACardDraft)
+        let draft = model.state.unitACardDraft
+        guard let pick = activity.pick, draft?.usesMultipleChoice != true else { return nil }
+        return CardOwnershipAttempt(pick: pick, restoring: progress.answeredCorrectly, draft: draft)
     }
 
     private func updateAttempt(_ activity: UnitAActivity, progress: UnitAProgress,
                                _ change: (inout CardOwnershipAttempt) -> Void) {
-        guard var attempt = attempt(for: activity, progress: progress) else { return }
+        guard let openingEpoch, model.state.unitA == progress,
+              var attempt = attempt(for: activity, progress: progress) else { return }
         change(&attempt)
-        if progress.revealed {
-            pickDraft = (pickKey(activity, progress: progress), attempt)
-        } else if let openingEpoch, model.state.unitA == progress {
-            let draft = CardOwnershipDraft(activityID: activity.id, picked: attempt.picked)
-            model.saveCardOwnershipDraft(draft, at: \.unitACardDraft, expectedEpoch: openingEpoch)
-        }
+        let draft = progress.revealed
+            ? CardOwnershipDraft(activityID: activity.id, correction: attempt)
+            : CardOwnershipDraft(activityID: activity.id, picked: attempt.picked)
+        model.saveCardOwnershipDraft(draft, at: \.unitACardDraft, expectedEpoch: openingEpoch)
     }
 
-    /// Check grades on screen; the first check of a question is also the saved answer.
     private func checkPick(_ activity: UnitAActivity, progress: UnitAProgress) {
-        guard var attempt = attempt(for: activity, progress: progress),
-              let correct = attempt.check() else { return }
-        if !progress.revealed, let choice = activity.pickChoice(correct: correct) {
-            guard let openingEpoch, model.applyUnitA(.submit, from: progress, expectedEpoch: openingEpoch,
-                                                    selecting: choice) else { return }
+        guard let openingEpoch, model.state.unitA == progress,
+              var attempt = attempt(for: activity, progress: progress), let correct = attempt.check() else { return }
+        if progress.revealed {
+            let draft = CardOwnershipDraft(activityID: activity.id, correction: attempt)
+            guard model.saveCardOwnershipDraft(draft, at: \.unitACardDraft, expectedEpoch: openingEpoch) else { return }
+        } else {
+            guard let choice = activity.pickChoice(correct: correct),
+                  model.applyUnitA(.submit, from: progress, expectedEpoch: openingEpoch,
+                                        selecting: choice) else { return }
         }
-        pickDraft = (pickKey(activity, progress: progress), attempt)
         focus = .feedback
     }
 

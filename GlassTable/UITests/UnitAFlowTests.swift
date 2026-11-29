@@ -36,6 +36,9 @@ final class UnitAFlowTests: XCTestCase {
         pick(["4c"], app)
         tap("submit", app)
         XCTAssertEqual(element("feedback", app).label, "Right!")
+        reopen(app)
+        XCTAssertEqual(element("feedback", app).label, "Right!")
+        XCTAssertTrue(button("next", app).isEnabled)
         tap("next", app)
         for correct in [1, 1] { answer(correct, in: app) }
         pick(["4s", "7h", "9d", "Kh"], app)
