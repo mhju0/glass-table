@@ -279,13 +279,13 @@ public enum CourseReviewContent {
                                     heading: title, instruction: detail, options: choices, reason: explanation)
     }
 
-    /// "Whose cards?" answered by tapping the table. The heading is the tap prompt, and
-    /// the saved answer stays the same two-choice index: private cards first.
+    /// A card pick with the original two-choice prompt for a saved answer.
     private static func picking(_ target: CardOwnershipPick.Target, _ number: Int, _ own: String,
                                 _ shared: String, _ explanation: Copy) -> CourseReviewActivity {
         let pick = CardOwnershipPick(target: target, mine: cards(own), shared: cards(shared))
-        let title = Copy(pick.prompt(in: .korean).split(separator: "\n").joined(separator: " "),
-                         pick.prompt(in: .english).split(separator: "\n").joined(separator: " "))
+        let title = target == .privateCards
+            ? Copy("나만 쓰는 카드는?", "Which cards are yours alone?")
+            : Copy("두 사람 모두 쓸 카드는?", "Which cards can both players use?")
         var activity = choice(.privateCards, number, own, shared, title, [privateCards, sharedCards], explanation,
                               answer: target == .privateCards ? 0 : 1)
         activity.pick = pick

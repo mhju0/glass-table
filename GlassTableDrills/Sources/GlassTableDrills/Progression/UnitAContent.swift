@@ -204,14 +204,15 @@ enum UnitAContentV1 {
     }()
 
     /// A "whose cards?" question the learner answers by tapping cards on the table.
-    /// The heading is the tap prompt; the two choices stay as the saved answer's meaning.
+    /// Keep the original prompt and choices for a saved multiple-choice answer.
     private static func picking(_ target: CardOwnershipPick.Target, _ id: String, _ groups: [Group],
                                 _ options: [Copy], right: Int, feedback: Copy, reveal: [Group]) -> UnitAActivity {
         let mine = groups.first { $0.role == .mine }?.cards ?? []
         let shared = groups.first { $0.role == .shared }?.cards ?? []
         let pick = CardOwnershipPick(target: target, mine: mine, shared: shared)
-        let title = Copy(pick.prompt(in: .korean).split(separator: "\n").joined(separator: " "),
-                         pick.prompt(in: .english).split(separator: "\n").joined(separator: " "))
+        let title = target == .privateCards
+            ? Copy("나만 쓸 수 있는 카드는?", "Which cards are yours alone?")
+            : Copy("상대도 쓸 수 있는 카드는?", "Which cards can your opponent use too?")
         var activity = question(id, title, groups, options, right: right, feedback: feedback, reveal: reveal)
         activity.pick = pick
         return activity
