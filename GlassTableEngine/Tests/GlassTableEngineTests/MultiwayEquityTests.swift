@@ -56,4 +56,15 @@ final class MultiwayEquityTests: XCTestCase {
         XCTAssertNil(monteCarloEquityMultiway(hero: hero, opponents: [WeightedRange(combos: combos(["AsKs"]), weights: [0])],
                                               board: [], samples: 100, seed: 1))
     }
+
+    func testDealNeedsEnoughCardsToCompleteTheBoard() {
+        let hero = Array(Deck.all.prefix(2))
+        let opponents = (0..<23).map { index in
+            let start = 2 + 2 * index
+            return WeightedRange(combos: [Array(Deck.all[start..<(start + 2)])], weights: [1])
+        }
+        XCTAssertNil(monteCarloEquityMultiway(hero: hero, opponents: opponents, board: [], samples: 1, seed: 11))
+        XCTAssertNotNil(monteCarloEquityMultiway(hero: hero, opponents: Array(opponents.dropLast()), board: [],
+                                                 samples: 1, seed: 11))
+    }
 }

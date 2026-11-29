@@ -115,4 +115,10 @@ import GlassTableEngine
     frame.stacks[2] = 0
     frame.folded[2] = true
     #expect(!PracticeHint.hasContestedSidePot(frame, call: 10), "A folded opponent cannot contest either pot")
+
+    let fourSeats = PracticeTableState(seed: 31, styles: [.station, .station, .station])
+    var shortBlinds = fourSeats.frame(after: 0)
+    shortBlinds.committed = [0, 1, 1, 0]
+    shortBlinds.stacks = [10, 0, 0, 10]
+    #expect(PracticeHint.hasContestedSidePot(shortBlinds, call: 2), "The funded opponent can match the full call")
 }

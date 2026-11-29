@@ -72,10 +72,11 @@ public struct PracticeHint: Equatable, Sendable {
     }
 
     static func hasContestedSidePot(_ frame: PracticeTableFrame, call: Int) -> Bool {
-        let live = frame.committed.indices.dropFirst().filter { !frame.folded[$0] }
-        guard live.count > 1, let highest = live.map({ frame.committed[$0] }).max() else { return false }
+        let capacities = frame.committed.indices.dropFirst().filter { !frame.folded[$0] }
+            .map { frame.committed[$0] + frame.stacks[$0] }
+        guard capacities.count > 1, let highest = capacities.max() else { return false }
         let matched = min(frame.committed[0] + call, highest)
-        return live.contains { frame.committed[$0] + frame.stacks[$0] < matched }
+        return capacities.contains { $0 < matched }
     }
 
     /// The same hint with the learner's estimated pot share. It only fills the bar

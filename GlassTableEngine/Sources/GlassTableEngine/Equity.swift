@@ -205,13 +205,18 @@ public struct WeightedRange: Equatable, Sendable {
 /// sample draws one hand per opponent by weight (redrawing when two share a card) and
 /// a board completion, then splits ties evenly. With one opponent this is heads-up
 /// equity against a weighted range. Deterministic for a given `seed`.
-/// Returns nil when no sample could be drawn: an empty range, or ranges that always collide.
+/// Returns nil when no sample can be drawn, including when the deal leaves too few
+/// cards for the board, an opponent's range is empty or the ranges always collide.
 public func monteCarloEquityMultiway(hero: [Card], opponents: [WeightedRange], board: [Card],
                                      samples: Int, seed: UInt64) -> Double? {
     precondition(hero.count == 2 && board.count <= 5 && !opponents.isEmpty)
     @inline(__always) func bit(_ c: Card) -> UInt64 { 1 << UInt64(c.rank * 4 + c.suit) }
     var known = 0 as UInt64
     for c in hero + board { known |= bit(c) }
+    let deck = Deck.all.filter { known & bit($0) == 0 }
+    let need = 5 - board.count
+    guard samples > 0, known.nonzeroBitCount == hero.count + board.count,
+          opponents.count <= (deck.count - need) / 2 else { return nil }
     // Drawable hands only, with running weight totals for a binary-search draw.
     var hands: [[[Card]]] = [], masks: [[UInt64]] = [], totals: [[Double]] = []
     for range in opponents {
@@ -226,8 +231,6 @@ public func monteCarloEquityMultiway(hero: [Card], opponents: [WeightedRange], b
         guard !h.isEmpty else { return nil }
         hands.append(h); masks.append(m); totals.append(t)
     }
-    let deck = Deck.all.filter { known & bit($0) == 0 }
-    let need = 5 - board.count
     var rng = SplitMix64(seed: seed)
     func draw(_ i: Int) -> Int {
         let total = totals[i][totals[i].count - 1]
@@ -248,7 +251,7 @@ public func monteCarloEquityMultiway(hero: [Card], opponents: [WeightedRange], b
     let tail = 2 + board.count
     var score = 0.0, taken = 0, attempts = 0
     // Bounded so ranges that nearly always collide cannot spin forever.
-    let attemptCap = samples * 20
+    let attemptCap = min(samples, Int.max / 20) * 20
     while taken < samples && attempts < attemptCap {
         attempts += 1
         var dead = 0 as UInt64
