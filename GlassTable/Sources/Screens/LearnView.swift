@@ -58,7 +58,7 @@ struct LearnView: View {
                                                "\(opening.exploredCount)/5 examples explored. Resume with your saved cards.")
                     recommendation(title: title, detail: detail, status: nil,
                                    action: language.text("이어서", "Continue"),
-                                   id: "learn-resume-opening", emphasized: true,
+                                   id: "learn-resume-opening", emphasized: false,
                                    perform: onResumeOpening)
                 }
                 // Once the whole path is done, one line says so.
