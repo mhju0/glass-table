@@ -158,6 +158,13 @@ struct FreeTableDecisionReviewTests {
         }
     }
 
+    @Test func hintShowsMorePrecisionWhenTwoSharesAreCompared() {
+        let hint = PracticeHint(verdict: .call, strength: .weakPair, boardCount: 5, toCall: 2,
+                                potAfterCall: 8, requiredEquityPercent: 25, winShare: 0.2464)
+        #expect(FreeHintCard.estimatedShare(hint) == "24.64%")
+        #expect(FreeHintCard.estimatedShare(hint.with(winShare: 0.2464, sampled: true)) == "25%")
+    }
+
     @Test func hintCallsOutWhenTheCallCommitsTheWholeStack() {
         let hint = PracticeHint(verdict: .call, strength: .topPair, boardCount: 5, toCall: 4,
                                 potAfterCall: 10, requiredEquityPercent: 40, isAllInCall: true)

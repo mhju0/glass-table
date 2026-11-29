@@ -24,9 +24,9 @@ struct FreeHintCard: View {
                 rows
             } else if let needShare = hint.breakEvenShare {
                 FreeHintBar(needText: Self.share(callCost: hint.callCost, pot: hint.potAfterCall, in: language),
-                            needShare: needShare, win: hint.winPercent, winShare: hint.winShare,
+                            needShare: needShare, winText: Self.estimatedShare(hint), winShare: hint.winShare,
                             comparison: hint.isEstimateBelowBreakEven, drawEstimate: !hint.hasPendingOpponentCall,
-                            assumptions: comparisonAssumptions)
+                            assumptions: comparisonNotes)
             }
         }
         .padding(.horizontal, 12).padding(.top, 4).padding(.bottom, 12)
@@ -95,8 +95,8 @@ struct FreeHintCard: View {
                     Divider().overlay(GT.supportEdge.opacity(0.5))
                     row(language.text("본전에 필요한 비율", "Share to break even"),
                         Self.share(callCost: hint.callCost, pot: hint.potAfterCall, in: language), id: "need")
-                    if let win = hint.winPercent {
-                        row(language.text("예상 팟 지분", "Estimated pot share"), "\(win)%", id: "win")
+                    if let winText = Self.estimatedShare(hint) {
+                        row(language.text("예상 팟 지분", "Estimated pot share"), winText, id: "win")
                     }
                     if hint.winPercent != nil {
                         Text(hint.winFollowsActions
@@ -114,8 +114,8 @@ struct FreeHintCard: View {
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityIdentifier("free-hint-win-basis")
                     }
-                    if !comparisonAssumptions.isEmpty {
-                        Text(comparisonAssumptions)
+                    if !comparisonNotes.isEmpty {
+                        Text(comparisonNotes)
                             .font(GT.body(13)).foregroundStyle(GT.supportInk)
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityIdentifier("free-hint-assumptions")
@@ -135,7 +135,7 @@ struct FreeHintCard: View {
         .accessibilityIdentifier("free-hint-rows")
     }
 
-    private var comparisonAssumptions: String {
+    private var comparisonNotes: String {
         var notes: [String] = []
         if hint.hasPendingOpponentCall {
             notes.append(language.text("다른 상대가 콜하지 않을 때의 계산이에요.",
@@ -151,6 +151,11 @@ struct FreeHintCard: View {
         if hint.winPercent != nil && hint.boardCount < 5 {
             notes.append(language.text("예상 지분은 추가 베팅이 없다고 가정해요.",
                                        "The estimate assumes no further betting."))
+        }
+        if let fallsShort = hint.isEstimateBelowBreakEven {
+            notes.append(fallsShort
+                         ? language.text("예상 지분이 본전에 못 미쳐요.", "The estimate falls short of break-even.")
+                         : language.text("예상 지분이 본전에 필요한 비율 이상이에요.", "The estimate meets the break-even threshold."))
         }
         return notes.joined(separator: " ")
     }
@@ -202,6 +207,13 @@ struct FreeHintCard: View {
         }
     }
 
+    static func estimatedShare(_ hint: PracticeHint) -> String? {
+        if hint.isEstimateBelowBreakEven != nil, let share = hint.winShare {
+            return String(format: "%.2f%%", share * 100)
+        }
+        return hint.winPercent.map { "\($0)%" }
+    }
+
     static func share(callCost: Int, pot: Int, in language: LearningLanguage) -> String {
         if let denominator = PracticeHint.oneIn(callCost: callCost, pot: pot) {
             return language.text("팟의 1/\(denominator)", "1/\(denominator) of the pot")
@@ -234,7 +246,7 @@ struct FreeHintBar: View {
     @Environment(\.learningLanguage) private var language
     let needText: String
     let needShare: Double
-    let win: Int?
+    let winText: String?
     let winShare: Double?
     let comparison: Bool?
     let drawEstimate: Bool
@@ -262,8 +274,8 @@ struct FreeHintBar: View {
             .accessibilityHidden(true)
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 // The left slot holds the learner's estimate once there is one.
-                if let win {
-                    Text(language.text("예상 팟 지분 \(win)%", "Est. pot share \(win)%"))
+                if let winText {
+                    Text(language.text("예상 팟 지분 \(winText)", "Est. pot share \(winText)"))
                         .accessibilityIdentifier("free-hint-win")
                 }
                 Spacer(minLength: 0)
@@ -285,8 +297,8 @@ struct FreeHintBar: View {
 
     private var barLabel: String {
         let needLine = language.text("\(needText)만큼 가져와야 본전이에요.", "To break even you need \(needText).")
-        let estimate = win.map {
-            language.text("예상 팟 지분 \($0)%.", "Estimated pot share \($0)%.")
+        let estimate = winText.map {
+            language.text("예상 팟 지분 \($0).", "Estimated pot share \($0).")
         } ?? ""
         return [estimate, needLine, assumptions].filter { !$0.isEmpty }.joined(separator: " ")
     }
