@@ -46,7 +46,7 @@ final class FreeTableBackFlowTests: XCTestCase {
         show.tap()
         XCTAssertTrue(hint(app).waitForExistence(timeout: 5))
         let verdict = app.descendants(matching: .any)["free-hint-verdict"]
-        XCTAssertTrue(verdict.label.hasPrefix("Hint: "), verdict.label)
+        XCTAssertTrue(verdict.label.hasPrefix("Beginner chart's pick: "), verdict.label)
         XCTAssertTrue(app.descendants(matching: .any)["free-hint-bar"].exists, "A call has a break-even bar")
         let bar = app.descendants(matching: .any)["free-hint-bar"]
         let estimate = expectation(for: NSPredicate(format: "label CONTAINS %@", "Estimated pot share"),

@@ -38,14 +38,21 @@ struct FreeHintCard: View {
 
     private var topRow: some View {
         HStack(alignment: .center, spacing: 4) {
-            Text(Self.verdictName(hint, in: language))
-                .font(GT.title(16)).foregroundStyle(GT.onCTA)
-                .fixedSize()
-                .padding(.horizontal, 10).padding(.vertical, 4)
-                .background(GT.green, in: RoundedRectangle(cornerRadius: GT.Radius.tile, style: .continuous))
-                .accessibilityLabel(language.text("힌트: \(Self.verdictName(hint, in: language))",
-                                                  "Hint: \(Self.verdictName(hint, in: language))"))
-                .accessibilityIdentifier("free-hint-verdict")
+            let verdict = Self.verdictName(hint, in: language)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(language.text("초보자 차트", "Beginner chart"))
+                    .font(GT.semibold(12)).foregroundStyle(GT.supportInk)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityHidden(true)
+                Text(verdict)
+                    .font(GT.title(16)).foregroundStyle(GT.onCTA)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 10).padding(.vertical, 4)
+                    .background(GT.green, in: RoundedRectangle(cornerRadius: GT.Radius.tile, style: .continuous))
+                    .accessibilityLabel(language.text("초보자 차트의 선택: \(verdict)",
+                                                      "Beginner chart's pick: \(verdict)"))
+                    .accessibilityIdentifier("free-hint-verdict")
+            }
             Spacer(minLength: 8)
             Button(action: onWhy) {
                 Text(expanded ? language.text("접기", "Hide") : language.text("왜?", "Why?"))
