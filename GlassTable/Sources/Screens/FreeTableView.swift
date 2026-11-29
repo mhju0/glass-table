@@ -38,6 +38,10 @@ struct FreeTableView: View {
     @State private var raising = false
     @State private var raiseAmount = 0
     @State private var hint = PracticeHintPanel()
+    /// The win estimate for the decision `winDecision`, worked out once the hint opens.
+    @State private var winDecision = ""
+    @State private var winPercent: Int?
+    @State private var winFollowsActions = true
     @State private var revealFolded = false
     @State private var confirmNewTable = false
     @State private var confirmEndGame = false
@@ -508,6 +512,8 @@ struct FreeTableView: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("free-dock")
+        // Here, not on `controls`, which the hidden sizing probe draws a second time.
+        .task(id: winRequest(table)) { await estimateWin(table) }
     }
 
     private func dockFace(_ table: PracticeTableState, minimumHeight: CGFloat) -> some View {
@@ -592,6 +598,29 @@ struct FreeTableView: View {
         .animation(reduceMotion ? nil : GT.Motion.change, value: isReplaying(table))
     }
 
+    /// The open hint's decision while its win estimate is still missing.
+    private func winRequest(_ table: PracticeTableState) -> String? {
+        let decision = PracticeHintPanel.decision(table)
+        guard hint.face(at: decision) != .closed, winDecision != decision,
+              liveHint(table)?.toCall ?? 0 > 0 else { return nil }
+        return decision
+    }
+
+    /// Reads each opponent's range off the main actor.
+    private func estimateWin(_ table: PracticeTableState) async {
+        guard let decision = winRequest(table) else { return }
+        let worker = Task.detached(priority: .userInitiated) { PracticeWinChance(table: table) }
+        let chance = await withTaskCancellationHandler(operation: { await worker.value }, onCancel: { worker.cancel() })
+        // Keep it only for the decision still on screen.
+        guard !Task.isCancelled, let shown = presentationTable,
+              PracticeHintPanel.decision(shown) == decision else { return }
+        withDockMotion {
+            winDecision = decision
+            winPercent = chance?.percent
+            winFollowsActions = chance?.followsActions ?? true
+        }
+    }
+
     private func dockTitle(_ table: PracticeTableState) -> String {
         if let thinkingSeat {
             return language.text("\(seatName(thinkingSeat)) 차례", "\(seatName(thinkingSeat))'s turn")
@@ -631,8 +660,10 @@ struct FreeTableView: View {
     /// cards are still being dealt or nothing is theirs to decide.
     private func liveHint(_ table: PracticeTableState) -> PracticeHint? {
         guard !isReplaying(table), table.review == nil, table.currentSeat == 0,
-              visualProjection(table)?.heroExposed ?? true else { return nil }
-        return PracticeHint(table: table)
+              visualProjection(table)?.heroExposed ?? true,
+              let hint = PracticeHint(table: table) else { return nil }
+        guard winDecision == PracticeHintPanel.decision(table) else { return hint }
+        return hint.with(winPercent: winPercent, followsActions: winFollowsActions)
     }
 
     /// "Your turn", the price and the pot on one line, and the Hint button.

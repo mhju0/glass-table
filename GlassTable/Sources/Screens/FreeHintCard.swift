@@ -81,6 +81,16 @@ struct FreeHintCard: View {
                         row(language.text("이길 확률(약)", "You'll win about"), Self.share(win, in: language), id: "win",
                             ink: win < need ? GT.suitRed : GT.supportInk)
                     }
+                    if hint.winPercent != nil {
+                        Text(hint.winFollowsActions
+                             ? language.text("이번 핸드에서 상대가 한 행동에 맞는 패로 계산한 추정치예요.",
+                                             "Estimated from the hands that fit how they've played this hand.")
+                             : language.text("상대가 가질 수 있는 모든 패로 계산한 추정치예요.",
+                                             "Estimated from every hand they could hold."))
+                            .font(GT.body(13)).foregroundStyle(GT.supportInk)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("free-hint-win-basis")
+                    }
                 }
             } else {
                 row(language.text("팟", "Pot"), chips(hint.potAfterCall), id: "pot")
@@ -177,7 +187,7 @@ struct FreeHintBar: View {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 // The left slot holds the learner's estimate once there is one.
                 if let win {
-                    Text(language.text("이길 확률 ", "You win ") + FreeHintCard.share(win, in: language))
+                    Text(language.text("이길 확률 약 ", "Win about ") + FreeHintCard.share(win, in: language))
                         .accessibilityIdentifier("free-hint-win")
                 }
                 Spacer(minLength: 0)
