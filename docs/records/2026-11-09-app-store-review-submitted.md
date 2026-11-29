@@ -33,5 +33,5 @@
 - Existing Mac/Vision compatibility defaults remain enabled and unverified;
   no new accessibility claims were made. Earlier physical-device/iOS 17/VoiceOver
   verification limits remain in the private handoff.
-- Earlier preparation state is preserved in
-  `2026-11-09-app-store-review-preparation.md` (commit `8320780`).
+- Earlier preparation state is preserved in the
+  [App Store review preparation record](2026-11-09-app-store-review-preparation.md).

@@ -34,6 +34,10 @@ No images, base64, HTML, secrets or personal data.
 
 | Record | Title | Kind |
 | --- | --- | --- |
+| [2026-11-09-grac-content-change-submitted.md](2026-11-09-grac-content-change-submitted.md) | Build 38 GRAC content-change submission | verification |
+| [2026-11-09-testflight-grac-build38.md](2026-11-09-testflight-grac-build38.md) | Build 38 external TestFlight approval | verification |
+| [2026-11-09-app-store-review-submitted.md](2026-11-09-app-store-review-submitted.md) | Build 38 App Store review submission | verification |
+| [2026-11-09-app-store-review-preparation.md](2026-11-09-app-store-review-preparation.md) | Build 38 App Store review preparation | verification |
 | [2026-10-26-nightly-ui-timing.md](2026-10-26-nightly-ui-timing.md) | Nightly dock and glossary test timing | verification |
 | [2026-10-23-comprehensive-ci-closeout.md](2026-10-23-comprehensive-ci-closeout.md) | Comprehensive review CI closeout and retained failures | verification |
 | [2026-10-22-comprehensive-code-performance-review.md](2026-10-22-comprehensive-code-performance-review.md) | Comprehensive code and performance review | audit |
