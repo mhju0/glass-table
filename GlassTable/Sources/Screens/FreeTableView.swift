@@ -279,15 +279,15 @@ struct FreeTableView: View {
     private func content(_ table: PracticeTableState) -> some View {
         GeometryReader { geometry in
             let availableHeight = geometry.size.height
-            let hintFace = hint.face(at: PracticeHintPanel.decision(table))
+            let hintIsOpen = hint.face(at: PracticeHintPanel.decision(table)) != .closed
             let limit = availableHeight * 0.62 - 40
             let canPinActions = !raising && !isReplaying(table) && table.review == nil && table.currentSeat == 0
-            let actionLimit = min(availableHeight - 48, max(hintFace == .closed ? 380 : 480, limit))
+            let actionLimit = min(availableHeight - 48, max(hintIsOpen ? 480 : 380, limit))
             let dockLimit: CGFloat? = typeSize.isAccessibilitySize
                 ? max(0, canPinActions ? actionLimit : limit)
-                : hintFace == .why ? max(0, availableHeight - 160) : nil
+                : hintIsOpen ? max(0, availableHeight - 160) : nil
             Group {
-                if typeSize.isAccessibilitySize || hintFace == .why {
+                if typeSize.isAccessibilitySize || hintIsOpen {
                     ScrollView {
                         VStack(spacing: 0) {
                             questNudge(table)

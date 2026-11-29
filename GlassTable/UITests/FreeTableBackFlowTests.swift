@@ -118,13 +118,14 @@ final class FreeTableBackFlowTests: XCTestCase {
         XCTAssertFalse(hint(app).exists, "Raise closed the hint for good")
     }
 
-    func testExpandedHintLeavesTheTableScrollableAtLargestStandardSize() {
+    func testHintLeavesTheTableScrollableAtLargestStandardSize() {
         let app = launch(contentSize: "UICTContentSizeCategoryXXXL")
         app.buttons["free-raise-cancel"].tap()
         app.buttons["free-hint-show"].tap()
-        app.buttons["free-hint-why"].tap()
         let table = app.scrollViews["free-table-scroll"]
         XCTAssertTrue(table.waitForExistence(timeout: 5))
+        reveal(app.otherElements["practice-0"], app: app, scroll: table)
+        app.buttons["free-hint-why"].tap()
         reveal(app.otherElements["practice-0"], app: app, scroll: table)
         attach(app, "standard-XXXL-table-remains-reachable")
         XCTAssertTrue(app.buttons["free-call"].isHittable)
