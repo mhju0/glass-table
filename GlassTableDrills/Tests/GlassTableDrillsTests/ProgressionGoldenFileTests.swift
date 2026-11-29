@@ -741,6 +741,33 @@ final class ProgressionGoldenFileTests: XCTestCase {
         try assertRecovery(for: json, error: .invalidProgress)
     }
 
+    func testUpgradeKeepsASelectedOwnershipChoiceThroughItsReveal() throws {
+        let latest = try fixture("schema18-card-ownership-draft")
+        var old = try XCTUnwrap(JSONSerialization.jsonObject(with: latest) as? [String: Any])
+        var unitJSON = try XCTUnwrap(old["unitA"] as? [String: Any])
+        unitJSON["selection"] = 1
+        old["unitA"] = unitJSON
+        old["schemaVersion"] = 17
+        old.removeValue(forKey: "unitACardDraft")
+        let bytes = try JSONSerialization.data(withJSONObject: old)
+        let s = try store(with: bytes)
+        guard case var .loaded(state) = s.load() else { return XCTFail("The old choice must load") }
+
+        var unit = try XCTUnwrap(state.unitA)
+        XCTAssertEqual(unit.selection, 1)
+        XCTAssertEqual(unit.activity?.title(in: .english), "Which cards are yours alone?")
+        XCTAssertEqual(state.unitACardDraft?.usesMultipleChoice, true)
+        XCTAssertEqual(try Data(contentsOf: XCTUnwrap(try files(containing: "schema-17-").first)), bytes)
+
+        XCTAssertTrue(unit.apply(.submit))
+        XCTAssertEqual(unit.answeredCorrectly, false)
+        state.unitA = unit
+        let reopened = try s.importData(s.exportData(state))
+        XCTAssertEqual(reopened.unitA?.selection, 1)
+        XCTAssertEqual(reopened.unitA?.revealed, true)
+        XCTAssertEqual(reopened.unitACardDraft?.usesMultipleChoice, true)
+    }
+
     func testSchemaEighteenRestoresAnUnconfirmedCardPick() throws {
         let bytes = try fixture("schema18-card-ownership-draft")
         let s = try store(with: bytes)

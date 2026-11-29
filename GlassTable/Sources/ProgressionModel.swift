@@ -362,7 +362,9 @@ final class ProgressionModel {
         guard updated.apply(action) else { return false }
         return commit {
             $0.unitA = updated
-            if updated.revealed || updated.activity?.id != previous.activity?.id { $0.unitACardDraft = nil }
+            if action == .advance || (updated.revealed && $0.unitACardDraft?.usesMultipleChoice != true) {
+                $0.unitACardDraft = nil
+            }
         }
     }
 
@@ -532,7 +534,9 @@ final class ProgressionModel {
         guard updated.apply(action) else { return false }
         return commit(startsDetailedTracking: false) {
             $0.courseReview = updated
-            if updated.revealed || updated.activity?.id != previous.activity?.id { $0.courseReviewCardDraft = nil }
+            if action == .advance || (updated.revealed && $0.courseReviewCardDraft?.usesMultipleChoice != true) {
+                $0.courseReviewCardDraft = nil
+            }
         }
     }
 

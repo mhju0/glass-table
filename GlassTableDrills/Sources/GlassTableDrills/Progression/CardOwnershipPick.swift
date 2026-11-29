@@ -68,19 +68,31 @@ public struct CardOwnershipPick: Equatable, Sendable {
     }
 }
 
-/// The cards picked before Check, tied to the authored activity.
+/// Selected cards or a legacy multiple-choice answer, tied to the current activity.
 public struct CardOwnershipDraft: Codable, Equatable, Sendable {
     public let activityID: String
     public let cards: [String]
+    private let legacyChoice: Bool?
+
+    public var usesMultipleChoice: Bool { legacyChoice == true }
 
     public init?(activityID: String, picked: Set<Card>) {
         guard !picked.isEmpty else { return nil }
         self.activityID = activityID
         self.cards = picked.map(\.description).sorted()
+        legacyChoice = nil
     }
 
-    func isValid(activityID: String, pick: CardOwnershipPick) -> Bool {
-        self.activityID == activityID && !cards.isEmpty && cards.count <= pick.required
+    init(legacyChoiceActivityID: String) {
+        activityID = legacyChoiceActivityID
+        cards = []
+        legacyChoice = true
+    }
+
+    func isValid(activityID: String, pick: CardOwnershipPick, hasSelection: Bool, revealed: Bool) -> Bool {
+        guard self.activityID == activityID else { return false }
+        if usesMultipleChoice { return hasSelection && cards.isEmpty }
+        return !revealed && !cards.isEmpty && cards.count <= pick.required
             && Set(cards).count == cards.count
             && Set(cards).isSubset(of: Set((pick.mine + pick.shared).map(\.description)))
     }
