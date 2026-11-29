@@ -35,6 +35,7 @@ struct LearnView: View {
     @State private var showsCourse = false
     /// A lesson picked in the course sheet opens once the sheet has gone.
     @State private var pendingCourseCard: LearnPathCard?
+    @State private var pendingResultUnit: LearnPathUnit?
     @State private var completedLesson: LearnPathCard?
 
     private var due: [Concept] { model.dueConcepts() }
@@ -90,9 +91,6 @@ struct LearnView: View {
                 if model.state.progress(in: .chips)?.phase == .finished {
                     tableCourseRow(.milestone)
                 }
-                if model.state.progress(in: .capstone)?.phase == .finished {
-                    tableCourseRow(.capstone)
-                }
                 ForEach(TableCourseUnit.electives) { unit in
                     tableCourseRow(unit)
                 }
@@ -118,12 +116,18 @@ struct LearnView: View {
             if let card = pendingCourseCard {
                 pendingCourseCard = nil
                 open(card)
+            } else if let unit = pendingResultUnit {
+                pendingResultUnit = nil
+                openUnit(unit)
             }
         }) {
-            CourseSheet(path: path) { card in
+            CourseSheet(path: path, onOpen: { card in
                 pendingCourseCard = card
                 showsCourse = false
-            }
+            }, onOpenResults: { unit in
+                pendingResultUnit = unit
+                showsCourse = false
+            })
         }
         .sheet(item: $completedLesson) { card in
             if case .lessonResult(let result) = card.destination {
@@ -190,12 +194,18 @@ struct LearnView: View {
 
     private func open(_ card: LearnPathCard) {
         switch card.destination {
-        case .unit(.unitA): onOpenUnitA()
-        case .unit(.unitB): onOpenUnitB()
-        case .unit(.table(let unit)): onOpenTableCourse(unit)
+        case .unit(let unit): openUnit(unit)
         case .review(let scope): onOpenCourseReview(scope)
         case .lessonResult: completedLesson = card
         case nil: break
+        }
+    }
+
+    private func openUnit(_ unit: LearnPathUnit) {
+        switch unit {
+        case .unitA: onOpenUnitA()
+        case .unitB: onOpenUnitB()
+        case .table(let unit): onOpenTableCourse(unit)
         }
     }
 

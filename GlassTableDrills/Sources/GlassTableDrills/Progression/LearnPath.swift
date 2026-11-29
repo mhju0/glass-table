@@ -161,12 +161,17 @@ public struct LearnPath: Equatable, Sendable {
         let saved = paths.map { Self.saved(in: $0, state: state) }
         let current = saved.firstIndex { !($0?.finished ?? false) }
         let studied = Set(CourseReviewSession.studiedLessons(in: state))
+        func canOpenReview(_ scope: CourseReviewScope) -> Bool {
+            guard let active = state.courseReview else { return true }
+            return active.scope == scope
+        }
         var units: [LearnPathUnitRow] = []
         for (index, unit) in paths.enumerated() {
             let progress = saved[index]
             let lessons = unit.lessons
             let unitReview = unit.reviewScope
-            let reviewsUnit = !CourseReviewSession.eligibleSkills(in: state, scope: unitReview).isEmpty
+            let reviewsUnit = canOpenReview(unitReview)
+                && !CourseReviewSession.eligibleSkills(in: state, scope: unitReview).isEmpty
             let cards = lessons.enumerated().map { number, lesson in
                 let status: LearnLessonStatus
                 var resumes = false
@@ -189,7 +194,7 @@ public struct LearnPath: Equatable, Sendable {
                 case .locked:
                     destination = nil
                 case .done:
-                    if let entry = lesson.reviewEntry, studied.contains(entry) {
+                    if let entry = lesson.reviewEntry, studied.contains(entry), canOpenReview(.lesson(entry)) {
                         destination = .review(.lesson(entry))
                     } else if reviewsUnit {
                         destination = .review(unitReview)

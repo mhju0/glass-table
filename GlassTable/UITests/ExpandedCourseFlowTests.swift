@@ -92,9 +92,14 @@ final class ExpandedCourseFlowTests: XCTestCase {
         XCTAssertFalse(app.staticTexts["learn-course-complete"].exists)
 
         tap("close", app)
-        let capstone = app.buttons["learn-table-capstone"]
+        let hand = app.buttons["learn-hand"]
+        XCTAssertTrue(hand.waitForExistence(timeout: 10))
+        for _ in 0..<4 where !hand.isHittable { app.swipeUp() }
+        hand.tap()
+        let capstone = app.buttons["course-results-capstone"]
         XCTAssertTrue(capstone.waitForExistence(timeout: 10))
-        for _ in 0..<8 where !capstone.isHittable { app.swipeUp() }
+        let course = app.scrollViews["course-sheet"]
+        for _ in 0..<8 where !capstone.isHittable { course.swipeDown() }
         XCTAssertTrue(capstone.isHittable)
         capstone.tap()
         XCTAssertTrue(element("results", app).waitForExistence(timeout: 10))

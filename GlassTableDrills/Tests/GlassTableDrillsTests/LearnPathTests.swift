@@ -189,6 +189,14 @@ final class LearnPathTests: XCTestCase {
         let unit = try XCTUnwrap(path.units.first { $0.unit == .table(.capstone) })
         let card = try XCTUnwrap(unit.cards.first { $0.lesson == .table(.i5) })
         XCTAssertEqual(card.destination, .review(.tableUnit(.capstone)))
+
+        state.courseReview = try XCTUnwrap(CourseReviewSession(scope: .lesson(.kickers),
+                                                               eligibleSkills: [.kickers], seed: 2))
+        let busyPath = LearnPath(state: state)
+        let savedUnit = try XCTUnwrap(busyPath.units.first { $0.unit == .table(.capstone) })
+        let busyCard = try XCTUnwrap(savedUnit.cards.first { $0.lesson == .table(.i5) })
+        let result = try XCTUnwrap(capstone.completedResults.first { $0.lesson == .i5 })
+        XCTAssertEqual(busyCard.destination, .lessonResult(result))
     }
 
     func testOnlyTheRealCheckpointsAreMarkedAsUnitChecks() {

@@ -387,6 +387,7 @@ struct CourseSheet: View {
     @Environment(\.dismiss) private var dismiss
     let path: LearnPath
     let onOpen: (LearnPathCard) -> Void
+    let onOpenResults: (LearnPathUnit) -> Void
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -469,6 +470,13 @@ struct CourseSheet: View {
             .accessibilityAddTraits(.isHeader)
             FlowRow(spacing: GT.Space.compact) {
                 ForEach(row.cards) { lesson($0, count: row.cards.count) }
+            }
+            if row.doneCount == row.cards.count {
+                Button(language.text("결과 보기", "View results")) { onOpenResults(row.unit) }
+                    .buttonStyle(GTOutlinedAction())
+                    .accessibilityLabel(language.text("\(row.unit.title(in: language)) 결과 보기",
+                                                      "View results for \(row.unit.title(in: language))"))
+                    .accessibilityIdentifier("course-results-\(row.id)")
             }
         }
         .padding(GT.Space.card)
