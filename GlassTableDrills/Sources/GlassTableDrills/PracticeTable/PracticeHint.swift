@@ -8,6 +8,7 @@ public struct PracticeHint: Equatable, Sendable {
     public let verdict: PracticeAction
     public let strength: PracticeCoachStep.Strength
     public let boardCount: Int
+    public let madeHand: HandBrief?
     public let toCall: Int
     /// Net call cost after any unmatched chips are returned.
     public let callCost: Int
@@ -28,10 +29,11 @@ public struct PracticeHint: Equatable, Sendable {
     public init(verdict: PracticeAction, strength: PracticeCoachStep.Strength, boardCount: Int, toCall: Int,
                 potAfterCall: Int, requiredEquityPercent: Int?, winPercent: Int? = nil,
                 winFollowsActions: Bool = true, hasContestedSidePot: Bool = false,
-                hasPendingOpponentCall: Bool = false, callCost: Int? = nil) {
+                hasPendingOpponentCall: Bool = false, callCost: Int? = nil, madeHand: HandBrief? = nil) {
         self.verdict = verdict
         self.strength = strength
         self.boardCount = boardCount
+        self.madeHand = madeHand
         self.toCall = toCall
         self.callCost = callCost ?? toCall
         self.potAfterCall = potAfterCall
@@ -55,6 +57,7 @@ public struct PracticeHint: Equatable, Sendable {
         self.verdict = verdict
         self.strength = strength
         boardCount = board.count
+        madeHand = facts.madeHand
         toCall = facts.toCall
         let frame = table.frame(after: table.replaySteps.count)
         let price = facts.toCall > 0
@@ -86,7 +89,7 @@ public struct PracticeHint: Equatable, Sendable {
                      potAfterCall: potAfterCall, requiredEquityPercent: requiredEquityPercent,
                      winPercent: winPercent, winFollowsActions: followsActions,
                      hasContestedSidePot: hasContestedSidePot, hasPendingOpponentCall: hasPendingOpponentCall,
-                     callCost: callCost)
+                     callCost: callCost, madeHand: madeHand)
     }
 
     /// "1 in N" for a percent, only when that fraction rounds to the same whole percent.

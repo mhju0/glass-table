@@ -245,6 +245,7 @@ struct CardOwnershipFeedback<Focus: Hashable>: View {
     let focus: AccessibilityFocusState<Focus?>.Binding
     let focusValue: Focus
     let identifier: String
+    var retriesArePractice = false
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: GT.Radius.panel)
@@ -260,6 +261,12 @@ struct CardOwnershipFeedback<Focus: Hashable>: View {
                 .lineSpacing(GT.Typography.bodyLineSpacing)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("\(identifier)-detail")
+            if retriesArePractice {
+                Text(language.text("여기서 다시 풀어도 점수는 그대로예요.",
+                                   "Practice here does not change your score."))
+                    .font(GT.body(15))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
         .foregroundStyle(correct ? GT.supportInk : GT.retryInk)
         .padding(GT.Space.card)
@@ -284,7 +291,11 @@ struct CardOwnershipDockButton: View {
         case .correct:
             filled(nextTitle ?? language.text("다음", "Next"), fill: GT.green)
         case .wrong:
-            filled(language.text("다시 해 보기", "Try again"), fill: GT.suitRed)
+            if let nextTitle {
+                filled(nextTitle, fill: GT.green)
+            } else {
+                filled(language.text("다시 해 보기", "Try again"), fill: GT.suitRed)
+            }
         }
     }
 

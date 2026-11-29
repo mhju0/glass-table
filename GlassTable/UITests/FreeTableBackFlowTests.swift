@@ -397,20 +397,20 @@ final class FreeTableBackFlowTests: XCTestCase {
         show.tap()
         let why = app.buttons["free-hint-why"]
         let hintBody = app.scrollViews["free-hint-content"]
-        reveal(why, app: app, scroll: hintBody)
+        reveal(why, app: app, scroll: hintBody.exists ? hintBody : outer)
         attach(app, "\(language)-AX-hint")
         why.tap()
         let need = app.descendants(matching: .any)["free-hint-row-need"]
-        reveal(need, app: app, scroll: hintBody)
+        reveal(need, app: app, scroll: hintBody.exists ? hintBody : outer)
         XCTAssertTrue(need.label.contains("40%"), need.label)
         attach(app, "\(language)-AX-hint-why")
         let rule = app.descendants(matching: .any)["free-hint-rule"]
-        reveal(rule, app: app, scroll: hintBody)
+        reveal(rule, app: app, scroll: hintBody.exists ? hintBody : outer)
         for action in ["free-fold", "free-call", "free-raise"] {
             XCTAssertTrue(app.buttons[action].isHittable, "\(action) stays visible while Hint scrolls")
         }
         let close = app.buttons["free-hint-close"]
-        reveal(close, app: app, scroll: hintBody)
+        reveal(close, app: app, scroll: hintBody.exists ? hintBody : outer)
         close.tap()
         XCTAssertTrue(show.waitForExistence(timeout: 5))
         XCTAssertEqual(dock.frame.maxY, bottom, accuracy: 0.5)

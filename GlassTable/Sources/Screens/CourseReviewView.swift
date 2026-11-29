@@ -308,7 +308,8 @@ struct CourseReviewView: View {
             CardOwnershipPips(picked: attempt.picked.count, required: attempt.pick.required)
         case .correct, .wrong:
             CardOwnershipFeedback(pick: attempt.pick, correct: attempt.phase == .correct,
-                                  focus: $focus, focusValue: .feedback, identifier: "course-review-feedback")
+                                  focus: $focus, focusValue: .feedback, identifier: "course-review-feedback",
+                                  retriesArePractice: session.phase != .retry && session.answeredCorrectly == false)
                 .id(ScrollTarget.feedback)
         }
     }
@@ -576,17 +577,16 @@ struct CourseReviewView: View {
             .disabled(model.saveError != nil)
             .accessibilityIdentifier("course-review-done")
         } else if let activity = session.activity, let attempt = attempt(for: activity, session: session) {
+            let advances = attempt.phase == .correct || (session.phase == .retry && session.revealed)
             CardOwnershipDockButton(phase: attempt.phase,
-                                    nextTitle: attempt.phase == .correct ? advanceLabel(session) : nil) {
-                switch attempt.phase {
-                case .picking: checkPick(activity, session: session)
-                case .wrong: updateAttempt(activity, session: session) { $0.tryAgain() }
-                case .correct: apply(.advance, to: session)
-                }
+                                    nextTitle: advances ? advanceLabel(session) : nil) {
+                if advances { apply(.advance, to: session) }
+                else if attempt.phase == .picking { checkPick(activity, session: session) }
+                else { updateAttempt(activity, session: session) { $0.tryAgain() } }
             }
             .disabled(model.saveError != nil || (attempt.phase == .picking && !attempt.canCheck))
             .accessibilityIdentifier(attempt.phase == .picking ? "course-review-submit"
-                                     : attempt.phase == .correct ? "course-review-next" : "course-review-try-again")
+                                     : advances ? "course-review-next" : "course-review-try-again")
         } else if session.activity != nil && !session.revealed {
             PrimaryCTAButton(title: language.text("답 확인", "Check answer")) { apply(.submit, to: session) }
                 .disabled(!session.canSubmit || model.saveError != nil)

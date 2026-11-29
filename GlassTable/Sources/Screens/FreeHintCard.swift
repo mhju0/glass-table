@@ -152,7 +152,8 @@ struct FreeHintCard: View {
 
     /// One short line about the hand as it stands.
     static func line(_ hint: PracticeHint, in language: LearningLanguage) -> String {
-        switch hint.strength {
+        if let hand = hint.madeHand { return DrillTerms.hand(hand, in: language) }
+        return switch hint.strength {
         case .premium: language.text("가장 좋은 시작 패예요.", "One of the best starting hands.")
         case .playable: language.text("괜찮은 시작 패예요.", "A decent starting hand.")
         case .weak: language.text("약한 시작 패예요.", "A weak starting hand.")

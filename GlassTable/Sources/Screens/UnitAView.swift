@@ -133,7 +133,8 @@ struct UnitAView: View {
             CardOwnershipPips(picked: attempt.picked.count, required: attempt.pick.required)
         case .correct, .wrong:
             CardOwnershipFeedback(pick: attempt.pick, correct: attempt.phase == .correct,
-                                  focus: $focus, focusValue: .feedback, identifier: "unit-a-feedback")
+                                  focus: $focus, focusValue: .feedback, identifier: "unit-a-feedback",
+                                  retriesArePractice: progress.phase != .retry && progress.answeredCorrectly == false)
                 .id(ScrollTarget.feedback)
         }
     }
@@ -430,17 +431,16 @@ struct UnitAView: View {
     @ViewBuilder
     private func action(_ progress: UnitAProgress) -> some View {
         if let activity = progress.activity, let attempt = attempt(for: activity, progress: progress) {
+            let advances = attempt.phase == .correct || (progress.phase == .retry && progress.revealed)
             CardOwnershipDockButton(phase: attempt.phase,
-                                    nextTitle: attempt.phase == .correct ? nextTitle(progress) : nil) {
-                switch attempt.phase {
-                case .picking: checkPick(activity, progress: progress)
-                case .wrong: updateAttempt(activity, progress: progress) { $0.tryAgain() }
-                case .correct: apply(.advance, from: progress)
-                }
+                                    nextTitle: advances ? nextTitle(progress) : nil) {
+                if advances { apply(.advance, from: progress) }
+                else if attempt.phase == .picking { checkPick(activity, progress: progress) }
+                else { updateAttempt(activity, progress: progress) { $0.tryAgain() } }
             }
             .disabled(model.saveError != nil || (attempt.phase == .picking && !attempt.canCheck))
             .accessibilityIdentifier(attempt.phase == .picking ? "unit-a-submit"
-                                     : attempt.phase == .correct ? "unit-a-next" : "unit-a-try-again")
+                                     : advances ? "unit-a-next" : "unit-a-try-again")
         } else if let activity = progress.activity, activity.kind != .example, !progress.revealed {
             let label = activity.kind == .branch
                 ? language.text("결말 보기", "See the ending") : language.text("답 확인", "Check answer")

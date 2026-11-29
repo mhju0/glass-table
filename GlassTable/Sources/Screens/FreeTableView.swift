@@ -496,19 +496,16 @@ struct FreeTableView: View {
         return ActionSheet {
             GTStableDockLayout(heightLimit: heightLimit) {
                 GeometryReader { geometry in
-                    if heightLimit != nil, !raising, hint.face(at: decision) != .closed, let live = liveHint(table) {
-                        ViewThatFits(in: .vertical) {
-                            VStack(spacing: 12) {
-                                ScrollView { hintCard(live, at: decision) }
-                                    .scrollBounceBehavior(.basedOnSize)
-                                    .frame(minHeight: 84)
-                                    .accessibilityIdentifier("free-hint-content")
-                                actionRow(table, enabled: true)
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
-                            .disabled(model.saveError != nil)
-                            scrollingDockFace(table, height: geometry.size.height)
+                    // Three 87-point actions, their gaps, and room for the Hint header.
+                    if heightLimit != nil, geometry.size.height >= 370, !raising,
+                       hint.face(at: decision) != .closed, let live = liveHint(table) {
+                        GTAnchoredDockFaceLayout(minimumHeight: geometry.size.height, scrollsHeader: true) {
+                            ScrollView { hintCard(live, at: decision) }
+                                .scrollBounceBehavior(.basedOnSize)
+                                .accessibilityIdentifier("free-hint-content")
+                            actionRow(table, enabled: true)
                         }
+                        .disabled(model.saveError != nil)
                     } else if heightLimit != nil {
                         scrollingDockFace(table, height: geometry.size.height)
                     } else {
