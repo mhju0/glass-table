@@ -83,6 +83,19 @@ final class MultiwayEquityTests: XCTestCase {
                                              samples: 100, seed: 1))
     }
 
+    func testEqualLargeFiniteWeightsMatchUnitWeights() throws {
+        let hero = try XCTUnwrap(Card.parse("AdAh"))
+        let board = try XCTUnwrap(Card.parse("2c3d4s7h9c"))
+        let hands = combos(["AsKs", "7s7c"])
+        let unit = WeightedRange(combos: hands, weights: [1, 1])
+        let large = WeightedRange(combos: hands, weights: [.greatestFiniteMagnitude, .greatestFiniteMagnitude])
+        let expected = monteCarloEquityMultiway(hero: hero, opponents: [unit], board: board,
+                                               samples: 1_000, seed: 7)
+        XCTAssertNotNil(expected)
+        XCTAssertEqual(monteCarloEquityMultiway(hero: hero, opponents: [large], board: board,
+                                               samples: 1_000, seed: 7), expected)
+    }
+
     func testCancellationDiscardsPartialEquity() throws {
         let hero = try XCTUnwrap(Card.parse("AdAh"))
         let flop = try XCTUnwrap(Card.parse("2c3d4s"))

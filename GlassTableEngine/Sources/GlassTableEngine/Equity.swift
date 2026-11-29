@@ -202,7 +202,7 @@ func forEachCombination(of items: [Card], choose k: Int, _ body: ([Card]) -> Voi
     }
 }
 
-/// One opponent's possible hands, each with how likely it is. Weights need not sum to 1.
+/// One opponent's possible hands. Positive, finite weights need not sum to 1.
 public struct WeightedRange: Equatable, Sendable {
     public let combos: [[Card]]
     public let weights: [Double]
@@ -233,16 +233,19 @@ public func monteCarloEquityMultiway(hero: [Card], opponents: [WeightedRange], b
     // Drawable hands only, with running weight totals for a binary-search draw.
     var hands: [[[Card]]] = [], masks: [[UInt64]] = [], totals: [[Double]] = []
     for range in opponents {
-        var h: [[Card]] = [], m: [UInt64] = [], t: [Double] = []
-        var running = 0.0
-        for (combo, weight) in zip(range.combos, range.weights) where weight > 0 {
+        var h: [[Card]] = [], m: [UInt64] = [], weights: [Double] = []
+        for (combo, weight) in zip(range.combos, range.weights) where weight.isFinite && weight > 0 {
             let mask = bit(combo[0]) | bit(combo[1])
             guard mask & known == 0, combo[0] != combo[1] else { continue }
-            running += weight
-            h.append(combo); m.append(mask); t.append(running)
+            h.append(combo); m.append(mask); weights.append(weight)
         }
-        guard !h.isEmpty else { return nil }
-        hands.append(h); masks.append(m); totals.append(t)
+        guard let scale = weights.max() else { return nil }
+        var running = 0.0
+        let cumulative = weights.map {
+            running += $0 / scale
+            return running
+        }
+        hands.append(h); masks.append(m); totals.append(cumulative)
     }
     var rng = SplitMix64(seed: seed)
     func draw(_ i: Int) -> Int {
