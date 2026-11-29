@@ -225,7 +225,7 @@ final class FreeDockFlowTests: XCTestCase {
             let app = fixtureApp(phase: phase, code: code, accessibility: true)
             let scroll = app.scrollViews["free-dock-content"]
             let pinned = app.scrollViews["free-turn-content"].exists
-            let viewport = pinned ? app.otherElements["free-dock-faces"] : scroll
+            let viewport = pinned ? app.descendants(matching: .any)["free-dock"] : scroll
             XCTAssertTrue(viewport.exists)
             if code == "en", ["all-in-call", "short-all-in"].contains(phase) {
                 let hint = app.buttons["free-hint-show"].staticTexts["Hint"]

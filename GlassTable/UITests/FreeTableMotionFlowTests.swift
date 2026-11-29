@@ -212,7 +212,7 @@ final class FreeTableMotionFlowTests: XCTestCase {
                 let scroll = app.scrollViews["free-dock-content"]
                 let turn = app.scrollViews["free-turn-content"]
                 let pinned = turn.exists
-                let viewport = pinned ? app.otherElements["free-dock-faces"] : scroll
+                let viewport = pinned ? app.descendants(matching: .any)["free-dock"] : scroll
                 let raise = app.buttons["free-raise"]
                 if !pinned {
                     for _ in 0..<6 {

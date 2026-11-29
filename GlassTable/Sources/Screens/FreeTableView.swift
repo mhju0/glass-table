@@ -282,7 +282,7 @@ struct FreeTableView: View {
             let hintIsOpen = hint.face(at: PracticeHintPanel.decision(table)) != .closed
             let limit = availableHeight * 0.62 - 40
             let canPinActions = !raising && !isReplaying(table) && table.review == nil && table.currentSeat == 0
-            let actionLimit = min(availableHeight - 48, max(hintIsOpen ? 480 : 380, limit))
+            let actionLimit = min(availableHeight - 48, max(hintIsOpen ? 480 : 410, limit))
             let dockLimit: CGFloat? = typeSize.isAccessibilitySize
                 ? max(0, canPinActions ? actionLimit : limit)
                 : hintIsOpen ? max(0, availableHeight - 160) : nil
