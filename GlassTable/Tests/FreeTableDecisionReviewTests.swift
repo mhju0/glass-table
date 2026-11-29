@@ -93,11 +93,11 @@ struct FreeTableDecisionReviewTests {
         #expect(rows.allSatisfy { $0.villain != nil })
     }
 
-    @Test func hintWritesOneInOnlyWhenItRoundsHonestly() {
-        #expect(FreeHintCard.share(25, in: .english) == "1 in 4")
-        #expect(FreeHintCard.share(17, in: .english) == "1 in 6")
-        #expect(FreeHintCard.share(30, in: .english) == "30%")
-        #expect(FreeHintCard.share(25, in: .korean) == "4번에 1번")
+    @Test func hintWritesAPotFractionOnlyWhenItRoundsHonestly() {
+        #expect(FreeHintCard.share(25, in: .english) == "1/4 of the pot")
+        #expect(FreeHintCard.share(17, in: .english) == "1/6 of the pot")
+        #expect(FreeHintCard.share(30, in: .english) == "30% of the pot")
+        #expect(FreeHintCard.share(25, in: .korean) == "팟의 1/4")
         let bet = PracticeHint(verdict: .raise(to: 6), strength: .topPair, boardCount: 3, toCall: 0,
                                potAfterCall: 12, requiredEquityPercent: nil)
         let raise = PracticeHint(verdict: .raise(to: 6), strength: .premium, boardCount: 0, toCall: 2,

@@ -73,10 +73,12 @@ struct FreeHintCard: View {
         VStack(alignment: .leading, spacing: 6) {
             if hint.toCall > 0 {
                 row(language.text("콜한 뒤 팟", "Pot after you call"), chips(hint.potAfterCall), id: "pot")
-                row(language.text("콜 비용", "Cost to call"), chips(hint.toCall), id: "cost")
+                let refunded = hint.callCost < hint.toCall
+                row(refunded ? language.text("반환 후 콜 비용", "Call cost after refunds")
+                    : language.text("콜 비용", "Cost to call"), chips(hint.callCost), id: "cost")
                 if let need = hint.requiredEquityPercent {
                     Divider().overlay(GT.supportEdge.opacity(0.5))
-                    row(language.text("이겨야 하는 비율", "You need to win"), Self.share(need, in: language), id: "need")
+                    row(language.text("본전에 필요한 비율", "Share to break even"), Self.share(need, in: language), id: "need")
                     if let win = hint.winPercent {
                         row(language.text("예상 팟 지분", "Estimated pot share"), "\(win)%", id: "win",
                             ink: win < need ? GT.suitRed : GT.supportInk)
@@ -158,10 +160,10 @@ struct FreeHintCard: View {
         }
     }
 
-    /// "1 in 4" when that rounds to the same whole percent, otherwise "30%".
+    /// An equivalent fraction of the pot, or the rounded percentage.
     static func share(_ percent: Int, in language: LearningLanguage) -> String {
-        guard let n = PracticeHint.oneIn(percent: percent) else { return "\(percent)%" }
-        return language.text("\(n)번에 1번", "1 in \(n)")
+        let share = PracticeHint.oneIn(percent: percent).map { "1/\($0)" } ?? "\(percent)%"
+        return language.text("팟의 \(share)", "\(share) of the pot")
     }
 }
 
@@ -210,7 +212,7 @@ struct FreeHintBar: View {
 
     private var barLabel: String {
         let needText = FreeHintCard.share(need, in: language)
-        let needLine = language.text("본전이 되려면 \(needText) 이겨야 해요", "To break even you need to win \(needText)")
+        let needLine = language.text("\(needText)만큼 가져와야 본전이에요", "To break even you need \(needText)")
         guard let win else { return needLine }
         return language.text("예상 팟 지분 \(win)%. ", "Estimated pot share \(win)%. ") + needLine
     }

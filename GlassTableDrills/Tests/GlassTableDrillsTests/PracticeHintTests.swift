@@ -65,6 +65,10 @@ import GlassTableEngine
                 if facts.toCall > 0 {
                     sawCall = true
                     let need = try #require(hint.requiredEquityPercent)
+                    let frame = table.frame(after: table.replaySteps.count)
+                    let price = try #require(PracticeDecisionFacts.callPrice(
+                        contributions: frame.committed, call: facts.toCall))
+                    #expect(hint.callCost == price.cost)
                     // The need is the call's share of the pot it can win.
                     #expect(abs(Double(need) - Double(facts.toCall) * 100 / Double(hint.potAfterCall)) <= 0.5
                             || hint.potAfterCall < facts.pot + facts.toCall)

@@ -9,6 +9,8 @@ public struct PracticeHint: Equatable, Sendable {
     public let strength: PracticeCoachStep.Strength
     public let boardCount: Int
     public let toCall: Int
+    /// Net call cost after any unmatched chips are returned.
+    public let callCost: Int
     /// The pot the learner can win once they call: today's pot when nothing is owed.
     public let potAfterCall: Int
     /// Share of `potAfterCall` a call must win to break even. Nil when nothing is owed.
@@ -24,11 +26,12 @@ public struct PracticeHint: Equatable, Sendable {
 
     public init(verdict: PracticeAction, strength: PracticeCoachStep.Strength, boardCount: Int, toCall: Int,
                 potAfterCall: Int, requiredEquityPercent: Int?, winPercent: Int? = nil,
-                winFollowsActions: Bool = true, hasContestedSidePot: Bool = false) {
+                winFollowsActions: Bool = true, hasContestedSidePot: Bool = false, callCost: Int? = nil) {
         self.verdict = verdict
         self.strength = strength
         self.boardCount = boardCount
         self.toCall = toCall
+        self.callCost = callCost ?? toCall
         self.potAfterCall = potAfterCall
         self.requiredEquityPercent = requiredEquityPercent
         self.winPercent = hasContestedSidePot ? nil : winPercent
@@ -51,10 +54,10 @@ public struct PracticeHint: Equatable, Sendable {
         boardCount = board.count
         toCall = facts.toCall
         let frame = table.frame(after: table.replaySteps.count)
-        potAfterCall = facts.toCall > 0
-            ? PracticeDecisionFacts.callPrice(contributions: frame.committed, call: facts.toCall)?.potAfterCall
-                ?? facts.pot + facts.toCall
-            : facts.pot
+        let price = facts.toCall > 0
+            ? PracticeDecisionFacts.callPrice(contributions: frame.committed, call: facts.toCall) : nil
+        callCost = price?.cost ?? facts.toCall
+        potAfterCall = price?.potAfterCall ?? facts.pot + facts.toCall
         requiredEquityPercent = facts.requiredEquityPercent
         winPercent = nil
         winFollowsActions = true
@@ -74,7 +77,7 @@ public struct PracticeHint: Equatable, Sendable {
         PracticeHint(verdict: verdict, strength: strength, boardCount: boardCount, toCall: toCall,
                      potAfterCall: potAfterCall, requiredEquityPercent: requiredEquityPercent,
                      winPercent: winPercent, winFollowsActions: followsActions,
-                     hasContestedSidePot: hasContestedSidePot)
+                     hasContestedSidePot: hasContestedSidePot, callCost: callCost)
     }
 
     /// "1 in N" for a percent, only when that fraction rounds to the same whole percent.

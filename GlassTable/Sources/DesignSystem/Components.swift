@@ -1274,20 +1274,25 @@ struct GTStableDockLayout: Layout {
 struct GTAnchoredDockFaceLayout: Layout {
     var minimumHeight: CGFloat = 0
     var scrollsBody = false
+    var scrollsHeader = false
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let width = proposal.width ?? 360
         let heights = subviews.map { $0.sizeThatFits(ProposedViewSize(width: width, height: nil)).height }
-        let height = (heights.first ?? 0) + 12 + (scrollsBody ? 0 : heights.dropFirst().reduce(0, +))
+        let height = (scrollsHeader ? 0 : heights.first ?? 0) + 12
+            + (scrollsBody ? 0 : heights.dropFirst().reduce(0, +))
         return CGSize(width: width, height: max(height, minimumHeight, proposal.height ?? height))
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         guard subviews.count == 2 else { return }
+        let natural = ProposedViewSize(width: bounds.width, height: nil)
+        let headerHeight = scrollsHeader
+            ? max(0, bounds.height - subviews[1].sizeThatFits(natural).height - 12)
+            : nil
         subviews[0].place(at: bounds.origin, anchor: .topLeading,
-                          proposal: ProposedViewSize(width: bounds.width, height: nil))
-        let headerHeight = subviews[0].sizeThatFits(ProposedViewSize(width: bounds.width, height: nil)).height
-        let bodyHeight = scrollsBody ? max(0, bounds.height - headerHeight - 12) : nil
+                          proposal: ProposedViewSize(width: bounds.width, height: headerHeight))
+        let bodyHeight = scrollsBody ? max(0, bounds.height - subviews[0].sizeThatFits(natural).height - 12) : nil
         subviews[1].place(at: CGPoint(x: bounds.minX, y: bounds.maxY), anchor: .bottomLeading,
                           proposal: ProposedViewSize(width: bounds.width, height: bodyHeight))
     }

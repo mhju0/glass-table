@@ -491,10 +491,14 @@ struct FreeTableView: View {
     // MARK: Controls
 
     private func stableDock(_ table: PracticeTableState, heightLimit: CGFloat?) -> some View {
-        ActionSheet {
+        let decision = PracticeHintPanel.decision(table)
+        let pinsActions = heightLimit != nil && !raising && hint.face(at: decision) != .closed && liveHint(table) != nil
+        return ActionSheet {
             GTStableDockLayout(heightLimit: heightLimit) {
                 GeometryReader { geometry in
-                    if heightLimit != nil {
+                    if pinsActions {
+                        controls(table, minimumHeight: geometry.size.height, scrollsHint: true)
+                    } else if heightLimit != nil {
                         // Only scroll when the face is taller than the dock. A bouncing outer
                         // scroll took some drags meant for the Help face's own scroll at AX5.
                         ScrollView { dockFace(table, minimumHeight: geometry.size.height) }
@@ -550,19 +554,26 @@ struct FreeTableView: View {
             .disabled(!enabled)
     }
 
-    private func controls(_ table: PracticeTableState, minimumHeight: CGFloat) -> some View {
+    private func controls(_ table: PracticeTableState, minimumHeight: CGFloat, scrollsHint: Bool = false) -> some View {
         GTAnchoredDockFaceLayout(minimumHeight: minimumHeight,
-                                 scrollsBody: !isReplaying(table) && table.review != nil) {
+                                 scrollsBody: !isReplaying(table) && table.review != nil,
+                                 scrollsHeader: scrollsHint) {
             if raising && !isReplaying(table), table.review == nil {
                 raiseHeader(FreeRaisePresentation(table: table), amount: raiseAmount,
                             onCancel: { withDockMotion { raising = false } })
             } else if !isReplaying(table), table.review == nil, table.currentSeat == 0 {
                 let decision = PracticeHintPanel.decision(table)
                 if let live = liveHint(table), hint.face(at: decision) != .closed {
-                    FreeHintCard(hint: live, expanded: hint.face(at: decision) == .why,
-                                 onWhy: { withDockMotion { hint.toggleWhy() } },
-                                 onClose: { withDockMotion { hint.dismiss() } })
-                        .transition(.opacity)
+                    let card = FreeHintCard(hint: live, expanded: hint.face(at: decision) == .why,
+                                            onWhy: { withDockMotion { hint.toggleWhy() } },
+                                            onClose: { withDockMotion { hint.dismiss() } })
+                    if scrollsHint {
+                        ScrollView { card }
+                            .scrollBounceBehavior(.basedOnSize)
+                            .accessibilityIdentifier("free-hint-content")
+                    } else {
+                        card.transition(.opacity)
+                    }
                 } else {
                     let frame = table.frame(after: shownCount(table))
                     turnHeader(warning: warning(table), price: FreeDockChoices(frame: frame).price, pot: frame.pot,
