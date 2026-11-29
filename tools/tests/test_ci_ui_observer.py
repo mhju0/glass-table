@@ -155,9 +155,10 @@ original_helper = observer.Observer.helper
 def slow_inventory(self, command, kind, timeout, context=None):
     if kind == 'inventory':
         command = [{str(slow)!r}]
+        timeout = 0.15
     return original_helper(self, command, kind, timeout, context)
 observer.Observer.helper = slow_inventory
-""", extra=("--control-timeout", "0.15"))
+""")
         self.assertEqual(result.returncode, 29, result.stderr)
         events = self.events()
         self.assertEqual(len([e for e in events if e['event'] == 'capture_inventory_retry']), 1)
