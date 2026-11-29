@@ -15,7 +15,7 @@ struct FreeHintCard: View {
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: GT.Radius.panel, style: .continuous)
         VStack(alignment: .leading, spacing: 8) {
-            topRow.gtTablePartTextCap()
+            topRow
             Text(Self.line(hint, in: language))
                 .font(GT.semibold(15)).foregroundStyle(GT.supportInk)
                 .fixedSize(horizontal: false, vertical: true)
@@ -38,7 +38,10 @@ struct FreeHintCard: View {
     }
 
     private var topRow: some View {
-        HStack(alignment: .center, spacing: 4) {
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: 4))
+        return layout {
             let verdict = Self.verdictName(hint, in: language)
             VStack(alignment: .leading, spacing: 2) {
                 Text(language.text("초보자 차트", "Beginner chart"))
@@ -54,26 +57,28 @@ struct FreeHintCard: View {
                                                       "Beginner chart's pick: \(verdict)"))
                     .accessibilityIdentifier("free-hint-verdict")
             }
-            Spacer(minLength: 8)
-            Button(action: onWhy) {
-                Text(expanded ? language.text("접기", "Hide") : language.text("왜?", "Why?"))
-                    .font(GT.semibold(15)).foregroundStyle(GT.supportInk)
-                    .fixedSize()
-                    .padding(.horizontal, 8)
-                    .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+            if !typeSize.isAccessibilitySize { Spacer(minLength: 8) }
+            HStack(spacing: 4) {
+                Button(action: onWhy) {
+                    Text(expanded ? language.text("접기", "Hide") : language.text("왜?", "Why?"))
+                        .font(GT.semibold(15)).foregroundStyle(GT.supportInk)
+                        .fixedSize()
+                        .padding(.horizontal, 8)
+                        .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+                }
+                .buttonStyle(GTPress())
+                .accessibilityHint(expanded ? language.text("계산을 접어요", "Folds the math away")
+                                            : language.text("이 선택의 계산을 보여 줘요", "Shows the math behind this pick"))
+                .accessibilityIdentifier("free-hint-why")
+                Button(action: onClose) {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 15, weight: .semibold)).foregroundStyle(GT.supportInk)
+                        .frame(width: 44, height: 44).contentShape(Rectangle())
+                }
+                .buttonStyle(GTPress())
+                .accessibilityLabel(language.text("힌트 닫기", "Close hint"))
+                .accessibilityIdentifier("free-hint-close")
             }
-            .buttonStyle(GTPress())
-            .accessibilityHint(expanded ? language.text("계산을 접어요", "Folds the math away")
-                                        : language.text("이 선택의 계산을 보여 줘요", "Shows the math behind this pick"))
-            .accessibilityIdentifier("free-hint-why")
-            Button(action: onClose) {
-                Image(systemName: "xmark")
-                    .font(.system(size: 15, weight: .semibold)).foregroundStyle(GT.supportInk)
-                    .frame(width: 44, height: 44).contentShape(Rectangle())
-            }
-            .buttonStyle(GTPress())
-            .accessibilityLabel(language.text("힌트 닫기", "Close hint"))
-            .accessibilityIdentifier("free-hint-close")
         }
     }
 
