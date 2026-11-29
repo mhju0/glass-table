@@ -48,11 +48,11 @@ final class FreeTableBackFlowTests: XCTestCase {
         let verdict = app.descendants(matching: .any)["free-hint-verdict"]
         XCTAssertTrue(verdict.label.hasPrefix("Hint: "), verdict.label)
         XCTAssertTrue(app.descendants(matching: .any)["free-hint-bar"].exists, "A call has a break-even bar")
-        XCTAssertTrue(app.descendants(matching: .any)["free-hint-need"].label.hasPrefix("Need "))
         let bar = app.descendants(matching: .any)["free-hint-bar"]
         let estimate = expectation(for: NSPredicate(format: "label CONTAINS %@", "Estimated pot share"),
                                    evaluatedWith: bar)
         wait(for: [estimate], timeout: 10)
+        XCTAssertTrue(bar.label.contains("To break even you need 40% of the pot"), bar.label)
         XCTAssertTrue(bar.label.contains("assumes no further betting"), bar.label)
         XCTAssertFalse(show.exists)
         // The actions stay usable, and the suggested one is marked.
