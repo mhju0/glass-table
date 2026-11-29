@@ -1236,6 +1236,30 @@ list (`tools/ci_flaky_allowlist.py`): every listed test must exist and every lis
 must be open with the `flaky-test` label, or the run fails. A fixed flake leaves the list
 when its issue is closed.
 
+### D64 · Learn leads with a swipe deck of the current unit
+**Status: ACTIVE — owner approved mockups E3 and E4 on 2026-11-29.** Amends D51 and D52:
+their marked row stays, but it is no longer Learn's filled action.
+
+Learn opens on one guided path (Drills `LearnPath`): Unit A, Unit B, the ten core table
+units, then the two completion units. The milestone hand and the electives stay optional
+rows under 더 해보기.
+
+- The deck shows the current unit's lessons as large cards and opens on the current
+  lesson: the first unfinished lesson on the path. Finished lessons sit to the left and
+  replay (that lesson's fresh questions, else the unit's, else the finished unit's
+  results). Locked lessons peek in from the right and do not open. The current card's
+  Start or Continue is Learn's only filled action.
+- Lessons after the current one, and units after the current unit, are locked. Before
+  this, any unit could be opened. A unit already started out of order keeps its saved
+  lesson open (진행 중) in the course sheet, so no saved progress becomes unreachable.
+- Under the deck, the unit is a fanned hand of mini cards (✓ done, gold current, beige
+  locked, ★ for the real checkpoints B13, C9 and D6). Tapping it opens 내 과정, every unit
+  as a row of mini cards; done and current lessons open there.
+- VoiceOver reads the deck as one adjustable element. Its value gives the lesson's
+  position, title, state and question count; double-tap opens it.
+- 레슨 복습 moved from Learn to the Progress tab. The review itself is unchanged.
+- The older practice tracks stay under 기존 연습, with their marked row unfilled.
+
 ### D65 · The free table's dock fits its face and grows upward
 **Status: ACTIVE — owner decided on 2026-11-29.** Supersedes the "Height" rule in
 `docs/specs/2026-10-01-free-table-direction-a.md` §3 (dock height set once from its tallest

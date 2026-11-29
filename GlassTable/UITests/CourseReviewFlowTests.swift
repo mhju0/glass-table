@@ -31,10 +31,7 @@ final class CourseReviewFlowTests: XCTestCase {
         XCTAssertEqual(element("set", app).label, "Set 1 of 2")
         tap("choice-0", app)
         tap("close", app)
-        let unit = app.buttons["learn-unit-a"]
-        XCTAssertTrue(unit.waitForExistence(timeout: 10))
-        bringIntoView(unit, in: app)
-        unit.tap()
+        app.openDeckLesson()
         XCTAssertTrue(app.buttons["unit-a-close"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.descendants(matching: .any)["unit-a-activity-A3-example"].exists)
     }
@@ -152,10 +149,7 @@ final class CourseReviewFlowTests: XCTestCase {
         app.terminate()
         app.launchEnvironment.removeValue(forKey: "GT_DEMO_COURSE_REVIEW")
         app.launch()
-        let row = app.buttons["learn-course-review"]
-        XCTAssertTrue(row.waitForExistence(timeout: 10))
-        bringIntoView(row, in: app)
-        row.tap()
+        app.openCourseReviewFromProgress()
         tap("resume", app)
     }
 

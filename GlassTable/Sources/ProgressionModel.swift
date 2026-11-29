@@ -476,9 +476,11 @@ final class ProgressionModel {
         }
     }
 
-    func completeEarlierCoreDemo(before unit: TableCourseUnit, expectedEpoch: UUID) -> Bool {
+    /// Finishes every path unit before `unit`, or the whole path when `unit` is nil.
+    func completeEarlierCoreDemo(before unit: TableCourseUnit?, expectedEpoch: UUID) -> Bool {
         let path = TableCourseUnit.corePath + TableCourseUnit.completionPractice
-        guard expectedEpoch == epoch, let index = path.firstIndex(of: unit) else { return false }
+        guard expectedEpoch == epoch,
+              let index = unit.map({ path.firstIndex(of: $0) }) ?? path.count else { return false }
         var earlier: [String: TableCourseProgress] = state.tableCourse ?? [:]
         for prior in path.prefix(index) where earlier[prior.rawValue] == nil {
             guard let sample = Self.tableCourseSample(prior, stopAt: nil) else { return false }

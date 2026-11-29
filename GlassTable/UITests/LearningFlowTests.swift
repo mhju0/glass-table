@@ -784,7 +784,7 @@ final class LearningFlowTests: XCTestCase {
                                  "GT_TEST_PATH_CURRENT_NODE": "u8-defend"]
         app.launch()
 
-        let core = app.buttons["learn-unit-a"]
+        let core = app.learnDeck
         XCTAssertTrue(core.waitForExistence(timeout: 15))
         XCTAssertTrue(core.isHittable)
         app.tabBars.buttons["플레이"].tap()

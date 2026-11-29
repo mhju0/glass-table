@@ -146,11 +146,7 @@ final class UnitAFlowTests: XCTestCase {
         app.terminate()
         app.launchEnvironment.removeValue(forKey: "GT_DEMO_UNIT_A")
         app.launch()
-        let row = app.buttons["learn-unit-a"]
-        XCTAssertTrue(row.waitForExistence(timeout: 10))
-        for _ in 0..<5 where !row.isHittable { app.swipeUp() }
-        XCTAssertTrue(row.isHittable)
-        row.tap()
+        app.openDeckLesson()
         XCTAssertTrue(button("close", app).waitForExistence(timeout: 10))
     }
 
