@@ -4,10 +4,13 @@ import XCTest
 final class FreeTableBackFlowTests: XCTestCase {
     override func setUpWithError() throws { continueAfterFailure = false }
 
-    private func launch(_ language: String = "en", ax: Bool = false, phase: String = "raise-open", players: Int = 4, back: String? = nil) -> XCUIApplication {
+    private func launch(_ language: String = "en", ax: Bool = false, phase: String = "raise-open",
+                        players: Int = 4, back: String? = nil, contentSize: String? = nil) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(\(language))", "-AppleLocale", language == "ko" ? "ko_KR" : "en_US"]
-        if ax { app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"] }
+        if let size = contentSize ?? (ax ? "UICTContentSizeCategoryAccessibilityXXXL" : nil) {
+            app.launchArguments += ["-UIPreferredContentSizeCategoryName", size]
+        }
         app.launchEnvironment = ["GT_TEST_STORE_ID": UUID().uuidString, "GT_TEST_FIRST_LESSON": "0",
                                  "GT_DEMO_LANGUAGE": language, "GT_DEMO_TAB": "play", "GT_DEMO_PRACTICE": "1",
                                  "GT_DEMO_FREE_PHASE": phase, "GT_DEMO_PLAYERS": "\(players)"]
@@ -112,6 +115,18 @@ final class FreeTableBackFlowTests: XCTestCase {
         app.buttons["free-raise-cancel"].tap()
         XCTAssertTrue(show.waitForExistence(timeout: 5))
         XCTAssertFalse(hint(app).exists, "Raise closed the hint for good")
+    }
+
+    func testExpandedHintLeavesTheTableScrollableAtLargestStandardSize() {
+        let app = launch(contentSize: "UICTContentSizeCategoryXXXL")
+        app.buttons["free-raise-cancel"].tap()
+        app.buttons["free-hint-show"].tap()
+        app.buttons["free-hint-why"].tap()
+        let table = app.scrollViews["free-table-scroll"]
+        XCTAssertTrue(table.waitForExistence(timeout: 5))
+        reveal(app.otherElements["practice-0"], app: app, scroll: table)
+        attach(app, "standard-XXXL-table-remains-reachable")
+        XCTAssertTrue(app.buttons["free-call"].isHittable)
     }
 
     func testMenuOpensHistoryAndGuide() {

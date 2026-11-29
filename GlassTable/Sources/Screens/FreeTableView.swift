@@ -278,31 +278,33 @@ struct FreeTableView: View {
     private func content(_ table: PracticeTableState) -> some View {
         GeometryReader { geometry in
             let availableHeight = geometry.size.height
-            if typeSize.isAccessibilitySize {
-                ScrollView {
+            let hintFace = hint.face(at: PracticeHintPanel.decision(table))
+            let limit = availableHeight * 0.62 - 40
+            let canPinActions = !raising && !isReplaying(table) && table.review == nil && table.currentSeat == 0
+            let actionLimit = min(availableHeight - 48, max(hintFace == .closed ? 380 : 480, limit))
+            let dockLimit: CGFloat? = typeSize.isAccessibilitySize
+                ? max(0, canPinActions ? actionLimit : limit)
+                : hintFace == .why ? max(0, availableHeight - 160) : nil
+            Group {
+                if typeSize.isAccessibilitySize || hintFace == .why {
+                    ScrollView {
+                        VStack(spacing: 0) {
+                            questNudge(table)
+                            tableSurface(table).padding(.horizontal, 8)
+                        }
+                    }
+                    .accessibilityIdentifier("free-table-scroll")
+                } else {
                     VStack(spacing: 0) {
                         questNudge(table)
-                        tableSurface(table).padding(.horizontal, 8)
+                        tableSurface(table, fillsHeight: true)
+                            .padding(.horizontal, 8).padding(.bottom, 12)
+                            .frame(maxHeight: .infinity, alignment: .top)
                     }
                 }
-                    .safeAreaInset(edge: .bottom, spacing: 0) {
-                        let limit = availableHeight * 0.62 - 40
-                        let hintIsOpen = hint.face(at: PracticeHintPanel.decision(table)) != .closed
-                        let canPinActions = !raising && !isReplaying(table)
-                            && table.review == nil && table.currentSeat == 0
-                        let actionLimit = min(availableHeight - 48, max(hintIsOpen ? 480 : 380, limit))
-                        stableDock(table, heightLimit: max(0, canPinActions ? actionLimit : limit))
-                    }
-            } else {
-                VStack(spacing: 0) {
-                    questNudge(table)
-                    tableSurface(table, fillsHeight: true)
-                        .padding(.horizontal, 8).padding(.bottom, 12)
-                        .frame(maxHeight: .infinity, alignment: .top)
-                }
-                .safeAreaInset(edge: .bottom, spacing: 0) {
-                    stableDock(table, heightLimit: nil)
-                }
+            }
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                stableDock(table, heightLimit: dockLimit)
             }
         }
         .gtChrome(leading: {
