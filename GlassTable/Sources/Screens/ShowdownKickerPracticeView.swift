@@ -43,6 +43,12 @@ struct ShowdownKickerPracticeView: View {
             Text(language.text("레슨 점수에는 반영하지 않아요.", "This hand does not count toward your lesson score."))
                 .font(GT.body(16)).foregroundStyle(GT.onFeltSecondary)
                 .fixedSize(horizontal: false, vertical: true)
+            Text(language.text("가장 좋은 다섯 장으로 누가 이길까요?", "Who wins with their best five cards?"))
+                .font(GT.title(GT.Typography.questionSize)).foregroundStyle(GT.onFelt)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("showdown-practice-question")
+            ThreeRegionCardTable(opponent: spot.villain, board: spot.board, hero: spot.hero,
+                                 sideBySide: true)
             if let answer {
                 let grade = gradeShowdown(answer: answer, spot: spot, language: language)
                 VerdictRow(band: grade.band, mine: choices[answer], correct: choices[grade.winner])
@@ -54,11 +60,6 @@ struct ShowdownKickerPracticeView: View {
                     .gtInset(GT.Space.card, firstText: .semibold(13))
                     .gtCard(radius: GT.Radius.panel)
             } else {
-                Text(language.text("가장 좋은 다섯 장으로 누가 이길까요?", "Who wins with their best five cards?"))
-                    .font(GT.title(GT.Typography.questionSize)).foregroundStyle(GT.onFelt)
-                    .fixedSize(horizontal: false, vertical: true)
-                ThreeRegionCardTable(opponent: spot.villain, board: spot.board, hero: spot.hero,
-                                     sideBySide: true)
                 VStack(spacing: GT.Space.compact) {
                     ForEach(choices.indices, id: \.self) { index in
                         GTChoiceButton(title: choices[index]) {
