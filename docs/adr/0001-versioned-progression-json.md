@@ -191,5 +191,5 @@ in the same save that records the scored answer. Restarting, leaving the
 review, or moving to another question clears the corresponding draft.
 
 Migration copies the original schema 17 bytes. Earlier multiple-choice
-selections retain their saved values. They contain no individual cards,
-so a question now presented as a card pick begins with no cards selected.
+selections retain their saved values and the original choices for that
+unchecked answer. New ownership questions use card picks.

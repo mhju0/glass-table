@@ -145,6 +145,8 @@ struct UnitAView: View {
 
     private func attempt(for activity: UnitAActivity, progress: UnitAProgress) -> CardOwnershipAttempt? {
         guard let pick = activity.pick else { return nil }
+        // An unchecked answer from the old choice prompt already has a selection.
+        if !progress.revealed && progress.selection != nil && model.state.unitACardDraft == nil { return nil }
         if !progress.revealed { return CardOwnershipAttempt(pick: pick, restoring: nil, draft: model.state.unitACardDraft) }
         if let pickDraft, pickDraft.key == pickKey(activity, progress: progress) { return pickDraft.attempt }
         return CardOwnershipAttempt(pick: pick, restoring: progress.answeredCorrectly)

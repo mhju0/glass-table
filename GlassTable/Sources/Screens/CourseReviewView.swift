@@ -320,6 +320,8 @@ struct CourseReviewView: View {
 
     private func attempt(for activity: CourseReviewActivity, session: CourseReviewSession) -> CardOwnershipAttempt? {
         guard let pick = activity.pick else { return nil }
+        // An unchecked answer from the old choice prompt already has a selection.
+        if !session.revealed && session.selection != nil && model.state.courseReviewCardDraft == nil { return nil }
         if !session.revealed {
             return CardOwnershipAttempt(pick: pick, restoring: nil, draft: model.state.courseReviewCardDraft)
         }
