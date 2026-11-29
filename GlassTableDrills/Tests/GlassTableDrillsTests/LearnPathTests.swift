@@ -157,12 +157,12 @@ final class LearnPathTests: XCTestCase {
         XCTAssertEqual(checkpoint.lesson, .unitB(.checkpoint))
         XCTAssertEqual(checkpoint.destination, .review(.unitB))
 
-        // Spaced-review units have no lesson-bank review, so a finished one reopens its results.
+        // Spaced-review units have no lesson-bank review. Each card opens its own saved result.
         var allIns = TableCourseProgress(unit: .allIns)
         while allIns.phase != .finished { try finishLesson(&allIns) }
         state.tableCourse = [TableCourseUnit.allIns.rawValue: allIns]
         let row = try XCTUnwrap(LearnPath(state: state).units.first { $0.unit == .table(.allIns) })
-        XCTAssertTrue(row.cards.allSatisfy { $0.destination == .unit(.table(.allIns)) })
+        XCTAssertEqual(row.cards.map(\.destination), allIns.completedResults.map { .lessonResult($0) })
     }
 
     func testOnlyTheRealCheckpointsAreMarkedAsUnitChecks() {

@@ -52,7 +52,10 @@ struct CourseReviewView: View {
         }
         .onChange(of: model.epoch) { _, _ in dismiss() }
         .onChange(of: model.state.courseReview == nil) { _, cleared in
-            if cleared { showsSession = false }
+            if cleared {
+                pickDraft = nil
+                showsSession = false
+            }
         }
     }
 
@@ -609,6 +612,7 @@ struct CourseReviewView: View {
         if let existing = model.state.courseReview {
             showsSession = existing.scope == scope
         } else if model.beginCourseReview(scope, expectedEpoch: openingEpoch) {
+            pickDraft = nil
             showsSession = true
         }
     }

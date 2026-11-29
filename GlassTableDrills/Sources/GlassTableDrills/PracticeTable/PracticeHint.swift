@@ -20,13 +20,15 @@ public struct PracticeHint: Equatable, Sendable {
     /// A single-pot estimate cannot be compared with the call price when a live opponent
     /// cannot match the portion that the learner and another opponent can contest.
     public let hasContestedSidePot: Bool
+    public let hasPendingOpponentCall: Bool
     /// False when some opponent's actions fit no hand and the estimate used every
     /// hand they could hold instead (`PracticeOpponentRead.followsActions`).
     public let winFollowsActions: Bool
 
     public init(verdict: PracticeAction, strength: PracticeCoachStep.Strength, boardCount: Int, toCall: Int,
                 potAfterCall: Int, requiredEquityPercent: Int?, winPercent: Int? = nil,
-                winFollowsActions: Bool = true, hasContestedSidePot: Bool = false, callCost: Int? = nil) {
+                winFollowsActions: Bool = true, hasContestedSidePot: Bool = false,
+                hasPendingOpponentCall: Bool = false, callCost: Int? = nil) {
         self.verdict = verdict
         self.strength = strength
         self.boardCount = boardCount
@@ -37,6 +39,7 @@ public struct PracticeHint: Equatable, Sendable {
         self.winPercent = hasContestedSidePot ? nil : winPercent
         self.winFollowsActions = winFollowsActions
         self.hasContestedSidePot = hasContestedSidePot
+        self.hasPendingOpponentCall = hasPendingOpponentCall
     }
 
     public init?(table: PracticeTableState) {
@@ -62,6 +65,10 @@ public struct PracticeHint: Equatable, Sendable {
         winPercent = nil
         winFollowsActions = true
         hasContestedSidePot = Self.hasContestedSidePot(frame, call: toCall)
+        let learnerWager = frame.streetCommitted[0] + toCall
+        hasPendingOpponentCall = frame.streetCommitted.indices.dropFirst().contains {
+            !frame.folded[$0] && frame.stacks[$0] > 0 && frame.streetCommitted[$0] < learnerWager
+        }
     }
 
     static func hasContestedSidePot(_ frame: PracticeTableFrame, call: Int) -> Bool {
@@ -77,7 +84,8 @@ public struct PracticeHint: Equatable, Sendable {
         PracticeHint(verdict: verdict, strength: strength, boardCount: boardCount, toCall: toCall,
                      potAfterCall: potAfterCall, requiredEquityPercent: requiredEquityPercent,
                      winPercent: winPercent, winFollowsActions: followsActions,
-                     hasContestedSidePot: hasContestedSidePot, callCost: callCost)
+                     hasContestedSidePot: hasContestedSidePot, hasPendingOpponentCall: hasPendingOpponentCall,
+                     callCost: callCost)
     }
 
     /// "1 in N" for a percent, only when that fraction rounds to the same whole percent.

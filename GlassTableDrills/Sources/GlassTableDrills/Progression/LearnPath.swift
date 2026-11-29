@@ -199,11 +199,11 @@ public struct LearnPath: Equatable, Sendable {
                         destination = .review(.lesson(entry))
                     } else if reviewsUnit {
                         destination = .review(unitReview)
-                    } else if progress?.finished == true {
-                        destination = .unit(unit)
                     } else if case .table(let lesson) = lesson,
                               let result = state.progress(in: lesson.unit)?.completedResults.first(where: { $0.lesson == lesson }) {
                         destination = .lessonResult(result)
+                    } else if progress?.finished == true {
+                        destination = .unit(unit)
                     } else {
                         destination = nil
                     }
