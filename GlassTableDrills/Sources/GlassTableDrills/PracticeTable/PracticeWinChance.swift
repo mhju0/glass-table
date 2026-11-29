@@ -49,12 +49,14 @@ public struct PracticeWinChance: Equatable, Sendable {
         if reads.count == 1, board.count >= 3 {
             // Hands their actions ruled out weigh nothing, so they are not enumerated.
             let kept = zip(reads[0].range.combos, reads[0].range.weights).filter { $0.1 > 0 }
-            let equities = exactEquitiesHeadsUp(hero: hero, villainCombos: kept.map(\.0), board: board)
+            guard let equities = exactEquitiesHeadsUp(hero: hero, villainCombos: kept.map(\.0),
+                                                     board: board, isCancelled: isCancelled) else { return nil }
             share = zip(equities, kept).reduce(0) { $0 + $1.0 * $1.1.1 } / kept.reduce(0) { $0 + $1.1 }
             method = .exact
         } else {
             guard let sampled = monteCarloEquityMultiway(hero: hero, opponents: reads.map(\.range), board: board,
-                                                         samples: Self.samples, seed: Self.sampleSeed)
+                                                         samples: Self.samples, seed: Self.sampleSeed,
+                                                         isCancelled: isCancelled)
             else { return nil }
             share = sampled
             method = .sampled(samples: Self.samples)

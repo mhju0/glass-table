@@ -83,4 +83,26 @@ final class MultiwayEquityTests: XCTestCase {
                                              samples: 100, seed: 1))
     }
 
+    func testCancellationDiscardsPartialEquity() throws {
+        let hero = try XCTUnwrap(Card.parse("AdAh"))
+        let flop = try XCTUnwrap(Card.parse("2c3d4s"))
+        let opponents = combos(["AsKs", "QsJs", "9s8s"])
+        var checks = 0
+        let exact = exactEquitiesHeadsUp(hero: hero, villainCombos: opponents, board: flop) {
+            checks += 1
+            return checks == 3
+        }
+        XCTAssertNil(exact)
+        XCTAssertEqual(checks, 3)
+
+        checks = 0
+        let range = WeightedRange(combos: opponents, weights: [1, 1, 1])
+        let sampled = monteCarloEquityMultiway(hero: hero, opponents: [range], board: flop,
+                                               samples: 200, seed: 1) {
+            checks += 1
+            return checks == 2
+        }
+        XCTAssertNil(sampled)
+        XCTAssertEqual(checks, 2)
+    }
 }

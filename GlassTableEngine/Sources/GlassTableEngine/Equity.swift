@@ -58,13 +58,24 @@ public func exactEquityHeadsUp(hero: [Card], villain: [Card], board: [Card]) -> 
 /// Combos must not share a card with `hero` or `board`.
 public func exactEquitiesHeadsUp(hero: [Card], villainCombos: [[Card]],
                                  board: [Card]) -> [Double] {
+    exactEquitiesHeadsUp(hero: hero, villainCombos: villainCombos, board: board, isCancelled: { false }) ?? []
+}
+
+/// Returns nil when cancelled. Every returned equity matches its input combo.
+public func exactEquitiesHeadsUp(hero: [Card], villainCombos: [[Card]], board: [Card],
+                                 isCancelled: () -> Bool) -> [Double]? {
     precondition(hero.count == 2)
     let need = 5 - board.count
     precondition(need >= 0)
+    guard !isCancelled() else { return nil }
+    var equities: [Double] = []
+    equities.reserveCapacity(villainCombos.count)
     if need == 0 {
-        return villainCombos.map {
-            exactEquityHeadsUp(hero: hero, villain: $0, board: board).equity
+        for combo in villainCombos {
+            guard !isCancelled() else { return nil }
+            equities.append(exactEquityHeadsUp(hero: hero, villain: combo, board: board).equity)
         }
+        return isCancelled() ? nil : equities
     }
 
     @inline(__always) func bit(_ c: Card) -> UInt64 { 1 << UInt64(c.rank * 4 + c.suit) }
@@ -90,7 +101,8 @@ public func exactEquitiesHeadsUp(hero: [Card], villainCombos: [[Card]],
 
     // Completions that use a villain card are skipped, which leaves exactly the set
     // `exactEquityHeadsUp` enumerates for that combo.
-    return villainCombos.map { v in
+    for v in villainCombos {
+        guard !isCancelled() else { return nil }
         precondition(v.count == 2)
         seven[0] = v[0]; seven[1] = v[1]
         let dead = bit(v[0]) | bit(v[1])
@@ -101,8 +113,9 @@ public func exactEquitiesHeadsUp(hero: [Card], villainCombos: [[Card]],
             if h > vk { wins += 1 } else if h == vk { ties += 1 }
             total += 1
         }
-        return EquityResult(wins: wins, ties: ties, total: total).equity
+        equities.append(EquityResult(wins: wins, ties: ties, total: total).equity)
     }
+    return isCancelled() ? nil : equities
 }
 
 /// Fixed-seed Monte Carlo equity: sample `iterations` random board completions.
@@ -205,17 +218,17 @@ public struct WeightedRange: Equatable, Sendable {
 /// sample draws one hand per opponent by weight (redrawing when two share a card) and
 /// a board completion, then splits ties evenly. With one opponent this is heads-up
 /// equity against a weighted range. Deterministic for a given `seed`.
-/// Returns nil if it cannot draw the requested sample size within the attempt cap,
-/// including if the deal leaves too few cards for the board or a range is empty.
+/// Returns nil when cancelled or the requested sample size cannot be drawn within
+/// the attempt cap. An empty range or too few cards to complete the board returns nil.
 public func monteCarloEquityMultiway(hero: [Card], opponents: [WeightedRange], board: [Card],
-                                     samples: Int, seed: UInt64) -> Double? {
+                                     samples: Int, seed: UInt64, isCancelled: () -> Bool = { false }) -> Double? {
     precondition(hero.count == 2 && board.count <= 5 && !opponents.isEmpty)
     @inline(__always) func bit(_ c: Card) -> UInt64 { 1 << UInt64(c.rank * 4 + c.suit) }
     var known = 0 as UInt64
     for c in hero + board { known |= bit(c) }
     let deck = Deck.all.filter { known & bit($0) == 0 }
     let need = 5 - board.count
-    guard samples > 0, known.nonzeroBitCount == hero.count + board.count,
+    guard !isCancelled(), samples > 0, known.nonzeroBitCount == hero.count + board.count,
           opponents.count <= (deck.count - need) / 2 else { return nil }
     // Drawable hands only, with running weight totals for a binary-search draw.
     var hands: [[[Card]]] = [], masks: [[UInt64]] = [], totals: [[Double]] = []
@@ -254,6 +267,7 @@ public func monteCarloEquityMultiway(hero: [Card], opponents: [WeightedRange], b
     let attemptCap = min(samples, Int.max / 20) * 20
     while taken < samples && attempts < attemptCap {
         attempts += 1
+        if attempts.isMultiple(of: 64), isCancelled() { return nil }
         var dead = 0 as UInt64
         var clash = false
         for i in opponents.indices {
@@ -286,5 +300,5 @@ public func monteCarloEquityMultiway(hero: [Card], opponents: [WeightedRange], b
         if heroBest { score += 1 / Double(tied) }
         taken += 1
     }
-    return taken == samples ? score / Double(taken) : nil
+    return taken == samples && !isCancelled() ? score / Double(taken) : nil
 }
