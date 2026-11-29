@@ -500,7 +500,7 @@ struct FreeTableView: View {
                         dockFace(table, minimumHeight: geometry.size.height)
                     }
                 }
-                dockSizingTemplates
+                dockSizingTemplates(table)
                     .hidden().accessibilityHidden(true).allowsHitTesting(false)
             }
             .accessibilityElement(children: .contain)
@@ -514,53 +514,24 @@ struct FreeTableView: View {
         controls(table, minimumHeight: minimumHeight)
     }
 
-    // Reachable structures share the live presentation views; sizing never reads future cards.
+    /// The dock fits the face it shows, so no band is left between the turn row and the
+    /// buttons. Turns share one height (yours, with the Hint button), so the table holds
+    /// still while seats act; a warning, the hint, Raise or the result makes it taller,
+    /// growing up from the buttons. Sizing never reads future cards.
     @ViewBuilder
-    private var dockSizingTemplates: some View {
-        ForEach([nil, language.text("남은 칩 전부로 콜해요", "Calling puts you all in"),
-                 language.text("올인이 작아서 다시 올릴 수 없어요", "Their all-in was short, so no re-raise")], id: \.self) { warning in
+    private func dockSizingTemplates(_ table: PracticeTableState) -> some View {
+        if !isReplaying(table), table.review != nil {
+            // The result body scrolls, so it has no natural height to measure live.
             VStack(alignment: .leading, spacing: 12) {
-                turnHeader(warning: warning, price: 14, pot: 100, onHint: {})
-                actionSlots(owed: 14, price: 14, allIn: true, bet: false,
-                            foldEnabled: false, middleEnabled: false, raiseEnabled: false,
-                            reason: "", onFold: {}, onMiddle: {}, onRaise: {})
+                dockHeader(language.text("핸드가 끝났어요", "Hand over"), warning: nil)
+                resultBody(netText: language.text("+100칩", "+100 chips"), positive: true,
+                           onNext: {}, onReview: {}, onChange: {}) { Color.clear }
             }
-        }
-        ForEach([language.text("\(seatName(3)) 차례", "\(seatName(3))'s turn"),
-                 language.text("카드를 나눠요", "Dealing"),
-                 language.text("끝까지 펼쳐요", "Running it out")], id: \.self) { title in
+        } else {
+            controls(table, minimumHeight: 0)
             VStack(alignment: .leading, spacing: 12) {
-                dockHeader(title, warning: nil)
+                turnHeader(warning: nil, price: 14, pot: 100, onHint: {})
                 actionSlots(owed: 14, price: 14, allIn: true, bet: false,
-                            foldEnabled: false, middleEnabled: false, raiseEnabled: false,
-                            reason: "", onFold: {}, onMiddle: {}, onRaise: {})
-                skipLink(enabled: false, action: {})
-            }
-        }
-        VStack(alignment: .leading, spacing: 12) {
-            let sizing = FreeRaisePresentation(street: .preflop, minimum: 4, maximum: 100,
-                                               committed: 0, currentBet: 2, pot: 3, toCall: 2)
-            raiseHeader(sizing, amount: 100, onCancel: {})
-            raiseBody(sizing, amount: 100, onAmount: { _ in }, onStep: { _ in }, onConfirm: {})
-        }
-        VStack(alignment: .leading, spacing: 12) {
-            dockHeader(language.text("핸드가 끝났어요", "Hand over"), warning: nil)
-            resultBody(netText: language.text("+100칩", "+100 chips"), positive: true,
-                       onNext: {}, onReview: {}, onChange: {}) { Color.clear }
-        }
-        // The hint opens over the actions without moving them; only "Why?" makes the dock taller.
-        VStack(alignment: .leading, spacing: 12) {
-            FreeHintCard(hint: PracticeHint(verdict: .fold, strength: .weakPair, boardCount: 3, toCall: 14,
-                                            potAfterCall: 114, requiredEquityPercent: 12),
-                         expanded: false, onWhy: {}, onClose: {})
-            actionSlots(owed: 14, price: 14, allIn: false, bet: false,
-                        foldEnabled: false, middleEnabled: false, raiseEnabled: false,
-                        reason: "", onFold: {}, onMiddle: {}, onRaise: {})
-        }
-        if let table = presentationTable, let live = liveHint(table), hint.face(at: PracticeHintPanel.decision(table)) == .why {
-            VStack(alignment: .leading, spacing: 12) {
-                FreeHintCard(hint: live, expanded: true, onWhy: {}, onClose: {})
-                actionSlots(owed: 14, price: 14, allIn: false, bet: false,
                             foldEnabled: false, middleEnabled: false, raiseEnabled: false,
                             reason: "", onFold: {}, onMiddle: {}, onRaise: {})
             }
@@ -578,17 +549,18 @@ struct FreeTableView: View {
                                  scrollsBody: !isReplaying(table) && table.review != nil) {
             if raising && !isReplaying(table), table.review == nil {
                 raiseHeader(FreeRaisePresentation(table: table), amount: raiseAmount,
-                            onCancel: { raising = false })
+                            onCancel: { withDockMotion { raising = false } })
             } else if !isReplaying(table), table.review == nil, table.currentSeat == 0 {
                 let decision = PracticeHintPanel.decision(table)
                 if let live = liveHint(table), hint.face(at: decision) != .closed {
                     FreeHintCard(hint: live, expanded: hint.face(at: decision) == .why,
-                                 onWhy: { hint.toggleWhy() }, onClose: { hint.dismiss() })
+                                 onWhy: { withDockMotion { hint.toggleWhy() } },
+                                 onClose: { withDockMotion { hint.dismiss() } })
                         .transition(.opacity)
                 } else {
                     let frame = table.frame(after: shownCount(table))
                     turnHeader(warning: warning(table), price: FreeDockChoices(frame: frame).price, pot: frame.pot,
-                               onHint: liveHint(table) == nil ? nil : { hint.show(at: decision) })
+                               onHint: liveHint(table) == nil ? nil : { withDockMotion { hint.show(at: decision) } })
                 }
             } else {
                 statusRow(table)
@@ -754,11 +726,18 @@ struct FreeTableView: View {
                            onMiddle: { choose(owed == 0 ? .check : .call, table: table) },
                            onRaise: {
             guard let minimumRaise else { return }
-            hint.dismiss()
             raiseAmount = minimumRaise
             requestFeedback(.tick)
-            raising = true
+            withDockMotion {
+                hint.dismiss()
+                raising = true
+            }
         })
+    }
+
+    /// A dock change the learner asked for, animated with the table making room for it.
+    private func withDockMotion(_ change: () -> Void) {
+        withAnimation(reduceMotion ? nil : GT.Motion.change, change)
     }
 
     static func role(of action: PracticeAction) -> GTActionRole {

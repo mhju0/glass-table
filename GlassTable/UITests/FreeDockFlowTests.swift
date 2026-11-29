@@ -31,19 +31,26 @@ final class FreeDockFlowTests: XCTestCase {
         XCTAssertEqual(raise.frame.height, 87, accuracy: 0.5)
         XCTAssertLessThan(fold.frame.midX, call.frame.midX)
         XCTAssertLessThan(call.frame.midX, raise.frame.midX)
-        let height = dock.frame.height
+        // The dock fits each face and grows up from the bottom, so the buttons sit right
+        // under the turn row and come back to the same place (D65).
+        let bottom = dock.frame.maxY
+        let slots = fold.frame
+        XCTAssertLessThan(fold.frame.minY - app.descendants(matching: .any)["free-turn-facts"].frame.maxY, 30,
+                          "No empty band between the turn row and the buttons")
         fold.press(forDuration: 0.2, thenDragTo: app.descendants(matching: .any)["free-table-status"])
         XCTAssertTrue(fold.isEnabled, "Sliding off must cancel the action")
         XCTAssertFalse(app.buttons["free-next-hand"].exists)
         raise.tap()
         XCTAssertTrue(app.buttons["free-raise-cancel"].waitForExistence(timeout: 5))
-        XCTAssertEqual(dock.frame.height, height, accuracy: 0.5)
+        XCTAssertEqual(dock.frame.maxY, bottom, accuracy: 0.5)
         app.buttons["free-raise-cancel"].tap()
+        fold.waitForStableFrame()
+        XCTAssertEqual(fold.frame.minY, slots.minY, accuracy: 0.5, "Cancel puts the buttons back where they were")
         fold.tap()
-        XCTAssertEqual(dock.frame.height, height, accuracy: 0.5)
+        XCTAssertEqual(dock.frame.maxY, bottom, accuracy: 0.5)
         // Observe settled dock geometry; replay acceleration is a separate interaction.
         XCTAssertTrue(app.buttons["free-next-hand"].waitForExistence(timeout: 15))
-        XCTAssertEqual(dock.frame.height, height, accuracy: 0.5)
+        XCTAssertEqual(dock.frame.maxY, bottom, accuracy: 0.5)
         let attachment = XCTAttachment(screenshot: app.screenshot())
         attachment.name = "fixed-height-result"
         attachment.lifetime = .keepAlways

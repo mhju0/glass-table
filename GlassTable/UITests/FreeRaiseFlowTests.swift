@@ -26,9 +26,11 @@ final class FreeRaiseFlowTests: XCTestCase {
         let app = app()
         let dock = app.otherElements["free-dock"]
         let height = dock.frame.height
+        let bottom = dock.frame.maxY
         app.buttons["free-raise-cancel"].tap()
-        XCTAssertEqual(dock.frame.height, height, accuracy: 0.5)
+        XCTAssertEqual(dock.frame.maxY, bottom, accuracy: 0.5, "The dock fits each face from the bottom up (D65)")
         app.buttons["free-raise"].tap()
+        dock.waitForStableFrame()
         XCTAssertEqual(dock.frame.height, height, accuracy: 0.5)
         let amount = app.staticTexts["free-raise-amount"]
         let minus = app.buttons["free-raise-minus"]

@@ -81,6 +81,8 @@ SCREENS=(
   "play-math-flop:GT_DEMO_TAB=play GT_DEMO_PRACTICE=1 GT_DEMO_FREE_PHASE=raise-postflop GT_DEMO_FREE_BACK=math"
   "play-why:GT_DEMO_TAB=play GT_DEMO_PRACTICE=1 GT_DEMO_FREE_PHASE=raise-open GT_DEMO_FREE_BACK=why"
   "play-why-flop:GT_DEMO_TAB=play GT_DEMO_PRACTICE=1 GT_DEMO_FREE_PHASE=raise-postflop GT_DEMO_FREE_BACK=why"
+  "play-hint-facing:GT_DEMO_TAB=play GT_DEMO_PRACTICE=1 GT_DEMO_FREE_PHASE=raise-facing GT_DEMO_FREE_BACK=hint"
+  "play-why-facing:GT_DEMO_TAB=play GT_DEMO_PRACTICE=1 GT_DEMO_FREE_PHASE=raise-facing GT_DEMO_FREE_BACK=why"
   "play-history:GT_DEMO_TAB=play GT_DEMO_PRACTICE=1 GT_DEMO_FREE_PHASE=raise-open GT_DEMO_FREE_BACK=hand"
   "play-rules:GT_DEMO_TAB=play GT_DEMO_PRACTICE=1 GT_DEMO_FREE_PHASE=raise-open GT_DEMO_FREE_BACK=rules"
   "play-review-river:GT_DEMO_TAB=play GT_DEMO_PRACTICE=1 GT_DEMO_FREE_PHASE=result-review GT_DEMO_FREE_BACK=hand"

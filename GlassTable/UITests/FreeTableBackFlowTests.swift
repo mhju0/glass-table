@@ -84,10 +84,14 @@ final class FreeTableBackFlowTests: XCTestCase {
         app.buttons["free-raise-cancel"].tap()
         let dock = app.descendants(matching: .any)["free-dock"]
         let height = dock.frame.height
+        let fold = app.buttons["free-fold"]
+        let slots = fold.frame
         let show = app.buttons["free-hint-show"]
         show.tap()
         XCTAssertTrue(hint(app).waitForExistence(timeout: 5))
-        XCTAssertEqual(dock.frame.height, height, accuracy: 0.5, "Opening the hint keeps the dock still")
+        dock.waitForStableFrame()
+        XCTAssertGreaterThan(dock.frame.height, height + 0.5, "The dock grows for the hint (D65)")
+        XCTAssertEqual(fold.frame.minY, slots.minY, accuracy: 0.5, "and grows upward, so the buttons stay put")
         app.buttons["free-hint-close"].tap()
         XCTAssertTrue(show.waitForExistence(timeout: 5))
         XCTAssertFalse(hint(app).exists)
@@ -374,12 +378,12 @@ final class FreeTableBackFlowTests: XCTestCase {
     private func axReach(_ language: String) {
         let app = launch(language, ax: true)
         let dock = app.descendants(matching: .any)["free-dock"]
-        let height = dock.frame.height
+        let bottom = dock.frame.maxY
         let outer = app.scrollViews["free-dock-content"]
         let cancel = app.buttons["free-raise-cancel"]
         reveal(cancel, app: app, scroll: outer)
         cancel.tap()
-        XCTAssertEqual(dock.frame.height, height, accuracy: 0.5)
+        XCTAssertEqual(dock.frame.maxY, bottom, accuracy: 0.5)
         let show = app.buttons["free-hint-show"]
         reveal(show, app: app, scroll: outer)
         show.tap()
@@ -397,7 +401,7 @@ final class FreeTableBackFlowTests: XCTestCase {
         reveal(close, app: app, scroll: outer)
         close.tap()
         XCTAssertTrue(show.waitForExistence(timeout: 5))
-        XCTAssertEqual(dock.frame.height, height, accuracy: 0.5)
+        XCTAssertEqual(dock.frame.maxY, bottom, accuracy: 0.5)
         menu(app, "free-menu-guide")
         let body = app.scrollViews["free-info-content"]
         let policy = app.buttons["free-table-policy-toggle"]
@@ -409,7 +413,7 @@ final class FreeTableBackFlowTests: XCTestCase {
         reveal(raise, app: app, scroll: outer)
         raise.tap()
         XCTAssertTrue(app.buttons["free-raise-confirm"].waitForExistence(timeout: 5))
-        XCTAssertEqual(dock.frame.height, height, accuracy: 0.5)
+        XCTAssertEqual(dock.frame.maxY, bottom, accuracy: 0.5)
         let commit = app.buttons["free-raise-confirm"]
         reveal(commit, app: app, scroll: outer)
         attach(app, "\(language)-AX-stable-shell-raise-commit")

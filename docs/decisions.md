@@ -1235,3 +1235,15 @@ its shard on the first attempt. Before any macOS runner starts, `ui-tests.yml` c
 list (`tools/ci_flaky_allowlist.py`): every listed test must exist and every listed issue
 must be open with the `flaky-test` label, or the run fails. A fixed flake leaves the list
 when its issue is closed.
+
+### D65 · The free table's dock fits its face and grows upward
+**Status: ACTIVE — owner decided on 2026-11-29.** Supersedes the "Height" rule in
+`docs/specs/2026-10-01-free-table-direction-a.md` §3 (dock height set once from its tallest
+face).
+
+Reserving the tallest face's height left an empty band between "Your turn" and Fold/Call/Raise
+while resting. The dock now takes the height of the face it shows, and the result face stays
+the height it was. When the Hint or the Raise picker opens, the dock grows upward and the table
+above it shrinks or scrolls. The dock's bottom edge stays put, and opening the Hint leaves
+Fold/Call/Raise where they were, so nothing moves under the learner's thumb. The change animates with `GT.Motion.change` and is
+instant with Reduce Motion.
