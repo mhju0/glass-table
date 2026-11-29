@@ -288,7 +288,7 @@ struct FreeTableView: View {
                     .safeAreaInset(edge: .bottom, spacing: 0) {
                         let limit = availableHeight * 0.62 - 40
                         let hintIsOpen = hint.face(at: PracticeHintPanel.decision(table)) != .closed
-                        let hintLimit = min(availableHeight - 48, max(410, limit))
+                        let hintLimit = min(availableHeight - 48, max(480, limit))
                         stableDock(table, heightLimit: max(0, hintIsOpen ? hintLimit : limit))
                     }
             } else {
