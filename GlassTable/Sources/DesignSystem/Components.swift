@@ -36,12 +36,21 @@ private struct GTReleaseInsidePress: PrimitiveButtonStyle {
 
     private struct Press: View {
         @Environment(\.isEnabled) private var isEnabled
+        @Environment(\.accessibilityReduceMotion) private var reduceMotion
         @State private var size = CGSize.zero
+        @State private var pressed = false
         let configuration: Configuration
 
         var body: some View {
+            let isPressed = pressed && isEnabled
             configuration.label
+                .scaleEffect(isPressed && !reduceMotion ? 0.98 : 1)
+                .opacity(isPressed ? 0.78 : 1)
+                .animation(reduceMotion ? nil : GT.Motion.press, value: isPressed)
                 .contentShape(Rectangle())
+                .onLongPressGesture(minimumDuration: 10, maximumDistance: 12, perform: {}) {
+                    pressed = $0
+                }
                 .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
                 .simultaneousGesture(
                     SpatialTapGesture().onEnded { value in
