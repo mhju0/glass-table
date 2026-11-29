@@ -35,7 +35,7 @@ final class TableCourseFlowTests: XCTestCase {
     }
 
     func testChipReplayAndGuidedHandReachExistingCoach() {
-        let replay = launch("d6", language: "ko", ax: true)
+        let replay = launch("d6", language: "ko", ax: true, coreBefore: "chips")
         tap("next", replay)
         XCTAssertTrue(element("activity-D6-replay-preflop", replay).exists)
         tap("next", replay)
@@ -71,7 +71,7 @@ final class TableCourseFlowTests: XCTestCase {
         XCTAssertTrue(element("activity-D7-example", replay).waitForExistence(timeout: 10))
         replay.terminate()
 
-        let guide = launch("d-table")
+        let guide = launch("d-table", coreBefore: "startingHands")
         attach(guide, "guided-flop-en-light")
         for index in [0, 2, 1] {
             tap("choice-\(index)", guide)
@@ -128,10 +128,12 @@ final class TableCourseFlowTests: XCTestCase {
         attach(app, "starting-revealed-cell-ko-dark-ax5")
     }
 
-    private func launch(_ lesson: String, language: String = "en", ax: Bool = false) -> XCUIApplication {
+    private func launch(_ lesson: String, language: String = "en", ax: Bool = false,
+                        coreBefore: String? = nil) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchEnvironment = ["GT_TEST_STORE_ID": UUID().uuidString, "GT_TEST_FIRST_LESSON": "0",
                                  "GT_DEMO_TABLE_COURSE": lesson, "GT_DEMO_LANGUAGE": language]
+        if let coreBefore { app.launchEnvironment["GT_DEMO_CORE_PATH"] = coreBefore }
         app.launchArguments = ["-appAppearance", language == "ko" ? "dark" : "light",
                                "-UIPreferredContentSizeCategoryName",
                                ax ? "UICTContentSizeCategoryAccessibilityXXXL" : "UICTContentSizeCategoryL"]

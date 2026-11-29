@@ -6,7 +6,7 @@ final class ExpandedCourseFlowTests: XCTestCase {
     override func setUpWithError() throws { continueAfterFailure = false }
 
     func testPossibleHandsOffersBothReviewsAndContinuesToRiverCards() {
-        let app = launch(.f6)
+        let app = launch(.f6, coreBefore: .possibleHands)
         attach(app, "hands-policy-en-light")
         finish(.f6, in: app)
         XCTAssertTrue(button("review-unit", app).exists)
