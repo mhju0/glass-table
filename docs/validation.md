@@ -58,7 +58,7 @@ gt_smoke_run=$(mktemp -d "$PWD/.build/ui-smoke/run.XXXXXX") &&
   -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO \
   -resultBundlePath "$gt_smoke_run/smoke.xcresult" \
   -only-testing:GlassTableUITests/BilingualConsistencyB20Tests/testLegacyWelcomeB22RespectsSelectedLightAppearance \
-  -only-testing:GlassTableUITests/FreeRaiseFlowTests/testRaiseAXENHelpPillStaysInsideTheDock \
+  -only-testing:GlassTableUITests/FreeRaiseFlowTests/testRaiseAXENHeaderStaysInsideTheDock \
   test-without-building
 ```
 
