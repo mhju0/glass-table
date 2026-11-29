@@ -609,7 +609,9 @@ struct FreeTableView: View {
     /// Reads each opponent's range off the main actor.
     private func estimateWin(_ table: PracticeTableState) async {
         guard let decision = winRequest(table) else { return }
-        let worker = Task.detached(priority: .userInitiated) { PracticeWinChance(table: table) }
+        let worker = Task.detached(priority: .userInitiated) {
+            PracticeWinChance(table: table, isCancelled: { Task.isCancelled })
+        }
         let chance = await withTaskCancellationHandler(operation: { await worker.value }, onCancel: { worker.cancel() })
         // Keep it only for the decision still on screen.
         guard !Task.isCancelled, let shown = presentationTable,

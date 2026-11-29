@@ -46,6 +46,9 @@ final class FreeTableBackFlowTests: XCTestCase {
         XCTAssertTrue(verdict.label.hasPrefix("Hint: "), verdict.label)
         XCTAssertTrue(app.descendants(matching: .any)["free-hint-bar"].exists, "A call has a break-even bar")
         XCTAssertTrue(app.descendants(matching: .any)["free-hint-need"].label.hasPrefix("Need "))
+        let win = app.staticTexts["free-hint-win"]
+        XCTAssertTrue(win.waitForExistence(timeout: 10))
+        XCTAssertTrue(win.label.hasPrefix("Win about "), win.label)
         XCTAssertFalse(show.exists)
         // The actions stay usable, and the suggested one is marked.
         for id in ["free-fold", "free-call", "free-raise"] { XCTAssertTrue(app.buttons[id].isHittable, id) }
@@ -68,7 +71,10 @@ final class FreeTableBackFlowTests: XCTestCase {
             XCTAssertTrue(app.descendants(matching: .any)["free-hint-row-\(id)"].waitForExistence(timeout: 5), id)
         }
         XCTAssertTrue(app.descendants(matching: .any)["free-hint-row-need"].label.contains("40%"))
-        XCTAssertFalse(app.descendants(matching: .any)["free-hint-row-win"].exists, "No win estimate yet")
+        let win = app.descendants(matching: .any)["free-hint-row-win"]
+        XCTAssertTrue(win.waitForExistence(timeout: 10))
+        XCTAssertTrue(win.label.contains("%"), win.label)
+        XCTAssertTrue(app.staticTexts["free-hint-win-basis"].exists)
         XCTAssertFalse(app.descendants(matching: .any)["free-hint-bar"].exists)
         XCTAssertEqual(why.label, "Hide")
         fold.waitForStableFrame()
@@ -132,6 +138,7 @@ final class FreeTableBackFlowTests: XCTestCase {
         app.buttons["free-hint-why"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["free-hint-row-cost"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.descendants(matching: .any)["free-hint-row-need"].exists, "Checking is free")
+        XCTAssertFalse(app.descendants(matching: .any)["free-hint-row-win"].exists)
         attach(app, "flop-hint")
     }
 

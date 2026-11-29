@@ -39,13 +39,13 @@ public struct PracticeWinChance: Equatable, Sendable {
     /// A fixed seed, not the table's: the same public spot always gets the same number.
     static let sampleSeed: UInt64 = 0x4849_4E54
 
-    public init?(table: PracticeTableState) {
-        guard table.street != .finished, table.currentSeat == 0,
+    public init?(table: PracticeTableState, isCancelled: () -> Bool = { false }) {
+        guard !isCancelled(), table.street != .finished, table.currentSeat == 0,
               let hero = Card.parse(table.learnerHole.joined()), hero.count == 2,
               let board = Card.parse(table.visibleBoard.joined()) else { return nil }
-        let reads = Self.reads(table)
+        let reads = Self.reads(table, isCancelled: isCancelled)
         // A cancelled read stops early and is incomplete, so it gives no number.
-        guard !reads.isEmpty, !Task.isCancelled else { return nil }
+        guard !reads.isEmpty, !isCancelled() else { return nil }
         if reads.count == 1, board.count >= 3 {
             // Hands their actions ruled out weigh nothing, so they are not enumerated.
             let kept = zip(reads[0].range.combos, reads[0].range.weights).filter { $0.1 > 0 }
@@ -59,6 +59,7 @@ public struct PracticeWinChance: Equatable, Sendable {
             share = sampled
             method = .sampled(samples: Self.samples)
         }
+        guard !isCancelled() else { return nil }
         self.reads = reads
     }
 
@@ -66,7 +67,7 @@ public struct PracticeWinChance: Equatable, Sendable {
     /// at every action that opponent took, is multiplied by the chance the policy takes
     /// that same action holding it: 1 or 0 for the fixed styles, and for the casual style
     /// the share of its seeded rolls that lead there. The roll itself is never read.
-    static func reads(_ table: PracticeTableState) -> [PracticeOpponentRead] {
+    static func reads(_ table: PracticeTableState, isCancelled: () -> Bool = { false }) -> [PracticeOpponentRead] {
         let visible = table.visibleBoard
         let seen = Set(table.learnerHole + visible)
         let unseen = Deck.all.filter { !seen.contains($0.description) }
@@ -77,7 +78,7 @@ public struct PracticeWinChance: Equatable, Sendable {
         let live = table.computerSeats.filter { !folded[$0.seat] }
         var weights = Dictionary(uniqueKeysWithValues: live.map { ($0.seat, [Double](repeating: 1, count: combos.count)) })
         let replayed = table.publicReplay { before, event in
-            guard !Task.isCancelled, var row = weights[event.seat], let action = event.action else { return }
+            guard !isCancelled(), var row = weights[event.seat], let action = event.action else { return }
             let board = Array(visible.prefix(PracticeTableState.boardCount(event.street)))
             for index in row.indices where row[index] > 0 {
                 row[index] *= likelihood(of: action, before.botView(seat: event.seat, hole: holes[index],

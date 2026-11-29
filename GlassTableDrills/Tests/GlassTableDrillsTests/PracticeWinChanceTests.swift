@@ -34,6 +34,19 @@ private func weight(of hole: [String], in read: PracticeOpponentRead) -> Double?
         .first { Set($0.0.map(\.description)) == cards }?.1
 }
 
+@Test func cancelledEstimateReturnsNoWinChance() throws {
+    let table = try #require(decisions(seeds: 0..<8, styles: [.casual], limit: 1).first)
+    #expect(PracticeWinChance(table: table, isCancelled: { true }) == nil)
+
+    var checks = 0
+    let chance = PracticeWinChance(table: table, isCancelled: {
+        checks += 1
+        return checks > 1
+    })
+    #expect(checks > 1)
+    #expect(chance == nil)
+}
+
 @Test func everyOpponentsRealHandFitsTheirRead() throws {
     // The read replays each bot's own view, so the hand it really holds can never be
     // ruled out. Later hands move the button and leave uneven stacks, and the learner
