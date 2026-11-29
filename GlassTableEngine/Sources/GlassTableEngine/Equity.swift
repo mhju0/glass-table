@@ -205,8 +205,8 @@ public struct WeightedRange: Equatable, Sendable {
 /// sample draws one hand per opponent by weight (redrawing when two share a card) and
 /// a board completion, then splits ties evenly. With one opponent this is heads-up
 /// equity against a weighted range. Deterministic for a given `seed`.
-/// Returns nil when no sample can be drawn, including when the deal leaves too few
-/// cards for the board, an opponent's range is empty or the ranges always collide.
+/// Returns nil if it cannot draw the requested sample size within the attempt cap,
+/// including if the deal leaves too few cards for the board or a range is empty.
 public func monteCarloEquityMultiway(hero: [Card], opponents: [WeightedRange], board: [Card],
                                      samples: Int, seed: UInt64) -> Double? {
     precondition(hero.count == 2 && board.count <= 5 && !opponents.isEmpty)
@@ -286,5 +286,5 @@ public func monteCarloEquityMultiway(hero: [Card], opponents: [WeightedRange], b
         if heroBest { score += 1 / Double(tied) }
         taken += 1
     }
-    return taken == 0 ? nil : score / Double(taken)
+    return taken == samples ? score / Double(taken) : nil
 }

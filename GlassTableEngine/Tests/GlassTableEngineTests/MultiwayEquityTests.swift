@@ -67,4 +67,20 @@ final class MultiwayEquityTests: XCTestCase {
         XCTAssertNotNil(monteCarloEquityMultiway(hero: hero, opponents: Array(opponents.dropLast()), board: [],
                                                  samples: 1, seed: 11))
     }
+
+    func testReturnsNoEstimateWhenTheAttemptCapPreventsAFullSample() throws {
+        let hero = try XCTUnwrap(Card.parse("AdAh"))
+        let board = try XCTUnwrap(Card.parse("2c3d4s7h9c"))
+        let sameHand = try XCTUnwrap(Card.parse("AsKs"))
+        let rareHand = try XCTUnwrap(Card.parse("QsJs"))
+        let fixed = WeightedRange(combos: [sameHand], weights: [1])
+        let overlapping = WeightedRange(combos: [sameHand, rareHand], weights: [39, 1])
+        XCTAssertTrue((1...20).contains { seed in
+            monteCarloEquityMultiway(hero: hero, opponents: [fixed, overlapping], board: board,
+                                     samples: 1, seed: UInt64(seed)) != nil
+        }, "Some legal deals exist")
+        XCTAssertNil(monteCarloEquityMultiway(hero: hero, opponents: [fixed, overlapping], board: board,
+                                             samples: 100, seed: 1))
+    }
+
 }
