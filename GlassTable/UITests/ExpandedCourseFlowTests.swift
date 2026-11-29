@@ -90,6 +90,16 @@ final class ExpandedCourseFlowTests: XCTestCase {
         XCTAssertTrue(element("lesson", app).waitForExistence(timeout: 10))
         XCTAssertEqual(element("lesson", app).label, TableCourseLesson.n1.title(in: .english))
         XCTAssertFalse(app.staticTexts["learn-course-complete"].exists)
+
+        tap("close", app)
+        let capstone = app.buttons["learn-table-capstone"]
+        XCTAssertTrue(capstone.waitForExistence(timeout: 10))
+        for _ in 0..<8 where !capstone.isHittable { app.swipeUp() }
+        XCTAssertTrue(capstone.isHittable)
+        capstone.tap()
+        XCTAssertTrue(element("results", app).waitForExistence(timeout: 10))
+        tap("coach", app)
+        XCTAssertTrue(app.staticTexts["coach-example"].waitForExistence(timeout: 10))
     }
 
     func testAllInLessonsOpenFromLessonsAndResumeExactDraftAndReview() throws {

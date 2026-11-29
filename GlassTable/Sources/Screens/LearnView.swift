@@ -90,6 +90,9 @@ struct LearnView: View {
                 if model.state.progress(in: .chips)?.phase == .finished {
                     tableCourseRow(.milestone)
                 }
+                if model.state.progress(in: .capstone)?.phase == .finished {
+                    tableCourseRow(.capstone)
+                }
                 ForEach(TableCourseUnit.electives) { unit in
                     tableCourseRow(unit)
                 }
