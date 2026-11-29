@@ -42,6 +42,7 @@ struct FreeTableView: View {
     @State private var winDecision = ""
     @State private var winShare: Double?
     @State private var winFollowsActions = true
+    @State private var winIsSampled = false
     @State private var revealFolded = false
     @State private var confirmNewTable = false
     @State private var confirmEndGame = false
@@ -652,6 +653,7 @@ struct FreeTableView: View {
             winDecision = decision
             winShare = chance?.share
             winFollowsActions = chance?.followsActions ?? true
+            winIsSampled = if case .some(.sampled(_)) = chance?.method { true } else { false }
         }
     }
 
@@ -697,7 +699,7 @@ struct FreeTableView: View {
               visualProjection(table)?.heroExposed ?? true,
               let hint = PracticeHint(table: table) else { return nil }
         guard winDecision == PracticeHintPanel.decision(table) else { return hint }
-        return hint.with(winShare: winShare, followsActions: winFollowsActions)
+        return hint.with(winShare: winShare, followsActions: winFollowsActions, sampled: winIsSampled)
     }
 
     /// "Your turn", the price and the pot on one line, and the Hint button.
@@ -1557,16 +1559,16 @@ enum FreeTableWords {
         switch strength {
         case .premium: language.text("가장 좋은 시작 패(상위 \(PracticeHandCoach.premiumPercent)%)는 레이즈해요.",
                                      "Raise your best starting hands (the top \(PracticeHandCoach.premiumPercent)%).")
-        case .playable: language.text("괜찮은 시작 패는 싸게 콜하거나 체크해요.",
-                                      "Call cheaply or check decent hands.")
+        case .playable: language.text("이 차트는 괜찮은 시작 패면 가격과 관계없이 콜해요. 무료면 체크해요.",
+                                      "The chart calls with decent starting hands regardless of price and checks when free.")
         case .weak: language.text("약한 시작 패는 칩이 들면 포기해요. 공짜면 체크해요.",
                                   "Fold weak starting hands when they cost chips. Check when it's free.")
         case .strong, .topPair: language.text("탑 페어 이상이면 벳하거나 레이즈해서 팟을 키워요.",
                                               "With top pair or better, bet or raise to build the pot.")
         case .weakPair: language.text("약한 페어는 체크하고, 작은 벳만 콜해요.",
                                       "With a weak pair, check, and call only small bets.")
-        case .draw: language.text("드로우는 가격이 쌀 때만 콜해요. 카드 두 장이 남았으면 세 번에 한 번, 한 장이면 다섯 번에 한 번쯤 완성돼요.",
-                                  "Call with a draw only when it's cheap. It comes in about 1 time in 3 with two cards to come, 1 in 5 with one.")
+        case .draw: language.text("이 차트는 가격이 낮을 때만 드로우로 콜해요. 완성 확률은 도움되는 카드에 따라 달라요.",
+                                  "This chart calls with draws only at a low price. Your chances depend on which cards help.")
         case .air: language.text("아무것도 없으면 체크하거나 포기해요.", "With nothing, check or fold.")
         }
     }

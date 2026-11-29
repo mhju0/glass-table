@@ -54,6 +54,7 @@ final class FreeTableBackFlowTests: XCTestCase {
         wait(for: [estimate], timeout: 10)
         XCTAssertTrue(bar.label.contains("To break even you need 40% of the pot"), bar.label)
         XCTAssertTrue(bar.label.contains("assumes no further betting"), bar.label)
+        XCTAssertTrue(bar.label.contains("Estimated from sampled deals"), bar.label)
         XCTAssertFalse(show.exists)
         // The actions stay usable, and the suggested one is marked.
         for id in ["free-fold", "free-call", "free-raise"] { XCTAssertTrue(app.buttons[id].isHittable, id) }

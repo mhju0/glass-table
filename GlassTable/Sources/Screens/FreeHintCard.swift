@@ -137,6 +137,9 @@ struct FreeHintCard: View {
                                            "The estimate includes every opponent still in the hand."))
             }
         }
+        if hint.winPercent != nil && hint.winIsSampled {
+            notes.append(language.text("가능한 경우 중 일부를 뽑아 추정했어요.", "Estimated from sampled deals."))
+        }
         if hint.winPercent != nil && hint.boardCount < 5 {
             notes.append(language.text("예상 지분은 추가 베팅이 없다고 가정해요.",
                                        "The estimate assumes no further betting."))

@@ -114,8 +114,8 @@ public enum PracticeHandCoach {
         return rated(.good, [raise, .check, .call, .fold]) ?? rated(.fine, [.check, .fold, .call, raise])
     }
 
-    /// The beginner chart, in full. Raise the best starting hands, play the decent ones
-    /// cheaply, fold the rest when it costs chips. After the flop, bet top pair or
+    /// The beginner chart, in full. Raise the best starting hands, check or call with
+    /// decent ones, and fold the rest when it costs chips. After the flop, bet top pair or
     /// better, keep small pairs and draws cheap, and let nothing-hands go.
     public static func verdict(action: PracticeAction, strength: PracticeCoachStep.Strength,
                                toCall: Int, needed: Int?, boardCount: Int) -> PracticeCoachStep.Verdict {
@@ -137,8 +137,7 @@ public enum PracticeHandCoach {
             return .fine
         case .draw:
             if action == .check { return .good }
-            // A flush or straight draw arrives about one time in three with two cards
-            // to come and one in five with one to come.
+            // The chart uses a fixed price cutoff. Actual draw odds depend on the outs.
             if action == .call { return (needed ?? 0) <= (boardCount == 3 ? 35 : 20) ? .good : .risky }
             return .fine
         case .air:

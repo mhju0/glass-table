@@ -27,7 +27,7 @@ public struct PracticeHint: Equatable, Sendable {
     }
 
     public var isEstimateBelowBreakEven: Bool? {
-        guard boardCount == 5, !hasPendingOpponentCall, let winShare, let breakEvenShare else { return nil }
+        guard boardCount == 5, !hasPendingOpponentCall, !winIsSampled, let winShare, let breakEvenShare else { return nil }
         return winShare < breakEvenShare
     }
     /// A single-pot estimate cannot be compared with the call price when a live opponent
@@ -37,10 +37,11 @@ public struct PracticeHint: Equatable, Sendable {
     /// False when some opponent's actions fit no hand and the estimate used every
     /// hand they could hold instead (`PracticeOpponentRead.followsActions`).
     public let winFollowsActions: Bool
+    public let winIsSampled: Bool
 
     public init(verdict: PracticeAction, strength: PracticeCoachStep.Strength, boardCount: Int, toCall: Int,
                 potAfterCall: Int, requiredEquityPercent: Int?, winShare: Double? = nil,
-                winFollowsActions: Bool = true, hasContestedSidePot: Bool = false,
+                winFollowsActions: Bool = true, winIsSampled: Bool = false, hasContestedSidePot: Bool = false,
                 hasPendingOpponentCall: Bool = false, callCost: Int? = nil, madeHand: HandBrief? = nil,
                 isAllInCall: Bool = false) {
         self.verdict = verdict
@@ -54,6 +55,7 @@ public struct PracticeHint: Equatable, Sendable {
         self.requiredEquityPercent = requiredEquityPercent
         self.winShare = hasContestedSidePot ? nil : winShare
         self.winFollowsActions = winFollowsActions
+        self.winIsSampled = winIsSampled
         self.hasContestedSidePot = hasContestedSidePot
         self.hasPendingOpponentCall = hasPendingOpponentCall
     }
@@ -82,6 +84,7 @@ public struct PracticeHint: Equatable, Sendable {
         requiredEquityPercent = facts.requiredEquityPercent
         winShare = nil
         winFollowsActions = true
+        winIsSampled = false
         hasContestedSidePot = Self.hasContestedSidePot(frame, call: toCall)
         hasPendingOpponentCall = frame.streetCommitted.indices.dropFirst().contains {
             !frame.folded[$0] && frame.stacks[$0] > 0 && frame.streetCommitted[$0] < facts.streetWager
@@ -98,10 +101,10 @@ public struct PracticeHint: Equatable, Sendable {
 
     /// The same hint with the learner's estimated pot share. It only fills the bar
     /// and the "Why?" row: the verdict stays the beginner chart's.
-    public func with(winShare: Double?, followsActions: Bool = true) -> PracticeHint {
+    public func with(winShare: Double?, followsActions: Bool = true, sampled: Bool = false) -> PracticeHint {
         PracticeHint(verdict: verdict, strength: strength, boardCount: boardCount, toCall: toCall,
                      potAfterCall: potAfterCall, requiredEquityPercent: requiredEquityPercent,
-                     winShare: winShare, winFollowsActions: followsActions,
+                     winShare: winShare, winFollowsActions: followsActions, winIsSampled: sampled,
                      hasContestedSidePot: hasContestedSidePot, hasPendingOpponentCall: hasPendingOpponentCall,
                      callCost: callCost, madeHand: madeHand, isAllInCall: isAllInCall)
     }
