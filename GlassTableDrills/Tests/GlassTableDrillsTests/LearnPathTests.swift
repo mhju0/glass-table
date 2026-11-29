@@ -134,6 +134,20 @@ final class LearnPathTests: XCTestCase {
         XCTAssertTrue(path.units.flatMap(\.cards).allSatisfy(\.opens), "Every finished lesson replays")
     }
 
+    func testOutOfOrderAllInsKeepsThePriorResultAndDoesNotUnlockChips() throws {
+        var state = ProgressState()
+        var allIns = TableCourseProgress(unit: .allIns)
+        try finishLesson(&allIns)
+        state.tableCourse = [TableCourseUnit.allIns.rawValue: allIns]
+        let path = LearnPath(state: state)
+        let row = try XCTUnwrap(path.units.first { $0.unit == .table(.allIns) })
+        let result = try XCTUnwrap(allIns.completedResults.first)
+        XCTAssertEqual(row.cards[0].destination, .lessonResult(result))
+        XCTAssertEqual(row.cards[1].status, .started)
+        XCTAssertTrue(path.allowsOpening(.allIns))
+        XCTAssertFalse(path.allowsOpening(.chips))
+    }
+
     func testFinishedLessonWithoutItsOwnReviewFallsBackToTheUnit() throws {
         var state = ProgressState()
         state.unitA = try unitA(at: nil)

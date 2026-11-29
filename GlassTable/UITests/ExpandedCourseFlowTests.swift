@@ -6,7 +6,7 @@ final class ExpandedCourseFlowTests: XCTestCase {
     override func setUpWithError() throws { continueAfterFailure = false }
 
     func testPossibleHandsOffersBothReviewsAndContinuesToRiverCards() {
-        let app = launch(.f6)
+        let app = launch(.f6, coreBefore: .possibleHands)
         attach(app, "hands-policy-en-light")
         finish(.f6, in: app)
         XCTAssertTrue(button("review-unit", app).exists)
@@ -153,17 +153,23 @@ final class ExpandedCourseFlowTests: XCTestCase {
 
     }
 
-    func testOutOfOrderAllInsDoneOpensChipLessonThroughLearn() {
+    func testOutOfOrderAllInsKeepsResultsAndReturnsToLearn() {
         let app = launch(.d8, language: .korean)
         // Seed the second all-in lesson only. Use Learn to open the draft without its prerequisite.
         tap("close", app)
         // The deck stays on Unit A; the started lesson opens from the course sheet.
         XCTAssertTrue(app.learnDeck.waitForExistence(timeout: 10))
         XCTAssertTrue(app.learnDeck.deckValue.contains(UnitALesson.privateCards.title(in: .korean)))
+        app.openCourseLesson(TableCourseLesson.d7.rawValue)
+        XCTAssertTrue(app.staticTexts["learn-lesson-result-title"].waitForExistence(timeout: 10))
+        XCTAssertEqual(app.staticTexts["learn-lesson-result-title"].label, TableCourseLesson.d7.title(in: .korean))
+        app.buttons["learn-lesson-result-close"].tap()
         app.openCourseLesson(TableCourseLesson.d8.rawValue)
         finish(.d8, in: app)
+        XCTAssertFalse(button("skip-guide", app).exists)
         tap("done", app)
-        XCTAssertTrue(element("activity-D1-example", app).waitForExistence(timeout: 10))
+        XCTAssertTrue(app.learnDeck.waitForExistence(timeout: 10))
+        XCTAssertFalse(element("activity-D1-example", app).exists)
     }
 
     private func openCourseReviewHub(_ app: XCUIApplication) {

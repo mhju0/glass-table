@@ -35,6 +35,7 @@ struct LearnView: View {
     @State private var showsCourse = false
     /// A lesson picked in the course sheet opens once the sheet has gone.
     @State private var pendingCourseCard: LearnPathCard?
+    @State private var completedLesson: LearnPathCard?
 
     private var due: [Concept] { model.dueConcepts() }
     private var marked: MarkedLesson? { model.markedLesson }
@@ -121,6 +122,11 @@ struct LearnView: View {
                 showsCourse = false
             }
         }
+        .sheet(item: $completedLesson) { card in
+            if case .lessonResult(let result) = card.destination {
+                LearnLessonResult(result: result)
+            }
+        }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { refreshPairReviewDay() }
         }
@@ -185,6 +191,7 @@ struct LearnView: View {
         case .unit(.unitB): onOpenUnitB()
         case .unit(.table(let unit)): onOpenTableCourse(unit)
         case .review(let scope): onOpenCourseReview(scope)
+        case .lessonResult: completedLesson = card
         case nil: break
         }
     }

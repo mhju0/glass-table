@@ -64,6 +64,11 @@ struct CourseReviewView: View {
             VStack(alignment: .leading, spacing: GT.Space.section) {
                 heading(language.text("복습", "Review"), id: "course-review-title")
                 if let session = model.state.courseReview {
+                    if let initialScope, initialScope != session.scope {
+                        prose(language.text("다른 복습이 저장되어 있어요. 저장한 복습을 먼저 열어 주세요.",
+                                            "Open your saved review before starting this one."))
+                            .accessibilityIdentifier("course-review-saved-first")
+                    }
                     let finished = session.phase == .finished
                     destination(finished ? language.text("복습 결과 보기", "View review results")
                                 : language.text("복습 이어서 하기", "Resume review"),

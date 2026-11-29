@@ -1246,12 +1246,14 @@ rows under 더 해보기.
 
 - The deck shows the current unit's lessons as large cards and opens on the current
   lesson: the first unfinished lesson on the path. Finished lessons sit to the left and
-  replay (that lesson's fresh questions, else the unit's, else the finished unit's
-  results). Locked lessons peek in from the right and do not open. The current card's
+  replay (that lesson's fresh questions, then the unit's where available). When no
+  immediate review is available, the card opens saved results. Locked lessons peek
+  in from the right and do not open. The current card's
   Start or Continue is Learn's only filled action.
 - Lessons after the current one, and units after the current unit, are locked. Before
   this, any unit could be opened. A unit already started out of order keeps its saved
   lesson open (진행 중) in the course sheet, so no saved progress becomes unreachable.
+  Finishing an out-of-order unit returns to Learn when its next unit is locked.
 - Under the deck, the unit is a fanned hand of mini cards (✓ done, gold current, beige
   locked, ★ for the real checkpoints B13, C9 and D6). Tapping it opens 내 과정, every unit
   as a row of mini cards; done and current lessons open there.
