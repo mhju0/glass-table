@@ -42,7 +42,7 @@ struct FreeTableDecisionReviewTests {
 
     @Test func equityCacheReturnsExactTieFraction() async throws {
         let cache = FreeTableEquityCache()
-        let row = FreeTableDecisionSnapshot(id: "river", street: .river, needed: 25,
+        let row = FreeTableDecisionSnapshot(id: "river", street: .river, callCost: 1, potAfterCall: 4, hasPendingOpponentCall: false,
             hero: try #require(Card.parse("AsKd")), villain: try #require(Card.parse("AcKh")),
             board: try #require(Card.parse("2s3d4c5h6s")))
         let first = await cache.equity(for: row)
@@ -62,6 +62,7 @@ struct FreeTableDecisionReviewTests {
         let rows = FreeTableDecisionSnapshot.rows(table: table)
         #expect(rows.count == 5)
         #expect(rows[0].villain == nil)
+        #expect(rows[0].hasPendingOpponentCall)
         #expect(rows[1].villain != nil)
         #expect(rows[0].street == rows[1].street)
         #expect(Set(rows.map(\.id)).count == rows.count)
@@ -74,7 +75,7 @@ struct FreeTableDecisionReviewTests {
         let prefix = try #require(Card.parse("2s3d4c5h"))
         let available = Deck.all.filter { !(hero + villain + prefix).contains($0) }
         for card in available.prefix(13) {
-            let row = FreeTableDecisionSnapshot(id: card.description, street: .river, needed: 25,
+            let row = FreeTableDecisionSnapshot(id: card.description, street: .river, callCost: 1, potAfterCall: 4, hasPendingOpponentCall: false,
                                                hero: hero, villain: villain, board: prefix + [card])
             #expect(await cache.equity(for: row) != nil)
         }
@@ -89,8 +90,28 @@ struct FreeTableDecisionReviewTests {
         try table.apply(.call, actionID: "hero-allin-call")
         let rows = FreeTableDecisionSnapshot.rows(table: table)
         #expect(rows.count == 2)
-        #expect(rows.last?.needed == 49)
+        #expect(rows.last?.breakEvenShare == 0.49)
         #expect(rows.allSatisfy { $0.villain != nil })
+    }
+
+    @Test func historyKeepsTheSameFractionalPriceAsTheLiveHint() throws {
+        var table = PracticeTableState(seed: 31, styles: [.station])
+        try table.apply(.raise(to: 49), actionID: "hero-open")
+        try table.apply(.call, actionID: "opponent-call")
+        try table.apply(.raise(to: 50), actionID: "opponent-bet")
+        let hint = try #require(PracticeHint(table: table))
+        try table.apply(.call, actionID: "hero-call")
+        for index in 0..<4 {
+            try table.apply(.check, actionID: "check-\(index)")
+        }
+
+        let row = try #require(FreeTableDecisionSnapshot.rows(table: table).last)
+        #expect(row.callCost == 50)
+        #expect(row.potAfterCall == 198)
+        #expect(row.breakEvenShare == hint.breakEvenShare)
+        #expect(!row.hasPendingOpponentCall)
+        #expect(FreeTableWords.potShare(callCost: row.callCost, pot: row.potAfterCall,
+                                       in: .english) == "about 25.25% of the pot")
     }
 
     @Test func hintShowsAnExactFractionOrAnApproximatePercentage() {
