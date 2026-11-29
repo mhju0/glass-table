@@ -76,7 +76,7 @@ struct LearnView: View {
                 LessonHand(row: path.currentUnit, focusedID: focusedLessonID) { showsCourse = true }
                     .padding(.top, GT.Space.section)
                     .padding(.bottom, GT.Space.section)
-                reviewLine
+                reviewLine(pathComplete: path.isComplete)
                 pairFollowUps
                 sectionHeader(language.text("기존 연습", "Other practice"), count: nil)
                 recommendationForMarkedLesson
@@ -279,7 +279,7 @@ struct LearnView: View {
     }
 
     /// One line, only when there is a review to start or to finish.
-    @ViewBuilder private var reviewLine: some View {
+    @ViewBuilder private func reviewLine(pathComplete: Bool) -> some View {
         let open = model.state.activeReviewSession != nil
         if open || !due.isEmpty {
             let text = open ? language.text("↻ 복습 진행 중", "↻ Review in progress")
@@ -290,7 +290,7 @@ struct LearnView: View {
                     Text(text).font(GT.semibold(15)).foregroundStyle(GT.onFelt)
                         .fixedSize(horizontal: false, vertical: true)
                     if !stacks { Spacer(minLength: 8) }
-                    pill(action, filled: marked == nil && model.state.pendingFirstLesson == nil)
+                    pill(action, filled: pathComplete && marked == nil && model.state.pendingFirstLesson == nil)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.vertical, 8)

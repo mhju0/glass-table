@@ -165,6 +165,19 @@ final class LearnPathTests: XCTestCase {
         XCTAssertEqual(row.cards.map(\.destination), allIns.completedResults.map { .lessonResult($0) })
     }
 
+    func testCapstoneShowdownReplaysTheUnitInsteadOfAnEarlierSharedSkill() throws {
+        var state = ProgressState()
+        state.unitB = try unitB()
+        var capstone = TableCourseProgress(unit: .capstone)
+        while capstone.phase != .finished { try finishLesson(&capstone) }
+        state.tableCourse = [TableCourseUnit.capstone.rawValue: capstone]
+
+        let path = LearnPath(state: state)
+        let unit = try XCTUnwrap(path.units.first { $0.unit == .table(.capstone) })
+        let card = try XCTUnwrap(unit.cards.first { $0.lesson == .table(.i5) })
+        XCTAssertEqual(card.destination, .review(.tableUnit(.capstone)))
+    }
+
     func testOnlyTheRealCheckpointsAreMarkedAsUnitChecks() {
         let checks = LearnPathUnit.path.flatMap(\.lessons).filter(\.isUnitCheck).map(\.id)
         XCTAssertEqual(checks, ["b13", "c9", "d6"])

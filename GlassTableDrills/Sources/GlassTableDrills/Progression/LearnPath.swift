@@ -85,14 +85,8 @@ public enum LearnPathLesson: Hashable, Sendable {
         self == .unitB(.checkpoint) || self == .table(.c9) || self == .table(.d6)
     }
 
-    /// The lesson's own entry in the lesson review, when it has one.
-    var reviewEntry: CourseReviewSkill? {
-        switch self {
-        case .unitA(let lesson): CourseReviewSkill(rawValue: lesson.rawValue)
-        case .unitB(let lesson): CourseReviewSkill(rawValue: lesson.rawValue)
-        case .table(let lesson): lesson.reviewSkill
-        }
-    }
+    /// Uses only a bank authored for this lesson. Shared objectives feed unit reviews.
+    var reviewEntry: CourseReviewSkill? { CourseReviewSkill(rawValue: id) }
 }
 
 public enum LearnLessonStatus: Equatable, Sendable {
