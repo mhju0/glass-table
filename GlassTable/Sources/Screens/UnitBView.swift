@@ -382,7 +382,8 @@ struct UnitBView: View {
             Text(language.text("앞 레슨 결과", "Earlier lessons"))
                 .font(GT.title(19)).foregroundStyle(GT.ink)
                 .accessibilityAddTraits(.isHeader)
-            ForEach(results, id: \.lesson) { result in
+            ForEach(results, id: \.lesson) { saved in
+                let result = saved.withLatestPairBest(model.state.pairLesson)
                 Button {
                     if let skill = CourseReviewSkill(rawValue: result.lesson.rawValue) {
                         onReview(.lesson(skill))

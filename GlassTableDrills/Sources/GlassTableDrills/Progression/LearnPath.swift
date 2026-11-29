@@ -250,7 +250,9 @@ public struct LearnPath: Equatable, Sendable {
         case .unitA(let lesson):
             state.unitA?.completedResults.first { $0.lesson == lesson }.map(LearnLessonScore.init)
         case .unitB(let lesson):
-            state.unitB?.completedResults.first { $0.lesson == lesson }.map(LearnLessonScore.init)
+            state.unitB?.completedResults.first { $0.lesson == lesson }.map {
+                LearnLessonScore($0.withLatestPairBest(state.pairLesson))
+            }
         case .table(let lesson):
             state.progress(in: lesson.unit)?.completedResults.first { $0.lesson == lesson }.map(LearnLessonScore.init)
         }

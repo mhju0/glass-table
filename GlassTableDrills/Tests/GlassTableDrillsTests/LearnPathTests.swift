@@ -244,6 +244,34 @@ final class LearnPathTests: XCTestCase {
         XCTAssertEqual(state.courseReview, review)
     }
 
+    func testPairResultUsesTheBestSavedReplayWithoutChangingTheUnitSnapshot() throws {
+        var state = ProgressState()
+        state.unitA = try unitA(at: nil)
+        state.unitB = try unitB(pairBest: 6)
+        let scope = CourseReviewScope.lesson(.privateCards)
+        let skills = CourseReviewSession.eligibleSkills(in: state, scope: scope)
+        state.courseReview = try XCTUnwrap(CourseReviewSession(scope: scope, eligibleSkills: skills, seed: 3))
+
+        let saved = try XCTUnwrap(state.unitB?.completedResults.first { $0.lesson == .pairComparison })
+        let before = LearnPath(state: state).units[1].cards[1]
+        XCTAssertEqual(before.destination, .lessonResult(LearnLessonScore(saved)))
+        XCTAssertEqual(saved.firstRight, 6)
+
+        var pair = PairLessonProgress(seed: 42)
+        XCTAssertTrue(pair.apply(.advance))
+        while let question = pair.currentQuestion {
+            XCTAssertTrue(pair.apply(.select(question.winner)))
+            XCTAssertTrue(pair.apply(.submit))
+            XCTAssertTrue(pair.apply(.advance))
+        }
+        XCTAssertEqual(pair.bestFirstRight, 8)
+        state.pairLesson = pair
+        let card = LearnPath(state: state).units[1].cards[1]
+        XCTAssertEqual(card.destination, .lessonResult(LearnLessonScore(saved.withLatestPairBest(pair))))
+        XCTAssertEqual(saved.withLatestPairBest(pair).firstRight, 8)
+        XCTAssertEqual(state.unitB?.completedResults.first { $0.lesson == .pairComparison }, saved)
+    }
+
     func testOnlyTheRealCheckpointsAreMarkedAsUnitChecks() {
         let checks = LearnPathUnit.path.flatMap(\.lessons).filter(\.isUnitCheck).map(\.id)
         XCTAssertEqual(checks, ["b13", "c9", "d6"])
@@ -301,12 +329,12 @@ final class LearnPathTests: XCTestCase {
         XCTAssertTrue(progress.apply(action))
     }
 
-    private func unitB() throws -> UnitBProgress {
+    private func unitB(pairBest: Int = 8) throws -> UnitBProgress {
         var progress = UnitBProgress()
         while progress.phase != .finished {
             let action: UnitBAction
             if progress.phase == .pairLesson {
-                action = .completePairLesson(bestFirstRight: 8)
+                action = .completePairLesson(bestFirstRight: pairBest)
             } else if let activity = progress.activity, !progress.revealed {
                 switch activity.kind {
                 case .example:
