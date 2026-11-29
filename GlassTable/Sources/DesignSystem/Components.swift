@@ -1320,7 +1320,8 @@ struct GTAnchoredDockFaceLayout: Layout {
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let width = proposal.width ?? 360
         let heights = subviews.map { $0.sizeThatFits(ProposedViewSize(width: width, height: nil)).height }
-        let height = (scrollsHeader ? 0 : heights.first ?? 0) + 12
+        // The scrolling header still needs a viewport tall enough for a 44-point target.
+        let height = (scrollsHeader ? 52 : heights.first ?? 0) + 12
             + (scrollsBody ? 0 : heights.dropFirst().reduce(0, +))
         return CGSize(width: width, height: max(height, minimumHeight, proposal.height ?? height))
     }

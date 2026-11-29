@@ -500,9 +500,13 @@ struct FreeTableView: View {
             GTStableDockLayout(heightLimit: heightLimit) {
                 GeometryReader { geometry in
                     // Keep all three actions below the scrolling header on both live faces.
-                    if heightLimit != nil, geometry.size.height >= 370, !raising,
-                       !isReplaying(table), table.review == nil, table.currentSeat == 0 {
-                        controls(table, minimumHeight: geometry.size.height, scrollsHeader: true)
+                    if heightLimit != nil, !raising, !isReplaying(table),
+                       table.review == nil, table.currentSeat == 0 {
+                        ViewThatFits(in: .vertical) {
+                            controls(table, minimumHeight: 0, scrollsHeader: true)
+                                .frame(maxHeight: .infinity)
+                            scrollingDockFace(table, height: geometry.size.height)
+                        }
                     } else if heightLimit != nil {
                         scrollingDockFace(table, height: geometry.size.height)
                     } else {

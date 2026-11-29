@@ -135,6 +135,10 @@ struct FreeHintCard: View {
         if hint.hasPendingOpponentCall {
             notes.append(language.text("다른 상대가 콜하지 않을 때의 계산이에요.",
                                        "Pot and price assume no other player calls."))
+            if hint.winPercent != nil {
+                notes.append(language.text("예상 지분은 남은 상대 모두를 포함해요.",
+                                           "The estimate includes every opponent still in the hand."))
+            }
         }
         if hint.winPercent != nil && hint.boardCount < 5 {
             notes.append(language.text("예상 지분은 추가 베팅이 없다고 가정해요.",
