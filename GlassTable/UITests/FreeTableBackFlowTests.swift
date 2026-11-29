@@ -238,8 +238,14 @@ final class FreeTableBackFlowTests: XCTestCase {
         let review = app.buttons["free-review"]
         for _ in 0..<6 where !review.isHittable { app.swipeUp() }
         review.tap()
+        let body = app.scrollViews["free-review-content"]
+        XCTAssertTrue(body.waitForExistence(timeout: 10))
         let detail = app.buttons["free-review-decisions"]
-        for _ in 0..<6 where !detail.isHittable { app.swipeUp() }
+        let footer = app.buttons["free-review-next-hand"]
+        let bottomInset = app.windows.firstMatch.frame.maxY - footer.frame.minY + 4
+        reveal(detail, app: app, scroll: body, windowBottomInset: bottomInset)
+        XCTAssertTrue(detail.isHittable)
+        attach(app, "review-decisions-before-launch")
         detail.tap()
         let next = app.buttons["coach-next"]
         XCTAssertTrue(next.waitForExistence(timeout: 5))
