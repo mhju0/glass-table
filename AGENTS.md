@@ -1,5 +1,7 @@
 # Glass Table
 
+Execution: LOCAL
+
 iOS app that teaches No-Limit Hold'em in ranges and EV. Start with `CONTEXT.md`.
 Design docs live in `docs/`: `product-brief.md`, `decisions.md`, `open-questions.md`,
 `risks.md`, and delivery specs under `docs/specs/`. Finished reports, audits and scratch
