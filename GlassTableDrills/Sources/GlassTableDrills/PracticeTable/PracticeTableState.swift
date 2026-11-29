@@ -183,6 +183,26 @@ public struct PracticeTableState: Codable, Equatable, Sendable {
         guard replay == self else { throw PracticeTableError.invalidState }
     }
 
+    /// Replays this hand's betting from public facts only: the styles, the button, each
+    /// seat's chips at the deal and the action list. `visit` sees the table just before
+    /// each action after the blinds. The replay deals placeholder cards from a fixed seed,
+    /// never this table's seed, deck or hole cards, so nothing read from it is hidden.
+    /// Returns false if the replay stopped early because it no longer matched the hand.
+    @discardableResult
+    func publicReplay(_ visit: (_ before: PracticeTableState, _ event: PracticeEvent) -> Void) -> Bool {
+        var replay = Self(seed: 0, styles: styles.compactMap(Archetype.init(rawValue:)), handID: handID)
+        replay.dealer = dealer
+        let frame = frame(after: 0)
+        for seat in 0..<seatCount { replay.seats[seat].stack = frame.stacks[seat] }
+        replay.deal()
+        for event in events.dropFirst(2) {
+            guard let action = event.action, replay.currentSeat == event.seat else { return false }
+            visit(replay, event)
+            guard (try? replay.apply(action, actionID: event.id)) != nil else { return false }
+        }
+        return true
+    }
+
     /// `startingStack` nil seats a long table: 100 chips each.
     public init(seed: UInt64, styles: [Archetype] = [.tag, .station, .lag], handID: String = "hand-0",
                 startingStack: Int? = nil, handLimit: Int? = nil) {

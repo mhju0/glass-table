@@ -56,6 +56,15 @@ public enum PracticeBotPolicy {
         }
     }
 
+    /// Where the casual style's seeded `chance` (0 up to 1, in thousandths) changes what it
+    /// does. Its decision is the same anywhere between two neighboring cuts, which is how
+    /// the hint weighs a casual hand by how likely its action was.
+    static let casualLooseCall = 0.12   // calls a small preflop price outside its range
+    static let casualStab = 0.15        // bets when checked to without a hand it opens
+    static let casualStrongRaise = 0.5  // raises a strong made hand into a bet
+    static let casualCuriousCall = 0.10 // calls a small bet with nothing
+    static let casualChanceCuts = [casualCuriousCall, casualLooseCall, casualStab, casualStrongRaise].sorted()
+
     /// The friendly table's player: the same public information as every other style,
     /// plus one seeded roll, so it sizes bets like a person and now and then bluffs or
     /// calls out of curiosity. The same seed and actions always replay the same game.
@@ -72,7 +81,7 @@ public enum PracticeBotPolicy {
             }
             if HandRange.topByChen(percent: view.style.vpip).contains(cards) { return passive }
             if view.toCall == 0 { return .check }
-            return view.toCall <= 2 && chance < 0.12 ? .call : .fold
+            return view.toCall <= 2 && chance < casualLooseCall ? .call : .fold
         }
         guard let board = Card.parse(view.board.joined()) else {
             return view.toCall == 0 ? .check : .fold
@@ -80,14 +89,14 @@ public enum PracticeBotPolicy {
         let bucket = madeHand(hand: cards, board: board)
         let halfPot = max(2, view.pot / 2)
         if view.toCall == 0 {
-            if view.style.postflop.opens(with: bucket) || chance < 0.15 {
+            if view.style.postflop.opens(with: bucket) || chance < casualStab {
                 return raise(to: halfPot) ?? .check
             }
             return .check
         }
         switch bucket {
-        case .strong: return chance < 0.5 ? raise(to: 0) ?? .call : .call
-        case .air: return view.toCall * 4 <= view.pot && chance < 0.10 ? .call : .fold
+        case .strong: return chance < casualStrongRaise ? raise(to: 0) ?? .call : .call
+        case .air: return view.toCall * 4 <= view.pot && chance < casualCuriousCall ? .call : .fold
         default: return .call
         }
     }
@@ -105,28 +114,34 @@ public extension PracticeTableState {
             guard guardCount <= 48 else { throw PracticeTableError.invalidState }
             var roll = SplitMix64(seed: seed ^ UInt64(handNumber) &* 0x9E37_79B9_7F4A_7C15
                                   ^ UInt64(events.count) << 32 ^ UInt64(seat))
-            let actions = legalActions
-            let owed = max(0, (actions.contains(.call) ? 1 : 0))
-            let target = actions.compactMap { action -> Int? in
-                if case let .raise(to: amount) = action { return amount }
-                return nil
-            }.first
-            // The public view uses only the bot's hole and the public table state.
-            let view = PracticeBotView(seat: seat,
-                                       style: Archetype(rawValue: styles[seat - 1]) ?? .tag,
-                                       hole: seats[seat].hole, board: visibleBoard,
-                                       street: street, pot: pot,
-                                       toCall: owed == 0 ? 0 : max(0, currentStreetBet - seats[seat].streetCommitted),
-                                       stack: seats[seat].stack, minimumRaiseTo: target,
-                                       hasRaisedThisStreet: events.contains {
-                                           guard $0.seat == seat, $0.street == street else { return false }
-                                           if case .raise = $0.action { return true }
-                                           return false
-                                       },
-                                       streetCommitted: seats[seat].streetCommitted,
-                                       roll: roll.next())
+            let view = botView(seat: seat, hole: seats[seat].hole, board: visibleBoard, roll: roll.next())
             let choice = PracticeBotPolicy.action(for: view)
             try apply(choice, actionID: "\(handID)-bot-\(events.count)")
         }
+    }
+
+    /// What the seat to act sees: its `hole`, the shared cards and the public table.
+    /// The bots and the hint's range read both build their view here, so a read replays
+    /// exactly the decision a bot faced.
+    internal func botView(seat: Int, hole: [String], board: [String], roll: UInt64) -> PracticeBotView {
+        let actions = legalActions
+        let owed = max(0, (actions.contains(.call) ? 1 : 0))
+        let target = actions.compactMap { action -> Int? in
+            if case let .raise(to: amount) = action { return amount }
+            return nil
+        }.first
+        return PracticeBotView(seat: seat,
+                               style: Archetype(rawValue: styles[seat - 1]) ?? .tag,
+                               hole: hole, board: board,
+                               street: street, pot: pot,
+                               toCall: owed == 0 ? 0 : max(0, currentStreetBet - seats[seat].streetCommitted),
+                               stack: seats[seat].stack, minimumRaiseTo: target,
+                               hasRaisedThisStreet: events.contains {
+                                   guard $0.seat == seat, $0.street == street else { return false }
+                                   if case .raise = $0.action { return true }
+                                   return false
+                               },
+                               streetCommitted: seats[seat].streetCommitted,
+                               roll: roll)
     }
 }

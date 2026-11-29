@@ -78,8 +78,24 @@ struct FreeHintCard: View {
                     Divider().overlay(GT.supportEdge.opacity(0.5))
                     row(language.text("이겨야 하는 비율", "You need to win"), Self.share(need, in: language), id: "need")
                     if let win = hint.winPercent {
-                        row(language.text("이길 확률(약)", "You'll win about"), Self.share(win, in: language), id: "win",
+                        row(language.text("예상 팟 지분", "Estimated pot share"), "\(win)%", id: "win",
                             ink: win < need ? GT.suitRed : GT.supportInk)
+                    }
+                    if hint.winPercent != nil {
+                        Text(hint.winFollowsActions
+                             ? language.text("상대의 행동에 맞는 패로 추정했어요. 무승부면 팟을 나눠요.",
+                                             "Estimated from hands that fit how they've played. Ties split the pot.")
+                             : language.text("상대가 가질 수 있는 모든 패로 추정했어요. 무승부면 팟을 나눠요.",
+                                             "Estimated from every hand they could hold. Ties split the pot."))
+                            .font(GT.body(13)).foregroundStyle(GT.supportInk)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("free-hint-win-basis")
+                    } else if hint.hasContestedSidePot {
+                        Text(language.text("사이드 팟이 생길 수 있어 팟 지분을 표시하지 않아요.",
+                                           "A side pot can change your share, so no estimate is shown."))
+                            .font(GT.body(13)).foregroundStyle(GT.supportInk)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("free-hint-win-basis")
                     }
                 }
             } else {
@@ -177,7 +193,7 @@ struct FreeHintBar: View {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 // The left slot holds the learner's estimate once there is one.
                 if let win {
-                    Text(language.text("이길 확률 ", "You win ") + FreeHintCard.share(win, in: language))
+                    Text(language.text("예상 팟 지분 \(win)%", "Est. pot share \(win)%"))
                         .accessibilityIdentifier("free-hint-win")
                 }
                 Spacer(minLength: 0)
@@ -196,7 +212,6 @@ struct FreeHintBar: View {
         let needText = FreeHintCard.share(need, in: language)
         let needLine = language.text("본전이 되려면 \(needText) 이겨야 해요", "To break even you need to win \(needText)")
         guard let win else { return needLine }
-        let winText = FreeHintCard.share(win, in: language)
-        return language.text("이길 확률 약 \(winText). ", "You win about \(winText). ") + needLine
+        return language.text("예상 팟 지분 \(win)%. ", "Estimated pot share \(win)%. ") + needLine
     }
 }

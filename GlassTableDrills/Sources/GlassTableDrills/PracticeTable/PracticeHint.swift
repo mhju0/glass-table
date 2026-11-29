@@ -13,18 +13,27 @@ public struct PracticeHint: Equatable, Sendable {
     public let potAfterCall: Int
     /// Share of `potAfterCall` a call must win to break even. Nil when nothing is owed.
     public let requiredEquityPercent: Int?
-    /// The learner's estimated chance to win. Nil until an equity estimate exists.
+    /// The learner's estimated share at showdown, including split pots.
     public let winPercent: Int?
+    /// A single-pot estimate cannot be compared with the call price when a live opponent
+    /// cannot match the portion that the learner and another opponent can contest.
+    public let hasContestedSidePot: Bool
+    /// False when some opponent's actions fit no hand and the estimate used every
+    /// hand they could hold instead (`PracticeOpponentRead.followsActions`).
+    public let winFollowsActions: Bool
 
     public init(verdict: PracticeAction, strength: PracticeCoachStep.Strength, boardCount: Int, toCall: Int,
-                potAfterCall: Int, requiredEquityPercent: Int?, winPercent: Int? = nil) {
+                potAfterCall: Int, requiredEquityPercent: Int?, winPercent: Int? = nil,
+                winFollowsActions: Bool = true, hasContestedSidePot: Bool = false) {
         self.verdict = verdict
         self.strength = strength
         self.boardCount = boardCount
         self.toCall = toCall
         self.potAfterCall = potAfterCall
         self.requiredEquityPercent = requiredEquityPercent
-        self.winPercent = winPercent
+        self.winPercent = hasContestedSidePot ? nil : winPercent
+        self.winFollowsActions = winFollowsActions
+        self.hasContestedSidePot = hasContestedSidePot
     }
 
     public init?(table: PracticeTableState) {
@@ -48,6 +57,24 @@ public struct PracticeHint: Equatable, Sendable {
             : facts.pot
         requiredEquityPercent = facts.requiredEquityPercent
         winPercent = nil
+        winFollowsActions = true
+        hasContestedSidePot = Self.hasContestedSidePot(frame, call: toCall)
+    }
+
+    static func hasContestedSidePot(_ frame: PracticeTableFrame, call: Int) -> Bool {
+        let live = frame.committed.indices.dropFirst().filter { !frame.folded[$0] }
+        guard live.count > 1, let highest = live.map({ frame.committed[$0] }).max() else { return false }
+        let matched = min(frame.committed[0] + call, highest)
+        return live.contains { frame.committed[$0] + frame.stacks[$0] < matched }
+    }
+
+    /// The same hint with the learner's estimated pot share. It only fills the bar
+    /// and the "Why?" row: the verdict stays the beginner chart's.
+    public func with(winPercent: Int?, followsActions: Bool = true) -> PracticeHint {
+        PracticeHint(verdict: verdict, strength: strength, boardCount: boardCount, toCall: toCall,
+                     potAfterCall: potAfterCall, requiredEquityPercent: requiredEquityPercent,
+                     winPercent: winPercent, winFollowsActions: followsActions,
+                     hasContestedSidePot: hasContestedSidePot)
     }
 
     /// "1 in N" for a percent, only when that fraction rounds to the same whole percent.

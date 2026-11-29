@@ -97,3 +97,18 @@ import GlassTableEngine
     #expect(PracticeHint.oneIn(percent: 24) == nil)
     #expect(PracticeHint.oneIn(percent: 0) == nil)
 }
+
+@Test func hintSeparatesSidePotsFromSinglePotEstimates() {
+    let table = PracticeTableState(seed: 31, styles: [.station, .station])
+    var frame = table.frame(after: 0)
+    frame.committed = [0, 10, 4]
+    frame.stacks = [20, 20, 0]
+    #expect(PracticeHint.hasContestedSidePot(frame, call: 10))
+    #expect(!PracticeHint.hasContestedSidePot(frame, call: 4))
+
+    frame.stacks[2] = 6
+    #expect(!PracticeHint.hasContestedSidePot(frame, call: 10), "The second opponent can match the call")
+    frame.stacks[2] = 0
+    frame.folded[2] = true
+    #expect(!PracticeHint.hasContestedSidePot(frame, call: 10), "A folded opponent cannot contest either pot")
+}
