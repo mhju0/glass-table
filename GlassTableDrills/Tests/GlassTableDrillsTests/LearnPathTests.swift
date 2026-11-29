@@ -219,6 +219,31 @@ final class LearnPathTests: XCTestCase {
         XCTAssertEqual(LearnPath(state: state).units[1].cards[0].destination, .lessonResult(LearnLessonScore(resultB)))
     }
 
+    func testFinishedReviewRemainsAvailableWithoutReplacingTheSavedLessonScore() throws {
+        var state = ProgressState()
+        state.unitA = try unitA(at: .findPair)
+        let scope = CourseReviewScope.lesson(.rankAndSuit)
+        let skills = CourseReviewSession.eligibleSkills(in: state, scope: scope)
+        var review = try XCTUnwrap(CourseReviewSession(scope: scope, eligibleSkills: skills, seed: 3))
+        state.courseReview = review
+        XCTAssertEqual(LearnPath(state: state).units[0].cards[1].destination, .review(scope))
+
+        while review.phase == .question {
+            let activity = try XCTUnwrap(review.activity)
+            XCTAssertTrue(review.apply(.select(try XCTUnwrap(activity.correctChoice))))
+            XCTAssertTrue(review.apply(.submit))
+            XCTAssertTrue(review.apply(.advance))
+        }
+        XCTAssertEqual(review.phase, .setResults)
+        XCTAssertTrue(review.apply(.advance))
+        XCTAssertEqual(review.phase, .finished)
+
+        state.courseReview = review
+        let result = try XCTUnwrap(state.unitA?.completedResults.first { $0.lesson == .rankAndSuit })
+        XCTAssertEqual(LearnPath(state: state).units[0].cards[1].destination, .lessonResult(LearnLessonScore(result)))
+        XCTAssertEqual(state.courseReview, review)
+    }
+
     func testOnlyTheRealCheckpointsAreMarkedAsUnitChecks() {
         let checks = LearnPathUnit.path.flatMap(\.lessons).filter(\.isUnitCheck).map(\.id)
         XCTAssertEqual(checks, ["b13", "c9", "d6"])

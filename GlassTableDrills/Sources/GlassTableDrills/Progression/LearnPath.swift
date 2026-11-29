@@ -191,7 +191,7 @@ public struct LearnPath: Equatable, Sendable {
         let studied = Set(CourseReviewSession.studiedLessons(in: state))
         func canOpenReview(_ scope: CourseReviewScope) -> Bool {
             guard let active = state.courseReview else { return true }
-            return active.scope == scope
+            return active.scope == scope && active.phase != .finished
         }
         var units: [LearnPathUnitRow] = []
         for (index, unit) in paths.enumerated() {

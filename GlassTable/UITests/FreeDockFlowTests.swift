@@ -51,7 +51,7 @@ final class FreeDockFlowTests: XCTestCase {
         app.buttons["free-raise-cancel"].tap()
         fold.waitForStableFrame()
         XCTAssertEqual(fold.frame.minY, slots.minY, accuracy: 0.5, "Cancel puts the buttons back where they were")
-        fold.tap()
+        fold.press(forDuration: 0.9)
         XCTAssertEqual(dock.frame.maxY, bottom, accuracy: 0.5)
         // Observe settled dock geometry; replay acceleration is a separate interaction.
         XCTAssertTrue(app.buttons["free-next-hand"].waitForExistence(timeout: 15))

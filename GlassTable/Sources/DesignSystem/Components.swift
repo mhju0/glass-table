@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Michael Ju (github.com/mhju0)
 import SwiftUI
+import UIKit
 import GlassTableEngine
 import GlassTableDrills
 
@@ -37,7 +38,6 @@ private struct GTReleaseInsidePress: PrimitiveButtonStyle {
     private struct Press: View {
         @Environment(\.isEnabled) private var isEnabled
         @Environment(\.accessibilityReduceMotion) private var reduceMotion
-        @State private var size = CGSize.zero
         @State private var pressed = false
         let configuration: Configuration
 
@@ -48,23 +48,76 @@ private struct GTReleaseInsidePress: PrimitiveButtonStyle {
                 .opacity(isPressed ? 0.78 : 1)
                 .animation(reduceMotion ? nil : GT.Motion.press, value: isPressed)
                 .contentShape(Rectangle())
-                .onLongPressGesture(minimumDuration: 10, maximumDistance: 12, perform: {}) {
-                    pressed = $0
-                }
-                .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
-                .simultaneousGesture(
-                    SpatialTapGesture().onEnded { value in
-                        if isEnabled && CGRect(origin: .zero, size: size).contains(value.location) {
-                            configuration.trigger()
-                        }
+                .overlay {
+                    if isEnabled {
+                        GTReleaseInsideTouch(pressing: { pressed = $0 }, activate: configuration.trigger)
+                            .accessibilityHidden(true)
                     }
-                )
+                }
                 .accessibilityAddTraits(.isButton)
                 .accessibilityAction {
                     if isEnabled { configuration.trigger() }
                 }
         }
 
+    }
+}
+
+/// Tracks touch down and release without a tap recognizer's time limit.
+private struct GTReleaseInsideTouch: UIViewRepresentable {
+    let pressing: (Bool) -> Void
+    let activate: () -> Void
+
+    func makeCoordinator() -> Coordinator { Coordinator(touch: self) }
+
+    func makeUIView(context: Context) -> UIView {
+        let view = UIView()
+        let hold = UILongPressGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.track(_:)))
+        hold.minimumPressDuration = 0
+        hold.cancelsTouchesInView = false
+        hold.delegate = context.coordinator
+        view.addGestureRecognizer(hold)
+        return view
+    }
+
+    func updateUIView(_ view: UIView, context: Context) {
+        context.coordinator.touch = self
+    }
+
+    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+        var touch: GTReleaseInsideTouch
+        private var start: CGPoint?
+
+        init(touch: GTReleaseInsideTouch) { self.touch = touch }
+
+        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
+                               shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer) -> Bool {
+            otherGestureRecognizer is UIPanGestureRecognizer
+        }
+
+        @objc func track(_ gesture: UILongPressGestureRecognizer) {
+            guard let view = gesture.view else { return }
+            let location = gesture.location(in: view)
+            switch gesture.state {
+            case .began:
+                start = location
+                touch.pressing(true)
+            case .changed, .ended:
+                let accepted = start.map {
+                    view.bounds.contains(location) && hypot(location.x - $0.x, location.y - $0.y) <= 12
+                } ?? false
+                if !accepted || gesture.state == .ended {
+                    start = nil
+                    touch.pressing(false)
+                    if accepted { touch.activate() }
+                }
+            case .cancelled, .failed:
+                start = nil
+                touch.pressing(false)
+            default:
+                break
+            }
+        }
     }
 }
 

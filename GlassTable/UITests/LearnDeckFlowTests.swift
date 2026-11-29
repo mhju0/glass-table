@@ -114,12 +114,14 @@ final class LearnDeckFlowTests: XCTestCase {
         attach(app, "deck-mid-unit-ko-dark-ax5")
         let tabBar = app.tabBars.firstMatch
         XCTAssertTrue(tabBar.exists)
-        XCTAssertLessThanOrEqual(deck.frame.maxY, tabBar.frame.minY, "The full deck fits above the tab bar")
+        XCTAssertGreaterThan(tabBar.frame.minY - deck.frame.minY, 100, "The lesson card is visible")
         deck.swipeLeft()
         XCTAssertTrue(waitForValue(deck, prefix: "레슨 4 / 5"), deck.deckValue)
         deck.swipeRight()
         XCTAssertTrue(waitForValue(deck, prefix: "레슨 3 / 5"), deck.deckValue)
-        deck.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.87)).tap()
+        // The card's button fills its face, so open it from the portion above the tab bar.
+        let visibleHeight = min(deck.frame.height, tabBar.frame.minY - deck.frame.minY)
+        deck.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: visibleHeight / deck.frame.height / 2)).tap()
         let close = app.buttons["unit-a-close"]
         XCTAssertTrue(close.waitForExistence(timeout: 10))
         close.tap()

@@ -53,10 +53,10 @@ enum LearnPathCopy {
         }
     }
 
-    /// Joins the last words so a wrapped title never leaves one or two words alone. At the
-    /// accessibility sizes only two join, so a long joined run cannot outgrow the line.
+    /// Keeps short trailing phrases together at standard sizes. Larger text needs every word break.
     static func keepingLastWords(_ title: String, _ size: DynamicTypeSize) -> String {
-        let count = size.isAccessibilitySize ? 2 : 3
+        guard !size.isAccessibilitySize else { return title }
+        let count = 3
         var words = title.split(separator: " ", omittingEmptySubsequences: false).map(String.init)
         guard words.count > count else { return title }
         let tail = words.suffix(count).joined(separator: "\u{00A0}")
@@ -98,7 +98,7 @@ struct LearnDeck: View {
                     LessonDeckCard(card: card, count: row.cards.count, unitNumber: row.number,
                                    focused: card.id == focusedID) { onOpen(card) }
                         .frame(width: cardWidth)
-                        .frame(maxHeight: .infinity, alignment: .top)
+                        .frame(maxHeight: dynamicTypeSize.isAccessibilitySize ? nil : .infinity, alignment: .top)
                         .id(card.id)
                 }
             }
@@ -189,12 +189,15 @@ private struct LessonDeckCard: View {
             Text(LearnPathCopy.questions(card.lesson.questionCount, language))
                 .font(GT.body(14))
                 .foregroundStyle(GT.inkSecondary)
-            Spacer(minLength: 0)
+            if !dynamicTypeSize.isAccessibilitySize {
+                Spacer(minLength: 0)
+            }
             actionFace
         }
         .multilineTextAlignment(.leading)
         .padding(GT.Space.card)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .frame(maxWidth: .infinity, maxHeight: dynamicTypeSize.isAccessibilitySize ? nil : .infinity,
+               alignment: .topLeading)
         .background(card.status == .locked ? GT.felt : GT.glass, in: shape)
         .overlay(shape.strokeBorder(leads ? GT.actionEdge : GT.borderStrong, lineWidth: leads ? 1.5 : 1))
         .background(shape.fill(leads ? GT.actionEdge : GT.border).offset(y: 5))
