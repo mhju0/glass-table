@@ -276,7 +276,10 @@ struct RootView: View {
         }
         .fullScreenCover(item: shownLesson, onDismiss: afterDismiss) { node in
             NavigationStack {
-                NodeSessionView(node: node, onOpenLesson: { journey.present(.lesson($0)) }).modifier(ProgressSaveNotice())
+                NodeSessionView(node: node, onOpenLesson: { journey.present(.lesson($0)) })
+                    // A replacement inside the same cover must leave the old lesson state behind.
+                    .id(node.id)
+                    .modifier(ProgressSaveNotice())
             }.environment(model)
         }
         .fullScreenCover(isPresented: showing {

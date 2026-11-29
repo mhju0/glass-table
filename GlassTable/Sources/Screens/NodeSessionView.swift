@@ -65,6 +65,7 @@ struct NodeSessionView: View {
     @State private var pendingDraftTask: Task<Void, Never>?
     @State private var pendingDraft: PendingDraftWrite?
     @State private var explaining = false
+    @State private var showdownPractice: ShowdownKickerPractice?
 
     private var questionReadyAt: TimeInterval? {
         get { timing.startedAt }
@@ -444,6 +445,8 @@ struct NodeSessionView: View {
         // A clear is never taken back, so a cleared node that missed the mark this
         // time was passed on an earlier run.
         let passedBefore = !passed && model.state.nodes[node.id]?.cleared == true
+        let nextAfterPass = passed && onOpenLesson != nil ? model.nextNode : nil
+        let nextLesson = nextAfterPass?.id == node.id ? nil : nextAfterPass
         return ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 Text(summaryTitle(passed: passed, passedBefore: passedBefore))
@@ -496,24 +499,34 @@ struct NodeSessionView: View {
                         .accessibilityIdentifier("summary-skip-ahead")
                     }
                 }
-                if passed {
+                if let nextLesson {
                     // Finishing used to end on "Done" alone and send the learner back to
                     // find their own way. The next lesson is one tap from here.
-                    if onOpenLesson != nil, let next = model.nextNode, next.id != node.id {
-                        PrimaryCTAButton(title: language.text("다음 레슨: \(learningNodeTitle(next, language: language))",
-                                                           "Next lesson: \(learningNodeTitle(next, language: language))")) {
-                            leaveSummary(for: next)
-                        }
-                        .accessibilityIdentifier("summary-next-lesson")
-                        SecondaryCTAButton(title: language.text("완료", "Done"), action: finishSummary)
-                            .accessibilityIdentifier("summary-done")
-                    } else {
-                        PrimaryCTAButton(title: language.text("완료", "Done"), action: finishSummary)
+                    PrimaryCTAButton(title: language.text("다음 레슨: \(learningNodeTitle(nextLesson, language: language))",
+                                                        "Next lesson: \(learningNodeTitle(nextLesson, language: language))")) {
+                        leaveSummary(for: nextLesson)
                     }
+                    .accessibilityIdentifier("summary-next-lesson")
+                } else if passed {
+                    PrimaryCTAButton(title: language.text("완료", "Done"), action: finishSummary)
                 } else {
                     PrimaryCTAButton(title: language.text("다른 카드로 다시 하기", "Try again with new cards"),
-                                  action: retry)
+                                     action: retry)
                         .accessibilityIdentifier("summary-retry")
+                }
+                if let savedSession, let practice = ShowdownKickerPractice(following: savedSession) {
+                    VStack(alignment: .leading, spacing: GT.Space.compact) {
+                        Text(language.text("새 카드로 키커를 한 번 더 비교해요. 레슨 점수는 그대로예요.",
+                                           "Compare kickers on a new hand. Your lesson score stays the same."))
+                            .font(GT.body(15)).foregroundStyle(GT.onFeltSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                        SecondaryCTAButton(title: language.text("한 문제 더 풀기", "Try one more hand")) {
+                            showdownPractice = practice
+                        }
+                        .accessibilityIdentifier("summary-showdown-practice")
+                    }
+                }
+                if !passed {
                     if Curriculum.taughtConcept(of: node) != nil {
                         SecondaryCTAButton(title: language.text("설명 다시 보기", "Read the explanation again")) {
                             explaining = true
@@ -528,6 +541,8 @@ struct NodeSessionView: View {
                         }
                         .accessibilityIdentifier("summary-go-on")
                     }
+                }
+                if !passed || nextLesson != nil {
                     SecondaryCTAButton(title: language.text("완료", "Done"), action: finishSummary)
                         .accessibilityIdentifier("summary-done")
                 }
@@ -540,6 +555,9 @@ struct NodeSessionView: View {
             if let taught = Curriculum.taughtConcept(of: node) {
                 ConceptExplainView(concept: taught) { explaining = false }
             }
+        }
+        .sheet(item: $showdownPractice) { practice in
+            ShowdownKickerPracticeView(spot: practice.spot)
         }
     }
 

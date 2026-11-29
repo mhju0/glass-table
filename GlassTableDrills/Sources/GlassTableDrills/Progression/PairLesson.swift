@@ -103,7 +103,9 @@ public struct PairLessonProgress: Codable, Equatable, Sendable {
     }
 
     public var retryCount: Int { missedActivities.count }
+    public var retriesRemaining: Int { retryCount - retryAnswers.count }
     public var retryNumber: Int { min(Self.answerTotal, max(0, retryIndex)) + 1 }
+    public var plannedActivities: Int { Self.activityTotal }
     public var guidedNumber: Int { min(Self.guidedTotal, max(1, activityIndex)) }
     public var soloNumber: Int { min(Self.answerTotal, max(Self.guidedTotal + 1, activityIndex)) - Self.guidedTotal }
     public var completedActivities: Int {

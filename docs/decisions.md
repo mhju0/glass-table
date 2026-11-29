@@ -1271,3 +1271,18 @@ the height it was. When the Hint or the Raise picker opens, the dock grows upwar
 above it shrinks or scrolls. The dock's bottom edge stays put, and opening the Hint leaves
 Fold/Call/Raise where they were, so nothing moves under the learner's thumb. The change animates with `GT.Motion.change` and is
 instant with Reduce Motion.
+
+### D66 · Match lesson length to the skill and revisit misses in the same lesson
+**Status: ACTIVE for the pilot (owner direction, 2026-11-26).**
+
+Choose the number of lessons and scheduled questions that the skill needs. Ten is
+not a target. After the scheduled questions, return to the missed questions in
+their original order. The one-pair Showdown lesson (B2) is the pilot. It uses the
+existing worked example, two guided comparisons and eight independent comparisons
+with balanced wins for each side. Other lesson lengths stay as they are.
+
+B2 retains its existing once-per-miss limit for the pilot. The first independent
+answers still determine the score and pass, with hinted answers excluded from
+independent credit. The retry answers are separate. The saved session, next-day
+review and Unit B completion rules stay as they are. Show scheduled progress and
+remaining retries separately so the scheduled progress bar stays full during retries.
