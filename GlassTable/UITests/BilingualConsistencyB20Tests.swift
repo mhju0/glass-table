@@ -146,8 +146,8 @@ final class BilingualConsistencyB20Tests: XCTestCase {
             Fixture(name: "outs", environment: ["GT_DEMO_NODE": "u2-outs"], ready: "drill-question-"),
             Fixture(name: "graded-chart", environment: ["GT_DEMO_TABLE": "tag", "GT_DEMO_TABLE_STEP": "1", "GT_DEMO_TABLE_CHART": "1"], ready: "table-chart-reading-guide"),
             Fixture(name: "graded-feedback", environment: ["GT_DEMO_TABLE": "tag", "GT_DEMO_TABLE_STEP": "2"], ready: "table-verdict"),
-            Fixture(name: "free-play", environment: ["GT_DEMO_TAB": "play", "GT_DEMO_PRACTICE": "1"], ready: "free-table-help"),
-            Fixture(name: "free-help", environment: ["GT_DEMO_TAB": "play", "GT_DEMO_PRACTICE": "1", "GT_DEMO_FREE_PHASE": "raise-open", "GT_DEMO_FREE_BACK": "math"], ready: "free-table-back-close")
+            Fixture(name: "free-play", environment: ["GT_DEMO_TAB": "play", "GT_DEMO_PRACTICE": "1"], ready: "free-game-menu"),
+            Fixture(name: "free-help", environment: ["GT_DEMO_TAB": "play", "GT_DEMO_PRACTICE": "1", "GT_DEMO_FREE_PHASE": "raise-open", "GT_DEMO_FREE_BACK": "math"], ready: "free-hint-close")
         ]
     }
 
@@ -354,13 +354,13 @@ final class BilingualConsistencyB20Tests: XCTestCase {
         tap(app.buttons["free-raise-cancel"], app: app)
         XCTAssertTrue(fold.waitForExistence(timeout: 5))
         let originalAction = fold.label
-        tap(app.buttons["free-table-help"], app: app)
-        let close = app.buttons["free-table-back-close"]
+        tap(app.buttons["free-hint-show"], app: app)
+        let close = app.buttons["free-hint-close"]
         XCTAssertTrue(close.waitForExistence(timeout: 5))
         capture(app, "b20-free-help-open-\(code)-\(appearance)-AX5")
         tap(close, app: app)
         XCTAssertFalse(close.exists)
-        XCTAssertEqual(fold.label, originalAction, "Help returns to the uncommitted decision")
+        XCTAssertEqual(fold.label, originalAction, "Closing the hint keeps the uncommitted decision")
         reveal(fold, app: app)
         capture(app, "b20-free-help-return-\(code)-\(appearance)-AX5")
         fold.tap()

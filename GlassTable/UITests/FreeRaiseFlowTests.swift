@@ -38,7 +38,7 @@ final class FreeRaiseFlowTests: XCTestCase {
         plus.tap()
         XCTAssertEqual(amount.label, "Raise to 5")
         let before = amount.label
-        plus.press(forDuration: 0.15, thenDragTo: app.buttons["free-table-help"])
+        plus.press(forDuration: 0.15, thenDragTo: amount)
         XCTAssertEqual(amount.label, before, "Leaving the adjustment target cancels")
         plus.press(forDuration: 2)
         XCTAssertGreaterThan(Int(amount.label.split(separator: " ").last ?? "0") ?? 0, 6, "Holding repeats at system cadence")
@@ -87,7 +87,7 @@ final class FreeRaiseFlowTests: XCTestCase {
         let heroBefore = hero.label, potBefore = pot.label
         XCTAssertFalse(heroBefore.isEmpty)
         XCTAssertFalse(potBefore.isEmpty)
-        plus.press(forDuration: 2, thenDragTo: app.buttons["free-table-help"],
+        plus.press(forDuration: 2, thenDragTo: amount,
                    withVelocity: .slow, thenHoldForDuration: 0.6)
         let afterExit = amount.label
         XCTAssertGreaterThan(Int(afterExit.split(separator: " ").last ?? "0") ?? 0, 5,
@@ -95,7 +95,7 @@ final class FreeRaiseFlowTests: XCTestCase {
         print("NATIVE_REPEAT drag-away held=\(afterExit)")
         RunLoop.current.run(until: Date().addingTimeInterval(0.6))
         XCTAssertEqual(amount.label, afterExit, "Leaving the button stops an active repeat")
-        XCTAssertFalse(app.buttons["free-table-back-close"].exists)
+        XCTAssertFalse(app.descendants(matching: .any)["free-hint"].exists)
         XCTAssertEqual(hero.label, heroBefore)
         XCTAssertEqual(pot.label, potBefore)
         app.buttons["free-raise-cancel"].tap()
@@ -192,21 +192,18 @@ final class FreeRaiseFlowTests: XCTestCase {
         XCTAssertEqual(amount.label, "Raise to 5", "The next tap works after scroll cancellation")
     }
 
-    func testRaiseAXENHelpPillStaysInsideTheDock() {
+    func testRaiseAXENHeaderStaysInsideTheDock() {
         let app = app(code: "en", ax: true, phase: "raise-open")
         let dock = app.otherElements["free-dock"]
-        let pill = app.buttons["free-table-help"]
-        let word = pill.staticTexts["Decision help"]
-        XCTAssertTrue(word.exists)
+        let back = app.buttons["free-raise-cancel"]
+        let amount = app.staticTexts["free-raise-amount"]
+        XCTAssertTrue(amount.exists)
+        XCTAssertFalse(app.buttons["free-hint-show"].exists, "Raise sizing has no hint button")
         let right = min(dock.frame.maxX, app.windows.firstMatch.frame.maxX)
-        XCTAssertGreaterThanOrEqual(pill.frame.minX, dock.frame.minX - 0.5)
-        XCTAssertLessThanOrEqual(pill.frame.maxX, right + 0.5, "The help pill must not run off the dock: \(pill.frame), dock \(dock.frame)")
-        XCTAssertLessThanOrEqual(word.frame.maxX, right + 0.5)
-        XCTAssertLessThan(word.frame.height, 70, "Hint must stay one complete line")
-        // On narrower phones the pill beside the back arrow runs off the dock, so it has its own row.
-        XCTAssertGreaterThanOrEqual(pill.frame.minY, app.buttons["free-raise-cancel"].frame.maxY - 0.5,
-                                    "The help pill sits under the back button at AX sizes")
-        capture(app, name: "raise-AX-en-help-pill")
+        XCTAssertGreaterThanOrEqual(back.frame.minX, dock.frame.minX - 0.5)
+        XCTAssertLessThanOrEqual(amount.frame.maxX, right + 0.5, "The raise title must not run off the dock")
+        XCTAssertGreaterThanOrEqual(amount.frame.minY, back.frame.maxY - 0.5, "The title sits under the back button at AX sizes")
+        capture(app, name: "raise-AX-en-header")
     }
 
     func testRaiseAXKOTitleShowsEveryLine() {

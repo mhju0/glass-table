@@ -32,7 +32,7 @@ final class FreeDockFlowTests: XCTestCase {
         XCTAssertLessThan(fold.frame.midX, call.frame.midX)
         XCTAssertLessThan(call.frame.midX, raise.frame.midX)
         let height = dock.frame.height
-        fold.press(forDuration: 0.2, thenDragTo: app.buttons["free-table-help"])
+        fold.press(forDuration: 0.2, thenDragTo: app.descendants(matching: .any)["free-table-status"])
         XCTAssertTrue(fold.isEnabled, "Sliding off must cancel the action")
         XCTAssertFalse(app.buttons["free-next-hand"].exists)
         raise.tap()
@@ -73,12 +73,15 @@ final class FreeDockFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["free-raise"].exists)
     }
 
-    func testMathPillOpensExistingPreflopPanel() {
+    func testHintButtonOpensTheHintAboveTheActions() {
         let app = tableApp()
-        let math = app.buttons["free-table-help"]
-        XCTAssertTrue(math.label.contains("Decision help"))
-        math.tap()
-        XCTAssertTrue(app.descendants(matching: .any)["free-table-help-sheet"].waitForExistence(timeout: 5))
+        let show = app.buttons["free-hint-show"]
+        XCTAssertTrue(show.label.contains("Hint"))
+        XCTAssertTrue(app.descendants(matching: .any)["free-turn-facts"].label.contains("pot"))
+        show.tap()
+        let hint = app.descendants(matching: .any)["free-hint"]
+        XCTAssertTrue(hint.waitForExistence(timeout: 5))
+        XCTAssertLessThan(hint.frame.maxY, app.buttons["free-fold"].frame.minY + 0.5)
     }
 
     func testResultProseScrollsWithoutMovingActionsAtNormalAndAXSizes() {
@@ -210,10 +213,10 @@ final class FreeDockFlowTests: XCTestCase {
             let app = fixtureApp(phase: phase, code: code, accessibility: true)
             let scroll = app.scrollViews["free-dock-content"]
             XCTAssertTrue(scroll.exists)
-            if code == "en" {
-                let math = app.buttons["free-table-help"].staticTexts["Decision help"]
-                XCTAssertTrue(math.exists)
-                XCTAssertLessThan(math.frame.height, 70, "Hint must stay one complete word")
+            if code == "en", ["all-in-call", "short-all-in"].contains(phase) {
+                let hint = app.buttons["free-hint-show"].staticTexts["Hint"]
+                XCTAssertTrue(hint.exists)
+                XCTAssertLessThan(hint.frame.height, 70, "Hint must stay one complete word")
             }
             let middle = app.buttons["free-call"].exists ? app.buttons["free-call"] : app.buttons["free-check"]
             let slots = [app.buttons["free-fold"], middle, app.buttons["free-raise"]]

@@ -79,15 +79,18 @@ final class NativeRefinementTests: XCTestCase {
         }
     }
 
-    func testFinishedHandHelpOffersReviewWithoutAnObsoletePrice() {
+    func testFinishedHandHasNoHintAndOpensHistory() {
         let app = application()
         app.launchEnvironment.merge(["GT_DEMO_TAB": "play", "GT_DEMO_PRACTICE": "1",
                                     "GT_DEMO_FREE_PHASE": "result-review", "GT_DEMO_FREE_BACK": "hint"], uniquingKeysWith: { _, new in new })
         app.launch()
-        let review = app.buttons["free-finished-help-review"]
-        XCTAssertTrue(review.waitForExistence(timeout: 15))
-        XCTAssertFalse(app.descendants(matching: .any)["free-math-need"].exists)
-        review.tap()
+        XCTAssertTrue(app.buttons["free-next-hand"].waitForExistence(timeout: 15))
+        XCTAssertFalse(app.buttons["free-hint-show"].exists, "A finished hand has no decision to hint")
+        XCTAssertFalse(app.descendants(matching: .any)["free-hint"].exists)
+        app.buttons["free-game-menu"].tap()
+        let history = app.buttons["free-menu-history"]
+        XCTAssertTrue(history.waitForExistence(timeout: 5))
+        history.tap()
         XCTAssertTrue(app.descendants(matching: .any)["free-decision-review"].waitForExistence(timeout: 5))
     }
     func testLargeTextActionRowsAreReadableAndReachableInBothLanguages() {

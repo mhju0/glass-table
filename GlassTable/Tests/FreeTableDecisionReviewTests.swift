@@ -6,23 +6,6 @@ import GlassTableEngine
 @testable import GlassTable
 
 struct FreeTableDecisionReviewTests {
-    @Test @MainActor func closeSymbolKeepsOpaqueBoundsAndTemplateRendering() {
-        let image = FreeTableCloseSymbol.image
-        #expect(image.renderingMode == .alwaysTemplate)
-        #expect(FreeTableCloseSymbol.opaquePixelCount > 0)
-        #expect(image.cgImage?.width == Int(FreeTableCloseSymbol.sourceBounds.width))
-        #expect(image.cgImage?.height == Int(FreeTableCloseSymbol.sourceBounds.height))
-        let cg = image.cgImage!
-        var bytes = [UInt8](repeating: 0, count: cg.width * cg.height * 4)
-        let context = CGContext(data: &bytes, width: cg.width, height: cg.height,
-            bitsPerComponent: 8, bytesPerRow: cg.width * 4,
-            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
-        context.draw(cg, in: CGRect(x: 0, y: 0, width: cg.width, height: cg.height))
-        let visible = stride(from: 3, to: bytes.count, by: 4).filter { bytes[$0] > 0 }.count
-        #expect(visible == FreeTableCloseSymbol.opaquePixelCount)
-        print("close-symbol alpha bounds=\(FreeTableCloseSymbol.sourceBounds), pixels=\(FreeTableCloseSymbol.opaquePixelCount), cropped-size=\(image.size)")
-    }
-
     @Test func liveHandHasNoReviewChanceRows() throws {
         var table = PracticeTableState(seed: 97, styles: [.station])
         try table.advanceBots()
@@ -110,15 +93,19 @@ struct FreeTableDecisionReviewTests {
         #expect(rows.allSatisfy { $0.villain != nil })
     }
 
-    @Test func mathDotsChooseNearestProbabilityAndHideBeyondSix() {
-        #expect(FreeMathDots.count(neededPercent: nil) == nil)
-        #expect(FreeMathDots.count(neededPercent: 0) == nil)
-        #expect(FreeMathDots.count(neededPercent: 16) == nil)
-        #expect(FreeMathDots.count(neededPercent: 17) == 6)
-        #expect(FreeMathDots.count(neededPercent: 25) == 4)
-        #expect(FreeMathDots.count(neededPercent: 29) == 4)
-        #expect(FreeMathDots.count(neededPercent: 40) == 3)
-        #expect(FreeMathDots.count(neededPercent: 50) == 2)
+    @Test func hintWritesOneInOnlyWhenItRoundsHonestly() {
+        #expect(FreeHintCard.share(25, in: .english) == "1 in 4")
+        #expect(FreeHintCard.share(17, in: .english) == "1 in 6")
+        #expect(FreeHintCard.share(30, in: .english) == "30%")
+        #expect(FreeHintCard.share(25, in: .korean) == "4번에 1번")
+        let bet = PracticeHint(verdict: .raise(to: 6), strength: .topPair, boardCount: 3, toCall: 0,
+                               potAfterCall: 12, requiredEquityPercent: nil)
+        let raise = PracticeHint(verdict: .raise(to: 6), strength: .premium, boardCount: 0, toCall: 2,
+                                 potAfterCall: 5, requiredEquityPercent: 40)
+        #expect(FreeHintCard.verdictName(bet, in: .english) == "Bet")
+        #expect(FreeHintCard.verdictName(raise, in: .english) == "Raise")
+        #expect(FreeTableView.role(of: .call) == .passive)
+        #expect(FreeTableView.role(of: .raise(to: 6)) == .aggressive)
     }
 
     @Test func gameRecapUsesSavedActionCountsAndExactDenominator() {

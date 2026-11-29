@@ -1,0 +1,202 @@
+// Copyright (c) 2026 Michael Ju (github.com/mhju0)
+import SwiftUI
+import GlassTableDrills
+
+/// The free table's Hint, above the action buttons: the beginner chart's pick, one short
+/// line about the hand and the break-even bar. "Why?" swaps the bar for the price rows.
+struct FreeHintCard: View {
+    @Environment(\.learningLanguage) private var language
+    @Environment(\.dynamicTypeSize) private var typeSize
+    let hint: PracticeHint
+    let expanded: Bool
+    let onWhy: () -> Void
+    let onClose: () -> Void
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: GT.Radius.panel, style: .continuous)
+        VStack(alignment: .leading, spacing: 8) {
+            topRow
+            Text(Self.line(hint, in: language))
+                .font(GT.semibold(15)).foregroundStyle(GT.supportInk)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("free-hint-line")
+            if expanded {
+                rows
+            } else if let need = hint.requiredEquityPercent {
+                FreeHintBar(need: need, win: hint.winPercent)
+            }
+        }
+        .padding(.horizontal, 12).padding(.top, 4).padding(.bottom, 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(GT.supportFill, in: shape)
+        .overlay(shape.strokeBorder(GT.supportEdge, lineWidth: 1))
+        .gtTablePartTextCap()
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("free-hint")
+    }
+
+    private var topRow: some View {
+        HStack(alignment: .center, spacing: 4) {
+            Text(Self.verdictName(hint, in: language))
+                .font(GT.title(16)).foregroundStyle(GT.onCTA)
+                .fixedSize()
+                .padding(.horizontal, 10).padding(.vertical, 4)
+                .background(GT.green, in: RoundedRectangle(cornerRadius: GT.Radius.tile, style: .continuous))
+                .accessibilityLabel(language.text("힌트: \(Self.verdictName(hint, in: language))",
+                                                  "Hint: \(Self.verdictName(hint, in: language))"))
+                .accessibilityIdentifier("free-hint-verdict")
+            Spacer(minLength: 8)
+            Button(action: onWhy) {
+                Text(expanded ? language.text("접기", "Hide") : language.text("왜?", "Why?"))
+                    .font(GT.semibold(15)).foregroundStyle(GT.supportInk)
+                    .fixedSize()
+                    .padding(.horizontal, 8)
+                    .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+            }
+            .buttonStyle(GTPress())
+            .accessibilityHint(expanded ? language.text("계산을 접어요", "Folds the math away")
+                                        : language.text("이 선택의 계산을 보여 줘요", "Shows the math behind this pick"))
+            .accessibilityIdentifier("free-hint-why")
+            Button(action: onClose) {
+                Image(systemName: "xmark")
+                    .font(.system(size: 15, weight: .semibold)).foregroundStyle(GT.supportInk)
+                    .frame(width: 44, height: 44).contentShape(Rectangle())
+            }
+            .buttonStyle(GTPress())
+            .accessibilityLabel(language.text("힌트 닫기", "Close hint"))
+            .accessibilityIdentifier("free-hint-close")
+        }
+    }
+
+    /// Right-aligned numbers, one fact per row.
+    private var rows: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            if hint.toCall > 0 {
+                row(language.text("콜한 뒤 팟", "Pot after you call"), chips(hint.potAfterCall), id: "pot")
+                row(language.text("콜 비용", "Cost to call"), chips(hint.toCall), id: "cost")
+                if let need = hint.requiredEquityPercent {
+                    Divider().overlay(GT.supportEdge.opacity(0.5))
+                    row(language.text("이겨야 하는 비율", "You need to win"), Self.share(need, in: language), id: "need")
+                    if let win = hint.winPercent {
+                        row(language.text("이길 확률(약)", "You'll win about"), Self.share(win, in: language), id: "win",
+                            ink: win < need ? GT.suitRed : GT.supportInk)
+                    }
+                }
+            } else {
+                row(language.text("팟", "Pot"), chips(hint.potAfterCall), id: "pot")
+                row(language.text("체크 비용", "Cost to check"), language.text("무료", "Free"), id: "cost")
+            }
+            Text(FreeTableWords.chartAdvice(hint.strength, language: language))
+                .font(GT.body(13)).foregroundStyle(GT.supportInk)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 2)
+                .accessibilityIdentifier("free-hint-rule")
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("free-hint-rows")
+    }
+
+    private func row(_ label: String, _ value: String, id: String, ink: Color = GT.supportInk) -> some View {
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 8))
+        return layout {
+            Text(label).font(GT.body(14)).foregroundStyle(GT.supportInk)
+                .fixedSize(horizontal: false, vertical: true)
+            if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
+            Text(value).font(GT.semibold(15).monospacedDigit()).foregroundStyle(ink)
+                .fixedSize()
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("free-hint-row-\(id)")
+    }
+
+    private func chips(_ count: Int) -> String {
+        language.text("\(count)칩", "\(count)")
+    }
+
+    // MARK: Copy
+
+    static func verdictName(_ hint: PracticeHint, in language: LearningLanguage) -> String {
+        switch hint.verdict {
+        case .fold: language.text("폴드", "Fold")
+        case .check: language.text("체크", "Check")
+        case .call: language.text("콜", "Call")
+        case .raise: hint.toCall == 0 && hint.boardCount >= 3
+            ? language.text("벳", "Bet") : language.text("레이즈", "Raise")
+        }
+    }
+
+    /// One short line about the hand as it stands.
+    static func line(_ hint: PracticeHint, in language: LearningLanguage) -> String {
+        switch hint.strength {
+        case .premium: language.text("가장 좋은 시작 패예요.", "One of the best starting hands.")
+        case .playable: language.text("괜찮은 시작 패예요.", "A decent starting hand.")
+        case .weak: language.text("약한 시작 패예요.", "A weak starting hand.")
+        case .strong: language.text("투 페어 이상이에요.", "Two pair or better.")
+        case .topPair: language.text("탑 페어예요.", "Top pair.")
+        case .weakPair: language.text("약한 페어예요.", "A weak pair.")
+        case .draw: language.text("아직 완성되지 않은 드로우예요.", "A draw, not made yet.")
+        case .air: hint.boardCount >= 5 ? language.text("페어가 없어요.", "No pair.")
+            : language.text("아직 페어가 없어요.", "No pair yet.")
+        }
+    }
+
+    /// "1 in 4" when that rounds to the same whole percent, otherwise "30%".
+    static func share(_ percent: Int, in language: LearningLanguage) -> String {
+        guard let n = PracticeHint.oneIn(percent: percent) else { return "\(percent)%" }
+        return language.text("\(n)번에 1번", "1 in \(n)")
+    }
+}
+
+/// The break-even line on a 0–100% track, with the learner's estimate when one exists.
+struct FreeHintBar: View {
+    @Environment(\.learningLanguage) private var language
+    let need: Int
+    let win: Int?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            GeometryReader { geometry in
+                let width = geometry.size.width
+                ZStack(alignment: .leading) {
+                    RoundedRectangle(cornerRadius: 3).fill(GT.progressTrack)
+                        .frame(height: 6)
+                    if let win {
+                        RoundedRectangle(cornerRadius: 3).fill(win < need ? GT.suitRed : GT.green)
+                            .frame(width: width * CGFloat(min(win, 100)) / 100, height: 6)
+                    }
+                    Rectangle().fill(GT.ink)
+                        .frame(width: 2, height: 16)
+                        .offset(x: min(max(0, width * CGFloat(need) / 100 - 1), width - 2))
+                }
+                .frame(height: 16)
+            }
+            .frame(height: 16)
+            .accessibilityHidden(true)
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                // The left slot holds the learner's estimate once there is one.
+                if let win {
+                    Text(language.text("이길 확률 ", "You win ") + FreeHintCard.share(win, in: language))
+                        .accessibilityIdentifier("free-hint-win")
+                }
+                Spacer(minLength: 0)
+                Text(language.text("필요 ", "Need ") + FreeHintCard.share(need, in: language))
+                    .accessibilityIdentifier("free-hint-need")
+            }
+            .font(GT.semibold(13).monospacedDigit()).foregroundStyle(GT.supportInk)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(barLabel)
+        .accessibilityIdentifier("free-hint-bar")
+    }
+
+    private var barLabel: String {
+        let needText = FreeHintCard.share(need, in: language)
+        let needLine = language.text("본전이 되려면 \(needText) 이겨야 해요", "To break even you need to win \(needText)")
+        guard let win else { return needLine }
+        let winText = FreeHintCard.share(win, in: language)
+        return language.text("이길 확률 약 \(winText). ", "You win about \(winText). ") + needLine
+    }
+}

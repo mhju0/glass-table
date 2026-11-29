@@ -46,7 +46,7 @@ final class FreePlayQuestFlowTests: XCTestCase {
         app.buttons["coach-close"].tap()
         app.buttons["quick-game-close"].tap()
         resume(app)
-        XCTAssertEqual(app.buttons["free-quest"].label, "Quest 0/2")
+        questProgress(app, "Correct answers 0/2")
     }
 
     func testRecapRetryOpensTheRequestedReview() {
@@ -62,7 +62,7 @@ final class FreePlayQuestFlowTests: XCTestCase {
         wait(app.buttons["free-review-next-hand"])
         capture(app, "recap-open-after-save-retry")
         app.buttons["free-progress-close"].tap()
-        XCTAssertEqual(app.buttons["free-quest"].label, "Quest 0/2")
+        questProgress(app, "Correct answers 0/2")
     }
 
     func testQuickHistoryRetryOpensTheRequestedHand() {
@@ -81,7 +81,7 @@ final class FreePlayQuestFlowTests: XCTestCase {
         app.buttons["coach-close"].tap()
         app.buttons["quick-game-close"].tap()
         resume(app)
-        XCTAssertEqual(app.buttons["free-quest"].label, "퀘스트 0/2")
+        questProgress(app, "맞힌 횟수 0/2")
     }
 
     func testLeavingFailedReviewKeepsTheQuestionAfterGeneralRetry() {
@@ -123,7 +123,7 @@ final class FreePlayQuestFlowTests: XCTestCase {
         app.buttons["player-count-2"].tap()
         wait(app.buttons["table-start"])
         app.buttons["table-start"].tap()
-        let helpClose = app.buttons["free-table-back-close"]
+        let helpClose = app.buttons["free-info-close"]
         if helpClose.waitForExistence(timeout: 2) { helpClose.tap() }
         join(app)
         let fold = app.buttons["free-fold"]
@@ -131,8 +131,8 @@ final class FreePlayQuestFlowTests: XCTestCase {
         fold.tap()
         let next = app.buttons["free-next-hand"]
         wait(next)
-        count(app, "1 hand played")
-        XCTAssertEqual(app.buttons["free-quest"].label, "Quest 0/2")
+        XCTAssertFalse(app.staticTexts["free-session-count"].exists, "No quest answer waits after a fold")
+        questProgress(app, "Correct answers 0/2")
         capture(app, "en-normal-setup-fold")
         next.tap()
         XCTAssertTrue(app.staticTexts["free-table-title"].label.contains("Hand 2"))
@@ -166,7 +166,7 @@ final class FreePlayQuestFlowTests: XCTestCase {
         capture(app, "en-recap-with-next-hand")
         next.tap()
         XCTAssertTrue(app.staticTexts["free-table-title"].label.contains("Hand 2"))
-        count(app, "1 hand played")
+        XCTAssertFalse(app.buttons["free-quest"].exists, "The skipped quest no longer waits on the table")
     }
 
     func testKoreanReduceMotionAnswerRepeatTapAndReopen() {
@@ -192,10 +192,11 @@ final class FreePlayQuestFlowTests: XCTestCase {
         let resume = app.buttons["play-continue"]
         wait(resume)
         resume.tap()
-        let guideClose = app.buttons["free-table-back-close"]
+        let guideClose = app.buttons["free-info-close"]
         if guideClose.waitForExistence(timeout: 2) { guideClose.tap() }
-        count(app, "마친 핸드 1개")
-        app.buttons["free-quest"].tap()
+        XCTAssertFalse(app.buttons["free-quest"].exists, "An answered quest stays in the menu")
+        openQuestFromMenu(app)
+        wait(app.staticTexts["free-quest-progress"])
         XCTAssertEqual(app.staticTexts["free-quest-progress"].label, progress)
         XCTAssertTrue(app.staticTexts["free-quest-feedback"].exists)
         app.buttons["free-progress-close"].tap()
@@ -205,8 +206,7 @@ final class FreePlayQuestFlowTests: XCTestCase {
         next.doubleTap()
         XCTAssertTrue(app.staticTexts["free-table-title"].label.contains("2번째 핸드"))
         // Seed 97's small blind folds on hand two without a learner action.
-        count(app, "마친 핸드 2개")
-        XCTAssertEqual(app.buttons["free-quest"].label, "퀘스트 1/2")
+        questProgress(app, "맞힌 횟수 1/2")
         capture(app, "ko-reduced-next-bot-fold")
     }
 
@@ -232,7 +232,7 @@ final class FreePlayQuestFlowTests: XCTestCase {
         for _ in 0..<5 where !row.isHittable { app.swipeDown() }
         wait(row)
         row.tap()
-        let closeGuide = app.buttons["free-table-back-close"]
+        let closeGuide = app.buttons["free-info-close"]
         if closeGuide.waitForExistence(timeout: 2) { closeGuide.tap() }
         wait(app.buttons["free-next-hand"])
     }
@@ -260,10 +260,32 @@ final class FreePlayQuestFlowTests: XCTestCase {
         hand.tap()
     }
 
+    /// The quest lives in the game menu; only a waiting answer shows on the table.
+    private func openQuestFromMenu(_ app: XCUIApplication) {
+        let menu = app.buttons["free-game-menu"]
+        wait(menu)
+        let item = app.buttons["free-menu-quest"]
+        for _ in 0..<20 {
+            menu.tap()
+            if item.waitForExistence(timeout: 3), item.isEnabled { break }
+            // Still replaying: dismiss the menu and try again.
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).tap()
+            RunLoop.current.run(until: Date().addingTimeInterval(0.5))
+        }
+        wait(item)
+        item.tap()
+    }
+
+    private func questProgress(_ app: XCUIApplication, _ label: String) {
+        XCTAssertFalse(app.buttons["free-quest"].exists, "No answer waits, so the quest stays in the menu")
+        openQuestFromMenu(app)
+        wait(app.staticTexts["free-quest-progress"])
+        XCTAssertEqual(app.staticTexts["free-quest-progress"].label, label)
+        app.buttons["free-progress-close"].tap()
+    }
+
     private func join(_ app: XCUIApplication) {
-        let quest = app.buttons["free-quest"]
-        wait(quest)
-        quest.tap()
+        openQuestFromMenu(app)
         let join = app.buttons["free-quest-join"]
         wait(join)
         join.tap()

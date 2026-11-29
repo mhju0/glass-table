@@ -144,7 +144,13 @@ public struct PracticeDecisionFacts: Equatable {
 
     /// Only the learner's contestable chips count; unmatched excess is returned.
     public static func requiredEquityPercent(contributions: [Int], call: Int) -> Int? {
-        guard call > 0, let hero = contributions.first else { return nil }
+        guard call > 0, let price = callPrice(contributions: contributions, call: call) else { return nil }
+        return Int((Double(price.cost) / Double(price.potAfterCall) * 100).rounded())
+    }
+
+    /// What a call really costs and the pot it can win, after unmatched chips are returned.
+    public static func callPrice(contributions: [Int], call: Int) -> (cost: Int, potAfterCall: Int)? {
+        guard let hero = contributions.first else { return nil }
         let opponents = contributions.dropFirst()
         let maximum = opponents.max() ?? 0
         let after = hero + call
@@ -152,7 +158,6 @@ public struct PracticeDecisionFacts: Equatable {
         let refundAfter = max(0, after - maximum)
         let contestable = after + opponents.reduce(0) { $0 + min($1, after) } - refundAfter
         guard contestable > 0 else { return nil }
-        let cost = call - (refundAfter - refundBefore)
-        return Int((Double(cost) / Double(contestable) * 100).rounded())
+        return (call - (refundAfter - refundBefore), contestable)
     }
 }
