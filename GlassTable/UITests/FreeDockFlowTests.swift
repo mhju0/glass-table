@@ -35,10 +35,15 @@ final class FreeDockFlowTests: XCTestCase {
         // under the turn row and come back to the same place (D65).
         let bottom = dock.frame.maxY
         let slots = fold.frame
-        XCTAssertLessThan(fold.frame.minY - app.descendants(matching: .any)["free-turn-facts"].frame.maxY, 30,
+        let facts = app.descendants(matching: .any)["free-turn-facts"]
+        let beforeDrag = facts.label
+        XCTAssertLessThan(fold.frame.minY - facts.frame.maxY, 30,
                           "No empty band between the turn row and the buttons")
         fold.press(forDuration: 0.2, thenDragTo: app.descendants(matching: .any)["free-table-status"])
-        XCTAssertTrue(fold.isEnabled, "Sliding off must cancel the action")
+        let enabled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isEnabled == true"), object: fold)
+        let settled = XCTWaiter.wait(for: [enabled], timeout: 3)
+        XCTAssertEqual(settled, .completed, "Sliding off must leave the same decision available")
+        XCTAssertEqual(facts.label, beforeDrag, "The drag must not change the pot or call price")
         XCTAssertFalse(app.buttons["free-next-hand"].exists)
         raise.tap()
         XCTAssertTrue(app.buttons["free-raise-cancel"].waitForExistence(timeout: 5))

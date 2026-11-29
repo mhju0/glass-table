@@ -29,6 +29,46 @@ struct GTPress: ButtonStyle {
     }
 }
 
+private struct GTReleaseInsidePress: PrimitiveButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        Press(configuration: configuration)
+    }
+
+    private struct Press: View {
+        @Environment(\.accessibilityReduceMotion) private var reduceMotion
+        @Environment(\.isEnabled) private var isEnabled
+        @GestureState private var pressed = false
+        @State private var size = CGSize.zero
+        let configuration: Configuration
+
+        var body: some View {
+            configuration.label
+                .scaleEffect(pressed && !reduceMotion ? 0.97 : 1)
+                .opacity(pressed ? 0.78 : 1)
+                .animation(reduceMotion ? nil : GT.Motion.press, value: pressed)
+                .contentShape(Rectangle())
+                .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
+                .simultaneousGesture(
+                    DragGesture(minimumDistance: 0)
+                        .updating($pressed) { value, state, _ in state = accepts(value) }
+                        .onEnded { value in
+                            if accepts(value) { configuration.trigger() }
+                        }
+                )
+                .accessibilityAddTraits(.isButton)
+                .accessibilityAction {
+                    if isEnabled { configuration.trigger() }
+                }
+        }
+
+        private func accepts(_ value: DragGesture.Value) -> Bool {
+            let bounds = CGRect(origin: .zero, size: size)
+            return isEnabled && bounds.contains(value.startLocation) && bounds.contains(value.location)
+                && abs(value.translation.width) <= 16 && abs(value.translation.height) <= 16
+        }
+    }
+}
+
 /// A row of cards at the app's canonical size. When a screen cannot fit the row,
 /// its container reflows or scrolls instead of teaching a second card geometry.
 struct CardRow: View {
@@ -1120,6 +1160,20 @@ struct GTActionButton: View {
     let action: () -> Void
 
     var body: some View {
+        styledButton
+            .gtTablePartTextCap()
+            .accessibilityLabel([title, secondaryTitle, price.isEmpty ? nil : price].compactMap { $0 }.joined(separator: ", "))
+    }
+
+    @ViewBuilder private var styledButton: some View {
+        if freeTablePresentation {
+            button.buttonStyle(GTReleaseInsidePress())
+        } else {
+            button.buttonStyle(GTPress())
+        }
+    }
+
+    private var button: some View {
         Button(action: action) {
             // The accent is laid out, not overlaid. As an overlay it took no part in
             // sizing, so at the accessibility text sizes it painted straight over the
@@ -1185,9 +1239,6 @@ struct GTActionButton: View {
             .frame(height: freeTablePresentation && !typeSize.isAccessibilitySize ? 87 : nil)
             .background { GTDockControlBackground() }
         }
-        .buttonStyle(GTPress(pressedScale: freeTablePresentation ? 0.97 : 0.98))
-        .gtTablePartTextCap()
-        .accessibilityLabel([title, secondaryTitle, price.isEmpty ? nil : price].compactMap { $0 }.joined(separator: ", "))
     }
 }
 
