@@ -395,9 +395,13 @@ final class FreeTableBackFlowTests: XCTestCase {
         cancel.tap()
         XCTAssertEqual(dock.frame.maxY, bottom, accuracy: 0.5)
         let show = app.buttons["free-hint-show"]
-        reveal(show, app: app, scroll: outer)
+        let turn = app.scrollViews["free-turn-content"]
+        reveal(show, app: app, scroll: turn.exists ? turn : outer)
         let bettingActions = ["free-fold", "free-call", "free-raise"].map { app.buttons[$0] }
-        let closedFrames = bettingActions.map { $0.waitForStableFrame(); return $0.frame }
+        let closedFrames = bettingActions.map {
+            $0.waitForStableFrame()
+            return $0.frame
+        }
         show.tap()
         let why = app.buttons["free-hint-why"]
         let hintBody = app.scrollViews["free-hint-content"]

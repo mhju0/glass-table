@@ -210,27 +210,31 @@ final class FreeTableMotionFlowTests: XCTestCase {
                 start(app)
                 wait(app, prefix: "finished")
                 let scroll = app.scrollViews["free-dock-content"]
+                let turn = app.scrollViews["free-turn-content"]
+                let pinned = turn.exists
+                let viewport = pinned ? app.otherElements["free-dock-faces"] : scroll
                 let raise = app.buttons["free-raise"]
-                for _ in 0..<6 {
-                    let viewport = scroll.frame.intersection(app.frame)
-                    if viewport.intersection(raise.frame).height >= raise.frame.height - 0.5 { break }
-                    scroll.swipeUp()
+                if !pinned {
+                    for _ in 0..<6 {
+                        if viewport.frame.intersection(raise.frame).height >= raise.frame.height - 0.5 { break }
+                        scroll.swipeUp()
+                    }
                 }
                 XCTAssertTrue(raise.isEnabled)
                 XCTAssertTrue(raise.isHittable)
-                XCTAssertEqual(scroll.frame.intersection(app.frame).intersection(raise.frame).height,
+                XCTAssertEqual(viewport.frame.intersection(app.frame).intersection(raise.frame).height,
                                raise.frame.height, accuracy: 0.5, "The full action label is visible")
                 capture(app, "AX-\(language)-\(seats)-dealt-action-controls-full")
                 let math = app.buttons["free-hint-show"]
-                for _ in 0..<6 {
-                    scroll.swipeDown()
-                    if math.isHittable { break }
-                }
+                let turnScroll = pinned ? turn : scroll
+                for _ in 0..<6 where !math.isHittable { turnScroll.swipeDown() }
                 XCTAssertTrue(math.isHittable, "Hint must be reachable for \(language), \(seats) seats")
                 math.tap()
                 XCTAssertTrue(app.descendants(matching: .any)["free-hint"].waitForExistence(timeout: 5))
                 let close = app.buttons["free-hint-close"]
-                for _ in 0..<6 where !close.isHittable { scroll.swipeDown() }
+                let hint = app.scrollViews["free-hint-content"]
+                let hintScroll = hint.exists ? hint : scroll
+                for _ in 0..<6 where !close.isHittable { hintScroll.swipeDown() }
                 XCTAssertTrue(close.isHittable)
                 close.tap()
                 XCTAssertTrue(app.buttons["free-raise"].exists)

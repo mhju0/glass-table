@@ -224,7 +224,9 @@ final class FreeDockFlowTests: XCTestCase {
         for phase in ["computer", "dealing", "runout", "all-in-call", "short-all-in"] {
             let app = fixtureApp(phase: phase, code: code, accessibility: true)
             let scroll = app.scrollViews["free-dock-content"]
-            XCTAssertTrue(scroll.exists)
+            let pinned = app.scrollViews["free-turn-content"].exists
+            let viewport = pinned ? app.otherElements["free-dock-faces"] : scroll
+            XCTAssertTrue(viewport.exists)
             if code == "en", ["all-in-call", "short-all-in"].contains(phase) {
                 let hint = app.buttons["free-hint-show"].staticTexts["Hint"]
                 XCTAssertTrue(hint.exists)
@@ -233,29 +235,30 @@ final class FreeDockFlowTests: XCTestCase {
             let middle = app.buttons["free-call"].exists ? app.buttons["free-call"] : app.buttons["free-check"]
             let slots = [app.buttons["free-fold"], middle, app.buttons["free-raise"]]
             for slot in slots {
-                XCTAssertLessThanOrEqual(slot.frame.height, scroll.frame.height,
+                XCTAssertLessThanOrEqual(slot.frame.height, viewport.frame.height,
                                          "A complete action slot must fit inside the dock viewport")
                 var visible = false
                 for _ in 0..<8 {
-                    let viewport = scroll.frame
+                    let visibleFrame = viewport.frame
                     let frame = slot.frame
-                    if frame.minY >= viewport.minY - 0.5, frame.maxY <= viewport.maxY + 0.5 {
+                    if frame.minY >= visibleFrame.minY - 0.5, frame.maxY <= visibleFrame.maxY + 0.5 {
                         visible = true
                         break
                     }
-                    let travelLimit = min(80, viewport.height / 2 - 8)
-                    let delta = frame.minY < viewport.minY
-                        ? -min(travelLimit, max(24, viewport.minY - frame.minY + 8))
-                        : min(travelLimit, max(24, frame.maxY - viewport.maxY + 8))
-                    print("Free dock AX drag \(code) \(phase) \(slot.identifier): slot=\(frame), viewport=\(viewport), delta=\(delta)")
+                    if pinned { break }
+                    let travelLimit = min(80, visibleFrame.height / 2 - 8)
+                    let delta = frame.minY < visibleFrame.minY
+                        ? -min(travelLimit, max(24, visibleFrame.minY - frame.minY + 8))
+                        : min(travelLimit, max(24, frame.maxY - visibleFrame.maxY + 8))
+                    print("Free dock AX drag \(code) \(phase) \(slot.identifier): slot=\(frame), viewport=\(visibleFrame), delta=\(delta)")
                     let start = scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
                     start.press(forDuration: 0.05,
                                 thenDragTo: start.withOffset(CGVector(dx: 0, dy: -delta)),
                                 withVelocity: .slow, thenHoldForDuration: 0.5)
                     RunLoop.current.run(until: Date().addingTimeInterval(0.5))
                 }
-                XCTAssertTrue(visible, "\(code) \(phase) \(slot.identifier): \(slot.frame), viewport \(scroll.frame)")
-                print("Free dock AX reachable \(code) \(phase) \(slot.identifier): slot=\(slot.frame), viewport=\(scroll.frame)")
+                XCTAssertTrue(visible, "\(code) \(phase) \(slot.identifier): \(slot.frame), viewport \(viewport.frame)")
+                print("Free dock AX reachable \(code) \(phase) \(slot.identifier): slot=\(slot.frame), viewport=\(viewport.frame)")
                 if phase == "all-in-call", slot.identifier == "free-fold" {
                     let capture = XCTAttachment(screenshot: app.screenshot())
                     capture.name = "AX-dock-\(code)-\(phase)-fold-fully-visible"
@@ -267,7 +270,7 @@ final class FreeDockFlowTests: XCTestCase {
                     add(hierarchy)
                 }
             }
-            print("Free dock AX \(code) \(phase): slots=\(slots.map(\.frame)), viewport=\(scroll.frame)")
+            print("Free dock AX \(code) \(phase): slots=\(slots.map(\.frame)), viewport=\(viewport.frame)")
             let capture = XCTAttachment(screenshot: app.screenshot())
             capture.name = "AX-dock-\(code)-\(phase)-full-slots"
             capture.lifetime = .keepAlways
