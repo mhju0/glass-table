@@ -131,7 +131,7 @@ struct LearnView: View {
         }
         .sheet(item: $completedLesson) { card in
             if case .lessonResult(let result) = card.destination {
-                LearnLessonResult(result: result)
+                LearnLessonResult(lesson: card.lesson, result: result)
             }
         }
         .onChange(of: scenePhase) { _, phase in

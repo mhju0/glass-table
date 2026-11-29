@@ -142,7 +142,7 @@ final class LearnPathTests: XCTestCase {
         let path = LearnPath(state: state)
         let row = try XCTUnwrap(path.units.first { $0.unit == .table(.allIns) })
         let result = try XCTUnwrap(allIns.completedResults.first)
-        XCTAssertEqual(row.cards[0].destination, .lessonResult(result))
+        XCTAssertEqual(row.cards[0].destination, .lessonResult(LearnLessonScore(result)))
         XCTAssertEqual(row.cards[1].status, .started)
         XCTAssertTrue(path.allowsOpening(.allIns))
         XCTAssertFalse(path.allowsOpening(.chips))
@@ -162,7 +162,7 @@ final class LearnPathTests: XCTestCase {
         while allIns.phase != .finished { try finishLesson(&allIns) }
         state.tableCourse = [TableCourseUnit.allIns.rawValue: allIns]
         let row = try XCTUnwrap(LearnPath(state: state).units.first { $0.unit == .table(.allIns) })
-        XCTAssertEqual(row.cards.map(\.destination), allIns.completedResults.map { .lessonResult($0) })
+        XCTAssertEqual(row.cards.map(\.destination), allIns.completedResults.map { .lessonResult(LearnLessonScore($0)) })
     }
 
     func testFirstFinalAssessmentAnswerMarksTheCardAsResumable() throws {
@@ -197,7 +197,26 @@ final class LearnPathTests: XCTestCase {
         let savedUnit = try XCTUnwrap(busyPath.units.first { $0.unit == .table(.capstone) })
         let busyCard = try XCTUnwrap(savedUnit.cards.first { $0.lesson == .table(.i5) })
         let result = try XCTUnwrap(capstone.completedResults.first { $0.lesson == .i5 })
-        XCTAssertEqual(busyCard.destination, .lessonResult(result))
+        XCTAssertEqual(busyCard.destination, .lessonResult(LearnLessonScore(result)))
+    }
+
+    func testBusyReviewLeavesSavedUnitAAndUnitBLessonScoresReachable() throws {
+        var state = ProgressState()
+        state.unitA = try unitA(at: .rankAndSuit)
+        state.unitB = try unitB()
+        let scope = CourseReviewScope.unitB
+        let eligible = CourseReviewSession.eligibleSkills(in: state, scope: scope)
+        state.courseReview = try XCTUnwrap(CourseReviewSession(scope: scope, eligibleSkills: eligible, seed: 3))
+
+        let resultA = try XCTUnwrap(state.unitA?.completedResults.first)
+        let busy = LearnPath(state: state)
+        XCTAssertEqual(busy.units[0].cards[0].destination, .lessonResult(LearnLessonScore(resultA)))
+
+        let otherScope = CourseReviewScope.lesson(.privateCards)
+        let studied = CourseReviewSession.eligibleSkills(in: state, scope: otherScope)
+        state.courseReview = try XCTUnwrap(CourseReviewSession(scope: otherScope, eligibleSkills: studied, seed: 3))
+        let resultB = try XCTUnwrap(state.unitB?.completedResults.first)
+        XCTAssertEqual(LearnPath(state: state).units[1].cards[0].destination, .lessonResult(LearnLessonScore(resultB)))
     }
 
     func testOnlyTheRealCheckpointsAreMarkedAsUnitChecks() {

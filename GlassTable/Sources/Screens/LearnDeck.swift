@@ -511,12 +511,13 @@ struct CourseSheet: View {
 struct LearnLessonResult: View {
     @Environment(\.learningLanguage) private var language
     @Environment(\.dismiss) private var dismiss
-    let result: TableCourseLessonResult
+    let lesson: LearnPathLesson
+    let result: LearnLessonScore
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: GT.Space.related) {
-                Text(result.lesson.title(in: language))
+                Text(lesson.title(in: language))
                     .font(GT.title(26)).foregroundStyle(GT.ink)
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityIdentifier("learn-lesson-result-title")
