@@ -256,10 +256,16 @@ struct TableCourseView: View {
 
     @ViewBuilder private func dock(_ progress: TableCourseProgress) -> some View {
         if progress.phase == .finished {
+            let path = LearnPath(state: model.state)
             let suggested: TableCourseUnit? = switch unit {
             case .turns: .chips
             case .chips: .allIns
-            case .allIns: model.state.progress(in: .chips)?.phase == .finished ? .milestone : .chips
+            case .allIns:
+                if model.state.progress(in: .chips)?.phase == .finished {
+                    path.allowsOpening(.startingHands) ? .milestone : nil
+                } else {
+                    .chips
+                }
             case .milestone: .startingHands
             case .startingHands: .possibleHands
             case .possibleHands: .winningCards
@@ -271,7 +277,6 @@ struct TableCourseView: View {
             case .readHands: .decideHands
             case .decideHands, .combinations, .expectedValue, .boardPatterns: nil
             }
-            let path = LearnPath(state: model.state)
             let next = suggested.flatMap { path.allowsOpening($0) ? $0 : nil }
             let title = switch (unit, next) {
             case (_, nil): language.text("완료", "Done")

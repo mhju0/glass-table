@@ -154,8 +154,12 @@ final class ExpandedCourseFlowTests: XCTestCase {
     }
 
     func testOutOfOrderAllInsKeepsResultsAndReturnsToLearn() {
-        let app = launch(.d8, language: .korean)
-        // Seed the second all-in lesson only. Use Learn to open the draft without its prerequisite.
+        let app = launch(.d6, language: .korean)
+        finish(.d6, in: app)
+        app.terminate()
+        app.launchEnvironment["GT_DEMO_TABLE_COURSE"] = TableCourseLesson.d8.rawValue
+        app.launch()
+        // Count Chips is complete, but Unit A is still required on the main path.
         tap("close", app)
         // The deck stays on Unit A; the started lesson opens from the course sheet.
         XCTAssertTrue(app.learnDeck.waitForExistence(timeout: 10))
