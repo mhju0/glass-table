@@ -217,6 +217,29 @@ final class FreeDockFlowTests: XCTestCase {
         }
     }
 
+    func testAX5DragFromFoldKeepsTheDecisionAvailable() {
+        let app = fixtureApp(phase: "all-in-call", accessibility: true)
+        let fold = app.buttons["free-fold"]
+        let facts = app.descendants(matching: .any)["free-turn-facts"]
+        let before = facts.label
+        XCTAssertTrue(fold.isEnabled)
+        let scroll = app.scrollViews["free-dock-content"]
+        let viewport = scroll.exists ? scroll.frame : app.windows.firstMatch.frame
+        let original = fold.frame
+        let visible = viewport.intersection(original)
+        XCTAssertGreaterThan(visible.height, 20)
+        let start = app.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: visible.midX, dy: visible.midY))
+        let end = start.withOffset(CGVector(dx: 0, dy: -100))
+        start.press(forDuration: 0.2, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.3)
+        XCTAssertTrue(fold.isEnabled, "A drag from Fold must cancel the press")
+        XCTAssertEqual(facts.label, before)
+        XCTAssertFalse(app.buttons["free-next-hand"].exists)
+        if scroll.exists {
+            XCTAssertLessThan(fold.frame.minY, original.minY, "The dock pan still scrolls")
+        }
+    }
+
     func testAXKODockSlotsAndBarsRemainReachable() { verifyAXDock(code: "ko") }
     func testAXENDockSlotsAndBarsRemainReachable() { verifyAXDock(code: "en") }
 

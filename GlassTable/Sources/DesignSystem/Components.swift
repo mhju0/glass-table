@@ -96,15 +96,17 @@ private struct GTReleaseInsideTouch: UIViewRepresentable {
         }
 
         @objc func track(_ gesture: UILongPressGestureRecognizer) {
-            guard let view = gesture.view else { return }
-            let location = gesture.location(in: view)
+            guard let view = gesture.view, let window = view.window else { return }
+            // The button itself can move with its scroll view during the press.
+            let location = gesture.location(in: window)
             switch gesture.state {
             case .began:
                 start = location
                 touch.pressing(true)
             case .changed, .ended:
                 let accepted = start.map {
-                    view.bounds.contains(location) && hypot(location.x - $0.x, location.y - $0.y) <= 12
+                    view.bounds.contains(gesture.location(in: view))
+                        && hypot(location.x - $0.x, location.y - $0.y) <= 12
                 } ?? false
                 if !accepted || gesture.state == .ended {
                     start = nil
