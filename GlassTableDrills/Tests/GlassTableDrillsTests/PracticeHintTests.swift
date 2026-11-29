@@ -89,17 +89,12 @@ import GlassTableEngine
 }
 
 @Test func oneInIsShownOnlyWhenItRoundsHonestly() {
-    #expect(PracticeHint.oneIn(percent: 50) == 2)
-    #expect(PracticeHint.oneIn(percent: 33) == 3)
-    #expect(PracticeHint.oneIn(percent: 25) == 4)
-    #expect(PracticeHint.oneIn(percent: 20) == 5)
-    #expect(PracticeHint.oneIn(percent: 17) == 6)
-    #expect(PracticeHint.oneIn(percent: 14) == 7)
-    #expect(PracticeHint.oneIn(percent: 10) == 10)
-    #expect(PracticeHint.oneIn(percent: 30) == nil)
-    #expect(PracticeHint.oneIn(percent: 40) == nil)
-    #expect(PracticeHint.oneIn(percent: 24) == nil)
-    #expect(PracticeHint.oneIn(percent: 0) == nil)
+    for denominator in 2...10 {
+        #expect(PracticeHint.oneIn(callCost: 3, pot: 3 * denominator) == denominator)
+    }
+    #expect(PracticeHint.oneIn(callCost: 3, pot: 10) == nil)
+    #expect(PracticeHint.oneIn(callCost: 14, pot: 57) == nil)
+    #expect(PracticeHint.oneIn(callCost: 0, pot: 50) == nil)
 }
 
 @Test func hintSeparatesSidePotsFromSinglePotEstimates() {

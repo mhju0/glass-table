@@ -22,8 +22,9 @@ struct FreeHintCard: View {
                 .accessibilityIdentifier("free-hint-line")
             if expanded {
                 rows
-            } else if let need = hint.requiredEquityPercent {
-                FreeHintBar(need: need, needShare: hint.breakEvenShare, win: hint.winPercent, winShare: hint.winShare,
+            } else if let needShare = hint.breakEvenShare {
+                FreeHintBar(needText: Self.share(callCost: hint.callCost, pot: hint.potAfterCall, in: language),
+                            needShare: needShare, win: hint.winPercent, winShare: hint.winShare,
                             comparison: hint.isEstimateBelowBreakEven, assumptions: comparisonAssumptions)
             }
         }
@@ -82,9 +83,10 @@ struct FreeHintCard: View {
                     row(refunded ? language.text("반환 후 콜 비용", "Call cost after refunds")
                         : language.text("콜 비용", "Cost to call"), chips(hint.callCost), id: "cost")
                 }
-                if let need = hint.requiredEquityPercent {
+                if hint.breakEvenShare != nil {
                     Divider().overlay(GT.supportEdge.opacity(0.5))
-                    row(language.text("본전에 필요한 비율", "Share to break even"), Self.share(need, in: language), id: "need")
+                    row(language.text("본전에 필요한 비율", "Share to break even"),
+                        Self.share(callCost: hint.callCost, pot: hint.potAfterCall, in: language), id: "need")
                     if let win = hint.winPercent {
                         row(language.text("예상 팟 지분", "Estimated pot share"), "\(win)%", id: "win")
                     }
@@ -189,10 +191,17 @@ struct FreeHintCard: View {
         }
     }
 
-    /// An equivalent fraction of the pot, or the rounded percentage.
-    static func share(_ percent: Int, in language: LearningLanguage) -> String {
-        let share = PracticeHint.oneIn(percent: percent).map { "1/\($0)" } ?? "\(percent)%"
-        return language.text("팟의 \(share)", "\(share) of the pot")
+    static func share(callCost: Int, pot: Int, in language: LearningLanguage) -> String {
+        if let denominator = PracticeHint.oneIn(callCost: callCost, pot: pot) {
+            return language.text("팟의 1/\(denominator)", "1/\(denominator) of the pot")
+        }
+        let percent = 100 * Double(callCost) / Double(pot)
+        if abs(percent - percent.rounded()) < 0.000_001 {
+            let value = Int(percent.rounded())
+            return language.text("팟의 \(value)%", "\(value)% of the pot")
+        }
+        let value = String(format: "%.2f", percent)
+        return language.text("팟의 약 \(value)%", "about \(value)% of the pot")
     }
 
     static func rule(_ hint: PracticeHint, in language: LearningLanguage) -> String {
@@ -212,8 +221,8 @@ struct FreeHintCard: View {
 /// The break-even line on a 0–100% track, with the learner's estimate when one exists.
 struct FreeHintBar: View {
     @Environment(\.learningLanguage) private var language
-    let need: Int
-    let needShare: Double?
+    let needText: String
+    let needShare: Double
     let win: Int?
     let winShare: Double?
     let comparison: Bool?
@@ -232,7 +241,7 @@ struct FreeHintBar: View {
                     }
                     Rectangle().fill(GT.ink)
                         .frame(width: 2, height: 16)
-                        .offset(x: min(max(0, width * CGFloat(needShare ?? Double(need) / 100) - 1), width - 2))
+                        .offset(x: min(max(0, width * CGFloat(needShare) - 1), width - 2))
                 }
                 .frame(height: 16)
             }
@@ -245,7 +254,7 @@ struct FreeHintBar: View {
                         .accessibilityIdentifier("free-hint-win")
                 }
                 Spacer(minLength: 0)
-                Text(language.text("필요 ", "Need ") + FreeHintCard.share(need, in: language))
+                Text(language.text("필요 ", "Need ") + needText)
                     .accessibilityIdentifier("free-hint-need")
             }
             .font(GT.semibold(13).monospacedDigit()).foregroundStyle(GT.supportInk)
@@ -262,7 +271,6 @@ struct FreeHintBar: View {
     }
 
     private var barLabel: String {
-        let needText = FreeHintCard.share(need, in: language)
         let needLine = language.text("\(needText)만큼 가져와야 본전이에요.", "To break even you need \(needText).")
         let estimate = win.map {
             language.text("예상 팟 지분 \($0)%.", "Estimated pot share \($0)%.")

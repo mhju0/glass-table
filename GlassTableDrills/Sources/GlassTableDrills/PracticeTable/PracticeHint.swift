@@ -106,10 +106,11 @@ public struct PracticeHint: Equatable, Sendable {
                      callCost: callCost, madeHand: madeHand, isAllInCall: isAllInCall)
     }
 
-    /// "1 in N" for a percent, only when that fraction rounds to the same whole percent.
-    /// 25 is 1 in 4 and 17 is 1 in 6, but 30 has no honest "1 in N" and stays a percent.
-    public static func oneIn(percent: Int) -> Int? {
-        (2...10).first { Int((100 / Double($0)).rounded()) == percent }
+    /// Use "1 in N" only when the call is exactly that fraction of the pot.
+    public static func oneIn(callCost: Int, pot: Int) -> Int? {
+        guard callCost > 0, pot > 0, pot.isMultiple(of: callCost) else { return nil }
+        let denominator = pot / callCost
+        return (2...10).contains(denominator) ? denominator : nil
     }
 }
 
