@@ -424,7 +424,8 @@ final class FreeTableBackFlowTests: XCTestCase {
         XCTAssertEqual(dock.frame.maxY, bottom, accuracy: 0.5)
         let show = app.buttons["free-hint-show"]
         let turn = app.scrollViews["free-turn-content"]
-        reveal(show, app: app, scroll: turn.exists ? turn : outer)
+        let usesPinnedHeader = turn.exists
+        reveal(show, app: app, scroll: usesPinnedHeader ? turn : outer)
         let bettingActions = ["free-fold", "free-call", "free-raise"].map { app.buttons[$0] }
         let closedFrames = bettingActions.map {
             $0.waitForStableFrame()
@@ -433,8 +434,16 @@ final class FreeTableBackFlowTests: XCTestCase {
         show.tap()
         let why = app.buttons["free-hint-why"]
         let hintBody = app.scrollViews["free-hint-content"]
+        if usesPinnedHeader {
+            XCTAssertTrue(hintBody.waitForExistence(timeout: 5))
+            let card = app.descendants(matching: .any)["free-hint"]
+            XCTAssertTrue(card.waitForExistence(timeout: 5))
+            card.waitForStableFrame()
+            XCTAssertEqual(card.frame.minY, hintBody.frame.minY, accuracy: 1,
+                           "The Hint starts at the top after opening from a scrolled turn header")
+        }
         reveal(why, app: app, scroll: hintBody.exists ? hintBody : outer)
-        attach(app, "\(language)-AX-hint")
+        XCTAssertTrue(why.isHittable)
         why.tap()
         let explanation = app.scrollViews["free-hint-explanation"]
         XCTAssertTrue(explanation.waitForExistence(timeout: 5))
@@ -448,6 +457,7 @@ final class FreeTableBackFlowTests: XCTestCase {
         reveal(rule, app: app, scroll: explanation, windowBottomInset: back.frame.height + 35)
         back.tap()
         XCTAssertTrue(explanation.waitForNonExistence(timeout: 5))
+        attach(app, "\(language)-AX-hint")
         for (action, closedFrame) in zip(bettingActions, closedFrames) {
             XCTAssertTrue(action.isHittable, "\(action.identifier) stays visible while Hint scrolls")
             XCTAssertEqual(action.frame.minY, closedFrame.minY, accuracy: 1,
