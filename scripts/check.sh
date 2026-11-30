@@ -83,6 +83,7 @@ print(next((d["udid"] for d in devices if d["name"] == os.environ["TEST_DEVICE"]
     -only-testing:GlassTableUITests/FreeRaiseFlowTests/testDraggingAwayAfterRepeatStopsAndLowerLimitHolds \
     -only-testing:GlassTableUITests/FreeRaiseFlowTests/testBackgroundAndReopeningDoNotReviveReleasedRepeat \
     -only-testing:GlassTableUITests/FreeDockFlowTests/testFixedSlotsCancelPressAndPreserveHeightThroughRaiseAndFold \
+    -only-testing:GlassTableUITests/FreePlayQuestFlowTests/testKoreanReduceMotionAnswerRepeatTapAndReopen \
     -only-testing:GlassTableUITests/NavigationChromeTests/testEnglishLightNavigationControls \
     -only-testing:GlassTableUITests/NavigationChromeTests/testKoreanDarkAXNavigationControls \
     -only-testing:GlassTableUITests/LearningFlowTests/testLessonTitleAlignsWithCloseAndClearsTheProgressStrip \
