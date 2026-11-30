@@ -66,9 +66,18 @@ struct FreeTableView: View {
     @State private var resumedSnapshot = ""
     #endif
 
-    private enum ProgressSheet: String, Identifiable {
-        case quest, review, history, guide, hintWhy
-        var id: Self { self }
+    private enum ProgressSheet: Identifiable {
+        case quest, review, history, guide(requestedAt: TimeInterval? = nil), hintWhy
+
+        var id: String {
+            switch self {
+            case .quest: "quest"
+            case .review: "review"
+            case .history: "history"
+            case .guide: "guide"
+            case .hintWhy: "hintWhy"
+            }
+        }
     }
 
     private enum ReviewDestination { case recap, history }
@@ -120,7 +129,7 @@ struct FreeTableView: View {
                 if env["GT_DEMO_PRACTICE"] != nil, env["GT_DEMO_PLAY_GUIDE"] == nil { return }
                 #endif
                 PlayTableGuide.seen = true
-                progressSheet = .guide
+                progressSheet = .guide()
             }
         }
         .onDisappear {
@@ -206,9 +215,9 @@ struct FreeTableView: View {
                                             hole: table.learnerHole.compactMap(Card.init)) { progressSheet = nil }
                         .presentationDragIndicator(.visible)
                     }
-                case .guide:
+                case .guide(let requestedAt):
                     FreeTableInfoSheet(content: .guide, table: table, shownSteps: shownCount(table),
-                                       revealFolded: $revealFolded) { progressSheet = nil }
+                                       revealFolded: $revealFolded, guideRequestedAt: requestedAt) { progressSheet = nil }
                 }
             }
         }
@@ -326,8 +335,16 @@ struct FreeTableView: View {
                     .accessibilityIdentifier("free-menu-quest")
                 Button(language.text("핸드 기록", "Hand history")) { requestReview(.history, table: table) }
                     .accessibilityIdentifier("free-menu-history")
-                Button(language.text("테이블 안내", "Table guide")) { progressSheet = .guide }
-                    .accessibilityIdentifier("free-menu-guide")
+                Button(language.text("테이블 안내", "Table guide")) {
+                    #if DEBUG
+                    if ProcessInfo.processInfo.environment["GT_TEST_FREE_GUIDE_TIMING"] == "1" {
+                        progressSheet = .guide(requestedAt: ProcessInfo.processInfo.systemUptime)
+                        return
+                    }
+                    #endif
+                    progressSheet = .guide()
+                }
+                .accessibilityIdentifier("free-menu-guide")
                 Divider()
                 Button(language.text("게임 마치기", "End game"), role: .destructive) { confirmEndGame = true }
                 Button(language.text("새 테이블 만들기", "Set up a new table"), action: onNewTable)
@@ -1515,7 +1532,7 @@ struct FreeTableView: View {
             raiseAmount = sizing.minimum
         }
         switch backTab {
-        case "rules": progressSheet = .guide
+        case "rules": progressSheet = .guide()
         case "hand": progressSheet = .history
         case "why":
             raising = false
@@ -1681,6 +1698,7 @@ private struct FreeTableInfoSheet: View {
     let table: PracticeTableState
     let shownSteps: Int
     @Binding var revealFolded: Bool
+    var guideRequestedAt: TimeInterval? = nil
     let onClose: () -> Void
 
     private var frame: PracticeTableFrame { table.frame(after: shownSteps) }
@@ -1694,6 +1712,9 @@ private struct FreeTableInfoSheet: View {
                         .font(GT.title(26)).foregroundStyle(GT.ink)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)
+                    #if DEBUG
+                        .accessibilityIdentifier(guideRequestedAt.map { "free-guide-timing-\($0)" } ?? "free-info-title")
+                    #endif
                     switch content {
                     case .history: hand
                     case .guide:

@@ -54,7 +54,9 @@ final class AppearanceFlowTests: XCTestCase {
 
     private func choose(_ mode: String, in app: XCUIApplication) {
         revealAppearance(in: app)
-        app.buttons["settings-appearance"].tap()
+        let picker = app.buttons["settings-appearance"]
+        picker.waitForStableFrame()
+        picker.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
         let option = app.buttons["appearance-\(mode)"]
         XCTAssertTrue(option.waitForExistence(timeout: 5))
         option.tap()

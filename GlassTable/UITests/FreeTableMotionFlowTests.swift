@@ -3,7 +3,7 @@ import XCTest
 final class FreeTableMotionFlowTests: XCTestCase {
     override func setUpWithError() throws { continueAfterFailure = false }
 
-    private func launch(_ kind: String, start: String? = nil, slow: Bool = false,
+    private func launch(_ kind: String, start: String? = nil, speed: Double = 1,
                         reduced: Bool = false, language: String = "en", ax: Bool = false,
                         frozen: Bool = false, fraction: Double = 0) -> XCUIApplication {
         let app = XCUIApplication()
@@ -13,11 +13,11 @@ final class FreeTableMotionFlowTests: XCTestCase {
             "GT_DEMO_TAB": "play", "GT_DEMO_PRACTICE": "1", "GT_DEMO_FREE_MOTION": kind,
             "GT_DEMO_FREE_MOTION_MANUAL": "1"]
         if let start { app.launchEnvironment["GT_DEMO_FREE_MOTION_START"] = start }
-        if slow { app.launchEnvironment["GT_DEMO_FREE_MOTION_SPEED"] = "0.1" }
+        if speed != 1 { app.launchEnvironment["GT_DEMO_FREE_MOTION_SPEED"] = String(speed) }
         if reduced { app.launchEnvironment["GT_DEMO_REDUCE_MOTION"] = "1" }
         if frozen { app.launchEnvironment["GT_DEMO_FREE_MOTION_FREEZE"] = "1" }
         app.launchEnvironment["GT_DEMO_FREE_MOTION_FRACTION"] = String(fraction)
-        print("MOTION_CAPTURE launch kind=\(kind) start=\(start ?? "beginning") slow=\(slow) reduced=\(reduced) ax=\(ax) epoch=\(Date().timeIntervalSince1970)")
+        print("MOTION_CAPTURE launch kind=\(kind) start=\(start ?? "beginning") speed=\(speed) reduced=\(reduced) ax=\(ax) epoch=\(Date().timeIntervalSince1970)")
         app.launch()
         XCTAssertTrue(app.buttons["motion-start"].waitForExistence(timeout: 20))
         return app
@@ -113,7 +113,7 @@ final class FreeTableMotionFlowTests: XCTestCase {
         capture(app, "next-hand-new-blinds-and-hero-deal-complete")
     }
     func testHintWaitsWhileChipsAreInFlight() {
-        let app = launch("sidepots", start: "action", slow: true)
+        let app = launch("sidepots", start: "action", speed: 0.1)
         XCTAssertFalse(app.buttons["free-hint-show"].exists, "No hint while the replay owns the table")
         start(app)
         let fields = value(app).components(separatedBy: "#")[0].components(separatedBy: "|")
@@ -138,18 +138,22 @@ final class FreeTableMotionFlowTests: XCTestCase {
         }
     }
     func testBackgroundDuringChipFlightResumesWithoutReset() {
-        let app = launch("sidepots", start: "refund", slow: true)
+        let app = launch("sidepots", start: "refund", speed: 0.035, fraction: 0.1)
         let before = value(app)
         start(app)
         RunLoop.current.run(until: Date().addingTimeInterval(0.7))
-        capture(app, "refund-in-flight-before-background")
         XCUIDevice.shared.press(.home)
         RunLoop.current.run(until: Date().addingTimeInterval(4))
         app.activate()
         assertFrozenPause(app)
-        let resumed = value(app)
-        XCTAssertNotEqual(resumed, before)
-        XCTAssertTrue(resumed.hasPrefix("refund") || resumed.hasPrefix("award"), resumed)
+        let snapshots = value(app).components(separatedBy: "#")
+        let paused = snapshots.first { $0.hasPrefix("paused=") }?.dropFirst(7) ?? ""
+        let initial = before.components(separatedBy: "#")[0]
+        XCTAssertTrue(initial.hasPrefix("refund"), initial)
+        XCTAssertNotEqual(String(paused), initial)
+        XCTAssertTrue(paused.hasPrefix("refund") || paused.hasPrefix("award"), String(paused))
+        let fields = paused.split(separator: "|")
+        XCTAssertGreaterThan(fields.count > 5 ? Int(fields[5]) ?? 0 : 0, 0, "Chips are in flight when the app pauses")
         capture(app, "refund-resumed-at-cursor")
         wait(app, prefix: "finished", timeout: 90)
         XCTAssertTrue(app.buttons["free-next-hand"].exists)
@@ -157,7 +161,7 @@ final class FreeTableMotionFlowTests: XCTestCase {
         capture(app, "refund-resume-settled-once")
     }
     func testBackgroundDuringAwardsAndNextHandRefill() {
-        let app = launch("sidepots", start: "award", slow: true)
+        let app = launch("sidepots", start: "award", speed: 0.1)
         start(app)
         RunLoop.current.run(until: Date().addingTimeInterval(0.7))
         capture(app, "award-in-flight-before-background")
@@ -196,7 +200,7 @@ final class FreeTableMotionFlowTests: XCTestCase {
         capture(app, "Reduce-Motion-same-final-money")
     }
     func testAXRefundFlightHasRealSeatDestination() {
-        let app = launch("sidepots", start: "refund", slow: true, ax: true)
+        let app = launch("sidepots", start: "refund", speed: 0.1, ax: true)
         start(app)
         RunLoop.current.run(until: Date().addingTimeInterval(0.2))
         capture(app, "AX-refund-from-pot-towards-hero-seat")
