@@ -132,17 +132,17 @@ struct FreePlayReviewSheet: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: GT.Space.section) {
-                Text(language.text("핸드 돌아보기", "Review this hand"))
-                    .font(GT.title(28)).accessibilityAddTraits(.isHeader)
-                let net = review.endingStacks[0] - review.startingStacks[0]
-                let delta = net > 0 ? "+\(net)" : "\(net)"
-                Text(language.text("내 칩 \(delta)", "Your chips \(delta)"))
-                    .font(GT.title(20).monospacedDigit())
+                Text(language.text("핸드 돌아보기", "Hand review"))
+                    .font(GT.title(24)).accessibilityAddTraits(.isHeader)
                 if let moment = FreeHandReviewHighlight.pick(from: PracticeHandCoach.steps(for: table)) {
                     FreeHandReviewHighlight(table: table, step: moment)
                 }
                 SecondaryCTAButton(title: language.text("모든 선택 보기", "View all decisions"), action: onDetail)
                     .accessibilityIdentifier("free-review-decisions")
+                let net = review.endingStacks[0] - review.startingStacks[0]
+                let delta = net > 0 ? "+\(net)" : "\(net)"
+                Text(language.text("내 칩 \(delta)", "Your chips \(delta)"))
+                    .font(GT.semibold(16).monospacedDigit())
                 if let showdown = review.bestFiveShowdownPair,
                    review.holeCards.indices.contains(showdown.winner),
                    let cards = Card.parse((review.holeCards[showdown.winner] + review.board).joined()), cards.count == 7 {

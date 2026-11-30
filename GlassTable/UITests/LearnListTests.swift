@@ -48,6 +48,7 @@ final class LearnListTests: XCTestCase {
         XCTAssertEqual(review.label, ko ? "복습이 준비됐어요" : "Review ready")
         let viewCourse = app.buttons["learn-view-course"]
         XCTAssertTrue(viewCourse.isHittable)
+        attach(app, "\(language)-\(ax ? "AX5" : "large")-learn-review-entry")
         viewCourse.tap()
         XCTAssertTrue(app.staticTexts["course-sheet-title"].waitForExistence(timeout: 5))
         app.buttons["course-sheet-close"].tap()
