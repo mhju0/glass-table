@@ -117,3 +117,22 @@ jobs:
               { rg 'error:|EXPORT FAILED' "$RUNNER_TEMP/export.log" | tail -20; exit 1; }
           rg 'EXPORT SUCCEEDED|Uploaded|Delivery UUID' "$RUNNER_TEMP/export.log" | tail -12
           echo 'Apple accepted the upload for Glass Table 1.1 (40).'
+
+          for check in {1..24}; do
+            if response=$(asc_get 'https://api.appstoreconnect.apple.com/v1/builds' \
+              --data-urlencode "filter[app]=$app_id" --data-urlencode "filter[version]=$build" \
+              --data-urlencode 'filter[preReleaseVersion.platform]=IOS' \
+              --data-urlencode 'include=preReleaseVersion,buildBetaDetail,betaGroups') &&
+              printf '%s' "$response" | jq -e --arg version "$version" '
+                any(.data[]; .attributes.processingState == "VALID"
+                  and .attributes.buildAudienceType == "INTERNAL_ONLY")
+                and any(.included[]?; .type == "preReleaseVersions" and .attributes.version == $version)
+                and any(.included[]?; .type == "buildBetaDetails" and .attributes.internalBuildState == "IN_BETA_TESTING")
+                and any(.included[]?; .type == "betaGroups" and .attributes.isInternalGroup and .attributes.name == "Me")
+              ' >/dev/null; then
+              echo 'Glass Table 1.1 (40) is available for internal testing in Me.'
+              exit 0
+            fi
+            sleep 30
+          done
+          echo 'Apple accepted the upload. Internal tester availability is still pending.'
