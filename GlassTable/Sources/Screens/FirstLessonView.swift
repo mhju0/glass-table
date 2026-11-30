@@ -993,10 +993,10 @@ struct FirstLessonView: View {
 
     private func comparison(_ spot: ShowdownSpot, revealed: Bool) -> some View {
         let pair = revealed ? BestFivePair(spot) : nil
-        let winningEvidence = pair.map {
+        let winningEvidence = pair.map { hands -> [Card] in
             switch spot.winner {
-            case 0: $0.first.comparisonCards
-            case 1: $0.second.comparisonCards
+            case 0: hands.first.comparisonCards
+            case 1: hands.second.comparisonCards
             default: []
             }
         } ?? []
