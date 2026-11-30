@@ -54,7 +54,7 @@ struct FreeTableView: View {
     @State private var failure = false
     @State private var replaySpeed = 1.0
     @State private var lastActionCommit = -Double.infinity
-    @State private var lastHandAdvance = -Double.infinity
+    @State private var handAdvanceLocked = false
     @ScaledMetric(relativeTo: .body) private var resultProseHeight = 51
     @ScaledMetric(relativeTo: .title) private var resultNetHeight = 36
     @ScaledMetric(relativeTo: .title2) private var raiseAmountHeight = 36
@@ -135,8 +135,14 @@ struct FreeTableView: View {
         }
         .onDisappear {
             pendingReview = nil
+            handAdvanceLocked = false
             stopReplay()
             cancelFeedback()
+        }
+        .task(id: handAdvanceLocked) {
+            guard handAdvanceLocked else { return }
+            do { try await Task.sleep(for: .milliseconds(400)) } catch { return }
+            handAdvanceLocked = false
         }
         .simultaneousGesture(DragGesture(minimumDistance: 45).onEnded { gesture in
             if gesture.startLocation.x < 24, gesture.translation.width > 80,
@@ -1084,7 +1090,7 @@ struct FreeTableView: View {
         // A bot can finish the next hand immediately, putting Next hand under the second tap.
         guard presentationTable?.handID == table.handID, table.review != nil,
               !isReplaying(table), model.saveError == nil, acceptsNewTap,
-              !reduceMotion || ProcessInfo.processInfo.systemUptime - lastHandAdvance >= 0.4 else { return }
+              !reduceMotion || !handAdvanceLocked else { return }
             if table.isGameOver {
                 onNewTable()
                 return
@@ -1103,9 +1109,8 @@ struct FreeTableView: View {
             if perform({
                 try model.nextTableHand(handID: UUID().uuidString, after: table.handID, expectedEpoch: epoch)
         }) {
-            let now = ProcessInfo.processInfo.systemUptime
-            lastActionCommit = now
-            lastHandAdvance = now
+            lastActionCommit = ProcessInfo.processInfo.systemUptime
+            if reduceMotion { handAdvanceLocked = true }
             requestFeedback(.commit(allIn: false))
         }
     }
@@ -1233,6 +1238,7 @@ struct FreeTableView: View {
             }
             PrimaryCTAButton(title: gameOver ? language.text("새 게임", "New game")
                                              : language.text("다음 핸드", "Next hand"), action: onNext)
+                .disabled(reduceMotion && handAdvanceLocked)
                 .accessibilityIdentifier(gameOver ? "free-new-game" : "free-next-hand")
             let layout = typeSize.isAccessibilitySize
                 ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
