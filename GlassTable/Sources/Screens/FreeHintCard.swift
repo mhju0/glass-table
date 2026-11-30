@@ -34,7 +34,7 @@ struct FreeHintCard: View {
         .padding(.horizontal, 12).padding(.top, 4).padding(.bottom, 12)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(GT.supportFill, in: shape)
-        .overlay(shape.strokeBorder(GT.supportEdge, lineWidth: 1))
+        .overlay(shape.strokeBorder(GT.supportEdge, lineWidth: 1).allowsHitTesting(false))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("free-hint")
     }
