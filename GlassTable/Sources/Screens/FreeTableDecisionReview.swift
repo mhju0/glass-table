@@ -121,12 +121,12 @@ struct FreeTableDecisionReview: View {
     }
     private func chanceText(_ row: FreeTableDecisionSnapshot) -> String {
         if row.isMultiway {
-            return language.text("두 명일 때만 승률을 계산해요", "Equity is calculated only heads-up")
+            return language.text("두 명일 때만 에퀴티를 계산해요", "Equity is calculated only heads-up")
         }
         guard row.villain != nil else {
             return language.text("확인된 상대 패 없음", "Opponent cards unknown")
         }
-        let label = language.text("공개된 패 기준", "With revealed cards")
+        let label = language.text("공개된 패 기준 에퀴티", "With revealed cards, equity")
         guard publishedHand == table.handID, let chance = chances[row.id] else { return label + " —" }
         return label + " \(Int((chance * 100).rounded()))%"
     }

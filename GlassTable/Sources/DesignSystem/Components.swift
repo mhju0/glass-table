@@ -177,8 +177,9 @@ struct CardRow: View {
                 PlayingCardView(card: card, size: size, dead: dead)
                     .overlay {
                         if lit {
-                            RoundedRectangle(cornerRadius: PlayingCardView.cornerRadius(for: size))
-                                .strokeBorder(GT.mint, lineWidth: 3)
+                            let edge = RoundedRectangle(cornerRadius: PlayingCardView.cornerRadius(for: size))
+                            edge.strokeBorder(GT.cardInk, lineWidth: 2)
+                            edge.inset(by: 2).strokeBorder(GT.mint, lineWidth: 2)
                         }
                     }
                     .opacity(dim ? 0.62 : 1)

@@ -308,13 +308,15 @@ struct LearnView: View {
         let resumed = model.state.activeReviewSession != nil
             || model.state.courseReview.map { $0.phase != .finished } == true
             || (pairDue && pair?.attempt(for: .review)?.selection != nil)
-        if resumed || courseDue || pairDue || !due.isEmpty {
+        let hasResults = model.state.courseReview?.phase == .finished
+        if resumed || hasResults || courseDue || pairDue || !due.isEmpty {
+            let title = if resumed { language.text("복습 이어서", "Resume review") }
+                else if hasResults { language.text("복습 결과 보기", "View review results") }
+                else { language.text("복습 준비 완료", "Review ready") }
             Button {
                 onOpenCourseReview(nil)
             } label: {
-                Label(resumed ? language.text("복습 이어서", "Resume review")
-                              : language.text("복습 준비 완료", "Review ready"),
-                      systemImage: "arrow.counterclockwise")
+                Label(title, systemImage: "arrow.counterclockwise")
                     .font(GT.semibold(15))
                     .foregroundStyle(GT.onFelt)
                     .fixedSize(horizontal: false, vertical: true)

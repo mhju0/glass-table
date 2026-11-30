@@ -345,7 +345,8 @@ struct FreeTableView: View {
     }
 
     private func openQuest(_ table: PracticeTableState) {
-        guard presentationTable?.handID == table.handID, !isReplaying(table) else { return }
+        guard presentationTable?.handID == table.handID, !isReplaying(table),
+              model.saveError == nil else { return }
         progressSheet = .quest
     }
 
@@ -490,9 +491,15 @@ struct FreeTableView: View {
         for step in table.replaySteps.prefix(shownCount(table)).reversed() {
             guard case let .action(index) = step else { continue }
             let event = table.events[index]
-            guard event.seat == 0, event.action != nil else { continue }
-            let action = event.label == "call"
-                ? language.text("\(event.chips)칩 콜", "Called \(event.chips)") : eventDescription(event)
+            guard event.seat == 0, let choice = event.action else { continue }
+            let action = switch choice {
+            case .call:
+                language.text("\(event.chips)칩 콜", "Called \(event.chips)")
+            case .raise(let total) where event.label == "raise":
+                language.text("\(total)까지 레이즈", "Raised to \(total)")
+            default:
+                eventDescription(event)
+            }
             return language.text("이전 행동 · \(action)", "Last action · \(action)")
         }
         return nil
@@ -1198,6 +1205,7 @@ struct FreeTableView: View {
                         .font(GT.body(15)).foregroundStyle(GT.inkSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                     SecondaryCTAButton(title: language.text("풀어 보기", "Try it"), action: quest.open)
+                        .disabled(model.saveError != nil)
                         .accessibilityHint(language.text("쇼다운에서 만든 내 패의 족보를 골라요.",
                                                          "Name the best hand you made at showdown."))
                         .accessibilityIdentifier("free-quest")

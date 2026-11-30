@@ -90,7 +90,7 @@ struct FirstLessonView: View {
             if step == .welcome {
                 brandStart
             } else if !inlinePanel {
-                ActionSheet(band: panelBand) {
+                ActionSheet(band: panelBand, collapsible: false) {
                     VStack(alignment: .leading, spacing: GT.Space.related) { panel }
                 }
                 .layoutPriority(1)
@@ -993,13 +993,7 @@ struct FirstLessonView: View {
 
     private func comparison(_ spot: ShowdownSpot, revealed: Bool) -> some View {
         let pair = revealed ? BestFivePair(spot) : nil
-        let winningEvidence = pair.map { hands -> [Card] in
-            switch spot.winner {
-            case 0: hands.first.comparisonCards
-            case 1: hands.second.comparisonCards
-            default: []
-            }
-        } ?? []
+        let boardEvidence = pair?.rows.flatMap(\.comparisonCards) ?? []
         return VStack(alignment: .leading, spacing: GT.Space.related) {
             Text(comparisonTitle)
                 .font(GT.title(28)).foregroundStyle(GT.onFelt)
@@ -1007,7 +1001,7 @@ struct FirstLessonView: View {
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("firstLesson.heading")
             VStack(alignment: .leading, spacing: GT.Space.related) {
-                board(spot.board, highlighted: winningEvidence)
+                board(spot.board, highlighted: boardEvidence)
                 if revealed {
                     verdict(spot: spot)
                     comparisonReason(spot)
@@ -1026,9 +1020,9 @@ struct FirstLessonView: View {
             VStack(spacing: GT.Space.related) {
                 if let pair {
                     resultHand(title: copy(.heroCards), hand: pair.first, value: 0,
-                               winner: spot.winner, highlighted: winningEvidence)
+                               winner: spot.winner)
                     resultHand(title: copy(.villainCards), hand: pair.second, value: 1,
-                               winner: spot.winner, highlighted: winningEvidence)
+                               winner: spot.winner)
                 } else {
                     handButton(title: copy(.heroCards), cards: spot.hero, answer: 0, spot: spot)
                     handButton(title: copy(.villainCards), cards: spot.villain, answer: 1, spot: spot)
@@ -1117,8 +1111,7 @@ struct FirstLessonView: View {
 
     /// The pick carries its verdict: green ✓ when right, red ✗ when wrong, and the
     /// winning hand is marked ✓ 정답 after a miss. Shape and words back the colour.
-    private func resultHand(title: String, hand: BestFiveHand, value: Int, winner: Int,
-                            highlighted: [Card]) -> some View {
+    private func resultHand(title: String, hand: BestFiveHand, value: Int, winner: Int) -> some View {
         let picked = answer == value
         let wins = winner == value
         let mark: (text: String, spoken: String, band: GradeBand)? =
@@ -1128,7 +1121,7 @@ struct FirstLessonView: View {
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: GT.Space.compact))
             : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: GT.Space.compact))
         return VStack(alignment: .leading, spacing: GT.Space.compact) {
-            handLayout(label: handChoiceLabel(title), cards: hand.hole, highlighted: highlighted)
+            handLayout(label: handChoiceLabel(title), cards: hand.hole, highlighted: hand.comparisonCards)
             details {
                 Text(DrillTerms.hand(hand.brief, in: language))
                     .font(GT.body(13)).foregroundStyle(GT.inkSecondary)
