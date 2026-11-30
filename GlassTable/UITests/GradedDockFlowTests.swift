@@ -21,7 +21,7 @@ final class GradedDockFlowTests: XCTestCase {
     }
 
     private func noAnswer(_ app: XCUIApplication) {
-        XCTAssertFalse(app.buttons["free-table-help"].exists)
+        XCTAssertFalse(app.buttons["free-hint-show"].exists)
         XCTAssertFalse(app.buttons["free-review"].exists)
         XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "You chose")).firstMatch.exists)
         XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Best choice")).firstMatch.exists)

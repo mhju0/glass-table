@@ -6,7 +6,10 @@ import GlassTableEngine
 struct FreeTableDecisionSnapshot: Identifiable, Sendable {
     let id: String
     let street: PracticeStreet
-    let needed: Int
+    let callCost: Int
+    let potAfterCall: Int
+    let hasPendingOpponentCall: Bool
+    var breakEvenShare: Double { Double(callCost) / Double(potAfterCall) }
     let hero: [Card]
     let villain: [Card]?
     let board: [Card]
@@ -22,7 +25,7 @@ struct FreeTableDecisionSnapshot: Identifiable, Sendable {
             let frame = table.frame(after: stepIndex)
             guard let facts = PracticeDecisionFacts(frame: frame, learnerHole: table.learnerHole,
                                                      visibleBoard: review.board),
-                  facts.toCall > 0, let needed = facts.requiredEquityPercent,
+                  facts.toCall > 0, facts.potAfterCall > 0,
                   let hero = Card.parse(table.learnerHole.joined()) else { continue }
             let live = (1..<table.seatCount).filter { !frame.folded[$0] }
             let opponent = live.count == 1 ? live[0] : nil
@@ -30,8 +33,9 @@ struct FreeTableDecisionSnapshot: Identifiable, Sendable {
                 review.pots.contains { $0.eligibleSeats.count > 1 && $0.eligibleSeats.contains(seat) }
             } ?? false
             let villain = shown ? opponent.flatMap { Card.parse(review.holeCards[$0].joined()) } : nil
-            rows.append(Self(id: "\(table.handID)-\(eventIndex)", street: event.street, needed: needed,
-                             hero: hero, villain: villain,
+            rows.append(Self(id: "\(table.handID)-\(eventIndex)", street: event.street,
+                             callCost: facts.netCallCost, potAfterCall: facts.potAfterCall,
+                             hasPendingOpponentCall: facts.hasPendingOpponentCall, hero: hero, villain: villain,
                              board: Card.parse(review.board.prefix(frame.boardCount).joined()) ?? []))
         }
         return rows
@@ -76,14 +80,24 @@ struct FreeTableDecisionReview: View {
                                     .frame(width: geometry.size.width * chance)
                             }
                             Rectangle().fill(GT.cta).frame(width: 2)
-                                .offset(x: geometry.size.width * Double(row.needed) / 100)
+                                .offset(x: max(0, geometry.size.width - 2) * row.breakEvenShare)
                         }
                     }.frame(height: 10)
-                    HStack {
-                        Text(language.text("실제", "Chance") + " " + chanceText(row))
-                        Spacer()
-                        Text(language.text("필요", "Needed") + " \(row.needed)%")
+                    let chance = Text(language.text("실제", "Chance") + " " + chanceText(row))
+                    let needed = Text(language.text("본전", "Break-even") + " "
+                                      + FreeTableWords.potShare(callCost: row.callCost, pot: row.potAfterCall, in: language))
+                    ViewThatFits(in: .horizontal) {
+                        HStack { chance; Spacer(); needed }
+                            .fixedSize(horizontal: true, vertical: false)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        VStack(alignment: .leading, spacing: 4) { chance; needed }
                     }.font(GT.semibold(13)).monospacedDigit()
+                    if row.hasPendingOpponentCall {
+                        Text(language.text("다른 상대가 콜하지 않을 때의 계산이에요.",
+                                           "Break-even assumes no other player calls."))
+                            .font(GT.body(13)).foregroundStyle(GT.inkSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }.accessibilityElement(children: .combine)
                  .accessibilityIdentifier("free-decision-\(row.id)")
             }

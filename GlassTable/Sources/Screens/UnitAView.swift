@@ -11,6 +11,7 @@ struct UnitAView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AccessibilityFocusState(for: .voiceOver) private var focus: Focus?
     @State private var openingEpoch: UUID?
+    /// On-screen tapping for a card-pick question. Saved progress keeps only the first check.
     let onReview: (CourseReviewScope) -> Void
 
     private enum Focus: Hashable { case heading, feedback }
@@ -53,8 +54,9 @@ struct UnitAView: View {
             }
             .accessibilityIdentifier("unit-a-scroll")
             .onAppear {
-                if progress.revealed { proxy.scrollTo(ScrollTarget.feedback, anchor: .top) }
-                focus = progress.revealed ? .feedback : .heading
+                let hasFeedback = progress.revealed && model.state.unitACardDraft?.correctionPhase != .picking
+                if hasFeedback { proxy.scrollTo(ScrollTarget.feedback, anchor: .top) }
+                focus = hasFeedback ? .feedback : .heading
             }
             .onChange(of: position) { _, _ in
                 proxy.scrollTo(ScrollTarget.start, anchor: .top)
@@ -65,6 +67,11 @@ struct UnitAView: View {
                     proxy.scrollTo(ScrollTarget.feedback, anchor: .top)
                     focus = .feedback
                 }
+            }
+            .onChange(of: model.state.unitACardDraft?.correctionPhase) { _, phase in
+                guard let phase, phase != .picking else { return }
+                proxy.scrollTo(ScrollTarget.feedback, anchor: .top)
+                focus = .feedback
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -106,6 +113,65 @@ struct UnitAView: View {
 
     @ViewBuilder
     private func activityContent(_ activity: UnitAActivity, progress: UnitAProgress) -> some View {
+        if let attempt = attempt(for: activity, progress: progress) {
+            pickContent(attempt, activity: activity, progress: progress)
+        } else {
+            choiceContent(activity, progress: progress)
+        }
+    }
+
+    @ViewBuilder
+    private func pickContent(_ attempt: CardOwnershipAttempt, activity: UnitAActivity,
+                             progress: UnitAProgress) -> some View {
+        heading(attempt.pick.prompt(in: language))
+            .accessibilityIdentifier("unit-a-activity-\(activity.id)")
+        CardOwnershipTable(attempt: attempt, enabled: model.saveError == nil) { card in
+            updateAttempt(activity, progress: progress) { $0.toggle(card) }
+        }
+        switch attempt.phase {
+        case .picking:
+            CardOwnershipPips(picked: attempt.picked.count, required: attempt.pick.required)
+        case .correct, .wrong:
+            CardOwnershipFeedback(pick: attempt.pick, correct: attempt.phase == .correct,
+                                  focus: $focus, focusValue: .feedback, identifier: "unit-a-feedback",
+                                  retriesArePractice: progress.phase != .retry && progress.answeredCorrectly == false)
+                .id(ScrollTarget.feedback)
+        }
+    }
+
+    private func attempt(for activity: UnitAActivity, progress: UnitAProgress) -> CardOwnershipAttempt? {
+        let draft = model.state.unitACardDraft
+        guard let pick = activity.pick, draft?.usesMultipleChoice != true else { return nil }
+        return CardOwnershipAttempt(pick: pick, restoring: progress.answeredCorrectly, draft: draft)
+    }
+
+    private func updateAttempt(_ activity: UnitAActivity, progress: UnitAProgress,
+                               _ change: (inout CardOwnershipAttempt) -> Void) {
+        guard let openingEpoch, model.state.unitA == progress,
+              var attempt = attempt(for: activity, progress: progress) else { return }
+        change(&attempt)
+        let draft = progress.revealed
+            ? CardOwnershipDraft(activityID: activity.id, correction: attempt)
+            : CardOwnershipDraft(activityID: activity.id, picked: attempt.picked)
+        model.saveCardOwnershipDraft(draft, at: \.unitACardDraft, expectedEpoch: openingEpoch)
+    }
+
+    private func checkPick(_ activity: UnitAActivity, progress: UnitAProgress) {
+        guard let openingEpoch, model.state.unitA == progress,
+              var attempt = attempt(for: activity, progress: progress), let correct = attempt.check() else { return }
+        if progress.revealed {
+            let draft = CardOwnershipDraft(activityID: activity.id, correction: attempt)
+            guard model.saveCardOwnershipDraft(draft, at: \.unitACardDraft, expectedEpoch: openingEpoch) else { return }
+        } else {
+            guard let choice = activity.pickChoice(correct: correct),
+                  model.applyUnitA(.submit, from: progress, expectedEpoch: openingEpoch,
+                                        selecting: choice) else { return }
+        }
+        focus = .feedback
+    }
+
+    @ViewBuilder
+    private func choiceContent(_ activity: UnitAActivity, progress: UnitAProgress) -> some View {
         let options = activity.options(in: language)
         let body = activity.body(in: language)
         let shownCards = progress.selection.flatMap { progress.revealed ? activity.feedbackCards(for: $0) : nil }
@@ -364,7 +430,18 @@ struct UnitAView: View {
 
     @ViewBuilder
     private func action(_ progress: UnitAProgress) -> some View {
-        if let activity = progress.activity, activity.kind != .example, !progress.revealed {
+        if let activity = progress.activity, let attempt = attempt(for: activity, progress: progress) {
+            let advances = attempt.phase == .correct || (progress.phase == .retry && progress.revealed)
+            CardOwnershipDockButton(phase: attempt.phase,
+                                    nextTitle: advances ? nextTitle(progress) : nil) {
+                if advances { apply(.advance, from: progress) }
+                else if attempt.phase == .picking { checkPick(activity, progress: progress) }
+                else { updateAttempt(activity, progress: progress) { $0.tryAgain() } }
+            }
+            .disabled(model.saveError != nil || (attempt.phase == .picking && !attempt.canCheck))
+            .accessibilityIdentifier(attempt.phase == .picking ? "unit-a-submit"
+                                     : advances ? "unit-a-next" : "unit-a-try-again")
+        } else if let activity = progress.activity, activity.kind != .example, !progress.revealed {
             let label = activity.kind == .branch
                 ? language.text("결말 보기", "See the ending") : language.text("답 확인", "Check answer")
             PrimaryCTAButton(title: label) { apply(.submit, from: progress) }

@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Michael Ju (github.com/mhju0)
 import XCTest
 
-/// Learn leads with one recommendation and keeps the track rows in path order.
+/// Learn leads with the lesson deck, then keeps the older track rows in path order.
 /// A passed lesson's "연습" opens that skill's five-question round.
 final class LearnListTests: XCTestCase {
     override func setUpWithError() throws { continueAfterFailure = false }
@@ -22,10 +22,12 @@ final class LearnListTests: XCTestCase {
         let ko = language == "ko"
         let app = launch(language, ax: false, ["GT_TEST_STORE_ID": UUID().uuidString, "GT_TEST_FIRST_LESSON": "0",
                                                "GT_TEST_FIRST_PLACEMENT": "0"])
-        let course = app.buttons["learn-unit-a"]
+        let course = app.learnDeck
         XCTAssertTrue(course.waitForExistence(timeout: 15))
         XCTAssertTrue(course.isHittable)
-        XCTAssertEqual(course.label, ko ? "시작, 한 판 따라가기" : "Start, Follow a hand")
+        XCTAssertTrue(course.deckValue.hasPrefix(ko ? "레슨 1 / 5, 내 카드와 공용 카드, 지금 할 레슨"
+                                                    : "Lesson 1 of 5, Your cards and shared cards, Current lesson"),
+                      course.deckValue)
         let basics = app.buttons["learn-basics-start"]
         XCTAssertTrue(basics.exists)
         XCTAssertEqual(basics.label, ko ? "열기, 홀덤 기초" : "Open, Hold'em basics")
@@ -87,7 +89,9 @@ final class LearnListTests: XCTestCase {
         app.launch()
         let resume = app.buttons["learn-continue"]
         XCTAssertTrue(resume.waitForExistence(timeout: 15))
-        XCTAssertTrue(resume.isHittable)
+        // The deck leads Learn; the older practice path keeps its saved lesson below it.
+        XCTAssertLessThan(app.learnDeck.frame.minY, resume.frame.minY)
+        reach(resume, app: app)
         XCTAssertTrue(resume.label.hasPrefix(ko ? "이어서, " : "Continue, "), resume.label)
         let row = app.buttons["lesson-u1-showdown"]
         XCTAssertTrue(row.label.contains(ko ? "진행 중" : "In progress"), row.label)
@@ -140,7 +144,7 @@ final class LearnListTests: XCTestCase {
         // Every node before u9-mdf passed: all track lessons, the optional track included.
         let app = launch(language, ax: false, ["GT_TEST_STORE_ID": UUID().uuidString, "GT_TEST_FIRST_LESSON": "0",
                                                "GT_TEST_PATH_CURRENT_NODE": "u9-mdf"])
-        let course = app.buttons["learn-unit-a"]
+        let course = app.learnDeck
         XCTAssertTrue(course.waitForExistence(timeout: 15))
         XCTAssertTrue(course.isHittable)
         let done = app.buttons["learn-all-done"]

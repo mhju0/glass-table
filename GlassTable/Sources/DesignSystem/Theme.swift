@@ -122,6 +122,10 @@ enum GT {
     static let tableAccent = Color(hex: 0xFFEDBA)
     static let onTableAccent = Color(hex: 0x38250F)
     static let tableRail = Color(hex: 0x14523E)
+    /// Right and wrong card outlines on the felt: the dark-mode green and suit red,
+    /// light enough to read against the table in both appearances.
+    static let tableRight = Color(hex: 0xBFE4AE)
+    static let tableWrong = Color(hex: 0xF0A39A)
     static let tableSeat = Color(hex: 0x104E3A)
     static let tableSeatLine = Color(hex: 0x487A64)
     static let tableSeatActive = tableAccent

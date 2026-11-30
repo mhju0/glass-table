@@ -343,9 +343,9 @@ final class UXAuditCrawl: XCTestCase {
             tap(app.buttons["table-start"], "이 테이블로 시작")
             pause(1.5)
             rec.shot("테이블 첫 화면", after: "‘이 테이블로 시작’ 탭")
-            // The first table opens with the help panel on its rules tab.
-            if app.buttons["free-table-back-close"].waitForExistence(timeout: 3) {
-                tap(app.buttons["free-table-back-close"], "테이블로 돌아가기")
+            // The first table opens with the table guide sheet.
+            if app.buttons["free-info-close"].waitForExistence(timeout: 3) {
+                tap(app.buttons["free-info-close"], "테이블로 돌아가기")
                 rec.shot("안내를 닫은 테이블", after: "‘테이블로 돌아가기’ 탭")
             }
             let hands = players == 4 ? 3 : 2
@@ -363,17 +363,16 @@ final class UXAuditCrawl: XCTestCase {
         XCTAssertTrue(tabs())
         tap(app.tabBars.buttons["플레이"], "플레이 탭")
         rec.flow("play-crash", section: "플레이 탭", title: "자유 대전 · 컴퓨터 규칙 펼치기 (2명 테이블)",
-                 summary: "2명 테이블에서 도움 패널의 규칙 탭을 열고 ‘컴퓨터는 어떻게 고를까요?’를 펼쳐요. 예전에는 여기서 앱이 종료됐어요.")
+                 summary: "2명 테이블에서 테이블 안내를 열고 ‘컴퓨터는 어떻게 고를까요?’를 펼쳐요. 예전에는 여기서 앱이 종료됐어요.")
         tap(app.buttons["play-quick"], "빠른 게임")
         tap(app.buttons["player-count-2"], "2명")
         tap(app.buttons["table-start"], "이 테이블로 시작")
         pause(1.5)
-        // The first table opens with the help panel already on its rules tab.
-        if !app.buttons["free-back-rules"].waitForExistence(timeout: 5) {
-            guard tap(app.buttons["free-table-help"], "도움", timeout: 15) else { return }
+        // The first table opens with the table guide sheet already up.
+        if !app.scrollViews["free-info-content"].waitForExistence(timeout: 5) {
+            guard openMenuItem("free-menu-guide", "테이블 안내") else { return }
         }
-        tap(app.buttons["free-back-rules"], "규칙")
-        rec.shot("도움 패널 · 규칙", after: "‘규칙’ 탭")
+        rec.shot("테이블 안내", after: "테이블 안내 열기")
         tapPolicyToggle()
         pause(2)
         let alive = app.state == .runningForeground
@@ -476,7 +475,14 @@ final class UXAuditCrawl: XCTestCase {
         rec.shot("\(hand)번 핸드 · 멈춘 화면", after: "대기")
     }
 
-    /// The toggle sits at the end of the help panel's own scroll view.
+    /// Opens one item of the table's ⋯ menu.
+    @discardableResult
+    private func openMenuItem(_ id: String, _ name: String) -> Bool {
+        guard tap(app.buttons["free-game-menu"], "더 보기", timeout: 15) else { return false }
+        return tap(app.buttons[id], name)
+    }
+
+    /// The toggle sits at the end of the table guide's own scroll view.
     @discardableResult
     private func tapPolicyToggle() -> Bool {
         let how = any("free-table-policy-toggle").firstMatch
@@ -484,7 +490,7 @@ final class UXAuditCrawl: XCTestCase {
             rec.problem("Could not find 컴퓨터는 어떻게 고를까요? to tap"); return false
         }
         // The panel is short, so scroll by its own frame and tap by position.
-        let content = app.scrollViews["free-back-content"].firstMatch.frame
+        let content = app.scrollViews["free-info-content"].firstMatch.frame
         func inView() -> Bool { how.frame.minY >= content.minY && how.frame.maxY <= content.maxY }
         let origin = app.coordinate(withNormalizedOffset: .zero)
         for _ in 0..<12 where !inView() {
@@ -498,7 +504,7 @@ final class UXAuditCrawl: XCTestCase {
         return true
     }
 
-    /// The step-by-step hand review, then each face of the help panel.
+    /// The step-by-step hand review, then the hand history and the table guide.
     private func exploreReview(hand: Int) {
         if tap(app.buttons["free-review"], "핸드 돌아보기") {
             pause(1)
@@ -516,17 +522,19 @@ final class UXAuditCrawl: XCTestCase {
             }
             pause()
         }
-        guard tap(app.buttons["free-table-help"], "도움") else { return }
-        pause()
-        rec.shot("\(hand)번 핸드 · 도움 패널", after: "도움 버튼 탭")
-        for (id, name) in [("hint", "힌트"), ("hand", "이번 핸드"), ("rules", "규칙")] where app.buttons["free-back-\(id)"].exists {
-            tap(app.buttons["free-back-\(id)"], name)
-            rec.shot("\(hand)번 핸드 · 도움 패널 ‘\(name)’", after: "‘\(name)’ 탭")
+        if openMenuItem("free-menu-history", "핸드 기록") {
+            pause()
+            rec.shot("\(hand)번 핸드 · 핸드 기록", after: "‘핸드 기록’ 탭")
+            tap(app.buttons["free-info-close"], "닫기")
+            pause()
         }
+        guard openMenuItem("free-menu-guide", "테이블 안내") else { return }
+        pause()
+        rec.shot("\(hand)번 핸드 · 테이블 안내", after: "‘테이블 안내’ 탭")
         if tapPolicyToggle() {
             rec.shot("\(hand)번 핸드 · 컴퓨터 규칙 펼침", after: "‘컴퓨터는 어떻게 고를까요?’ 탭")
         }
-        tap(app.buttons["free-table-back-close"], "테이블로 돌아가기")
+        tap(app.buttons["free-info-close"], "테이블로 돌아가기")
         pause()
     }
 

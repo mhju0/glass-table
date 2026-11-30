@@ -13,6 +13,7 @@ struct CourseReviewView: View {
     @State private var openingEpoch: UUID?
     @State private var showsSession = false
     @State private var reviewDay: DayKey?
+    /// On-screen tapping for a card-pick question. Saved progress keeps only the first check.
 
     var initialScope: CourseReviewScope? = nil
     var onStartLesson: () -> Void = {}
@@ -50,7 +51,9 @@ struct CourseReviewView: View {
         }
         .onChange(of: model.epoch) { _, _ in dismiss() }
         .onChange(of: model.state.courseReview == nil) { _, cleared in
-            if cleared { showsSession = false }
+            if cleared {
+                showsSession = false
+            }
         }
     }
 
@@ -62,6 +65,11 @@ struct CourseReviewView: View {
             VStack(alignment: .leading, spacing: GT.Space.section) {
                 heading(language.text("복습", "Review"), id: "course-review-title")
                 if let session = model.state.courseReview {
+                    if let initialScope, initialScope != session.scope {
+                        prose(language.text("다른 복습이 저장되어 있어요. 저장한 복습을 먼저 열어 주세요.",
+                                            "Open your saved review before starting this one."))
+                            .accessibilityIdentifier("course-review-saved-first")
+                    }
                     let finished = session.phase == .finished
                     destination(finished ? language.text("복습 결과 보기", "View review results")
                                 : language.text("복습 이어서 하기", "Resume review"),
@@ -206,8 +214,9 @@ struct CourseReviewView: View {
             }
             .accessibilityIdentifier("course-review-scroll")
             .onAppear {
-                if session.revealed { proxy.scrollTo(ScrollTarget.feedback, anchor: .bottom) }
-                focus = session.revealed ? .feedback : .heading
+                let hasFeedback = session.revealed && model.state.courseReviewCardDraft?.correctionPhase != .picking
+                if hasFeedback { proxy.scrollTo(ScrollTarget.feedback, anchor: .bottom) }
+                focus = hasFeedback ? .feedback : .heading
             }
             .onChange(of: position) { _, _ in
                 proxy.scrollTo(ScrollTarget.start, anchor: .top)
@@ -218,6 +227,11 @@ struct CourseReviewView: View {
                     proxy.scrollTo(ScrollTarget.feedback, anchor: .bottom)
                     focus = .feedback
                 }
+            }
+            .onChange(of: model.state.courseReviewCardDraft?.correctionPhase) { _, phase in
+                guard let phase, phase != .picking else { return }
+                proxy.scrollTo(ScrollTarget.feedback, anchor: .bottom)
+                focus = .feedback
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -274,6 +288,64 @@ struct CourseReviewView: View {
 
     @ViewBuilder
     private func question(_ activity: CourseReviewActivity, in session: CourseReviewSession) -> some View {
+        if let attempt = attempt(for: activity, session: session) {
+            pickQuestion(attempt, activity: activity, session: session)
+        } else {
+            choiceQuestion(activity, in: session)
+        }
+    }
+
+    @ViewBuilder
+    private func pickQuestion(_ attempt: CardOwnershipAttempt, activity: CourseReviewActivity,
+                              session: CourseReviewSession) -> some View {
+        heading(attempt.pick.prompt(in: language), id: "course-review-activity-\(activity.id)")
+        CardOwnershipTable(attempt: attempt, enabled: model.saveError == nil) { card in
+            updateAttempt(activity, session: session) { $0.toggle(card) }
+        }
+        switch attempt.phase {
+        case .picking:
+            CardOwnershipPips(picked: attempt.picked.count, required: attempt.pick.required)
+        case .correct, .wrong:
+            CardOwnershipFeedback(pick: attempt.pick, correct: attempt.phase == .correct,
+                                  focus: $focus, focusValue: .feedback, identifier: "course-review-feedback",
+                                  retriesArePractice: session.phase != .retry && session.answeredCorrectly == false)
+                .id(ScrollTarget.feedback)
+        }
+    }
+
+    private func attempt(for activity: CourseReviewActivity, session: CourseReviewSession) -> CardOwnershipAttempt? {
+        let draft = model.state.courseReviewCardDraft
+        guard let pick = activity.pick, draft?.usesMultipleChoice != true else { return nil }
+        return CardOwnershipAttempt(pick: pick, restoring: session.answeredCorrectly, draft: draft)
+    }
+
+    private func updateAttempt(_ activity: CourseReviewActivity, session: CourseReviewSession,
+                               _ change: (inout CardOwnershipAttempt) -> Void) {
+        guard let openingEpoch, model.state.courseReview == session,
+              var attempt = attempt(for: activity, session: session) else { return }
+        change(&attempt)
+        let draft = session.revealed
+            ? CardOwnershipDraft(activityID: activity.id, correction: attempt)
+            : CardOwnershipDraft(activityID: activity.id, picked: attempt.picked)
+        model.saveCardOwnershipDraft(draft, at: \.courseReviewCardDraft, expectedEpoch: openingEpoch)
+    }
+
+    private func checkPick(_ activity: CourseReviewActivity, session: CourseReviewSession) {
+        guard let openingEpoch, model.state.courseReview == session,
+              var attempt = attempt(for: activity, session: session), let correct = attempt.check() else { return }
+        if session.revealed {
+            let draft = CardOwnershipDraft(activityID: activity.id, correction: attempt)
+            guard model.saveCardOwnershipDraft(draft, at: \.courseReviewCardDraft, expectedEpoch: openingEpoch) else { return }
+        } else {
+            guard let choice = activity.pickChoice(correct: correct),
+                  model.applyCourseReview(.submit, from: session, expectedEpoch: openingEpoch,
+                                        selecting: choice) else { return }
+        }
+        focus = .feedback
+    }
+
+    @ViewBuilder
+    private func choiceQuestion(_ activity: CourseReviewActivity, in session: CourseReviewSession) -> some View {
         VStack(alignment: .leading, spacing: GT.Space.compact) {
             heading(activity.title(in: language), id: "course-review-activity-\(activity.id)")
             let note = activity.detail(in: language)
@@ -503,6 +575,17 @@ struct CourseReviewView: View {
             }
             .disabled(model.saveError != nil)
             .accessibilityIdentifier("course-review-done")
+        } else if let activity = session.activity, let attempt = attempt(for: activity, session: session) {
+            let advances = attempt.phase == .correct || (session.phase == .retry && session.revealed)
+            CardOwnershipDockButton(phase: attempt.phase,
+                                    nextTitle: advances ? advanceLabel(session) : nil) {
+                if advances { apply(.advance, to: session) }
+                else if attempt.phase == .picking { checkPick(activity, session: session) }
+                else { updateAttempt(activity, session: session) { $0.tryAgain() } }
+            }
+            .disabled(model.saveError != nil || (attempt.phase == .picking && !attempt.canCheck))
+            .accessibilityIdentifier(attempt.phase == .picking ? "course-review-submit"
+                                     : advances ? "course-review-next" : "course-review-try-again")
         } else if session.activity != nil && !session.revealed {
             PrimaryCTAButton(title: language.text("답 확인", "Check answer")) { apply(.submit, to: session) }
                 .disabled(!session.canSubmit || model.saveError != nil)

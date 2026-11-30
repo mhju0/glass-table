@@ -1235,3 +1235,56 @@ its shard on the first attempt. Before any macOS runner starts, `ui-tests.yml` c
 list (`tools/ci_flaky_allowlist.py`): every listed test must exist and every listed issue
 must be open with the `flaky-test` label, or the run fails. A fixed flake leaves the list
 when its issue is closed.
+
+### D64 · Learn leads with a swipe deck of the current unit
+**Status: ACTIVE — owner approved mockups E3 and E4 on 2026-11-29.** Amends D51 and D52:
+their marked row stays, but it is no longer Learn's filled action.
+
+Learn opens on one guided path (Drills `LearnPath`): Unit A, Unit B, the ten core table
+units, then the two completion units. The milestone hand and the electives stay optional
+rows under 더 해보기.
+
+- The deck shows the current unit's lessons as large cards and opens on the current
+  lesson: the first unfinished lesson on the path. Finished lessons sit to the left and
+  replay (that lesson's fresh questions, then the unit's where available). When no
+  immediate review is available, the card opens saved results. Locked lessons peek
+  in from the right and do not open. The current card's
+  Start or Continue is Learn's only filled action.
+- Lessons after the current one, and units after the current unit, are locked. Before
+  this, any unit could be opened. A unit already started out of order keeps its saved
+  lesson open (진행 중) in the course sheet, so no saved progress becomes unreachable.
+  Finishing an out-of-order unit returns to Learn when its next unit is locked.
+- Under the deck, the unit is a fanned hand of mini cards (✓ done, gold current, beige
+  locked, ★ for the real checkpoints B13, C9 and D6). Tapping it opens 내 과정, every unit
+  as a row of mini cards; done and current lessons open there.
+- VoiceOver reads the deck as one adjustable element. Its value gives the lesson's
+  position, title, state and question count; double-tap opens it.
+- 레슨 복습 moved from Learn to the Progress tab. The review itself is unchanged.
+- The older practice tracks stay under 기존 연습, with their marked row unfilled.
+
+### D65 · The free table's dock fits its face and grows upward
+**Status: ACTIVE — owner decided on 2026-11-29.** Supersedes the "Height" rule in
+`docs/specs/2026-10-01-free-table-direction-a.md` §3 (dock height set once from its tallest
+face).
+
+Reserving the tallest face's height left an empty band between "Your turn" and Fold/Call/Raise
+while resting. The dock now takes the height of the face it shows, and the result face stays
+the height it was. When the Hint or the Raise picker opens, the dock grows upward and the table
+above it shrinks or scrolls. The dock's bottom edge stays put, and opening the Hint leaves
+Fold/Call/Raise where they were, so nothing moves under the learner's thumb. The change animates with `GT.Motion.change` and is
+instant with Reduce Motion.
+
+### D66 · Match lesson length to the skill and revisit misses in the same lesson
+**Status: ACTIVE for the pilot (owner direction, 2026-11-26).**
+
+Choose the number of lessons and scheduled questions that the skill needs. Ten is
+not a target. After the scheduled questions, return to the missed questions in
+their original order. The one-pair Showdown lesson (B2) is the pilot. It uses the
+existing worked example, two guided comparisons and eight independent comparisons
+with balanced wins for each side. Other lesson lengths stay as they are.
+
+B2 retains its existing once-per-miss limit for the pilot. The first independent
+answers still determine the score and pass, with hinted answers excluded from
+independent credit. The retry answers are separate. The saved session, next-day
+review and Unit B completion rules stay as they are. Show scheduled progress and
+remaining retries separately so the scheduled progress bar stays full during retries.

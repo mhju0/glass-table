@@ -4,66 +4,162 @@ import XCTest
 final class FreeTableBackFlowTests: XCTestCase {
     override func setUpWithError() throws { continueAfterFailure = false }
 
-    private func launch(_ language: String = "en", ax: Bool = false, phase: String = "raise-open", players: Int = 4, back: String? = nil) -> XCUIApplication {
+    private func launch(_ language: String = "en", ax: Bool = false, phase: String = "raise-open",
+                        players: Int = 4, back: String? = nil, contentSize: String? = nil) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(\(language))", "-AppleLocale", language == "ko" ? "ko_KR" : "en_US"]
-        if ax { app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"] }
+        if let size = contentSize ?? (ax ? "UICTContentSizeCategoryAccessibilityXXXL" : nil) {
+            app.launchArguments += ["-UIPreferredContentSizeCategoryName", size]
+        }
         app.launchEnvironment = ["GT_TEST_STORE_ID": UUID().uuidString, "GT_TEST_FIRST_LESSON": "0",
                                  "GT_DEMO_LANGUAGE": language, "GT_DEMO_TAB": "play", "GT_DEMO_PRACTICE": "1",
                                  "GT_DEMO_FREE_PHASE": phase, "GT_DEMO_PLAYERS": "\(players)"]
         if let back { app.launchEnvironment["GT_DEMO_FREE_BACK"] = back }
         app.launch()
-        XCTAssertTrue(app.buttons[back == nil ? "free-table-help" : "free-table-back-close"].waitForExistence(timeout: 15))
+        let ready = back == "rules" || back == "hand"
+            ? app.scrollViews["free-info-content"] : app.buttons["free-game-menu"]
+        XCTAssertTrue(ready.waitForExistence(timeout: 15))
         return app
     }
+
+    /// Opens a game-menu item: Quest, Hand history or Table guide.
+    private func menu(_ app: XCUIApplication, _ id: String) {
+        app.buttons["free-game-menu"].tap()
+        let item = app.buttons[id]
+        XCTAssertTrue(item.waitForExistence(timeout: 5), "Missing menu item \(id)")
+        item.tap()
+    }
+
+    private func closeSheet(_ app: XCUIApplication) {
+        app.buttons["free-info-close"].tap()
+    }
+
+    private var hint: (XCUIApplication) -> XCUIElement { { $0.descendants(matching: .any)["free-hint"] } }
 
     func testChartSuggestionStaysHiddenUntilTheLearnerAsks() {
         let app = launch()
         app.buttons["free-raise-cancel"].tap()
-        app.buttons["free-table-help"].tap()
         let show = app.buttons["free-hint-show"]
         XCTAssertTrue(show.waitForExistence(timeout: 5))
-        let hint = app.descendants(matching: .any)["free-hint"]
-        XCTAssertFalse(hint.exists, "No suggestion before the learner asks for one")
-        let content = app.scrollViews["free-back-content"]
-        for _ in 0..<4 where !show.isHittable { content.swipeUp() }
+        XCTAssertFalse(hint(app).exists, "No suggestion before the learner asks for one")
+        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "value == %@", "Hint's pick")).firstMatch.exists)
         show.tap()
-        XCTAssertTrue(hint.waitForExistence(timeout: 5))
-        XCTAssertTrue(hint.label.contains("The beginner chart suggests"))
+        XCTAssertTrue(hint(app).waitForExistence(timeout: 5))
+        let verdict = app.descendants(matching: .any)["free-hint-verdict"]
+        XCTAssertTrue(verdict.label.hasPrefix("Beginner chart's pick: "), verdict.label)
+        XCTAssertTrue(app.descendants(matching: .any)["free-hint-bar"].exists, "A call has a break-even bar")
+        let bar = app.descendants(matching: .any)["free-hint-bar"]
+        let estimate = expectation(for: NSPredicate(format: "label CONTAINS %@", "Estimated pot share"),
+                                   evaluatedWith: bar)
+        wait(for: [estimate], timeout: 10)
+        XCTAssertTrue(bar.label.contains("To break even you need 40% of the pot"), bar.label)
+        XCTAssertTrue(bar.label.contains("assumes no further betting"), bar.label)
+        XCTAssertTrue(bar.label.contains("Estimated from sampled deals"), bar.label)
         XCTAssertFalse(show.exists)
+        // The actions stay usable, and the suggested one is marked.
+        for id in ["free-fold", "free-call", "free-raise"] { XCTAssertTrue(app.buttons[id].isHittable, id) }
+        let picks = app.buttons.matching(NSPredicate(format: "value == %@", "Hint's pick"))
+        XCTAssertEqual(picks.count, 1)
+        attach(app, "hint-verdict")
     }
 
-    // Flaky: the math tiles did not appear within 5 s after tapping help (first assert after the tap).
-    // Tracked in https://github.com/mhju0/glass-table/issues/95.
-    func testMathFlipRulesAndAllFacesKeepHeight() {
+    func testWhyShowsThePriceRowsAndHideFoldsThemBack() {
+        let app = launch()
+        app.buttons["free-raise-cancel"].tap()
+        app.buttons["free-hint-show"].tap()
+        let why = app.buttons["free-hint-why"]
+        XCTAssertTrue(why.waitForExistence(timeout: 5))
+        XCTAssertEqual(why.label, "Why?")
+        let fold = app.buttons["free-fold"]
+        let foldFrame = fold.frame
+        why.tap()
+        for id in ["pot", "cost", "need"] {
+            XCTAssertTrue(app.descendants(matching: .any)["free-hint-row-\(id)"].waitForExistence(timeout: 5), id)
+        }
+        XCTAssertTrue(app.descendants(matching: .any)["free-hint-row-need"].label.contains("40%"))
+        let win = app.descendants(matching: .any)["free-hint-row-win"]
+        XCTAssertTrue(win.waitForExistence(timeout: 10))
+        XCTAssertTrue(win.label.contains("33%"), win.label)
+        XCTAssertTrue(app.staticTexts["free-hint-win-basis"].exists)
+        XCTAssertTrue(app.staticTexts["free-hint-assumptions"].label.contains("assumes no further betting"))
+        XCTAssertFalse(app.descendants(matching: .any)["free-hint-bar"].exists)
+        XCTAssertEqual(why.label, "Hide")
+        fold.waitForStableFrame()
+        XCTAssertEqual(fold.frame.maxY, foldFrame.maxY, accuracy: 0.5, "The buttons stay put")
+        attach(app, "hint-why")
+        why.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["free-hint-bar"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.descendants(matching: .any)["free-hint-row-cost"].exists)
+    }
+
+    func testHintClosesFromTheCrossAndFromAnyAction() {
         let app = launch()
         app.buttons["free-raise-cancel"].tap()
         let dock = app.descendants(matching: .any)["free-dock"]
         let height = dock.frame.height
-        app.buttons["free-table-help"].tap()
-        XCTAssertTrue(app.descendants(matching: .any)["free-math-tiles"].waitForExistence(timeout: 5))
-        XCTAssertFalse(app.buttons["free-fold"].exists)
-        XCTAssertEqual(dock.frame.height, height, accuracy: 0.5)
-        app.buttons["free-back-rules"].tap()
-        XCTAssertTrue(app.staticTexts["Your cards"].waitForExistence(timeout: 5))
-        app.buttons["free-back-hand"].tap()
+        let fold = app.buttons["free-fold"]
+        let slots = fold.frame
+        let show = app.buttons["free-hint-show"]
+        show.tap()
+        XCTAssertTrue(hint(app).waitForExistence(timeout: 5))
+        dock.waitForStableFrame()
+        XCTAssertGreaterThan(dock.frame.height, height + 0.5, "The dock grows for the hint (D65)")
+        XCTAssertEqual(fold.frame.minY, slots.minY, accuracy: 0.5, "and grows upward, so the buttons stay put")
+        app.buttons["free-hint-close"].tap()
+        XCTAssertTrue(show.waitForExistence(timeout: 5))
+        XCTAssertFalse(hint(app).exists)
+        show.tap()
+        XCTAssertTrue(hint(app).waitForExistence(timeout: 5))
+        app.buttons["free-raise"].tap()
+        XCTAssertTrue(app.buttons["free-raise-confirm"].waitForExistence(timeout: 5))
+        XCTAssertFalse(hint(app).exists)
+        app.buttons["free-raise-cancel"].tap()
+        XCTAssertTrue(show.waitForExistence(timeout: 5))
+        XCTAssertFalse(hint(app).exists, "Raise closed the hint for good")
+    }
+
+    func testHintLeavesTheTableScrollableAtLargestStandardSize() {
+        let app = launch(contentSize: "UICTContentSizeCategoryXXXL")
+        app.buttons["free-raise-cancel"].tap()
+        app.buttons["free-hint-show"].tap()
+        let table = app.scrollViews["free-table-scroll"]
+        XCTAssertTrue(table.waitForExistence(timeout: 5))
+        reveal(app.otherElements["practice-0"], app: app, scroll: table)
+        app.buttons["free-hint-why"].tap()
+        reveal(app.otherElements["practice-0"], app: app, scroll: table)
+        attach(app, "standard-XXXL-table-remains-reachable")
+        XCTAssertTrue(app.buttons["free-call"].isHittable)
+    }
+
+    func testMenuOpensHistoryAndGuide() {
+        let app = launch()
+        app.buttons["free-raise-cancel"].tap()
+        XCTAssertFalse(app.buttons["free-table-help"].exists)
+        XCTAssertFalse(app.buttons["free-quest"].exists, "The quest moved to the game menu")
+        menu(app, "free-menu-history")
         XCTAssertTrue(app.descendants(matching: .any)["free-table-history"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.descendants(matching: .any)["free-decision-review"].exists)
-        app.buttons["free-table-back-close"].tap()
+        attach(app, "menu-history")
+        closeSheet(app)
+        menu(app, "free-menu-guide")
+        XCTAssertTrue(app.staticTexts["Your cards"].waitForExistence(timeout: 5))
+        attach(app, "menu-guide")
+        closeSheet(app)
         XCTAssertTrue(app.buttons["free-fold"].waitForExistence(timeout: 5))
-        app.buttons["free-raise"].tap()
-        XCTAssertEqual(dock.frame.height, height, accuracy: 0.5)
-        app.buttons["free-table-help"].tap()
-        XCTAssertTrue(app.descendants(matching: .any)["free-math-tiles"].waitForExistence(timeout: 5))
-        XCTAssertEqual(dock.frame.height, height, accuracy: 0.5)
-        attach(app, "normal-math-from-raise")
+        menu(app, "free-menu-quest")
+        XCTAssertTrue(app.descendants(matching: .any)["free-quest-content"].waitForExistence(timeout: 5))
     }
 
     func testFlopMathShowsMadeHandWithoutCrash() {
         let app = launch(phase: "raise-postflop")
-        app.buttons["free-table-help"].tap()
-        XCTAssertTrue(app.descendants(matching: .any)["free-math-hand"].waitForExistence(timeout: 5))
-        attach(app, "flop-math")
+        app.buttons["free-raise-cancel"].tap()
+        app.buttons["free-hint-show"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["free-hint-line"].waitForExistence(timeout: 5))
+        app.buttons["free-hint-why"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["free-hint-row-cost"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.descendants(matching: .any)["free-hint-row-need"].exists, "Checking is free")
+        XCTAssertFalse(app.descendants(matching: .any)["free-hint-row-win"].exists)
+        attach(app, "flop-hint")
     }
 
     func testRepeatedHelpReversalKeepsTheUncommittedDecision() {
@@ -84,12 +180,13 @@ final class FreeTableBackFlowTests: XCTestCase {
         XCTAssertFalse(heroBefore.isEmpty)
         XCTAssertFalse(potBefore.isEmpty)
         for _ in 0..<5 {
-            app.buttons["free-table-help"].tap()
-            app.buttons["free-table-back-close"].tap()
+            app.buttons["free-hint-show"].tap()
+            app.buttons["free-hint-why"].tap()
+            app.buttons["free-hint-close"].tap()
         }
         XCTAssertTrue(check.isEnabled)
         XCTAssertEqual(check.label, checkBefore)
-        XCTAssertFalse(fold.isEnabled, "With nothing owed, help must not enable a fold")
+        XCTAssertFalse(fold.isEnabled, "With nothing owed, the hint must not enable a fold")
         XCTAssertEqual(fold.label, original)
         XCTAssertEqual(hero.label, heroBefore)
         XCTAssertEqual(pot.label, potBefore)
@@ -141,8 +238,15 @@ final class FreeTableBackFlowTests: XCTestCase {
         let review = app.buttons["free-review"]
         for _ in 0..<6 where !review.isHittable { app.swipeUp() }
         review.tap()
+        let body = app.scrollViews["free-review-content"]
+        XCTAssertTrue(body.waitForExistence(timeout: 10))
         let detail = app.buttons["free-review-decisions"]
-        for _ in 0..<6 where !detail.isHittable { app.swipeUp() }
+        let footer = app.buttons["free-review-next-hand"]
+        XCTAssertTrue(detail.waitForExistence(timeout: 5))
+        XCTAssertTrue(detail.isHittable)
+        XCTAssertLessThanOrEqual(detail.frame.maxY, footer.frame.minY,
+                                 "Review decisions is visible above the hand controls")
+        attach(app, "review-decisions-before-launch")
         detail.tap()
         let next = app.buttons["coach-next"]
         XCTAssertTrue(next.waitForExistence(timeout: 5))
@@ -168,15 +272,17 @@ final class FreeTableBackFlowTests: XCTestCase {
     func testComputerChoicesLinkTheChenScoreToTheGlossary() {
         let app = launch()
         app.buttons["free-raise-cancel"].tap()
-        app.buttons["free-table-help"].tap()
-        XCTAssertTrue(app.descendants(matching: .any)["free-math-tiles"].waitForExistence(timeout: 5))
-        app.buttons["free-back-rules"].tap()
-        let body = app.scrollViews["free-back-content"]
+        menu(app, "free-menu-guide")
+        let body = app.scrollViews["free-info-content"]
         let policy = app.buttons["free-table-policy-toggle"]
         reveal(policy, app: app, scroll: body)
         let chip = app.buttons["free-policy-chen-glossary"]
         expand(policy, showing: chip)
-        reveal(chip, app: app, scroll: body)
+        // The chip sits far down the long guide. A slow drag near the open toggle can
+        // read as a tap that folds it again, so flick the sheet instead.
+        for _ in 0..<20 where !chip.isHittable { body.swipeUp(velocity: .slow) }
+        for _ in 0..<4 where !chip.isHittable { body.swipeDown(velocity: .slow) }
+        XCTAssertTrue(chip.isHittable)
         attach(app, "policy-chen-chip")
         chip.tap()
         let entry = app.staticTexts["Starting-hand score (Chen)"]
@@ -187,41 +293,47 @@ final class FreeTableBackFlowTests: XCTestCase {
 
     func testSettledReviewChanceAndResponsiveTabs() {
         let app = launch(phase: "result-review")
-        app.buttons["free-table-help"].tap()
-        app.buttons["free-back-hand"].tap()
+        menu(app, "free-menu-history")
         let review = app.descendants(matching: .any)["free-decision-review"]
         XCTAssertTrue(review.waitForExistence(timeout: 5))
         let rows = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", "free-decision-demo-review-two-"))
         guard let first = rows.allElementsBoundByIndex.first, let last = rows.allElementsBoundByIndex.last else {
             XCTFail("No decision rows in settled review: \(app.debugDescription)"); return
         }
-        reveal(last, app: app, scroll: app.scrollViews["free-back-content"], windowBottomInset: 28)
+        reveal(last, app: app, scroll: app.scrollViews["free-info-content"], windowBottomInset: 28)
         let ready = expectation(for: NSPredicate(format: "label CONTAINS %@ AND NOT label CONTAINS %@", "Chance", "—"), evaluatedWith: last)
         wait(for: [ready], timeout: 20)
-        print("review scroll viewport=\(app.scrollViews["free-back-content"].frame), dock=\(app.descendants(matching: .any)["free-dock"].frame)")
-        reveal(first, app: app, scroll: app.scrollViews["free-back-content"], windowBottomInset: 28)
+        print("review scroll viewport=\(app.scrollViews["free-info-content"].frame), dock=\(app.descendants(matching: .any)["free-dock"].frame)")
+        reveal(first, app: app, scroll: app.scrollViews["free-info-content"], windowBottomInset: 28)
         attach(app, "river-review-first-row")
-        reveal(last, app: app, scroll: app.scrollViews["free-back-content"], windowBottomInset: 28)
+        reveal(last, app: app, scroll: app.scrollViews["free-info-content"], windowBottomInset: 28)
         attach(app, "river-review-last-row")
-        app.buttons["free-back-rules"].tap()
+        closeSheet(app)
+        menu(app, "free-menu-guide")
         XCTAssertTrue(app.staticTexts["Your cards"].waitForExistence(timeout: 5))
-        app.buttons["free-back-hand"].tap()
+        closeSheet(app)
+        menu(app, "free-menu-history")
         XCTAssertTrue(review.waitForExistence(timeout: 5))
     }
 
     func testPreflopEquityWorkKeepsTabsResponsiveOnLeaveAndReopen() {
         let app = launch(phase: "result-all-in", players: 2)
-        app.buttons["free-table-help"].tap()
-        app.buttons["free-back-hand"].tap()
+        menu(app, "free-menu-history")
         XCTAssertTrue(app.descendants(matching: .any)["free-decision-review"].waitForExistence(timeout: 5))
         for index in 0..<2 {
+            closeSheet(app)
+            app.buttons["free-game-menu"].tap()
+            let guide = app.buttons["free-menu-guide"]
+            XCTAssertTrue(guide.waitForExistence(timeout: 5))
+            // Times only the choice itself, as the old tab switch did.
             let start = Date()
-            app.buttons["free-back-rules"].tap()
+            guide.tap()
             XCTAssertTrue(app.staticTexts["Your cards"].waitForExistence(timeout: 5))
             let elapsed = Date().timeIntervalSince(start)
-            print("preflop background tab cycle \(index): \(elapsed) seconds")
+            print("preflop background sheet cycle \(index): \(elapsed) seconds")
             XCTAssertLessThan(elapsed, 5)
-            app.buttons["free-back-hand"].tap()
+            closeSheet(app)
+            menu(app, "free-menu-history")
             XCTAssertTrue(app.descendants(matching: .any)["free-decision-review"].waitForExistence(timeout: 5))
         }
         attach(app, "preflop-background-responsive")
@@ -229,15 +341,14 @@ final class FreeTableBackFlowTests: XCTestCase {
 
     func testManualCardRevealDoesNotAddReviewEquity() {
         let app = launch(phase: "result-fold", players: 2)
-        app.buttons["free-table-help"].tap()
-        app.buttons["free-back-hand"].tap()
+        menu(app, "free-menu-history")
         let rows = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", "free-decision-demo-fold-review-"))
         let row = rows.firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         let before = row.label
         XCTAssertTrue(before.contains("Chance —"), before)
         let toggle = app.switches["free-review-folded"]
-        reveal(toggle, app: app, scroll: app.scrollViews["free-back-content"])
+        reveal(toggle, app: app, scroll: app.scrollViews["free-info-content"])
         toggle.tap()
         XCTAssertEqual(row.label, before)
         attach(app, "manual-reveal-chance-unchanged")
@@ -248,19 +359,8 @@ final class FreeTableBackFlowTests: XCTestCase {
 
     private func policyEndReach(_ language: String) {
         let app = launch(language, ax: true, players: 4)
-        app.buttons["free-table-help"].tap()
-        let tabs = app.scrollViews["free-back-tabs"]
-        let outer = app.scrollViews["free-dock-content"]
-        reveal(tabs, app: app, scroll: outer)
-        let rules = app.buttons["free-back-rules"]
-        for _ in 0..<12 where rules.frame.maxX > tabs.frame.maxX + 0.5 {
-            let delta = max(40, min(160, rules.frame.maxX - tabs.frame.maxX + 12))
-            tabs.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5)).slowDrag(by: CGVector(dx: -delta, dy: 0))
-            rules.waitForStableFrame()
-        }
-        rules.waitForStableFrame()
-        rules.tap()
-        let body = app.scrollViews["free-back-content"]
+        menu(app, "free-menu-guide")
+        let body = app.scrollViews["free-info-content"]
         let policy = app.buttons["free-table-policy-toggle"]
         reveal(policy, app: app, scroll: body)
         let text = language == "ko"
@@ -284,7 +384,8 @@ final class FreeTableBackFlowTests: XCTestCase {
                 let difference = bottomEdge ? edgeBottom - bottom : edgeTop - top
                 let downward = difference < 0
                 let distance = abs(difference)
-                let amount = max(24, min(bottom - top - 60, distance + 2))
+                // A small correction can stay inside the runner's pan activation distance.
+                let amount = max(60, min(bottom - top - 60, distance + 2))
                 var startY = downward ? top + 30 : min(bottom - 30, window.maxY - 80)
                 // A drag that starts on the policy toggle moves nothing (CI run 39113342589).
                 let toggle = policy.frame
@@ -292,7 +393,7 @@ final class FreeTableBackFlowTests: XCTestCase {
                     startY = downward ? min(toggle.maxY + 20, bottom - 10) : max(toggle.minY - 20, top + 10)
                 }
                 let start = app.coordinate(withNormalizedOffset: .zero)
-                    .withOffset(CGVector(dx: max(25, viewport.minX + 5), dy: startY))
+                    .withOffset(CGVector(dx: viewport.maxX - 12, dy: startY))
                 let delta = downward ? amount : -amount
                 start.slowDrag(by: CGVector(dx: 0, dy: delta))
                 end.waitForStableFrame()
@@ -312,72 +413,54 @@ final class FreeTableBackFlowTests: XCTestCase {
     private func axReach(_ language: String) {
         let app = launch(language, ax: true)
         let dock = app.descendants(matching: .any)["free-dock"]
-        let height = dock.frame.height
+        let bottom = dock.frame.maxY
         let outer = app.scrollViews["free-dock-content"]
         let cancel = app.buttons["free-raise-cancel"]
         reveal(cancel, app: app, scroll: outer)
         cancel.tap()
-        XCTAssertEqual(dock.frame.height, height, accuracy: 0.5)
-        let help = app.buttons["free-table-help"]
-        reveal(help, app: app, scroll: outer)
-        help.tap()
-        XCTAssertEqual(dock.frame.height, height, accuracy: 0.5)
-        let body = app.scrollViews["free-back-content"]
-        XCTAssertTrue(body.waitForExistence(timeout: 5))
-        let row = app.descendants(matching: .any)["free-math-tiles"]
-        reveal(row, app: app, scroll: body)
-        for id in ["pot", "call"] {
-            let tile = app.descendants(matching: .any)["free-math-\(id)"]
-            XCTAssertGreaterThanOrEqual(tile.frame.minX, row.frame.minX - 0.5)
-            XCTAssertLessThanOrEqual(tile.frame.maxX, row.frame.maxX + 0.5)
+        XCTAssertEqual(dock.frame.maxY, bottom, accuracy: 0.5)
+        let show = app.buttons["free-hint-show"]
+        let turn = app.scrollViews["free-turn-content"]
+        reveal(show, app: app, scroll: turn.exists ? turn : outer)
+        let bettingActions = ["free-fold", "free-call", "free-raise"].map { app.buttons[$0] }
+        let closedFrames = bettingActions.map {
+            $0.waitForStableFrame()
+            return $0.frame
         }
-        let need = app.descendants(matching: .any)["free-math-need"]
-        for _ in 0..<6 where need.frame.maxX > row.frame.maxX + 0.5 { row.swipeLeft() }
-        XCTAssertGreaterThanOrEqual(need.frame.minX, row.frame.minX - 0.5)
-        XCTAssertLessThanOrEqual(need.frame.maxX, row.frame.maxX + 0.5)
+        show.tap()
+        let why = app.buttons["free-hint-why"]
+        let hintBody = app.scrollViews["free-hint-content"]
+        reveal(why, app: app, scroll: hintBody.exists ? hintBody : outer)
+        attach(app, "\(language)-AX-hint")
+        why.tap()
+        let need = app.descendants(matching: .any)["free-hint-row-need"]
+        reveal(need, app: app, scroll: hintBody.exists ? hintBody : outer)
         XCTAssertTrue(need.label.contains("40%"), need.label)
-        attach(app, "\(language)-AX-full-need-percent")
-        let hand = app.descendants(matching: .any)["free-math-hand"]
-        reveal(hand, app: app, scroll: body)
-        attach(app, "\(language)-AX-math-hand")
-        // At AX sizes the starting-hand rank sits on its own row under the cards.
-        let rank = app.descendants(matching: .any)["free-math-rank"]
-        reveal(rank, app: app, scroll: body)
-        XCTAssertGreaterThanOrEqual(rank.frame.minY, hand.frame.maxY - 0.5)
-        attach(app, "\(language)-AX-math-rank")
-        let tabs = app.scrollViews["free-back-tabs"]
-        reveal(tabs, app: app, scroll: app.scrollViews["free-dock-content"])
-        for id in ["hint", "hand", "rules"] {
-            let tab = app.buttons["free-back-\(id)"]
-            // A full swipe runs to the end of the row and pushes the middle tab off the left.
-            for _ in 0..<12 where tab.frame.maxX > tabs.frame.maxX + 0.5 {
-                let from = tabs.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5))
-                let delta = max(40, min(160, tab.frame.maxX - tabs.frame.maxX + 12))
-                from.press(forDuration: 0.1, thenDragTo: from.withOffset(CGVector(dx: -delta, dy: 0)),
-                           withVelocity: .slow, thenHoldForDuration: 0.3)
-            }
-            XCTAssertGreaterThanOrEqual(tab.frame.minX, tabs.frame.minX - 0.5)
-            XCTAssertLessThanOrEqual(tab.frame.maxX, tabs.frame.maxX + 0.5)
+        attach(app, "\(language)-AX-hint-why")
+        let rule = app.descendants(matching: .any)["free-hint-rule"]
+        reveal(rule, app: app, scroll: hintBody.exists ? hintBody : outer)
+        for (action, closedFrame) in zip(bettingActions, closedFrames) {
+            XCTAssertTrue(action.isHittable, "\(action.identifier) stays visible while Hint scrolls")
+            XCTAssertEqual(action.frame.minY, closedFrame.minY, accuracy: 1,
+                           "\(action.identifier) stays in the same place")
         }
-        XCTAssertEqual(dock.frame.height, height, accuracy: 0.5)
-        attach(app, "\(language)-AX-complete-tabs")
-        app.buttons["free-back-rules"].tap()
+        let close = app.buttons["free-hint-close"]
+        reveal(close, app: app, scroll: hintBody.exists ? hintBody : outer)
+        close.tap()
+        XCTAssertTrue(show.waitForExistence(timeout: 5))
+        XCTAssertEqual(dock.frame.maxY, bottom, accuracy: 0.5)
+        menu(app, "free-menu-guide")
+        let body = app.scrollViews["free-info-content"]
         let policy = app.buttons["free-table-policy-toggle"]
         reveal(policy, app: app, scroll: body)
         attach(app, "\(language)-AX-rules-policy")
         XCTAssertTrue(policy.isHittable)
-        XCTAssertEqual(dock.frame.height, height, accuracy: 0.5)
-        policy.tap()
-        let close = app.buttons["free-table-back-close"]
-        reveal(close, app: app, scroll: app.scrollViews["free-dock-content"])
-        close.tap()
-        XCTAssertTrue(app.buttons["free-table-help"].waitForExistence(timeout: 5))
-        XCTAssertEqual(dock.frame.height, height, accuracy: 0.5)
+        closeSheet(app)
         let raise = app.buttons["free-raise"]
-        reveal(raise, app: app, scroll: outer)
+        XCTAssertTrue(raise.isHittable, "Raise stays in reach when Hint closes")
         raise.tap()
         XCTAssertTrue(app.buttons["free-raise-confirm"].waitForExistence(timeout: 5))
-        XCTAssertEqual(dock.frame.height, height, accuracy: 0.5)
+        XCTAssertEqual(dock.frame.maxY, bottom, accuracy: 0.5)
         let commit = app.buttons["free-raise-confirm"]
         reveal(commit, app: app, scroll: outer)
         attach(app, "\(language)-AX-stable-shell-raise-commit")
@@ -388,7 +471,7 @@ final class FreeTableBackFlowTests: XCTestCase {
 
     private func creamGuideReach(_ language: String) {
         let app = launch(language, ax: true, back: "rules")
-        let body = app.scrollViews["free-back-content"]
+        let body = app.scrollViews["free-info-content"]
         let text = language == "ko"
             ? "크림색 자리가 나예요. 내 카드 두 장은 나만 볼 수 있고, 상대는 못 봐요."
             : "The cream seat is yours. Only you can see your two cards; others can't."

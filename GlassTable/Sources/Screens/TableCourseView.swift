@@ -160,7 +160,7 @@ struct TableCourseView: View {
                 score(language.text("정정", "Corrections"), right: progress.retryRight,
                       total: progress.retryCount, id: "table-course-retry-score")
             }
-            if finished && unit == .allIns {
+            if finished && unit == .allIns && LearnPath(state: model.state).allowsOpening(.startingHands) {
                 link(language.text("시작 핸드로 이동", "Go to starting hands"), id: "table-course-skip-guide") {
                     onContinue(.startingHands)
                 }
@@ -256,10 +256,16 @@ struct TableCourseView: View {
 
     @ViewBuilder private func dock(_ progress: TableCourseProgress) -> some View {
         if progress.phase == .finished {
-            let next: TableCourseUnit? = switch unit {
+            let path = LearnPath(state: model.state)
+            let suggested: TableCourseUnit? = switch unit {
             case .turns: .chips
             case .chips: .allIns
-            case .allIns: model.state.progress(in: .chips)?.phase == .finished ? .milestone : .chips
+            case .allIns:
+                if path.allowsOpening(.startingHands) {
+                    model.state.progress(in: .chips)?.phase == .finished ? .milestone : .chips
+                } else {
+                    nil
+                }
             case .milestone: .startingHands
             case .startingHands: .possibleHands
             case .possibleHands: .winningCards
@@ -271,11 +277,13 @@ struct TableCourseView: View {
             case .readHands: .decideHands
             case .decideHands, .combinations, .expectedValue, .boardPatterns: nil
             }
-            let title = switch unit {
-            case .allIns: next == .milestone ? language.text("안내 핸드 연습", "Try the guided hand")
-                : language.text("칩 세기 레슨 열기", "Open Count chips")
-            case .independentHands: language.text("핸드 읽기 연습", "Read hands street by street")
-            default: next == nil ? language.text("완료", "Done") : language.text("계속", "Continue")
+            let next = suggested.flatMap { path.allowsOpening($0) ? $0 : nil }
+            let title = switch (unit, next) {
+            case (_, nil): language.text("완료", "Done")
+            case (.allIns, .milestone): language.text("안내 핸드 연습", "Try the guided hand")
+            case (.allIns, _): language.text("칩 세기 레슨 열기", "Open Count chips")
+            case (.independentHands, _): language.text("핸드 읽기 연습", "Read hands street by street")
+            default: language.text("계속", "Continue")
             }
             PrimaryCTAButton(title: title) {
                 if let next { onContinue(next) }

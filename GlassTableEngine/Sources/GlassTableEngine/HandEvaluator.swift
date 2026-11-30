@@ -104,7 +104,7 @@ private func emitRanks(_ mask: Int, _ key: inout Int, _ slots: inout Int) {
 
 /// Beginner-facing summary of a hand: category plus the rank that defines it
 /// (pair rank, trip rank, straight/flush high card, …).
-public struct HandBrief: Equatable {
+public struct HandBrief: Equatable, Sendable {
     public let category: Int  // 0=high card, 1=pair, 2=two pair, 3=trips, 4=straight,
                               // 5=flush, 6=full house, 7=quads, 8=straight flush
     public let topRank: Int   // 2...14

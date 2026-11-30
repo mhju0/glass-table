@@ -73,17 +73,15 @@ final class FreeTableMotionFlowTests: XCTestCase {
 
     func testInitialDealAndPublicMath() {
         let app = launch("deal-4")
-        app.buttons["free-table-help"].tap()
-        XCTAssertFalse(app.otherElements["free-math-hand"].exists)
-        capture(app, "initial-Math-before-hero-disclosure")
-        app.buttons["free-table-back-close"].tap()
+        XCTAssertFalse(app.buttons["free-hint-show"].exists, "No hint before the learner's cards are dealt")
+        capture(app, "initial-hint-before-hero-disclosure")
         start(app)
         wait(app, prefix: "finished")
         XCTAssertTrue(app.buttons["free-fold"].isEnabled)
         capture(app, "initial-deal-complete")
-        app.buttons["free-table-help"].tap()
-        XCTAssertTrue(app.otherElements["free-math-hand"].exists)
-        capture(app, "initial-Math-after-hero-disclosure")
+        app.buttons["free-hint-show"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["free-hint"].waitForExistence(timeout: 5))
+        capture(app, "initial-hint-after-hero-disclosure")
     }
     func testNormalShowdownAndFoldOnlyPrivacy() {
         for kind in ["normal", "fold"] {
@@ -114,19 +112,16 @@ final class FreeTableMotionFlowTests: XCTestCase {
         wait(app, prefix: "finished")
         capture(app, "next-hand-new-blinds-and-hero-deal-complete")
     }
-    func testMathKeepsCompletedCallPriceDuringAllInFlight() {
+    func testHintWaitsWhileChipsAreInFlight() {
         let app = launch("sidepots", start: "action", slow: true)
-        app.buttons["free-table-help"].tap()
-        let need = app.otherElements["free-math-need"]
-        XCTAssertTrue(need.waitForExistence(timeout: 5))
-        let before = need.label
-        XCTAssertTrue(before.contains("40%"), before)
+        XCTAssertFalse(app.buttons["free-hint-show"].exists, "No hint while the replay owns the table")
         start(app)
         let fields = value(app).components(separatedBy: "#")[0].components(separatedBy: "|")
         XCTAssertTrue(fields[0].hasPrefix("action"))
         XCTAssertGreaterThan(Int(fields[5]) ?? 0, 0, "Chips are visibly in transit")
-        XCTAssertEqual(need.label, before, "Need still uses the completed action checkpoint")
-        capture(app, "Math-completed-call-price-during-hero-allin-flight")
+        XCTAssertFalse(app.buttons["free-hint-show"].exists)
+        XCTAssertFalse(app.descendants(matching: .any)["free-hint"].exists)
+        capture(app, "hint-hidden-during-hero-allin-flight")
     }
     func testRunoutRefundSidePotsAndOddSplit() {
         for kind in ["runout", "refund", "sidepots", "odd"] {
@@ -215,26 +210,31 @@ final class FreeTableMotionFlowTests: XCTestCase {
                 start(app)
                 wait(app, prefix: "finished")
                 let scroll = app.scrollViews["free-dock-content"]
+                let turn = app.scrollViews["free-turn-content"]
+                let pinned = turn.exists
+                let viewport = pinned ? app.descendants(matching: .any)["free-dock"] : scroll
                 let raise = app.buttons["free-raise"]
-                for _ in 0..<6 {
-                    let viewport = scroll.frame.intersection(app.frame)
-                    if viewport.intersection(raise.frame).height >= raise.frame.height - 0.5 { break }
-                    scroll.swipeUp()
+                if !pinned {
+                    for _ in 0..<6 {
+                        if viewport.frame.intersection(raise.frame).height >= raise.frame.height - 0.5 { break }
+                        scroll.swipeUp()
+                    }
                 }
                 XCTAssertTrue(raise.isEnabled)
                 XCTAssertTrue(raise.isHittable)
-                XCTAssertEqual(scroll.frame.intersection(app.frame).intersection(raise.frame).height,
+                XCTAssertEqual(viewport.frame.intersection(app.frame).intersection(raise.frame).height,
                                raise.frame.height, accuracy: 0.5, "The full action label is visible")
                 capture(app, "AX-\(language)-\(seats)-dealt-action-controls-full")
-                let math = app.buttons["free-table-help"]
-                for _ in 0..<6 {
-                    scroll.swipeDown()
-                    if math.isHittable { break }
-                }
-                XCTAssertTrue(math.isHittable, "Decision help must be reachable for \(language), \(seats) seats")
+                let math = app.buttons["free-hint-show"]
+                let turnScroll = pinned ? turn : scroll
+                for _ in 0..<6 where !math.isHittable { turnScroll.swipeDown() }
+                XCTAssertTrue(math.isHittable, "Hint must be reachable for \(language), \(seats) seats")
                 math.tap()
-                XCTAssertTrue(app.otherElements["free-math-hand"].waitForExistence(timeout: 5))
-                let close = app.buttons["free-table-back-close"]
+                XCTAssertTrue(app.descendants(matching: .any)["free-hint"].waitForExistence(timeout: 5))
+                let close = app.buttons["free-hint-close"]
+                let hint = app.scrollViews["free-hint-content"]
+                let hintScroll = hint.exists ? hint : scroll
+                for _ in 0..<6 where !close.isHittable { hintScroll.swipeDown() }
                 XCTAssertTrue(close.isHittable)
                 close.tap()
                 XCTAssertTrue(app.buttons["free-raise"].exists)

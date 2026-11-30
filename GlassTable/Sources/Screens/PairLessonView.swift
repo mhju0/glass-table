@@ -17,7 +17,6 @@ struct PairLessonView: View {
     private enum Focus: Hashable { case heading, feedback }
     private enum ScrollTarget: Hashable { case start, table, feedback }
 
-    private let plannedCount = 11
     private let soloCount = 8
     private let passMark = 6
 
@@ -61,7 +60,8 @@ struct PairLessonView: View {
     }
 
     private func lessonPage(_ lesson: PairLessonProgress) -> some View {
-        activityPage(phaseTitle(lesson), revealed: lesson.revealed) {
+        activityPage(phaseTitle(lesson), revealed: lesson.revealed,
+                     revealTarget: textSize.isAccessibilitySize ? .feedback : .table) {
             progress(lesson).id(ScrollTarget.start)
             if let question = lesson.currentQuestion {
                 questionContent(question, in: lesson)
@@ -71,10 +71,11 @@ struct PairLessonView: View {
         } dock: {
             actionButtons(lesson)
         }
+        .onAppear { focus = lesson.revealed ? .feedback : .heading }
     }
 
     private func activityPage<Content: View, Dock: View>(
-        _ phase: String, revealed: Bool, revealTarget: ScrollTarget = .table,
+        _ phase: String, revealed: Bool, revealTarget: ScrollTarget,
         @ViewBuilder content: @escaping () -> Content, @ViewBuilder dock: @escaping () -> Dock
     ) -> some View {
         ScrollViewReader { proxy in
@@ -158,18 +159,24 @@ struct PairLessonView: View {
 
     private func progress(_ lesson: PairLessonProgress) -> some View {
         let completed = lesson.completedActivities
+        let plannedCount = lesson.plannedActivities
         let current = lesson.revealed || completed == plannedCount ? -1 : completed
         return VStack(alignment: .leading, spacing: GT.Space.compact) {
             LessonProgressSegments(total: plannedCount, current: current,
                                    completed: Set(0..<completed))
-            Text(phaseTitle(lesson))
-                .font(GT.semibold(14).monospacedDigit())
-                .foregroundStyle(GT.inkSecondary)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityValue(language.text("\(plannedCount)단계 중 \(completed)단계 완료",
-                                                  "\(completed) of \(plannedCount) lesson steps complete"))
-                .accessibilityIdentifier("pair-lesson-phase")
+            Text(language.text("레슨 진행 \(completed) / \(plannedCount)",
+                               "Lesson progress \(completed)/\(plannedCount)"))
+                .accessibilityIdentifier("pair-lesson-scheduled-progress")
+            Text(phaseTitle(lesson)).accessibilityIdentifier("pair-lesson-phase")
+            if lesson.phase == .retry {
+                Text(language.text("다시 풀 문제 \(lesson.retriesRemaining)개 남았어요.",
+                                   "Retries remaining: \(lesson.retriesRemaining)"))
+                    .accessibilityIdentifier("pair-lesson-retries-remaining")
+            }
         }
+        .font(GT.semibold(14).monospacedDigit())
+        .foregroundStyle(GT.inkSecondary)
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     private func phaseTitle(_ lesson: PairLessonProgress) -> String {
@@ -202,16 +209,17 @@ struct PairLessonView: View {
                                     : "Two cards of the same rank make a pair.\nIf both have one pair, the higher pair wins."))
             } else {
                 heading(language.text("누가 더 높은 페어로 이길까요?", "Who wins with the higher pair?"))
-                if lesson.phase == .guided && !lesson.revealed {
+                if lesson.phase == .guided {
                     prose(language.text("각자 같은 숫자나 글자 두 장을 찾아 높은 쪽을 골라요.",
                                         "Find the matching ranks in each hand, then choose the higher one."))
                 }
             }
         }
-        table(question, showsPairs: example || lesson.revealed)
+        table(question, showsPairs: example || lesson.revealed, showsPairLabels: false)
             .id(ScrollTarget.table)
         if example || lesson.revealed {
-            evidence(question, selection: lesson.selection, example: example)
+            evidence(question, selection: lesson.selection, example: example, lessonPhase: lesson.phase)
+                .id(ScrollTarget.feedback)
         } else {
             choices(selection: lesson.selection) { side in
                 apply(.select(side), to: lesson)
@@ -220,7 +228,7 @@ struct PairLessonView: View {
         }
     }
 
-    private func table(_ question: PairLessonQuestion, showsPairs: Bool) -> some View {
+    private func table(_ question: PairLessonQuestion, showsPairs: Bool, showsPairLabels: Bool = true) -> some View {
         let shape = RoundedRectangle(cornerRadius: GT.Radius.panel)
         let hands = textSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: GT.Space.related))
@@ -230,9 +238,9 @@ struct PairLessonView: View {
                 .accessibilityIdentifier("pair-lesson-board")
             Rectangle().fill(GT.tableHairline).frame(height: 1).accessibilityHidden(true)
             hands {
-                cards(sideTitle(.learner), question.learner, marked: showsPairs)
+                cards(sideTitle(.learner), question.learner, marked: showsPairs, showsPairLabel: showsPairLabels)
                     .accessibilityIdentifier("pair-lesson-learner-cards")
-                cards(sideTitle(.opponent), question.opponent, marked: showsPairs)
+                cards(sideTitle(.opponent), question.opponent, marked: showsPairs, showsPairLabel: showsPairLabels)
                     .accessibilityIdentifier("pair-lesson-opponent-cards")
             }
         }
@@ -242,7 +250,7 @@ struct PairLessonView: View {
         .overlay(shape.strokeBorder(GT.tableHairline, lineWidth: 1))
     }
 
-    private func cards(_ label: String, _ cards: [Card], marked: Bool) -> some View {
+    private func cards(_ label: String, _ cards: [Card], marked: Bool, showsPairLabel: Bool = false) -> some View {
         let size: CGFloat = 60
         let pairName = cards.first.map { language.text("\(rankSymbol($0)) 페어", "Pair of \(rankName($0))") }
         return VStack(alignment: .leading, spacing: GT.Space.compact) {
@@ -262,7 +270,7 @@ struct PairLessonView: View {
                         }
                 }
             }
-            if marked, let pairName {
+            if marked, showsPairLabel, let pairName {
                 Text(pairName)
                     .font(GT.semibold(14))
                     .foregroundStyle(GT.tableAccent)
@@ -320,20 +328,32 @@ struct PairLessonView: View {
     }
 
     @ViewBuilder
-    private func evidence(_ question: PairLessonQuestion, selection: PairLessonSide?, example: Bool) -> some View {
+    private func evidence(_ question: PairLessonQuestion, selection: PairLessonSide?, example: Bool,
+                          lessonPhase: PairLessonPhase? = nil) -> some View {
         if let yours = question.learner.first, let other = question.opponent.first {
             let learnerWon = question.winner == .learner
             let higher = learnerWon ? yours : other
             let lower = learnerWon ? other : yours
             let correct = selection == question.winner
-            let line = language.text("\(KO.subject(rankSymbol(higher))) 더 높아요.",
+            let highRank = rankSymbol(higher)
+            let lowRank = rankSymbol(lower)
+            let comparison = if lessonPhase == nil {
+                "\(KO.subject(highRank)) 더 높아요."
+            } else if textSize.isAccessibilitySize {
+                KO.wordJoined("페어는 \(KO.subject(highRank))\n\(lowRank)보다 높아요.")
+            } else {
+                "\(highRank)\u{00a0}페어가 \(lowRank)\u{00a0}페어보다 높아요."
+            }
+            let line = language.text(comparison,
                                      "A pair of \(rankName(higher)) beats a pair of \(rankName(lower)).")
             let winner = learnerWon ? language.text("내가 이겨요", "You win")
                 : language.text("상대가 이겨요", "The opponent wins")
+            let miss = lessonPhase == nil ? language.text("틀렸어요", "Incorrect")
+                : language.text("다시 살펴봐요", "Not quite")
+            let verdict = correct ? language.text("맞았어요", "Correct") : miss
             let shape = RoundedRectangle(cornerRadius: GT.Radius.panel)
             VStack(alignment: .leading, spacing: GT.Space.compact) {
-                Text(example ? winner : correct
-                     ? language.text("맞았어요", "Correct") : language.text("틀렸어요", "Incorrect"))
+                Text(example ? winner : verdict)
                     .font(GT.title(22))
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityFocused($focus, equals: .feedback)
@@ -344,6 +364,12 @@ struct PairLessonView: View {
                     prose(language.text("고른 답 · \(sideTitle(selected))", "Your answer · \(sideTitle(selected))"),
                           secondary: true)
                         .accessibilityIdentifier("pair-lesson-submitted-choice")
+                }
+                if !correct && (lessonPhase == .guided || lessonPhase == .solo) {
+                    prose(language.text(textSize.isAccessibilitySize ? "레슨 끝에\n한 번 더 풀어요."
+                                        : "레슨 끝에 이 문제를 한 번 더 풀어요.",
+                                        "You'll try this hand once more at the end."), secondary: true)
+                        .accessibilityIdentifier("pair-lesson-retry-queued")
                 }
             }
             .padding(GT.Space.card)

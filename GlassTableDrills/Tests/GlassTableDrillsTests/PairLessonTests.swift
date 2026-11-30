@@ -22,17 +22,21 @@ final class PairLessonTests: XCTestCase {
             XCTAssertEqual(lesson.firstRight, originalScore)
             XCTAssertEqual(lesson.passed, originalScore >= 6)
             XCTAssertEqual(lesson.retryCount, misses.count)
+            XCTAssertEqual(lesson.retriesRemaining, misses.count)
 
             for (index, expected) in missedQuestions.enumerated() {
                 XCTAssertEqual(lesson.phase, .retry)
                 XCTAssertEqual(lesson.retryNumber, index + 1)
                 XCTAssertEqual(lesson.currentQuestion, expected)
                 XCTAssertEqual(lesson.completedActivities, 11)
+                XCTAssertEqual(lesson.completedActivities, lesson.plannedActivities)
+                XCTAssertEqual(lesson.retriesRemaining, misses.count - index)
                 XCTAssertNil(lesson.selection)
                 XCTAssertFalse(lesson.hintVisible)
                 XCTAssertFalse(lesson.currentHelpUsed)
                 XCTAssertFalse(lesson.apply(.hint))
                 _ = try answer(&lesson, correctly: index > 0)
+                XCTAssertEqual(lesson.retriesRemaining, misses.count - index - 1)
                 XCTAssertTrue(lesson.apply(.advance))
             }
             XCTAssertEqual(lesson.phase, .finished)
@@ -43,6 +47,58 @@ final class PairLessonTests: XCTestCase {
             XCTAssertTrue(lesson.isValid)
             XCTAssertFalse(lesson.apply(.advance))
         }
+    }
+
+    func testCurrentStoreResumesRetryDraftAndRevealWithoutResubmitting() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = ProgressionStore(url: directory.appendingPathComponent("progression.json"))
+        var state = ProgressState()
+        var lesson = PairLessonProgress(seed: 42, exampleAlreadySeen: true)
+        var missed: [PairLessonQuestion] = []
+        for index in 0..<10 {
+            let correct = index != 0 && index != 4
+            let question = try answer(&lesson, correctly: correct)
+            if !correct { missed.append(question) }
+            XCTAssertTrue(lesson.apply(.advance))
+        }
+
+        func reload(_ progress: PairLessonProgress) throws -> PairLessonProgress {
+            state.pairLesson = progress
+            try store.save(state)
+            guard case .loaded(let restored) = ProgressionStore(url: store.url).load() else {
+                XCTFail("Expected to load the saved pair lesson")
+                throw StoreError.invalidProgress
+            }
+            XCTAssertNil(restored.pairLessonFollowUp)
+            return try XCTUnwrap(restored.pairLesson)
+        }
+
+        let originalScore = lesson.firstRight
+        let first = try XCTUnwrap(missed.first)
+        let wrong = first.winner == .learner ? PairLessonSide.opponent : .learner
+        XCTAssertTrue(lesson.apply(.select(wrong)))
+        lesson = try reload(lesson)
+        XCTAssertEqual(lesson.currentQuestion, first)
+        XCTAssertEqual(lesson.selection, wrong)
+        XCTAssertFalse(lesson.revealed)
+        XCTAssertEqual(lesson.retriesRemaining, 2)
+        XCTAssertTrue(lesson.apply(.submit))
+
+        lesson = try reload(lesson)
+        XCTAssertEqual(lesson.currentQuestion, first)
+        XCTAssertTrue(lesson.revealed)
+        XCTAssertEqual(lesson.retriesRemaining, 1)
+        XCTAssertFalse(lesson.apply(.submit))
+        XCTAssertTrue(lesson.apply(.advance))
+        XCTAssertEqual(lesson.currentQuestion, missed.last)
+        _ = try answer(&lesson, correctly: true)
+        XCTAssertTrue(lesson.apply(.advance))
+        XCTAssertEqual(lesson.phase, .finished)
+        XCTAssertEqual(lesson.firstRight, originalScore)
+        XCTAssertEqual(lesson.retryRight, 1)
+        XCTAssertEqual(lesson.retriesRemaining, 0)
     }
 
     func testDraftAndRevealRoundTripAndRejectDuplicateActions() throws {

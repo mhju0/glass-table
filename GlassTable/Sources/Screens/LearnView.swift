@@ -2,16 +2,19 @@ import SwiftUI
 import UIKit
 import GlassTableDrills
 
-/// Learn is the lesson list (owner, 2026-10-17, variant A2): the tracks in path order,
-/// the next activity leads, and every lesson stays in its track.
+/// Learn leads with one guided path (owner, 2026-11-29, swipe deck E3 + E4): the current
+/// unit's lessons as a deck that opens on the current lesson, the unit as a fanned hand
+/// that opens the whole course, then the optional practice below.
 struct LearnView: View {
     @Environment(ProgressionModel.self) private var model
     @Environment(\.learningLanguage) private var language
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let onOpenNode: (CurriculumNode) -> Void
     let onOpenReview: () -> Void
-    let onOpenCourseReview: () -> Void
+    /// A finished lesson's replay: fresh questions on that lesson or its unit.
+    let onOpenCourseReview: (CourseReviewScope) -> Void
     /// Five questions on one skill, the round the practice screen runs.
     let onOpenPractice: (Concept) -> Void
     /// The practice screen's skill picker, the way on once every lesson is passed (D38).
@@ -27,18 +30,28 @@ struct LearnView: View {
     /// A lesson opened ahead of the suggested order, awaiting the learner's choice.
     @State private var early: CurriculumNode?
     @State private var pairReviewDay: DayKey?
+    /// The lesson the deck shows; it returns to the current lesson whenever Learn appears.
+    @State private var focusedLessonID: String?
+    @State private var showsCourse = false
+    /// A lesson picked in the course sheet opens once the sheet has gone.
+    @State private var pendingCourseCard: LearnPathCard?
+    @State private var pendingResultUnit: LearnPathUnit?
+    @State private var completedLesson: LearnPathCard?
 
     private var due: [Concept] { model.dueConcepts() }
     private var marked: MarkedLesson? { model.markedLesson }
     private var stacks: Bool { dynamicTypeSize.isAccessibilitySize }
+    private var path: LearnPath { LearnPath(state: model.state) }
     private static let basicsRowID = "learn-basics-row"
 
     var body: some View {
+        let path = path
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 Text(language.text("배우기", "Learn")).font(GT.title(30))
                     .foregroundStyle(GT.onFelt)
                     .accessibilityAddTraits(.isHeader)
+                unitLine(path)
                     .padding(.bottom, GT.Space.related)
                 if let opening = model.state.pendingFirstLesson {
                     let title = language.text("시작 안내 이어서 보기", "Continue the opening guide")
@@ -46,31 +59,28 @@ struct LearnView: View {
                                                "\(opening.exploredCount)/5 examples explored. Resume with your saved cards.")
                     recommendation(title: title, detail: detail, status: nil,
                                    action: language.text("이어서", "Continue"),
-                                   id: "learn-resume-opening", emphasized: true,
+                                   id: "learn-resume-opening", emphasized: false,
                                    perform: onResumeOpening)
                 }
-                if highlightsUnitA { unitARecommendation }
-                if highlightsUnitB { unitBRecommendation }
-                if let unit = recommendedTableCourse { tableCourseRow(unit, primary: true) }
-                if coreComplete { coreCompleteLine }
-                if journeyComplete {
+                // Once the whole path is done, one line says so.
+                if coreComplete && !path.isComplete { coreCompleteLine }
+                if path.isComplete {
                     Label(language.text("추천 과정 완료", "Recommended course complete"), systemImage: "checkmark.circle.fill")
                         .font(GT.semibold(16))
                         .foregroundStyle(GT.onFelt)
-                        .padding(.vertical, GT.Space.related)
+                        .padding(.vertical, GT.Space.compact)
                         .accessibilityIdentifier("learn-journey-complete")
                 }
-                if !canRecommendCourse { recommendationForMarkedLesson }
-                if !highlightsUnitA { unitARecommendation }
-                if !highlightsUnitB { unitBRecommendation }
-                reviewLine
+                LearnDeck(row: path.currentUnit, focusedID: $focusedLessonID, onOpen: open)
+                    // The deck runs to the screen edges so the next cards can peek in.
+                    .padding(.horizontal, -GT.Space.edge)
+                LessonHand(row: path.currentUnit, focusedID: focusedLessonID) { showsCourse = true }
+                    .padding(.top, GT.Space.section)
+                    .padding(.bottom, GT.Space.section)
+                reviewLine(pathComplete: path.isComplete)
                 pairFollowUps
-                courseReviewEntry
-                ForEach(tableCourseUnits.filter { $0 != recommendedTableCourse }) { unit in
-                    tableCourseRow(unit, primary: false)
-                }
                 sectionHeader(language.text("기존 연습", "Other practice"), count: nil)
-                if canRecommendCourse { recommendationForMarkedLesson }
+                recommendationForMarkedLesson
                 if marked == nil { allDoneLine }
                 // A lesson kept from an older path has no track row.
                 if case .inProgress(let node)? = marked, Curriculum.track(containing: node) == nil {
@@ -78,8 +88,11 @@ struct LearnView: View {
                 }
                 ForEach(Curriculum.tracks.filter { !$0.isOptional }) { trackSection($0) }
                 sectionHeader(language.text("더 해보기", "More to try"), count: nil)
+                if model.state.progress(in: .chips)?.phase == .finished {
+                    tableCourseRow(.milestone)
+                }
                 ForEach(TableCourseUnit.electives) { unit in
-                    tableCourseRow(unit, primary: false)
+                    tableCourseRow(unit)
                 }
                 if marked != .basics { basicsRow }
                 guidedHandRow
@@ -89,7 +102,38 @@ struct LearnView: View {
         }
         .gtTabBarClearance()
         .background(FeltBackground())
-        .onAppear(perform: refreshPairReviewDay)
+        .onAppear {
+            refreshPairReviewDay()
+            showCurrentLesson(path, animated: false)
+            #if DEBUG
+            if ProcessInfo.processInfo.environment["GT_DEMO_COURSE_SHEET"] != nil { showsCourse = true }
+            #endif
+        }
+        .onChange(of: path.currentUnit.cards.first { $0.status == .current }?.id) { _, _ in
+            showCurrentLesson(path, animated: true)
+        }
+        .sheet(isPresented: $showsCourse, onDismiss: {
+            if let card = pendingCourseCard {
+                pendingCourseCard = nil
+                open(card)
+            } else if let unit = pendingResultUnit {
+                pendingResultUnit = nil
+                openUnit(unit)
+            }
+        }) {
+            CourseSheet(path: path, onOpen: { card in
+                pendingCourseCard = card
+                showsCourse = false
+            }, onOpenResults: { unit in
+                pendingResultUnit = unit
+                showsCourse = false
+            })
+        }
+        .sheet(item: $completedLesson) { card in
+            if case .lessonResult(let result) = card.destination {
+                LearnLessonResult(lesson: card.lesson, result: result)
+            }
+        }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { refreshPairReviewDay() }
         }
@@ -114,17 +158,55 @@ struct LearnView: View {
 
     // MARK: Top
 
-    private var canRecommendCourse: Bool {
-        model.state.pendingFirstLesson == nil && model.state.activeNodeSession == nil
-            && model.state.activeRound == nil && model.state.activeReviewSession == nil
+    /// "♠ Unit 1 · Follow a hand" with the unit's done count on the right.
+    private func unitLine(_ path: LearnPath) -> some View {
+        let row = path.currentUnit
+        let text = Label {
+            Text(stacks ? row.unit.title(in: language)
+                        : LearnPathCopy.keepingLastWords(LearnPathCopy.unitLine(row, language), dynamicTypeSize))
+                .font(GT.semibold(15)).foregroundStyle(GT.onFeltSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+        } icon: {
+            Image(systemName: LearnPathCopy.suitSymbol(unit: row.number))
+                .foregroundStyle(LearnPathCopy.suitInk(unit: row.number))
+        }
+        let count = Text(verbatim: "\(row.doneCount) / \(row.cards.count)")
+            .font(GT.semibold(15).monospacedDigit()).foregroundStyle(GT.onFelt)
+        return layoutStack(spacing: 4) {
+            text
+            if !stacks { Spacer(minLength: GT.Space.compact) }
+            count
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(LearnPathCopy.unitLine(row, language))
+        .accessibilityValue(language.text("\(row.cards.count)개 중 \(row.doneCount)개 완료",
+                                          "\(row.doneCount) of \(row.cards.count) lessons done"))
+        .accessibilityIdentifier("learn-unit-line")
     }
 
-    private var highlightsUnitA: Bool {
-        canRecommendCourse && model.state.unitA?.phase != .finished
+    /// The deck shows the current lesson, or the last one once the path is complete.
+    private func showCurrentLesson(_ path: LearnPath, animated: Bool) {
+        let id = path.currentUnit.cards[path.deckStartIndex].id
+        guard focusedLessonID != id else { return }
+        withAnimation(animated && !reduceMotion ? GT.Motion.change : nil) { focusedLessonID = id }
     }
 
-    private var highlightsUnitB: Bool {
-        canRecommendCourse && model.state.unitA?.phase == .finished && model.state.unitB?.phase != .finished
+    private func open(_ card: LearnPathCard) {
+        switch card.destination {
+        case .unit(let unit): openUnit(unit)
+        case .review(let scope): onOpenCourseReview(scope)
+        case .lessonResult: completedLesson = card
+        case nil: break
+        }
+    }
+
+    private func openUnit(_ unit: LearnPathUnit) {
+        switch unit {
+        case .unitA: onOpenUnitA()
+        case .unitB: onOpenUnitB()
+        case .table(let unit): onOpenTableCourse(unit)
+        }
     }
 
     private var coreComplete: Bool {
@@ -132,36 +214,16 @@ struct LearnView: View {
             && TableCourseUnit.corePath.allSatisfy { model.state.progress(in: $0)?.phase == .finished }
     }
 
-    private var journeyComplete: Bool {
-        coreComplete && TableCourseUnit.completionPractice.allSatisfy { model.state.progress(in: $0)?.phase == .finished }
-    }
-
     private var coreCompleteLine: some View {
         Label(language.text("기본 과정 완료", "Core lessons complete"), systemImage: "checkmark.circle.fill")
             .font(GT.semibold(16))
             .foregroundStyle(GT.onFelt)
-            .padding(.vertical, GT.Space.related)
+            .padding(.vertical, GT.Space.compact)
             .accessibilityIdentifier("learn-course-complete")
     }
 
-    private var tableCourseUnits: [TableCourseUnit] {
-        var units = TableCourseUnit.corePath + TableCourseUnit.completionPractice
-        if model.state.progress(in: .chips)?.phase == .finished {
-            units.insert(.milestone, at: 3)
-        }
-        return units
-    }
-
-    private var recommendedTableCourse: TableCourseUnit? {
-        guard canRecommendCourse, model.state.unitB?.phase == .finished,
-              model.state.unitA?.phase == .finished else { return nil }
-        return tableCourseUnits.first { unit in
-            if unit == .milestone && model.state.progress(in: .startingHands) != nil { return false }
-            return model.state.progress(in: unit)?.phase != .finished
-        }
-    }
-
-    private func tableCourseRow(_ unit: TableCourseUnit, primary: Bool) -> some View {
+    /// An optional unit outside the path: the practice hand and the electives.
+    private func tableCourseRow(_ unit: TableCourseUnit) -> some View {
         let progress = model.state.progress(in: unit)
         let label = unit.title(in: language)
         let detail: String
@@ -170,72 +232,30 @@ struct LearnView: View {
             detail = language.text("레슨 완료", "Lessons complete")
             action = language.text("결과 보기", "View results")
         } else {
-            let title = (progress?.lesson ?? unit.lessons[0]).title(in: language)
-            if TableCourseUnit.completionPractice.contains(unit) {
-                let count = progress?.completedLessons ?? 0
-                let total = unit.lessons.count
-                detail = language.text("\(title) · \(total)개 중 \(count)개 완료",
-                                       "\(title) · \(count) of \(total) complete")
-            } else {
-                detail = title
-            }
-            action = progress != nil ? language.text("이어서", "Continue")
-                : primary ? language.text("시작", "Start") : language.text("열기", "Open")
+            detail = (progress?.lesson ?? unit.lessons[0]).title(in: language)
+            action = progress != nil ? language.text("이어서", "Continue") : language.text("열기", "Open")
         }
         return recommendation(title: label, detail: detail, status: nil, action: action,
-                              id: "learn-table-\(unit.rawValue)", emphasized: primary) {
+                              id: "learn-table-\(unit.rawValue)", emphasized: false) {
             onOpenTableCourse(unit)
         }
     }
 
-    private var unitBRecommendation: some View {
-        let progress = model.state.unitB
-        let finished = progress?.phase == .finished
-        let detail = finished
-            ? language.text("쇼다운 레슨 13개를 마쳤어요.", "All 13 showdown lessons complete.")
-            : (progress?.lesson ?? .pairBeatsHighCard).title(in: language)
-        let action: String
-        if finished {
-            action = language.text("결과 보기", "View results")
-        } else if progress != nil {
-            action = language.text("이어서", "Continue")
-        } else {
-            action = highlightsUnitB ? language.text("시작", "Start") : language.text("열기", "Open")
-        }
-        return recommendation(title: language.text("누가 이길까요?", "Decide who wins"),
-                              detail: detail, status: nil, action: action, id: "learn-unit-b",
-                              emphasized: highlightsUnitB, perform: onOpenUnitB)
-    }
-
-    private var unitARecommendation: some View {
-        let progress = model.state.unitA
-        let finished = progress?.phase == .finished
-        let title = language.text("한 판 따라가기", "Follow a hand")
-        let detail = finished
-            ? language.text("기초 레슨 5개를 마쳤어요.", "All five introductory lessons complete.")
-            : (progress?.lesson ?? .privateCards).title(in: language)
-        let action = finished ? language.text("결과 보기", "View results")
-            : progress == nil ? language.text("시작", "Start") : language.text("이어서", "Continue")
-        return recommendation(title: title, detail: detail, status: nil, action: action,
-                              id: "learn-unit-a", emphasized: highlightsUnitA, perform: onOpenUnitA)
-    }
-
+    /// The older practice path keeps its own marked lesson, below the deck.
     @ViewBuilder private var recommendationForMarkedLesson: some View {
-        let emphasizesNewUnit = highlightsUnitA || highlightsUnitB || recommendedTableCourse != nil || coreComplete
-        let emphasized = model.state.pendingFirstLesson == nil && !emphasizesNewUnit
         switch marked {
         case .basics:
+            // The deck leads, so the basics are an option here, not a second start.
             recommendation(title: basicsTitle, detail: basicsDetail,
-                           status: emphasizesNewUnit ? nil : RowMark.basics.tag(language),
-                           action: emphasizesNewUnit ? language.text("열기", "Open") : RowMark.basics.action(language),
-                           id: "learn-basics-start", emphasized: emphasized, perform: onOpenBasics)
+                           status: nil, action: language.text("열기", "Open"),
+                           id: "learn-basics-start", emphasized: false, perform: onOpenBasics)
         case .inProgress(let node), .next(let node):
             if let mark = mark(for: node) {
                 let challenge = Curriculum.track(containing: node)?.challenge?.baseID == node.baseID
                 recommendation(title: learningNodeTitle(node, language: language, asChallenge: challenge),
                                detail: learningNodeDescription(node, language: language, asChallenge: challenge),
                                status: mark.tag(language, step: node.level), action: mark.action(language),
-                               id: mark.actionID, emphasized: emphasized) { open(node) }
+                               id: mark.actionID, emphasized: false) { open(node) }
             }
         case nil:
             EmptyView()
@@ -272,7 +292,7 @@ struct LearnView: View {
     }
 
     /// One line, only when there is a review to start or to finish.
-    @ViewBuilder private var reviewLine: some View {
+    @ViewBuilder private func reviewLine(pathComplete: Bool) -> some View {
         let open = model.state.activeReviewSession != nil
         if open || !due.isEmpty {
             let text = open ? language.text("↻ 복습 진행 중", "↻ Review in progress")
@@ -283,7 +303,7 @@ struct LearnView: View {
                     Text(text).font(GT.semibold(15)).foregroundStyle(GT.onFelt)
                         .fixedSize(horizontal: false, vertical: true)
                     if !stacks { Spacer(minLength: 8) }
-                    pill(action, filled: marked == nil && model.state.pendingFirstLesson == nil)
+                    pill(action, filled: pathComplete && marked == nil && model.state.pendingFirstLesson == nil)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.vertical, 8)
@@ -334,22 +354,6 @@ struct LearnView: View {
         pairReviewDay = PairLessonFollowUpProgress.localDay(at: model.pairLessonNow)
     }
 
-    private var courseReviewEntry: some View {
-        let saved = model.state.courseReview
-        let action: String
-        if let saved {
-            action = saved.phase == .finished ? language.text("결과 보기", "View results")
-                : language.text("이어서", "Continue")
-        } else {
-            action = language.text("열기", "Open")
-        }
-        return recommendation(title: language.text("레슨 복습", "Review lessons"),
-                              detail: language.text("앞 과정의 레슨과 단원, 그리고 열려 있는 새 문제를 복습해요.",
-                                                    "Review earlier lessons and units or try available fresh questions."),
-                              status: nil, action: action, id: "learn-course-review",
-                              emphasized: false, perform: onOpenCourseReview)
-    }
-
     /// Nothing left to mark: say so, and still lead somewhere (D38).
     private var allDoneLine: some View {
         Button(action: onChoosePractice) {
@@ -366,7 +370,7 @@ struct LearnView: View {
                 pill(language.text("연습", "Practice"),
                      filled: model.state.pendingFirstLesson == nil &&
                          model.state.activeReviewSession == nil && due.isEmpty
-                         && !highlightsUnitA && !highlightsUnitB && recommendedTableCourse == nil)
+                         && path.isComplete)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.vertical, 8)
@@ -537,13 +541,12 @@ struct LearnView: View {
     // MARK: Rows
 
     private enum RowMark {
-        case inProgress, basics, next
+        case inProgress, next
 
         /// The step joins the tag above the first step: "다음 · 2단계" (D53).
         func tag(_ language: LearningLanguage, step: DrillLevel = .learn) -> String {
             let tag = switch self {
             case .inProgress: language.text("진행 중", "In progress")
-            case .basics: language.text("여기서 시작", "Start here")
             case .next: language.text("다음", "Next")
             }
             guard step > .learn else { return tag }

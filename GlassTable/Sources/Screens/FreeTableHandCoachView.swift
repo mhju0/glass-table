@@ -98,7 +98,12 @@ struct FreeTableHandCoachView: View {
         }
         if !isExample {
             section(language.text("초보자 차트", "The beginner chart says")) {
-                Text(FreeTableWords.chartAdvice(step.strength, language: language)).font(GT.body(15))
+                let facts = step.facts
+                let advice = FreeTableWords.chartAdvice(
+                    step.strength, recommendation: step.recommendation,
+                    isRefundedCall: facts.netCallCost == 0 && !facts.hasPendingOpponentCall,
+                    language: language)
+                Text(advice).font(GT.body(15))
             }
         }
         section(isExample ? language.text("A의 행동", "Seat A’s move")
@@ -164,13 +169,22 @@ struct FreeTableHandCoachView: View {
     }
 
     private func priceLine(_ step: PracticeCoachStep) -> String {
-        guard !isExample, let need = step.facts.requiredEquityPercent else {
-            return language.text("팟 \(step.facts.pot)칩 · 콜 \(step.facts.toCall)칩",
-                                 "Pot \(step.facts.pot) · \(step.facts.toCall) to call")
-        }
-        return language.text("팟 \(step.facts.pot)칩 · 콜 \(step.facts.toCall)칩. ",
-                             "Pot \(step.facts.pot) · \(step.facts.toCall) to call. ")
-            + PracticePriceCopy.threshold(need, language: language)
+        let facts = step.facts
+        let upfront = language.text("팟 \(facts.pot)칩 · 콜 \(facts.toCall)칩",
+                                    "Pot \(facts.pot) · \(facts.toCall) to call")
+        guard !isExample, facts.requiredEquityPercent != nil else { return upfront }
+        let share = FreeTableWords.potShare(callCost: facts.netCallCost, pot: facts.potAfterCall, in: language)
+        let threshold = facts.hasPendingOpponentCall
+            ? language.text("다른 상대가 콜하지 않으면 본전에 필요한 비율은 \(share)예요.",
+                            "If no other player calls, break-even equity is \(share).")
+            : language.text("본전에 필요한 비율은 \(share)예요.", "Break-even equity is \(share).")
+        guard facts.netCallCost < facts.toCall else { return upfront + ". " + threshold }
+        let afterRefund = facts.hasPendingOpponentCall
+            ? language.text("그 경우 반환 후 \(facts.netCallCost)칩이 들어요.",
+                            "In that case, the cost after refunds is \(facts.netCallCost) chips.")
+            : language.text("반환 후 \(facts.netCallCost)칩이 들어요.",
+                            "The cost after refunds is \(facts.netCallCost) chips.")
+        return upfront + ". " + threshold + " " + afterRefund
     }
 
     private func actionLine(_ step: PracticeCoachStep) -> String {

@@ -107,6 +107,18 @@ public struct PracticeDecisionFacts: Equatable {
     public let madeHand: HandBrief?
     public let toCall: Int
     public let pot: Int
+    public let netCallCost: Int
+    public let potAfterCall: Int
+    public let hasPendingOpponentCall: Bool
+
+    var coachCallCost: Int { hasPendingOpponentCall ? toCall : netCallCost }
+
+    /// Rounding the minimum up preserves the chart's whole-percent cutoffs.
+    var coachEquityPercent: Int? {
+        guard requiredEquityPercent != nil else { return nil }
+        return Int((100 * Double(netCallCost) / Double(potAfterCall)).rounded(.up))
+    }
+
     /// Share of the final pot a call must win to break even, as a whole percent.
     public let requiredEquityPercent: Int?
 
@@ -130,11 +142,17 @@ public struct PracticeDecisionFacts: Equatable {
             startingHand = nil
         }
         madeHand = board.count >= 3 ? bestHandOfAny(hole + board) : nil
-        let currentBet = max(frame.street == .preflop ? 2 : 0, frame.streetCommitted.max() ?? 0)
+        let streetWager = max(frame.street == .preflop ? 2 : 0, frame.streetCommitted.max() ?? 0)
         toCall = frame.settled || frame.folded[0] ? 0
-            : min(frame.stacks[0], max(0, currentBet - frame.streetCommitted[0]))
+            : min(frame.stacks[0], max(0, streetWager - frame.streetCommitted[0]))
         pot = frame.pot
-        requiredEquityPercent = Self.requiredEquityPercent(contributions: frame.committed, call: toCall)
+        let price = toCall > 0 ? Self.callPrice(contributions: frame.committed, call: toCall) : nil
+        netCallCost = price?.cost ?? toCall
+        potAfterCall = price?.potAfterCall ?? pot + toCall
+        requiredEquityPercent = price.map { Self.equityPercent(cost: $0.cost, pot: $0.potAfterCall) }
+        hasPendingOpponentCall = frame.streetCommitted.indices.dropFirst().contains {
+            !frame.folded[$0] && frame.stacks[$0] > 0 && frame.streetCommitted[$0] < streetWager
+        }
     }
 
     /// `startingHandTopPercent` in words that say whose ranking it is.
@@ -144,7 +162,17 @@ public struct PracticeDecisionFacts: Equatable {
 
     /// Only the learner's contestable chips count; unmatched excess is returned.
     public static func requiredEquityPercent(contributions: [Int], call: Int) -> Int? {
-        guard call > 0, let hero = contributions.first else { return nil }
+        guard call > 0, let price = callPrice(contributions: contributions, call: call) else { return nil }
+        return equityPercent(cost: price.cost, pot: price.potAfterCall)
+    }
+
+    private static func equityPercent(cost: Int, pot: Int) -> Int {
+        Int((Double(cost) / Double(pot) * 100).rounded())
+    }
+
+    /// What a call really costs and the pot it can win, after unmatched chips are returned.
+    public static func callPrice(contributions: [Int], call: Int) -> (cost: Int, potAfterCall: Int)? {
+        guard let hero = contributions.first else { return nil }
         let opponents = contributions.dropFirst()
         let maximum = opponents.max() ?? 0
         let after = hero + call
@@ -152,7 +180,6 @@ public struct PracticeDecisionFacts: Equatable {
         let refundAfter = max(0, after - maximum)
         let contestable = after + opponents.reduce(0) { $0 + min($1, after) } - refundAfter
         guard contestable > 0 else { return nil }
-        let cost = call - (refundAfter - refundBefore)
-        return Int((Double(cost) / Double(contestable) * 100).rounded())
+        return (call - (refundAfter - refundBefore), contestable)
     }
 }

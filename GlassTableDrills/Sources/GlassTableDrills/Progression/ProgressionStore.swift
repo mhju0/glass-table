@@ -167,6 +167,13 @@ public struct ProgressionStore {
             }
         }
         // 16 → 17 adds the optional quest for the open Free Play table.
+        if let unit = state.unitA, unit.selection != nil, let activity = unit.activity, activity.pick != nil {
+            upgraded.unitACardDraft = CardOwnershipDraft(legacyChoiceActivityID: activity.id)
+        }
+        if let review = state.courseReview, review.selection != nil,
+           let activity = review.activity, activity.pick != nil {
+            upgraded.courseReviewCardDraft = CardOwnershipDraft(legacyChoiceActivityID: activity.id)
+        }
         return upgraded
     }
 
@@ -260,6 +267,12 @@ public struct ProgressionStore {
                   state.schemaVersion >= 7 && state.pairLesson?.bestFirstRight != nil && $0.isValid
               }) ?? true,
               state.unitA.map({ state.schemaVersion >= 8 && $0.isValid }) ?? true,
+              state.unitACardDraft.map({ draft in
+                  guard state.schemaVersion >= 18, let progress = state.unitA,
+                        let activity = progress.activity, let pick = activity.pick else { return false }
+                  return draft.isValid(activityID: activity.id, pick: pick,
+                                       hasSelection: progress.selection != nil, checkedCorrect: progress.answeredCorrectly)
+              }) ?? true,
               state.unitB.map({ state.schemaVersion >= 9 && $0.isValid }) ?? true,
               state.unitB?.pairBestFirstRight.map({ $0 <= (state.pairLesson?.bestFirstRight ?? 0) }) ?? true,
               state.tableCourse.map({
@@ -273,6 +286,12 @@ public struct ProgressionStore {
               state.hasValidMasteryReview,
               state.progress(in: .milestone) == nil || state.progress(in: .chips)?.phase == .finished,
               state.courseReview.map({ state.schemaVersion >= 10 && $0.isValid(in: state) }) ?? true,
+              state.courseReviewCardDraft.map({ draft in
+                  guard state.schemaVersion >= 18, let review = state.courseReview,
+                        let activity = review.activity, let pick = activity.pick else { return false }
+                  return draft.isValid(activityID: activity.id, pick: pick,
+                                       hasSelection: review.selection != nil, checkedCorrect: review.answeredCorrectly)
+              }) ?? true,
               state.recentHands.count <= 200,
               Set(state.recentHands.map(\.handID)).count == state.recentHands.count,
               state.recentHands.allSatisfy({ DayKey(raw: $0.day) != nil }),

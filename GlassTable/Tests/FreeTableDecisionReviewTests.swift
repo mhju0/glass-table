@@ -6,23 +6,6 @@ import GlassTableEngine
 @testable import GlassTable
 
 struct FreeTableDecisionReviewTests {
-    @Test @MainActor func closeSymbolKeepsOpaqueBoundsAndTemplateRendering() {
-        let image = FreeTableCloseSymbol.image
-        #expect(image.renderingMode == .alwaysTemplate)
-        #expect(FreeTableCloseSymbol.opaquePixelCount > 0)
-        #expect(image.cgImage?.width == Int(FreeTableCloseSymbol.sourceBounds.width))
-        #expect(image.cgImage?.height == Int(FreeTableCloseSymbol.sourceBounds.height))
-        let cg = image.cgImage!
-        var bytes = [UInt8](repeating: 0, count: cg.width * cg.height * 4)
-        let context = CGContext(data: &bytes, width: cg.width, height: cg.height,
-            bitsPerComponent: 8, bytesPerRow: cg.width * 4,
-            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
-        context.draw(cg, in: CGRect(x: 0, y: 0, width: cg.width, height: cg.height))
-        let visible = stride(from: 3, to: bytes.count, by: 4).filter { bytes[$0] > 0 }.count
-        #expect(visible == FreeTableCloseSymbol.opaquePixelCount)
-        print("close-symbol alpha bounds=\(FreeTableCloseSymbol.sourceBounds), pixels=\(FreeTableCloseSymbol.opaquePixelCount), cropped-size=\(image.size)")
-    }
-
     @Test func liveHandHasNoReviewChanceRows() throws {
         var table = PracticeTableState(seed: 97, styles: [.station])
         try table.advanceBots()
@@ -59,7 +42,7 @@ struct FreeTableDecisionReviewTests {
 
     @Test func equityCacheReturnsExactTieFraction() async throws {
         let cache = FreeTableEquityCache()
-        let row = FreeTableDecisionSnapshot(id: "river", street: .river, needed: 25,
+        let row = FreeTableDecisionSnapshot(id: "river", street: .river, callCost: 1, potAfterCall: 4, hasPendingOpponentCall: false,
             hero: try #require(Card.parse("AsKd")), villain: try #require(Card.parse("AcKh")),
             board: try #require(Card.parse("2s3d4c5h6s")))
         let first = await cache.equity(for: row)
@@ -79,6 +62,7 @@ struct FreeTableDecisionReviewTests {
         let rows = FreeTableDecisionSnapshot.rows(table: table)
         #expect(rows.count == 5)
         #expect(rows[0].villain == nil)
+        #expect(rows[0].hasPendingOpponentCall)
         #expect(rows[1].villain != nil)
         #expect(rows[0].street == rows[1].street)
         #expect(Set(rows.map(\.id)).count == rows.count)
@@ -91,7 +75,7 @@ struct FreeTableDecisionReviewTests {
         let prefix = try #require(Card.parse("2s3d4c5h"))
         let available = Deck.all.filter { !(hero + villain + prefix).contains($0) }
         for card in available.prefix(13) {
-            let row = FreeTableDecisionSnapshot(id: card.description, street: .river, needed: 25,
+            let row = FreeTableDecisionSnapshot(id: card.description, street: .river, callCost: 1, potAfterCall: 4, hasPendingOpponentCall: false,
                                                hero: hero, villain: villain, board: prefix + [card])
             #expect(await cache.equity(for: row) != nil)
         }
@@ -106,19 +90,53 @@ struct FreeTableDecisionReviewTests {
         try table.apply(.call, actionID: "hero-allin-call")
         let rows = FreeTableDecisionSnapshot.rows(table: table)
         #expect(rows.count == 2)
-        #expect(rows.last?.needed == 49)
+        #expect(rows.last?.breakEvenShare == 0.49)
         #expect(rows.allSatisfy { $0.villain != nil })
     }
 
-    @Test func mathDotsChooseNearestProbabilityAndHideBeyondSix() {
-        #expect(FreeMathDots.count(neededPercent: nil) == nil)
-        #expect(FreeMathDots.count(neededPercent: 0) == nil)
-        #expect(FreeMathDots.count(neededPercent: 16) == nil)
-        #expect(FreeMathDots.count(neededPercent: 17) == 6)
-        #expect(FreeMathDots.count(neededPercent: 25) == 4)
-        #expect(FreeMathDots.count(neededPercent: 29) == 4)
-        #expect(FreeMathDots.count(neededPercent: 40) == 3)
-        #expect(FreeMathDots.count(neededPercent: 50) == 2)
+    @Test func historyKeepsTheSameFractionalPriceAsTheLiveHint() throws {
+        var table = PracticeTableState(seed: 31, styles: [.station])
+        try table.apply(.raise(to: 49), actionID: "hero-open")
+        try table.apply(.call, actionID: "opponent-call")
+        try table.apply(.raise(to: 50), actionID: "opponent-bet")
+        let hint = try #require(PracticeHint(table: table))
+        try table.apply(.call, actionID: "hero-call")
+        for index in 0..<4 {
+            try table.apply(.check, actionID: "check-\(index)")
+        }
+
+        let row = try #require(FreeTableDecisionSnapshot.rows(table: table).last)
+        #expect(row.callCost == 50)
+        #expect(row.potAfterCall == 198)
+        #expect(row.breakEvenShare == hint.breakEvenShare)
+        #expect(!row.hasPendingOpponentCall)
+        #expect(FreeTableWords.potShare(callCost: row.callCost, pot: row.potAfterCall,
+                                       in: .english) == "about 25.25% of the pot")
+    }
+
+    @Test func hintShowsAnExactFractionOrAnApproximatePercentage() {
+        #expect(FreeTableWords.potShare(callCost: 2, pot: 8, in: .english) == "1/4 of the pot")
+        #expect(FreeTableWords.potShare(callCost: 5, pot: 30, in: .english) == "1/6 of the pot")
+        #expect(FreeTableWords.potShare(callCost: 3, pot: 10, in: .english) == "30% of the pot")
+        #expect(FreeTableWords.potShare(callCost: 2, pot: 8, in: .korean) == "팟의 1/4")
+        #expect(FreeTableWords.potShare(callCost: 14, pot: 57, in: .english) == "about 24.56% of the pot")
+        let bet = PracticeHint(verdict: .raise(to: 6), strength: .topPair, boardCount: 3, toCall: 0,
+                               potAfterCall: 12, requiredEquityPercent: nil)
+        let raise = PracticeHint(verdict: .raise(to: 6), strength: .premium, boardCount: 0, toCall: 2,
+                                 potAfterCall: 5, requiredEquityPercent: 40)
+        #expect(FreeHintCard.verdictName(bet, in: .english) == "Bet")
+        #expect(FreeHintCard.verdictName(raise, in: .english) == "Raise")
+        #expect(FreeTableView.role(of: .call) == .passive)
+        #expect(FreeTableView.role(of: .raise(to: 6)) == .aggressive)
+    }
+
+    @Test func hintExplainsTheAvailableActionWhenARaiseIsBlocked() {
+        let call = PracticeHint(verdict: .call, strength: .premium, boardCount: 0, toCall: 4,
+                                potAfterCall: 8, requiredEquityPercent: 50)
+        let raise = PracticeHint(verdict: .raise(to: 8), strength: .premium, boardCount: 0, toCall: 4,
+                                 potAfterCall: 8, requiredEquityPercent: 50)
+        #expect(FreeHintCard.rule(call, in: .english) == "Raising is unavailable here. Call to stay in the hand.")
+        #expect(FreeHintCard.rule(raise, in: .english).hasPrefix("Raise your best starting hands"))
     }
 
     @Test func gameRecapUsesSavedActionCountsAndExactDenominator() {
@@ -161,4 +179,17 @@ struct FreeTableDecisionReviewTests {
         }
     }
 
+    @Test func hintShowsMorePrecisionWhenTwoSharesAreCompared() {
+        let hint = PracticeHint(verdict: .call, strength: .weakPair, boardCount: 5, toCall: 2,
+                                potAfterCall: 8, requiredEquityPercent: 25, winShare: 0.2464)
+        #expect(FreeHintCard.estimatedShare(hint) == "24.64%")
+        #expect(FreeHintCard.estimatedShare(hint.with(winShare: 0.2464, sampled: true)) == "25%")
+    }
+
+    @Test func hintCallsOutWhenTheCallCommitsTheWholeStack() {
+        let hint = PracticeHint(verdict: .call, strength: .topPair, boardCount: 5, toCall: 4,
+                                potAfterCall: 10, requiredEquityPercent: 40, isAllInCall: true)
+        #expect(FreeHintCard.verdictName(hint, in: .english) == "All-in call")
+        #expect(FreeHintCard.verdictName(hint, in: .korean) == "올인 콜")
+    }
 }

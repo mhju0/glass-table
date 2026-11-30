@@ -31,7 +31,8 @@ final class ProgressionGoldenFileTests: XCTestCase {
                                    "schema10-course-review-correction", "schema11-table-course-drafts",
                                    "schema12-expanded-course", "schema13-elective-drafts",
                                    "schema14-mastery-review-draft", "schema15-spaced-review-draft",
-                                   "schema16-journey-review-draft", "schema17-free-play-quest"]
+                                   "schema16-journey-review-draft", "schema17-free-play-quest",
+                                   "schema18-card-ownership-draft"]
 
     private func fixture(_ name: String) throws -> Data {
         let url = try XCTUnwrap(Bundle.module.url(forResource: name, withExtension: "json",
@@ -50,8 +51,8 @@ final class ProgressionGoldenFileTests: XCTestCase {
             .filter { $0.lastPathComponent.contains(marker) }
     }
 
-    func testCurrentSchemaVersionIsSeventeen() {
-        XCTAssertEqual(ProgressState.currentSchemaVersion, 17)
+    func testCurrentSchemaVersionIsEighteen() {
+        XCTAssertEqual(ProgressState.currentSchemaVersion, 18)
     }
 
     func testEveryFixtureLoadsValidatesRoundTripsAndRegrades() throws {
@@ -104,7 +105,7 @@ final class ProgressionGoldenFileTests: XCTestCase {
                                    "schema10-course-review-correction", "schema11-table-course-drafts",
                                    "schema12-expanded-course", "schema13-elective-drafts",
                                    "schema14-mastery-review-draft", "schema15-spaced-review-draft", "schema16-journey-review-draft",
-                                   "schema17-free-play-quest"].contains(name) ? 0 : 3
+                                   "schema17-free-play-quest", "schema18-card-ownership-draft"].contains(name) ? 0 : 3
             XCTAssertEqual(regraded, expectedRegrades, name)
 
             // No key the old build wrote is lost when the current build saves it.
@@ -471,6 +472,7 @@ final class ProgressionGoldenFileTests: XCTestCase {
         var unit = try XCTUnwrap(state.unitA)
         var expected = legacy
         expected.unitA = unit
+        expected.unitACardDraft = CardOwnershipDraft(legacyChoiceActivityID: "A1-01")
         XCTAssertEqual(state, expected)
         XCTAssertTrue(unit.isValid)
         XCTAssertEqual(unit.lesson, .privateCards)
@@ -482,6 +484,7 @@ final class ProgressionGoldenFileTests: XCTestCase {
         XCTAssertTrue(unit.apply(.advance))
 
         expected.unitA = unit
+        expected.unitACardDraft = nil
         try s.save(expected)
         guard case let .loaded(restored) = s.load() else {
             return XCTFail("Unit A must resume at the next activity")
@@ -712,7 +715,8 @@ final class ProgressionGoldenFileTests: XCTestCase {
         let bytes = try fixture("schema17-free-play-quest")
         let s = try store(with: bytes)
         guard case let .loaded(state) = s.load() else { return XCTFail("schema 17 must load") }
-        XCTAssertEqual(try s.exportData(state), bytes)
+        XCTAssertEqual(state.schemaVersion, 18)
+        XCTAssertEqual(try Data(contentsOf: XCTUnwrap(try files(containing: "schema-17-").first)), bytes)
         XCTAssertEqual(state.freePlayQuest?.correct, 1)
         XCTAssertEqual(state.freePlayQuest?.response?.handID, state.tableState?.handID)
         XCTAssertEqual(state.freePlayQuest?.response?.category, 1)
@@ -737,6 +741,88 @@ final class ProgressionGoldenFileTests: XCTestCase {
         var json = try XCTUnwrap(JSONSerialization.jsonObject(with: bytes) as? [String: Any])
         json["schemaVersion"] = 12
         try assertRecovery(for: json, error: .invalidProgress)
+    }
+
+    func testUpgradeKeepsASelectedOwnershipChoiceThroughItsReveal() throws {
+        let latest = try fixture("schema18-card-ownership-draft")
+        var old = try XCTUnwrap(JSONSerialization.jsonObject(with: latest) as? [String: Any])
+        var unitJSON = try XCTUnwrap(old["unitA"] as? [String: Any])
+        unitJSON["selection"] = 1
+        old["unitA"] = unitJSON
+        old["schemaVersion"] = 17
+        old.removeValue(forKey: "unitACardDraft")
+        let bytes = try JSONSerialization.data(withJSONObject: old)
+        let s = try store(with: bytes)
+        guard case var .loaded(state) = s.load() else { return XCTFail("The old choice must load") }
+
+        var unit = try XCTUnwrap(state.unitA)
+        XCTAssertEqual(unit.selection, 1)
+        XCTAssertEqual(unit.activity?.title(in: .english), "Which cards are yours alone?")
+        XCTAssertEqual(state.unitACardDraft?.usesMultipleChoice, true)
+        XCTAssertEqual(try Data(contentsOf: XCTUnwrap(try files(containing: "schema-17-").first)), bytes)
+
+        XCTAssertTrue(unit.apply(.submit))
+        XCTAssertEqual(unit.answeredCorrectly, false)
+        state.unitA = unit
+        let reopened = try s.importData(s.exportData(state))
+        XCTAssertEqual(reopened.unitA?.selection, 1)
+        XCTAssertEqual(reopened.unitA?.revealed, true)
+        XCTAssertEqual(reopened.unitACardDraft?.usesMultipleChoice, true)
+    }
+
+    func testCheckedOwnershipRestoresTheWrongCardAndKeepsTheRightOne() throws {
+        let s = try store(with: fixture("schema18-card-ownership-draft"))
+        guard case var .loaded(state) = s.load() else { return XCTFail("Card pick must load") }
+        var unit = try XCTUnwrap(state.unitA)
+        let activity = try XCTUnwrap(unit.activity)
+        let pick = try XCTUnwrap(activity.pick)
+        let right = try XCTUnwrap(pick.mine.first { $0.description == "Qh" })
+        let wrong = try XCTUnwrap(pick.shared.first { $0.description == "2s" })
+        state.unitACardDraft = CardOwnershipDraft(activityID: activity.id, picked: [right, wrong])
+        XCTAssertTrue(unit.apply(.select(1)))
+        XCTAssertTrue(unit.apply(.submit))
+        state.unitA = unit
+        let reopened = try s.importData(s.exportData(state))
+
+        var attempt = CardOwnershipAttempt(pick: pick, restoring: reopened.unitA?.answeredCorrectly,
+                                            draft: reopened.unitACardDraft)
+        XCTAssertEqual(attempt.picked, [right, wrong])
+        XCTAssertEqual(attempt.phase, .wrong([wrong]))
+        attempt.tryAgain()
+        XCTAssertEqual(attempt.picked, [right])
+        state.unitACardDraft = CardOwnershipDraft(activityID: activity.id, correction: attempt)
+        let reopenedCorrection = try s.importData(s.exportData(state))
+        attempt = CardOwnershipAttempt(pick: pick, restoring: reopenedCorrection.unitA?.answeredCorrectly,
+                                       draft: reopenedCorrection.unitACardDraft)
+        XCTAssertEqual(attempt.phase, .picking)
+        XCTAssertEqual(attempt.picked, [right])
+
+        let remaining = try XCTUnwrap(pick.answer.first { $0 != right })
+        XCTAssertTrue(attempt.toggle(remaining))
+        XCTAssertEqual(attempt.check(), true)
+        state.unitACardDraft = CardOwnershipDraft(activityID: activity.id, correction: attempt)
+        let reopenedSuccess = try s.importData(s.exportData(state))
+        XCTAssertEqual(reopenedSuccess.unitA?.answeredCorrectly, false)
+        XCTAssertEqual(CardOwnershipAttempt(pick: pick, restoring: false, draft: reopenedSuccess.unitACardDraft).phase,
+                       .correct)
+    }
+
+    func testSchemaEighteenRestoresAnUnconfirmedCardPick() throws {
+        let bytes = try fixture("schema18-card-ownership-draft")
+        let s = try store(with: bytes)
+        guard case let .loaded(state) = s.load() else { return XCTFail("schema 18 must load") }
+        let activity = try XCTUnwrap(state.unitA?.activity)
+        let pick = try XCTUnwrap(activity.pick)
+        let attempt = CardOwnershipAttempt(pick: pick, restoring: nil, draft: state.unitACardDraft)
+        XCTAssertEqual(attempt.picked.map(\.description), ["Qh"])
+        XCTAssertFalse(attempt.canCheck)
+        XCTAssertNil(state.unitA?.answeredCorrectly)
+        XCTAssertEqual(try s.importData(try s.exportData(state)), state)
+
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: bytes) as? [String: Any])
+        json["schemaVersion"] = 17
+        try freshDirectory()
+        try assertRecovery(for: json, error: .notDecodable)
     }
 
     func testExpandedUnitsRequireSchemaTwelve() throws {

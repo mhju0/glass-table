@@ -74,6 +74,8 @@ public struct UnitAActivity: Identifiable, Equatable, Sendable {
     let rightIndex: Int?
     let responses: [UnitACopy]
     let revealGroups: [[UnitACardGroup]]
+    /// Set when the learner answers by tapping cards on the table instead of choosing a label.
+    public internal(set) var pick: CardOwnershipPick? = nil
 
     public func title(in language: LearningLanguage) -> String { heading.text(in: language) }
     public func body(in language: LearningLanguage) -> String { detail.text(in: language) }
@@ -83,6 +85,12 @@ public struct UnitAActivity: Identifiable, Equatable, Sendable {
         guard choices.indices.contains(selection) else { return "" }
         let response = responses.count == 1 ? responses[0] : responses[selection]
         return response.text(in: language)
+    }
+
+    /// The choice a checked card pick records, so scoring and saved progress stay index-based.
+    public func pickChoice(correct: Bool) -> Int? {
+        guard pick != nil, let rightIndex else { return nil }
+        return CardOwnershipAttempt.choice(correct: correct, rightIndex: rightIndex, choiceCount: choices.count)
     }
 
     public func feedbackCards(for selection: Int) -> [UnitACardGroup] {

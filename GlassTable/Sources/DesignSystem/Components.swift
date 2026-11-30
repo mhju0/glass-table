@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Michael Ju (github.com/mhju0)
 import SwiftUI
+import UIKit
 import GlassTableEngine
 import GlassTableDrills
 
@@ -26,6 +27,135 @@ struct GTPress: ButtonStyle {
             .scaleEffect(!raised && travels ? pressedScale : 1)
             .opacity(pressed ? (raised ? (reduceMotion ? 0.9 : 1) : 0.78) : 1)
             .animation(reduceMotion ? nil : GT.Motion.press, value: pressed)
+    }
+}
+
+private struct GTReleaseInsidePress: PrimitiveButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        Press(configuration: configuration)
+    }
+
+    private struct Press: View {
+        @Environment(\.isEnabled) private var isEnabled
+        @Environment(\.accessibilityReduceMotion) private var reduceMotion
+        @State private var pressed = false
+        let configuration: Configuration
+
+        var body: some View {
+            let isPressed = pressed && isEnabled
+            configuration.label
+                .scaleEffect(isPressed && !reduceMotion ? 0.98 : 1)
+                .opacity(isPressed ? 0.78 : 1)
+                .animation(reduceMotion ? nil : GT.Motion.press, value: isPressed)
+                .contentShape(Rectangle())
+                .overlay {
+                    if isEnabled {
+                        GTReleaseInsideTouch(pressing: { pressed = $0 }, activate: configuration.trigger)
+                            .accessibilityHidden(true)
+                    }
+                }
+                .accessibilityAddTraits(.isButton)
+                .accessibilityAction {
+                    if isEnabled { configuration.trigger() }
+                }
+        }
+
+    }
+}
+
+/// Tracks touch down and release without a tap recognizer's time limit.
+private struct GTReleaseInsideTouch: UIViewRepresentable {
+    let pressing: (Bool) -> Void
+    let activate: () -> Void
+
+    func makeCoordinator() -> Coordinator { Coordinator(touch: self) }
+
+    func makeUIView(context: Context) -> UIView {
+        let view = UIView()
+        let hold = UILongPressGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.track(_:)))
+        hold.minimumPressDuration = 0
+        hold.cancelsTouchesInView = false
+        hold.delegate = context.coordinator
+        view.addGestureRecognizer(hold)
+        return view
+    }
+
+    func updateUIView(_ view: UIView, context: Context) {
+        context.coordinator.touch = self
+    }
+
+    static func dismantleUIView(_ view: UIView, coordinator: Coordinator) {
+        coordinator.stopWatchingScroll()
+    }
+
+    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+        var touch: GTReleaseInsideTouch
+        private var start: CGPoint?
+        private var scrollPans: [UIPanGestureRecognizer] = []
+
+        init(touch: GTReleaseInsideTouch) { self.touch = touch }
+
+        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
+                               shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer) -> Bool {
+            otherGestureRecognizer is UIPanGestureRecognizer
+        }
+
+        @objc func track(_ gesture: UILongPressGestureRecognizer) {
+            guard let view = gesture.view, let window = view.window else { return }
+            // The button itself can move with its scroll view during the press.
+            let location = gesture.location(in: window)
+            switch gesture.state {
+            case .began:
+                start = location
+                watchScroll(from: view)
+                if scrollPans.contains(where: { Self.hasPanned($0) }) { finishPress() }
+                else { touch.pressing(true) }
+            case .changed, .ended:
+                guard let start else { return }
+                let accepted = view.bounds.contains(gesture.location(in: view))
+                    && hypot(location.x - start.x, location.y - start.y) <= 8
+                    && !scrollPans.contains(where: { Self.hasPanned($0) })
+                if !accepted || gesture.state == .ended {
+                    finishPress()
+                    if accepted { touch.activate() }
+                }
+            case .cancelled, .failed:
+                finishPress()
+            default:
+                break
+            }
+        }
+
+        private func watchScroll(from view: UIView) {
+            var ancestor = view.superview
+            while let parent = ancestor {
+                if let scroll = parent as? UIScrollView {
+                    let pan = scroll.panGestureRecognizer
+                    pan.addTarget(self, action: #selector(scrollDidPan(_:)))
+                    scrollPans.append(pan)
+                }
+                ancestor = parent.superview
+            }
+        }
+
+        func stopWatchingScroll() {
+            for pan in scrollPans { pan.removeTarget(self, action: #selector(scrollDidPan(_:))) }
+            scrollPans.removeAll()
+        }
+
+        private static func hasPanned(_ pan: UIPanGestureRecognizer) -> Bool {
+            pan.state == .began || pan.state == .changed || pan.state == .ended
+        }
+
+        @objc private func scrollDidPan(_ pan: UIPanGestureRecognizer) {
+            if Self.hasPanned(pan) { finishPress() }
+        }
+
+        private func finishPress() {
+            start = nil
+            stopWatchingScroll()
+            touch.pressing(false)
+        }
     }
 }
 
@@ -1116,10 +1246,25 @@ struct GTActionButton: View {
     let role: GTActionRole
     var freeTablePresentation = false
     var secondaryTitle: String? = nil
+    var cancelOnDrag = false
     var minHeight: CGFloat = 56
     let action: () -> Void
 
     var body: some View {
+        styledButton
+            .gtTablePartTextCap()
+            .accessibilityLabel([title, secondaryTitle, price.isEmpty ? nil : price].compactMap { $0 }.joined(separator: ", "))
+    }
+
+    @ViewBuilder private var styledButton: some View {
+        if cancelOnDrag {
+            button.buttonStyle(GTReleaseInsidePress())
+        } else {
+            button.buttonStyle(GTPress())
+        }
+    }
+
+    private var button: some View {
         Button(action: action) {
             // The accent is laid out, not overlaid. As an overlay it took no part in
             // sizing, so at the accessibility text sizes it painted straight over the
@@ -1185,9 +1330,6 @@ struct GTActionButton: View {
             .frame(height: freeTablePresentation && !typeSize.isAccessibilitySize ? 87 : nil)
             .background { GTDockControlBackground() }
         }
-        .buttonStyle(GTPress(pressedScale: freeTablePresentation ? 0.97 : 0.98))
-        .gtTablePartTextCap()
-        .accessibilityLabel([title, secondaryTitle, price.isEmpty ? nil : price].compactMap { $0 }.joined(separator: ", "))
     }
 }
 
@@ -1274,20 +1416,26 @@ struct GTStableDockLayout: Layout {
 struct GTAnchoredDockFaceLayout: Layout {
     var minimumHeight: CGFloat = 0
     var scrollsBody = false
+    var scrollsHeader = false
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let width = proposal.width ?? 360
         let heights = subviews.map { $0.sizeThatFits(ProposedViewSize(width: width, height: nil)).height }
-        let height = (heights.first ?? 0) + 12 + (scrollsBody ? 0 : heights.dropFirst().reduce(0, +))
+        // The scrolling header still needs a viewport tall enough for a 44-point target.
+        let height = (scrollsHeader ? 52 : heights.first ?? 0) + 12
+            + (scrollsBody ? 0 : heights.dropFirst().reduce(0, +))
         return CGSize(width: width, height: max(height, minimumHeight, proposal.height ?? height))
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         guard subviews.count == 2 else { return }
+        let natural = ProposedViewSize(width: bounds.width, height: nil)
+        let headerHeight = scrollsHeader
+            ? max(0, bounds.height - subviews[1].sizeThatFits(natural).height - 12)
+            : nil
         subviews[0].place(at: bounds.origin, anchor: .topLeading,
-                          proposal: ProposedViewSize(width: bounds.width, height: nil))
-        let headerHeight = subviews[0].sizeThatFits(ProposedViewSize(width: bounds.width, height: nil)).height
-        let bodyHeight = scrollsBody ? max(0, bounds.height - headerHeight - 12) : nil
+                          proposal: ProposedViewSize(width: bounds.width, height: headerHeight))
+        let bodyHeight = scrollsBody ? max(0, bounds.height - subviews[0].sizeThatFits(natural).height - 12) : nil
         subviews[1].place(at: CGPoint(x: bounds.minX, y: bounds.maxY), anchor: .bottomLeading,
                           proposal: ProposedViewSize(width: bounds.width, height: bodyHeight))
     }

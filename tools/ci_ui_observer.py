@@ -16,6 +16,9 @@ import time
 APP = "com.michaelju.glasstable"
 ACTIVITY = re.compile(r"^\s*t =\s*[\d.]+s\s+(.+)")
 QUERY = re.compile(r"^Waiting [\d.]+s for .+ (?:Button|StaticText|Any|Slider|TextField|TextView|Switch|Table|CollectionView)(?:\b|$)")
+FAILED_CASE = re.compile(
+    r"Test Case '-\[GlassTableUITests\.[A-Za-z0-9_]+ [A-Za-z0-9_]+\]' failed \([\d.]+ seconds\)\."
+)
 MAX_FILE = 2 * 1024 * 1024
 MAX_LINE = 16384
 
@@ -141,6 +144,8 @@ class Observer:
             self.last_test = line
             self.event("test", offset=offset, line=line[:1000])
             self.pending = None
+            if FAILED_CASE.fullmatch(line):
+                self.notice(f"XCTest failure (run still in progress): {line}")
         if not activity:
             return
         text = activity.group(1)

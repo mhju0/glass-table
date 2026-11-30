@@ -37,8 +37,12 @@ struct FreeTableView: View {
     @State private var lastTurn = ""
     @State private var raising = false
     @State private var raiseAmount = 0
-    @State private var showHelp = false
-    @State private var helpTab = FreeTableHelpTab.hint
+    @State private var hint = PracticeHintPanel()
+    /// The win estimate for the decision `winDecision`, worked out once the hint opens.
+    @State private var winDecision = ""
+    @State private var winShare: Double?
+    @State private var winFollowsActions = true
+    @State private var winIsSampled = false
     @State private var revealFolded = false
     @State private var confirmNewTable = false
     @State private var confirmEndGame = false
@@ -63,11 +67,11 @@ struct FreeTableView: View {
     #endif
 
     private enum ProgressSheet: String, Identifiable {
-        case quest, review
+        case quest, review, history, guide
         var id: Self { self }
     }
 
-    private enum ReviewDestination { case recap, help }
+    private enum ReviewDestination { case recap, history }
 
     private var presentationTable: PracticeTableState? {
         #if DEBUG
@@ -116,8 +120,7 @@ struct FreeTableView: View {
                 if env["GT_DEMO_PRACTICE"] != nil, env["GT_DEMO_PLAY_GUIDE"] == nil { return }
                 #endif
                 PlayTableGuide.seen = true
-                helpTab = .rules
-                showHelp = true
+                progressSheet = .guide
             }
         }
         .onDisappear {
@@ -143,8 +146,7 @@ struct FreeTableView: View {
             }
         }
         .onChange(of: reduceMotion) { _, _ in cancelFeedback(); startReplay() }
-        .onChange(of: showHelp) { _, _ in requestFeedback(.tick) }
-        .onChange(of: helpTab) { _, _ in requestFeedback(.tick) }
+        .onChange(of: hint) { _, _ in requestFeedback(.tick) }
         .onChange(of: raiseAmount) { old, new in if old != new, raising { requestFeedback(.tick) } }
         .sensoryFeedback(trigger: feedbackPulse) { _, pulse in
             AppFeedback.hapticsEnabled ? pulse?.kind.sensory : nil
@@ -194,6 +196,12 @@ struct FreeTableView: View {
                                 progressSheet = nil
                             }, onClose: { progressSheet = nil })
                     }
+                case .history:
+                    FreeTableInfoSheet(content: .history, table: table, shownSteps: shownCount(table),
+                                       revealFolded: $revealFolded) { progressSheet = nil }
+                case .guide:
+                    FreeTableInfoSheet(content: .guide, table: table, shownSteps: shownCount(table),
+                                       revealFolded: $revealFolded) { progressSheet = nil }
                 }
             }
         }
@@ -271,28 +279,33 @@ struct FreeTableView: View {
     private func content(_ table: PracticeTableState) -> some View {
         GeometryReader { geometry in
             let availableHeight = geometry.size.height
-            if typeSize.isAccessibilitySize {
-                ScrollView {
+            let hintIsOpen = hint.face(at: PracticeHintPanel.decision(table)) != .closed
+            let limit = availableHeight * 0.62 - 40
+            let canPinActions = !raising && !isReplaying(table) && table.review == nil && table.currentSeat == 0
+            let actionLimit = min(availableHeight - 48, max(hintIsOpen ? 480 : 410, limit))
+            let dockLimit: CGFloat? = typeSize.isAccessibilitySize
+                ? max(0, canPinActions ? actionLimit : limit)
+                : hintIsOpen ? max(0, availableHeight - 160) : nil
+            Group {
+                if typeSize.isAccessibilitySize || hintIsOpen {
+                    ScrollView {
+                        VStack(spacing: 0) {
+                            questNudge(table)
+                            tableSurface(table).padding(.horizontal, 8)
+                        }
+                    }
+                    .accessibilityIdentifier("free-table-scroll")
+                } else {
                     VStack(spacing: 0) {
-                        sessionProgress(table)
-                        tableSurface(table).padding(.horizontal, 8)
+                        questNudge(table)
+                        tableSurface(table, fillsHeight: true)
+                            .padding(.horizontal, 8).padding(.bottom, 12)
+                            .frame(maxHeight: .infinity, alignment: .top)
                     }
                 }
-                    .safeAreaInset(edge: .bottom, spacing: 0) {
-                        // The help face's header sits above its scrolling body; at 0.55 a
-                        // 12 mini left that body about 117pt, shorter than one math tile.
-                        stableDock(table, heightLimit: availableHeight * 0.62 - 40)
-                    }
-            } else {
-                VStack(spacing: 0) {
-                    sessionProgress(table)
-                    tableSurface(table, fillsHeight: true)
-                        .padding(.horizontal, 8).padding(.bottom, 12)
-                        .frame(maxHeight: .infinity, alignment: .top)
-                }
-                .safeAreaInset(edge: .bottom, spacing: 0) {
-                    stableDock(table, heightLimit: nil)
-                }
+            }
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                stableDock(table, heightLimit: dockLimit)
             }
         }
         .gtChrome(leading: {
@@ -305,6 +318,14 @@ struct FreeTableView: View {
             }
         }, trailing: {
             Menu {
+                Button(language.text("퀘스트", "Quest")) { openQuest(table) }
+                    .disabled(isReplaying(table) || model.saveError != nil)
+                    .accessibilityIdentifier("free-menu-quest")
+                Button(language.text("핸드 기록", "Hand history")) { openReview(.history, handID: table.handID) }
+                    .accessibilityIdentifier("free-menu-history")
+                Button(language.text("테이블 안내", "Table guide")) { progressSheet = .guide }
+                    .accessibilityIdentifier("free-menu-guide")
+                Divider()
                 Button(language.text("게임 마치기", "End game"), role: .destructive) { confirmEndGame = true }
                 Button(language.text("새 게임 시작", "Start new game")) { confirmNewTable = true }
                 if !currentReviewSessions.isEmpty {
@@ -320,16 +341,22 @@ struct FreeTableView: View {
         })
     }
 
-    private func sessionProgress(_ table: PracticeTableState) -> some View {
+    /// The quest lives in the game menu; only an answer that is waiting shows on the table.
+    @ViewBuilder
+    private func questNudge(_ table: PracticeTableState) -> some View {
         let replaying = isReplaying(table)
-        return FreePlayProgressView(
-            hands: table.handNumber + (table.review != nil && !replaying ? 1 : 0),
-            quest: model.state.freePlayQuest, canAnswer: !replaying && awaitsQuestAnswer(table),
-            disabled: replaying || model.saveError != nil
-        ) {
-            guard presentationTable?.handID == table.handID, !isReplaying(table) else { return }
-            progressSheet = .quest
+        if !replaying, awaitsQuestAnswer(table) {
+            FreePlayProgressView(
+                hands: table.handNumber + (table.review != nil ? 1 : 0),
+                quest: model.state.freePlayQuest, canAnswer: true,
+                disabled: model.saveError != nil
+            ) { openQuest(table) }
         }
+    }
+
+    private func openQuest(_ table: PracticeTableState) {
+        guard presentationTable?.handID == table.handID, !isReplaying(table) else { return }
+        progressSheet = .quest
     }
 
     private func title(_ table: PracticeTableState) -> String {
@@ -473,17 +500,21 @@ struct FreeTableView: View {
         ActionSheet {
             GTStableDockLayout(heightLimit: heightLimit) {
                 GeometryReader { geometry in
-                    if heightLimit != nil {
-                        // Only scroll when the face is taller than the dock. A bouncing outer
-                        // scroll took some drags meant for the Help face's own scroll at AX5.
-                        ScrollView { dockFace(table, minimumHeight: geometry.size.height) }
-                            .scrollBounceBehavior(.basedOnSize)
-                            .accessibilityIdentifier("free-dock-content")
+                    // Keep all three actions below the scrolling header on both live faces.
+                    if heightLimit != nil, !raising, !isReplaying(table),
+                       table.review == nil, table.currentSeat == 0 {
+                        ViewThatFits(in: .vertical) {
+                            controls(table, minimumHeight: 0, scrollsHeader: true)
+                                .frame(maxHeight: .infinity)
+                            scrollingDockFace(table, height: geometry.size.height)
+                        }
+                    } else if heightLimit != nil {
+                        scrollingDockFace(table, height: geometry.size.height)
                     } else {
                         dockFace(table, minimumHeight: geometry.size.height)
                     }
                 }
-                dockSizingTemplates
+                dockSizingTemplates(table)
                     .hidden().accessibilityHidden(true).allowsHitTesting(false)
             }
             .accessibilityElement(children: .contain)
@@ -491,68 +522,47 @@ struct FreeTableView: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("free-dock")
+        // Here, not on `controls`, which the hidden sizing probe draws a second time.
+        .task(id: winRequest(table)) { await estimateWin(table) }
     }
 
-    @ViewBuilder
     private func dockFace(_ table: PracticeTableState, minimumHeight: CGFloat) -> some View {
-        ZStack(alignment: .top) {
-            if !showHelp {
-                controls(table, minimumHeight: minimumHeight)
-                    .transition(.opacity)
-            }
-            if showHelp {
-                FreeTableBackFace(table: table, frame: factsFrame(table),
-                                  shownSteps: shownCount(table), heroExposed: visualProjection(table)?.heroExposed ?? true,
-                                  shownPot: visualProjection(table)?.pot, tab: $helpTab,
-                                  revealFolded: $revealFolded, minimumHeight: minimumHeight,
-                                  onNext: {
-                                      showHelp = false
-                                      continueAfterHand(table)
-                                  }) { showHelp = false }
-                    .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(y: 7)))
-            }
-        }
-        .animation(reduceMotion ? nil : GT.Motion.fade, value: showHelp)
+        controls(table, minimumHeight: minimumHeight)
     }
 
-    // Reachable structures share the live presentation views; sizing never reads future cards.
+    private func scrollingDockFace(_ table: PracticeTableState, height: CGFloat) -> some View {
+        ScrollView { dockFace(table, minimumHeight: height) }
+            .scrollBounceBehavior(.basedOnSize)
+            .accessibilityIdentifier("free-dock-content")
+    }
+
+    private func hintCard(_ live: PracticeHint, at decision: String) -> some View {
+        FreeHintCard(hint: live, expanded: hint.face(at: decision) == .why,
+                     onWhy: { withDockMotion { hint.toggleWhy() } },
+                     onClose: { withDockMotion { hint.dismiss() } })
+    }
+
+    /// The dock fits the face it shows, so no band is left between the turn row and the
+    /// buttons. Turns share one height (yours, with the Hint button), so the table holds
+    /// still while seats act; a warning, the hint, Raise or the result makes it taller,
+    /// growing up from the buttons. Sizing never reads future cards.
     @ViewBuilder
-    private var dockSizingTemplates: some View {
-        ForEach([nil, language.text("남은 칩 전부로 콜해요", "Calling puts you all in"),
-                 language.text("올인이 작아서 다시 올릴 수 없어요", "Their all-in was short, so no re-raise")], id: \.self) { warning in
+    private func dockSizingTemplates(_ table: PracticeTableState) -> some View {
+        if !isReplaying(table), table.review != nil {
+            // The result body scrolls, so it has no natural height to measure live.
             VStack(alignment: .leading, spacing: 12) {
-                dockHeader(language.text("선택할 차례", "Your turn"), warning: warning, onMath: {})
+                dockHeader(language.text("핸드가 끝났어요", "Hand over"), warning: nil)
+                resultBody(netText: language.text("+100칩", "+100 chips"), positive: true,
+                           onNext: {}, onReview: {}, onChange: {}) { Color.clear }
+            }
+        } else {
+            controls(table, minimumHeight: 0)
+            VStack(alignment: .leading, spacing: 12) {
+                turnHeader(warning: nil, price: 14, pot: 100, onHint: {})
                 actionSlots(owed: 14, price: 14, allIn: true, bet: false,
                             foldEnabled: false, middleEnabled: false, raiseEnabled: false,
                             reason: "", onFold: {}, onMiddle: {}, onRaise: {})
             }
-        }
-        ForEach([language.text("\(seatName(3)) 차례", "\(seatName(3))'s turn"),
-                 language.text("카드를 나눠요", "Dealing"),
-                 language.text("끝까지 펼쳐요", "Running it out")], id: \.self) { title in
-            VStack(alignment: .leading, spacing: 12) {
-                dockHeader(title, warning: nil, onMath: {})
-                actionSlots(owed: 14, price: 14, allIn: true, bet: false,
-                            foldEnabled: false, middleEnabled: false, raiseEnabled: false,
-                            reason: "", onFold: {}, onMiddle: {}, onRaise: {})
-                skipLink(enabled: false, action: {})
-            }
-        }
-        VStack(alignment: .leading, spacing: 12) {
-            let sizing = FreeRaisePresentation(street: .preflop, minimum: 4, maximum: 100,
-                                               committed: 0, currentBet: 2, pot: 3, toCall: 2)
-            raiseHeader(sizing, amount: 100, onCancel: {}, onMath: {})
-            raiseBody(sizing, amount: 100, onAmount: { _ in }, onStep: { _ in }, onConfirm: {})
-        }
-        VStack(alignment: .leading, spacing: 12) {
-            dockHeader(language.text("핸드가 끝났어요", "Hand over"), warning: nil, onMath: {})
-            resultBody(netText: language.text("+100칩", "+100 chips"), positive: true,
-                       onNext: {}, onReview: {}, onChange: {}) { Color.clear }
-        }
-        VStack(alignment: .leading, spacing: 12) {
-            FreeTableBackHeader(tab: .constant(.hint), onClose: {})
-            FreeTableMathSummary(pot: 100, call: 14, need: 25,
-                                 hand: language.text("Q 원 페어", "Pair of queens"), top: nil, hole: [])
         }
     }
 
@@ -562,19 +572,37 @@ struct FreeTableView: View {
             .disabled(!enabled)
     }
 
-    private func controls(_ table: PracticeTableState, minimumHeight: CGFloat) -> some View {
-        GTAnchoredDockFaceLayout(minimumHeight: minimumHeight,
-                                 scrollsBody: !isReplaying(table) && table.review != nil) {
-            if raising && !isReplaying(table), table.review == nil {
-                raiseHeader(FreeRaisePresentation(table: table), amount: raiseAmount,
-                            onCancel: { raising = false }, onMath: { helpTab = .hint; showHelp = true })
-            } else if !isReplaying(table), table.review == nil, table.currentSeat == 0 {
-                VStack(alignment: .leading, spacing: GT.Space.related) {
-                    statusRow(table)
-                    turnFacts(table)
-                }
+    @ViewBuilder
+    private func dockHeading(_ table: PracticeTableState) -> some View {
+        if raising && !isReplaying(table), table.review == nil {
+            raiseHeader(FreeRaisePresentation(table: table), amount: raiseAmount,
+                        onCancel: { withDockMotion { raising = false } })
+        } else if !isReplaying(table), table.review == nil, table.currentSeat == 0 {
+            let decision = PracticeHintPanel.decision(table)
+            if let live = liveHint(table), hint.face(at: decision) != .closed {
+                hintCard(live, at: decision).transition(.opacity)
             } else {
-                statusRow(table)
+                let frame = table.frame(after: shownCount(table))
+                turnHeader(warning: warning(table), price: FreeDockChoices(frame: frame).price, pot: frame.pot,
+                           onHint: liveHint(table) == nil ? nil : { withDockMotion { hint.show(at: decision) } })
+            }
+        } else {
+            statusRow(table)
+        }
+    }
+
+    private func controls(_ table: PracticeTableState, minimumHeight: CGFloat,
+                          scrollsHeader: Bool = false) -> some View {
+        GTAnchoredDockFaceLayout(minimumHeight: minimumHeight,
+                                 scrollsBody: !isReplaying(table) && table.review != nil,
+                                 scrollsHeader: scrollsHeader) {
+            if scrollsHeader {
+                let hintIsOpen = hint.face(at: PracticeHintPanel.decision(table)) != .closed
+                ScrollView { dockHeading(table) }
+                    .scrollBounceBehavior(.basedOnSize)
+                    .accessibilityIdentifier(hintIsOpen ? "free-hint-content" : "free-turn-content")
+            } else {
+                dockHeading(table)
             }
             Group {
             if isReplaying(table) {
@@ -599,7 +627,34 @@ struct FreeTableView: View {
         }
         .disabled(model.saveError != nil)
         .animation(reduceMotion ? nil : GT.Motion.change, value: raising)
+        .animation(reduceMotion ? nil : GT.Motion.fade, value: hint)
         .animation(reduceMotion ? nil : GT.Motion.change, value: isReplaying(table))
+    }
+
+    /// The open hint's decision while its win estimate is still missing.
+    private func winRequest(_ table: PracticeTableState) -> String? {
+        let decision = PracticeHintPanel.decision(table)
+        guard hint.face(at: decision) != .closed, winDecision != decision,
+              let live = liveHint(table), live.toCall > 0, !live.hasContestedSidePot else { return nil }
+        return decision
+    }
+
+    /// Reads each opponent's range off the main actor.
+    private func estimateWin(_ table: PracticeTableState) async {
+        guard let decision = winRequest(table) else { return }
+        let worker = Task.detached(priority: .userInitiated) {
+            PracticeWinChance(table: table, isCancelled: { Task.isCancelled })
+        }
+        let chance = await withTaskCancellationHandler(operation: { await worker.value }, onCancel: { worker.cancel() })
+        // Keep it only for the decision still on screen.
+        guard !Task.isCancelled, let shown = presentationTable,
+              PracticeHintPanel.decision(shown) == decision else { return }
+        withDockMotion {
+            winDecision = decision
+            winShare = chance?.share
+            winFollowsActions = chance?.followsActions ?? true
+            winIsSampled = if case .some(.sampled(_)) = chance?.method { true } else { false }
+        }
     }
 
     private func dockTitle(_ table: PracticeTableState) -> String {
@@ -634,61 +689,58 @@ struct FreeTableView: View {
     }
 
     private func statusRow(_ table: PracticeTableState) -> some View {
-        dockHeader(dockTitle(table), warning: warning(table)) {
-            openReview(.help, handID: table.handID)
-        }
+        dockHeader(dockTitle(table), warning: warning(table))
     }
 
-    /// What the choice costs and what is in the middle, in the dock's otherwise blank area.
-    private func turnFacts(_ table: PracticeTableState) -> some View {
-        let frame = table.frame(after: shownCount(table))
-        let price = FreeDockChoices(frame: frame).price
+    /// The hint for the decision on screen, from public facts only. Nil while the learner's
+    /// cards are still being dealt or nothing is theirs to decide.
+    private func liveHint(_ table: PracticeTableState) -> PracticeHint? {
+        guard !isReplaying(table), table.review == nil, table.currentSeat == 0,
+              visualProjection(table)?.heroExposed ?? true,
+              let hint = PracticeHint(table: table) else { return nil }
+        guard winDecision == PracticeHintPanel.decision(table) else { return hint }
+        return hint.with(winShare: winShare, followsActions: winFollowsActions, sampled: winIsSampled)
+    }
+
+    /// "Your turn", the price and the pot on one line, and the Hint button.
+    private func turnHeader(warning: String?, price: Int, pot: Int, onHint: (() -> Void)?) -> some View {
+        let facts = price == 0
+            ? language.text("콜할 칩 없음 · 팟 \(pot)칩", "Nothing to call · Pot \(pot)")
+            : language.text("콜 \(price)칩 · 팟 \(pot)칩", "Call \(price) · Pot \(pot)")
+        // Beside the button a large title is left one letter wide, so it goes above.
         let layout = typeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
-            : AnyLayout(HStackLayout(alignment: .top, spacing: 28))
-        return layout {
-            turnFact(language.text("콜하려면", "To call"),
-                     price == 0 ? language.text("낼 칩 없음", "Nothing")
-                                : language.text("\(price)칩", "\(price) \(price == 1 ? "chip" : "chips")"))
-            turnFact(language.text("팟", "Pot"),
-                     language.text("\(frame.pot)칩", "\(frame.pot) \(frame.pot == 1 ? "chip" : "chips")"))
-        }
-        .padding(.horizontal, GT.Space.related)
-        .padding(.vertical, GT.Space.compact)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(GT.supportFill, in: RoundedRectangle(cornerRadius: GT.Radius.panel))
-        .overlay(RoundedRectangle(cornerRadius: GT.Radius.panel).strokeBorder(GT.supportEdge, lineWidth: 1))
-        .gtTablePartTextCap()
-        .accessibilityIdentifier("free-turn-facts")
-    }
-
-    private func turnFact(_ label: String, _ value: String) -> some View {
-        // At accessibility sizes a stacked label and value push the actions off the screen.
-        let layout = typeSize.isAccessibilitySize
-            ? AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 8))
-            : AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
-        return layout {
-            Text(label).font(GT.semibold(13)).foregroundStyle(GT.supportInk)
-                .fixedSize(horizontal: false, vertical: true)
-            Text(value).font(GT.title(22).monospacedDigit()).foregroundStyle(GT.supportInk)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .accessibilityElement(children: .combine)
-    }
-
-    private func dockHeader(_ title: String, warning: String?, onMath: @escaping () -> Void) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            // Beside the pill a large title is left one letter wide, so it goes above.
-            let layout = typeSize.isAccessibilitySize
-                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
-                : AnyLayout(HStackLayout(alignment: .center, spacing: 8))
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: 8))
+        return VStack(alignment: .leading, spacing: 6) {
             layout {
-                Text(title).font(GT.title(18)).foregroundStyle(GT.ink)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("free-table-status")
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(language.text("선택할 차례", "Your turn")).font(GT.title(18)).foregroundStyle(GT.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("free-table-status")
+                    Text(facts).font(GT.body(14).monospacedDigit()).foregroundStyle(GT.inkSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .gtTablePartTextCap()
+                        .accessibilityLabel(price == 0
+                            ? language.text("콜할 칩 없음, 팟 \(pot)칩", "Nothing to call, pot \(pot) chips")
+                            : language.text("콜하려면 \(price)칩, 팟 \(pot)칩", "To call \(price) chips, pot \(pot) chips"))
+                        .accessibilityIdentifier("free-turn-facts")
+                }
                 if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
-                mathPill(onMath: onMath)
+                if let onHint { hintButton(action: onHint) }
             }
+            if let warning {
+                Text(warning).font(GT.body(13)).foregroundStyle(GT.cta)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    private func dockHeader(_ title: String, warning: String?) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(title).font(GT.title(18)).foregroundStyle(GT.ink)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(minHeight: 44, alignment: .leading)
+                .accessibilityIdentifier("free-table-status")
             if let warning {
                 Text(warning).font(GT.body(13)).foregroundStyle(GT.cta)
                     .fixedSize(horizontal: false, vertical: true)
@@ -730,49 +782,68 @@ struct FreeTableView: View {
             raiseReason = reason
         }
         let canAct = enabled && model.saveError == nil
+        let suggested: GTActionRole? = canAct && hint.face(at: PracticeHintPanel.decision(table)) != .closed
+            ? liveHint(table).map { Self.role(of: $0.verdict) } : nil
         return actionSlots(owed: owed, price: price, allIn: allIn, bet: bet,
                            foldEnabled: canAct && actions.contains(.fold),
                            middleEnabled: canAct && actions.contains(owed == 0 ? .check : .call),
                            raiseEnabled: canAct && minimumRaise != nil,
-                           reason: reason, raiseReason: raiseReason,
+                           reason: reason, raiseReason: raiseReason, suggested: suggested,
                            onFold: { choose(.fold, table: table) },
                            onMiddle: { choose(owed == 0 ? .check : .call, table: table) },
                            onRaise: {
             guard let minimumRaise else { return }
             raiseAmount = minimumRaise
             requestFeedback(.tick)
-            raising = true
+            withDockMotion {
+                hint.dismiss()
+                raising = true
+            }
         })
+    }
+
+    /// A dock change the learner asked for, animated with the table making room for it.
+    private func withDockMotion(_ change: () -> Void) {
+        withAnimation(reduceMotion ? nil : GT.Motion.change, change)
+    }
+
+    static func role(of action: PracticeAction) -> GTActionRole {
+        switch action {
+        case .fold: .fold
+        case .check, .call: .passive
+        case .raise: .aggressive
+        }
     }
 
     private func actionSlots(owed: Int, price: Int, allIn: Bool, bet: Bool,
                              foldEnabled: Bool, middleEnabled: Bool, raiseEnabled: Bool,
-                             reason: String, raiseReason: String? = nil, onFold: @escaping () -> Void,
+                             reason: String, raiseReason: String? = nil, suggested: GTActionRole? = nil,
+                             onFold: @escaping () -> Void,
                              onMiddle: @escaping () -> Void, onRaise: @escaping () -> Void) -> some View {
         let layout = typeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(spacing: 8))
             : AnyLayout(HStackLayout(spacing: 8))
         return layout {
             freeAction(language.text("폴드", "Fold"), price: "", role: .fold,
-                       enabled: foldEnabled,
+                       enabled: foldEnabled, suggested: suggested == .fold,
                        reason: owed == 0 ? language.text("따라갈 금액이 없어 폴드할 수 없어요", "Fold is unavailable because nothing is owed") : reason,
                        action: onFold)
                 .accessibilityIdentifier("free-fold")
             freeAction(owed == 0 ? language.text("체크", "Check")
                        : allIn ? language.text("올인", "All in") : language.text("콜", "Call"),
                        price: owed == 0 ? "" : language.text("\(price)칩", "\(price)"), role: .passive,
-                       enabled: middleEnabled, reason: reason, action: onMiddle)
+                       enabled: middleEnabled, suggested: suggested == .passive, reason: reason, action: onMiddle)
                 .accessibilityIdentifier(owed == 0 ? "free-check" : "free-call")
             freeAction(bet ? language.text("벳", "Bet") : language.text("레이즈", "Raise"),
                        price: "", role: .aggressive, enabled: raiseEnabled,
-                       reason: raiseReason ?? reason,
+                       suggested: suggested == .aggressive, reason: raiseReason ?? reason,
                        action: onRaise)
                 .accessibilityIdentifier("free-raise")
         }
     }
 
     private func freeAction(_ title: String, price: String, role: GTActionRole,
-                            enabled: Bool, reason: String,
+                            enabled: Bool, suggested: Bool = false, reason: String,
                             action: @escaping () -> Void) -> some View {
         let meaning: String = switch role {
         case .fold: language.text("이번 판 포기", "Give up")
@@ -783,10 +854,19 @@ struct FreeTableView: View {
             ? language.text("먼저 걸기", "Bet first") : language.text("더 올리기", "Increase")
         }
         return GTActionButton(title: title, price: price, role: role,
-                       freeTablePresentation: true, secondaryTitle: meaning,
+                       freeTablePresentation: true, secondaryTitle: meaning, cancelOnDrag: true,
                        minHeight: 87, action: action)
+            .overlay {
+                // The hint's pick: a green edge, so the suggestion is visible without covering the price.
+                if suggested {
+                    RoundedRectangle(cornerRadius: GT.Radius.control, style: .continuous)
+                        .strokeBorder(GT.green, lineWidth: 2.5)
+                        .allowsHitTesting(false)
+                }
+            }
             .disabled(!enabled).opacity(enabled ? 1 : 0.45)
             .accessibilityHint(enabled ? actionMeaning(role, price: price) : reason)
+            .accessibilityValue(suggested ? language.text("힌트가 고른 선택", "Hint's pick") : "")
     }
 
     private func actionMeaning(_ role: GTActionRole, price: String) -> String {
@@ -799,9 +879,9 @@ struct FreeTableView: View {
         }
     }
 
-    private func mathPill(onMath: @escaping () -> Void) -> some View {
-        Button(action: onMath) {
-            Label(language.text("선택 도움말", "Decision help"), systemImage: "lightbulb")
+    private func hintButton(action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label(language.text("힌트", "Hint"), systemImage: "lightbulb")
                 .fixedSize(horizontal: true, vertical: false)
                 .font(GT.semibold(14)).foregroundStyle(GT.supportInk)
                 .padding(.horizontal, GT.Space.related).frame(minHeight: 36)
@@ -811,24 +891,20 @@ struct FreeTableView: View {
         }
         .buttonStyle(GTPress())
         .gtTablePartTextCap()
-        .accessibilityIdentifier("free-table-help")
+        .accessibilityHint(language.text("초보자 차트가 고를 선택을 보여 줘요", "Shows what the beginner chart would pick"))
+        .accessibilityIdentifier("free-hint-show")
     }
 
     private func raiseHeader(_ sizing: FreeRaisePresentation, amount: Int,
-                             onCancel: @escaping () -> Void, onMath: @escaping () -> Void) -> some View {
+                             onCancel: @escaping () -> Void) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             if typeSize.isAccessibilitySize {
-                // Beside the back arrow a large one-line pill runs past the dock's edge.
-                VStack(alignment: .leading, spacing: 8) {
-                    raiseBack(onCancel: onCancel)
-                    mathPill(onMath: onMath)
-                }
+                raiseBack(onCancel: onCancel)
                 raiseAmountTitle(sizing, amount: amount, besideControls: false)
             } else {
                 HStack(alignment: .center, spacing: 8) {
                     raiseBack(onCancel: onCancel)
                     raiseAmountTitle(sizing, amount: amount, besideControls: true)
-                    mathPill(onMath: onMath)
                 }
             }
             ScrollView {
@@ -1007,9 +1083,7 @@ struct FreeTableView: View {
         }
         switch destination {
         case .recap: progressSheet = .review
-        case .help:
-            helpTab = .hint
-            showHelp = true
+        case .history: progressSheet = .history
         }
     }
 
@@ -1141,6 +1215,7 @@ struct FreeTableView: View {
 
     private func choose(_ action: PracticeAction, table: PracticeTableState) {
         guard presentationTable == table, !isReplaying(table), acceptsNewTap else { return }
+        hint.dismiss()
         let allIn: Bool
         switch action {
         case .call: allIn = table.amountToCall == table.seats[0].stack
@@ -1176,19 +1251,6 @@ struct FreeTableView: View {
     private func visualProjection(_ table: PracticeTableState) -> FreeTableReplayProjection? {
         guard let plan = replayPlan, plan.table.handID == table.handID else { return nil }
         return replayCursor.projection(plan: plan)
-    }
-
-    private func factsFrame(_ table: PracticeTableState) -> PracticeTableFrame {
-        var frame = table.frame(after: shownCount(table))
-        if let projection = visualProjection(table) {
-            frame.boardCount = projection.visibleBoard.count
-            if frame.street != projection.frame.street {
-                frame.streetCommitted = Array(repeating: 0, count: table.seatCount)
-                frame.lastEvent = Array(repeating: nil, count: table.seatCount)
-            }
-            frame.street = projection.frame.street
-        }
-        return frame
     }
 
     private func stopReplay() {
@@ -1405,9 +1467,17 @@ struct FreeTableView: View {
             raising = true
             raiseAmount = sizing.minimum
         }
-        if let backTab {
-            showHelp = true
-            helpTab = backTab == "rules" ? .rules : backTab == "hand" ? .hand : .hint
+        switch backTab {
+        case "rules": progressSheet = .guide
+        case "hand": progressSheet = .history
+        case "why":
+            raising = false
+            hint.show(at: PracticeHintPanel.decision(fixture))
+            hint.toggleWhy()
+        case .some:
+            raising = false
+            hint.show(at: PracticeHintPanel.decision(fixture))
+        case nil: break
         }
         demoTable = fixture
         shownHandID = fixture.handID
@@ -1485,20 +1555,48 @@ enum FreeTableWords {
 
     /// The beginner chart's rule for a hand of this strength. The hint and the hand
     /// review both read it from here.
-    static func chartAdvice(_ strength: PracticeCoachStep.Strength, language: LearningLanguage) -> String {
-        switch strength {
+    static func potShare(callCost: Int, pot: Int, in language: LearningLanguage) -> String {
+        if let denominator = PracticeHint.oneIn(callCost: callCost, pot: pot) {
+            return language.text("팟의 1/\(denominator)", "1/\(denominator) of the pot")
+        }
+        let percent = 100 * Double(callCost) / Double(pot)
+        if abs(percent - percent.rounded()) < 0.000_001 {
+            let value = Int(percent.rounded())
+            return language.text("팟의 \(value)%", "\(value)% of the pot")
+        }
+        let value = String(format: "%.2f", percent)
+        return language.text("팟의 약 \(value)%", "about \(value)% of the pot")
+    }
+
+    static func chartAdvice(_ strength: PracticeCoachStep.Strength, recommendation: PracticeAction?,
+                            isRefundedCall: Bool, language: LearningLanguage) -> String {
+        if recommendation == .call && isRefundedCall {
+            return language.text("받아 주는 상대가 없는 칩은 돌아와요. 이 콜은 무료예요.",
+                                 "Unmatched chips come back, so calling here costs nothing.")
+        }
+        switch (strength, recommendation) {
+        case (.premium, .call), (.strong, .call), (.topPair, .call):
+            return language.text("지금은 레이즈할 수 없어요. 콜하면 계속할 수 있어요.",
+                                 "Raising is unavailable here. Call to stay in the hand.")
+        case (.premium, .check), (.strong, .check), (.topPair, .check):
+            return language.text("지금은 추가로 걸 수 없어요. 체크하면 계속할 수 있어요.",
+                                 "You can't bet here. Check to stay in the hand.")
+        default:
+            break
+        }
+        return switch strength {
         case .premium: language.text("가장 좋은 시작 패(상위 \(PracticeHandCoach.premiumPercent)%)는 레이즈해요.",
                                      "Raise your best starting hands (the top \(PracticeHandCoach.premiumPercent)%).")
-        case .playable: language.text("괜찮은 시작 패는 싸게 콜하거나 체크해요.",
-                                      "Call cheaply or check decent hands.")
+        case .playable: language.text("이 차트는 괜찮은 시작 패면 가격과 관계없이 콜해요. 무료면 체크해요.",
+                                      "The chart calls with decent starting hands regardless of price and checks when free.")
         case .weak: language.text("약한 시작 패는 칩이 들면 포기해요. 공짜면 체크해요.",
                                   "Fold weak starting hands when they cost chips. Check when it's free.")
         case .strong, .topPair: language.text("탑 페어 이상이면 벳하거나 레이즈해서 팟을 키워요.",
                                               "With top pair or better, bet or raise to build the pot.")
         case .weakPair: language.text("약한 페어는 체크하고, 작은 벳만 콜해요.",
                                       "With a weak pair, check, and call only small bets.")
-        case .draw: language.text("드로우는 가격이 쌀 때만 콜해요. 카드 두 장이 남았으면 세 번에 한 번, 한 장이면 다섯 번에 한 번쯤 완성돼요.",
-                                  "Call with a draw only when it's cheap. It comes in about 1 time in 3 with two cards to come, 1 in 5 with one.")
+        case .draw: language.text("이 차트는 가격이 낮을 때만 드로우로 콜해요. 완성 확률은 도움되는 카드에 따라 달라요.",
+                                  "This chart calls with draws only at a low price. Your chances depend on which cards help.")
         case .air: language.text("아무것도 없으면 체크하거나 포기해요.", "With nothing, check or fold.")
         }
     }
@@ -1527,274 +1625,44 @@ enum FreeTableWords {
 
 // MARK: - Help panel
 
-enum FreeTableHelpTab: Hashable { case hint, hand, rules }
-
-@MainActor
-enum FreeTableCloseSymbol {
-    private static let cropped = crop()
-    static var image: UIImage { cropped.image }
-    static var sourceBounds: CGRect { cropped.bounds }
-    static var opaquePixelCount: Int { cropped.count }
-
-    // SF Symbols include transparent alignment gutters. Crop only those pixels,
-    // then let the body-scaled canvas and the minimum target size handle layout.
-    private static func crop() -> (image: UIImage, bounds: CGRect, count: Int) {
-        let symbol = UIImage(systemName: "arrow.clockwise",
-            withConfiguration: UIImage.SymbolConfiguration(pointSize: 128, weight: .regular))
-        guard let symbol else { return (UIImage(), .zero, 0) }
-        let template = symbol.withTintColor(.white, renderingMode: .alwaysOriginal)
-        let raster = UIGraphicsImageRenderer(size: template.size).image { _ in template.draw(at: .zero) }
-        guard let source = raster.cgImage else { return (symbol.withRenderingMode(.alwaysTemplate), .zero, 0) }
-        let width = source.width, height = source.height
-        var bytes = [UInt8](repeating: 0, count: width * height * 4)
-        guard let context = CGContext(data: &bytes, width: width, height: height,
-            bitsPerComponent: 8, bytesPerRow: width * 4,
-            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else {
-            return (symbol.withRenderingMode(.alwaysTemplate), .zero, 0)
-        }
-        context.draw(source, in: CGRect(x: 0, y: 0, width: width, height: height))
-        var left = width, top = height, right = 0, bottom = 0, count = 0
-        for y in 0..<height {
-            for x in 0..<width where bytes[(y * width + x) * 4 + 3] > 0 {
-                left = min(left, x); top = min(top, y)
-                right = max(right, x + 1); bottom = max(bottom, y + 1); count += 1
-            }
-        }
-        let bounds = CGRect(x: left, y: top, width: right - left, height: bottom - top)
-        guard let visible = source.cropping(to: bounds) else {
-            return (symbol.withRenderingMode(.alwaysTemplate), .zero, 0)
-        }
-        let image = UIImage(cgImage: visible, scale: raster.scale,
-                            orientation: .up).withRenderingMode(.alwaysTemplate)
-        return (image, bounds, count)
-    }
-}
-
-private struct FreeTableBackHeader: View {
+/// Hand history and the table guide, opened from the game menu.
+private struct FreeTableInfoSheet: View {
+    enum Content { case history, guide }
     @Environment(\.learningLanguage) private var language
-    @Environment(\.dynamicTypeSize) private var typeSize
-    @ScaledMetric(relativeTo: .body) private var firstRoleMetric = 18
-    @ScaledMetric(relativeTo: .body) private var closeSymbolSize = 17
-    @Binding var tab: FreeTableHelpTab
-    let onClose: () -> Void
-    var body: some View {
-        Group {
-            if typeSize.isAccessibilitySize {
-                VStack(alignment: .leading, spacing: 6) {
-                    close
-                    ScrollView(.horizontal) { tabs }
-                        .accessibilityElement(children: .contain)
-                        .accessibilityIdentifier("free-back-tabs")
-                }
-            } else {
-                HStack(alignment: .top, spacing: 6) { tabs; close }
-            }
-        }
-        .padding(.top, min(GT.Space.sheet,
-            GT.TextRole.title(18).inkLeading(in: language) * firstRoleMetric / 18))
-    }
-    private var tabs: some View {
-        HStack(spacing: 6) {
-            button(.hint, language.text("선택 도움말", "Help"))
-            button(.hand, language.text("핸드 기록", "History"))
-            button(.rules, language.text("테이블 안내", "Guide"))
-        }
-    }
-    private var close: some View {
-        Button(action: onClose) {
-            let tile = max(ChromeGlyph.tile, closeSymbolSize + 22)
-            Image(uiImage: FreeTableCloseSymbol.image).resizable().scaledToFit()
-                .frame(width: closeSymbolSize, height: closeSymbolSize)
-                .frame(width: tile, height: tile)
-                .background { GTControlBackground() }
-                .frame(minWidth: 44, minHeight: 44,
-                       alignment: typeSize.isAccessibilitySize ? .topLeading : .trailing)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(GTPress())
-            .foregroundStyle(GT.ink).accessibilityLabel(language.text("테이블로 돌아가기", "Back to table"))
-            .accessibilityIdentifier("free-table-back-close")
-    }
-    private func button(_ value: FreeTableHelpTab, _ title: String) -> some View {
-        GTChoiceButton(title: title, selected: tab == value, minHeight: 44) { tab = value }
-            .fixedSize(horizontal: typeSize.isAccessibilitySize, vertical: false)
-            .accessibilityIdentifier("free-back-\(value)")
-            .accessibilityHint(destinationHint(value))
-            .accessibilityAddTraits(tab == value ? .isSelected : [])
-    }
-    private func destinationHint(_ value: FreeTableHelpTab) -> String {
-        switch value {
-        case .hint: language.text("콜 가격과 선택 가능한 초보자 차트 도움말을 봐요", "See the call price and optional beginner-chart suggestion")
-        case .hand: language.text("행동 순서와 칩 이동을 돌아봐요", "Review actions and chip movement")
-        case .rules: language.text("테이블과 컴퓨터의 선택 방식을 알아봐요", "Learn the table and computer choices")
-        }
-    }
-}
-
-struct FreeMathDots {
-    static func count(neededPercent: Int?) -> Int? {
-        guard let neededPercent, Double(neededPercent) >= 100.0 / 6 else { return nil }
-        return (2...6).min { abs(Double(neededPercent) / 100 - 1.0 / Double($0))
-            < abs(Double(neededPercent) / 100 - 1.0 / Double($1)) }
-    }
-}
-
-private struct FreeTableMathTiles: View {
-    @Environment(\.learningLanguage) private var language
-    @Environment(\.colorScheme) private var scheme
-    @Environment(\.dynamicTypeSize) private var typeSize
-    @ScaledMetric(relativeTo: .body) private var dotSize = 6
-    @ScaledMetric(relativeTo: .body) private var dotGap = 4
-    let pot: Int
-    let call: Int
-    let need: Int?
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            if typeSize.isAccessibilitySize {
-                ScrollView(.horizontal) { tiles }
-                    .accessibilityElement(children: .contain)
-                    .accessibilityIdentifier("free-math-row")
-            } else { tiles }
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("free-math-tiles")
-    }
-    private var tiles: some View {
-        HStack(alignment: .top, spacing: 6) {
-            tile(language.text("팟", "Pot"), value: "\(pot)", id: "pot",
-                 background: GT.tableFelt, ink: .white)
-            tile(language.text("콜", "Call"), value: "\(call)", id: "call",
-                 labelInk: scheme == .dark ? GT.cta : Color(hex: 0x8A5500),
-                 background: scheme == .dark ? GT.cta.opacity(0.12) : Color(hex: 0xF5E6C8),
-                 ink: scheme == .dark ? GT.cta : Color(hex: 0x6B4300))
-            tile(language.text("필요 지분", "Need equity"), value: need.map { "\($0)%" } ?? "—", id: "need",
-                 background: scheme == .dark ? GT.glass : .white, ink: GT.ink,
-                 dots: FreeMathDots.count(neededPercent: need))
-        }
-    }
-    private func tile(_ label: String, value: String, id: String, labelInk: Color? = nil,
-                      background: Color, ink: Color, dots: Int? = nil) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(label).font(GT.semibold(13)).foregroundStyle(labelInk ?? ink)
-                .fixedSize(horizontal: typeSize.isAccessibilitySize, vertical: true)
-            HStack(spacing: 6) {
-                Text(value).font(GT.title(24)).monospacedDigit()
-                    .fixedSize(horizontal: typeSize.isAccessibilitySize, vertical: true)
-                if let dots { dotGrid(dots) }
-            }
-        }
-        .frame(maxWidth: typeSize.isAccessibilitySize ? nil : .infinity, alignment: .leading)
-        .gtInset(10, firstText: .semibold(13))
-        .fixedSize(horizontal: typeSize.isAccessibilitySize, vertical: false)
-        .foregroundStyle(ink).background(background, in: RoundedRectangle(cornerRadius: GT.Radius.tile))
-        .overlay(RoundedRectangle(cornerRadius: GT.Radius.tile)
-            .strokeBorder(scheme == .dark ? GT.border : Color(hex: 0xE3DAC7), lineWidth: 1))
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("free-math-\(id)")
-    }
-    private func dotGrid(_ count: Int) -> some View {
-        VStack(spacing: dotGap) {
-            ForEach(0..<((count + 1) / 2), id: \.self) { row in
-                HStack(spacing: dotGap) {
-                    ForEach(0..<2, id: \.self) { column in
-                        let index = row * 2 + column
-                        if index < count {
-                            if index == 0 {
-                                Circle().fill(Color(hex: 0xB37A12)).frame(width: dotSize, height: dotSize)
-                            } else {
-                                Circle().strokeBorder(GT.borderStrong, lineWidth: 1)
-                                    .frame(width: dotSize, height: dotSize)
-                            }
-                        } else { Color.clear.frame(width: dotSize, height: dotSize) }
-                    }
-                }
-            }
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(language.text("무승부가 없다면 약 \(count)번 중 1번", "Without ties, about 1 in \(count)"))
-    }
-}
-
-private struct FreeTableMathSummary: View {
-    @Environment(\.learningLanguage) private var language
-    @Environment(\.dynamicTypeSize) private var typeSize
-    let pot: Int
-    let call: Int
-    let need: Int?
-    let hand: String?
-    let top: Int?
-    let hole: [String]
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            FreeTableMathTiles(pot: pot, call: call, need: need)
-            if let need {
-                Text(PracticePriceCopy.threshold(need, language: language))
-                    .font(GT.body(15)).foregroundStyle(GT.inkSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                Text(language.text("점은 무승부가 없을 때의 대략적인 비율이에요.",
-                                   "The dots illustrate an approximate fraction without ties."))
-                    .font(GT.body(13)).foregroundStyle(GT.inkSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            HStack(alignment: .top, spacing: 8) {
-                Text(language.text("현재 패", "Hand")).font(GT.semibold(13))
-                if let hand { Text(hand).font(GT.semibold(15)) }
-                else {
-                    ForEach(hole, id: \.self) { raw in
-                        if let card = Card(raw) { PlayingCardView(card: card, size: 36) }
-                    }
-                    if let top, !typeSize.isAccessibilitySize { rankLabel(top) }
-                }
-            }.foregroundStyle(GT.ink).fixedSize(horizontal: false, vertical: true)
-             .accessibilityElement(children: .contain)
-             .accessibilityIdentifier("free-math-hand")
-            // Beside the cards a large rank wraps a word per line, so it takes its own row.
-            if hand == nil, let top, typeSize.isAccessibilitySize {
-                rankLabel(top).foregroundStyle(GT.ink).accessibilityIdentifier("free-math-rank")
-            }
-        }
-    }
-
-    private func rankLabel(_ top: Int) -> some View {
-        Text(PracticeDecisionFacts.startingHandRank(top, language: language)).font(GT.semibold(13))
-            .fixedSize(horizontal: false, vertical: true)
-            .padding(6).background(GT.glass, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-    }
-}
-
-private struct FreeTableBackFace: View {
-    @Environment(\.learningLanguage) private var language
+    let content: Content
     let table: PracticeTableState
-    let frame: PracticeTableFrame
     let shownSteps: Int
-    var heroExposed = true
-    var shownPot: Int?
-    @Binding var tab: FreeTableHelpTab
     @Binding var revealFolded: Bool
-    let minimumHeight: CGFloat
-    let onNext: () -> Void
     let onClose: () -> Void
-    /// The decision the learner asked for a suggestion on. A later decision starts hidden again.
-    @State private var suggestedAt: Int?
+
+    private var frame: PracticeTableFrame { table.frame(after: shownSteps) }
 
     var body: some View {
-        GTAnchoredDockFaceLayout(minimumHeight: minimumHeight, scrollsBody: true) {
-            FreeTableBackHeader(tab: $tab, onClose: onClose)
+        NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    switch tab {
-                    case .hint: hint
-                    case .hand: hand
-                    case .rules: rules
+                    Text(content == .history ? language.text("핸드 기록", "Hand history")
+                                             : language.text("테이블 보는 법", "How to read the table"))
+                        .font(GT.title(26)).foregroundStyle(GT.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityAddTraits(.isHeader)
+                    switch content {
+                    case .history: hand
+                    case .guide:
+                        rules
+                        PrimaryCTAButton(title: language.text("테이블로 가기", "Go to the table"), action: onClose)
+                            .accessibilityIdentifier("play-table-guide-close")
                     }
-                }.frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .gtContentEdge()
             }
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier("free-back-content")
-            .clipped()
+            .accessibilityIdentifier("free-info-content")
+            .background(FeltBackground())
+            .gtChrome(leading: { ChromeButton.close(onClose).accessibilityIdentifier("free-info-close") })
+            .gtSheetSurface()
         }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("free-table-help-sheet")
+        .accessibilityIdentifier(content == .history ? "free-history-sheet" : "play-table-guide-sheet")
     }
 
     private func panel<C: View>(_ label: String, @ViewBuilder _ content: () -> C) -> some View {
@@ -1806,78 +1674,6 @@ private struct FreeTableBackFace: View {
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
         .gtPanel()
-    }
-
-    // MARK: Hint
-
-    @ViewBuilder private var hint: some View {
-        if frame.settled {
-            panel(language.text("이 핸드를 돌아봐요", "Review this hand")) {
-                Text(language.text("지금은 고를 행동이 없어요. ‘핸드 기록’에서 선택과 칩 이동을 확인해요.",
-                                   "There is no decision left. Open History to review your choices and chip movement."))
-                    .font(GT.body(16)).fixedSize(horizontal: false, vertical: true)
-                SecondaryCTAButton(title: language.text("이 핸드 보기", "Review this hand")) { tab = .hand }
-                    .accessibilityIdentifier("free-finished-help-review")
-                SecondaryCTAButton(title: table.isGameOver
-                    ? language.text("새 게임 시작", "Start new game")
-                    : language.text("다음 핸드", "Next hand"), action: onNext)
-                    .accessibilityIdentifier("free-finished-help-next")
-            }
-        } else if heroExposed, let facts = PracticeDecisionFacts(frame: frame, learnerHole: table.learnerHole,
-                                             visibleBoard: table.review?.board ?? table.visibleBoard) {
-            if table.currentSeat == 0, shownSteps == table.replaySteps.count {
-                panel(language.text("선택의 뜻", "What each action means")) {
-                    Text(language.text(facts.toCall > 0
-                        ? "폴드: 이번 핸드를 포기해요. 콜: \(facts.toCall)칩을 따라 내요. 레이즈: 금액을 골라 더 올려요."
-                        : "체크: 칩을 더 내지 않고 넘겨요. 벳: 금액을 골라 먼저 걸어요.",
-                        facts.toCall > 0
-                        ? "Fold: give up this hand. Call: add \(facts.toCall) chips. Raise: choose an amount to increase the bet."
-                        : "Check: pass without adding chips. Bet: choose an amount to put in first."))
-                        .font(GT.body(16)).fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            FreeTableMathSummary(pot: shownPot ?? facts.pot, call: facts.toCall, need: facts.requiredEquityPercent,
-                                 hand: facts.madeHand.map { DrillTerms.hand($0, in: language) },
-                                 top: facts.startingHandTopPercent, hole: table.learnerHole)
-            if table.street != .finished, table.currentSeat == 0, shownSteps == table.replaySteps.count,
-               let hole = Card.parse(table.learnerHole.joined()),
-               let board = Card.parse(table.visibleBoard.joined()) {
-                let strength = PracticeHandCoach.strength(hole: hole, board: board,
-                                                          topPercent: facts.startingHandTopPercent)
-                if suggestedAt == table.events.count {
-                    panel(language.text("초보자 차트의 제안", "The beginner chart suggests")) {
-                        if let pick = PracticeHandCoach.suggestion(strength: strength, toCall: facts.toCall,
-                               needed: facts.requiredEquityPercent, boardCount: board.count,
-                               legal: table.legalActions) {
-                            Text(suggestionName(pick, toCall: facts.toCall)).font(GT.semibold(17))
-                        }
-                        Text(FreeTableWords.chartAdvice(strength, language: language))
-                            .fixedSize(horizontal: false, vertical: true)
-                        Text(language.text("몇 가지 쉬운 규칙이에요. 따르지 않아도 괜찮아요.",
-                                           "A few simple rules. You don't have to follow them."))
-                            .font(GT.body(13)).foregroundStyle(GT.inkSecondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityIdentifier("free-hint")
-                } else {
-                    SecondaryCTAButton(title: language.text("초보자 차트는 어떻게 할까요?",
-                                                            "What would the beginner chart do?")) {
-                        suggestedAt = table.events.count
-                    }
-                    .accessibilityIdentifier("free-hint-show")
-                }
-            }
-        }
-    }
-
-    private func suggestionName(_ action: PracticeAction, toCall: Int) -> String {
-        switch action {
-        case .fold: language.text("포기", "Fold")
-        case .check: language.text("체크", "Check")
-        case .call: language.text("콜", "Call")
-        case .raise: toCall == 0 && table.street != .preflop ? language.text("벳", "Bet") : language.text("레이즈", "Raise")
-        }
     }
 
     // MARK: This hand

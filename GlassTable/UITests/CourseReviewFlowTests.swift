@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Michael Ju (github.com/mhju0)
 import GlassTableDrills
+import GlassTableEngine
 import XCTest
 
 final class CourseReviewFlowTests: XCTestCase {
@@ -29,12 +30,13 @@ final class CourseReviewFlowTests: XCTestCase {
         tap("unit-a", app)
         XCTAssertEqual(element("scope", app).label, "Unit A review")
         XCTAssertEqual(element("set", app).label, "Set 1 of 2")
-        tap("choice-0", app)
+        if let pick = try? activity(named: activityID(app)).1.pick {
+            pickCards([pick.mine[0]], app)
+        } else {
+            tap("choice-0", app)
+        }
         tap("close", app)
-        let unit = app.buttons["learn-unit-a"]
-        XCTAssertTrue(unit.waitForExistence(timeout: 10))
-        bringIntoView(unit, in: app)
-        unit.tap()
+        app.openDeckLesson()
         XCTAssertTrue(app.buttons["unit-a-close"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.descendants(matching: .any)["unit-a-activity-A3-example"].exists)
     }
@@ -71,12 +73,26 @@ final class CourseReviewFlowTests: XCTestCase {
         let correct = try XCTUnwrap(firstActivity.correctChoice)
         let wrong = try XCTUnwrap(firstActivity.choices(in: .english).indices.first { $0 != correct })
 
-        tap("choice-\(wrong)", app)
+        let wrongCards: [Card]
+        if let pick = firstActivity.pick {
+            let cards = pick.mine + pick.shared
+            let wrongCard = try XCTUnwrap(cards.first { !pick.answer.contains($0) })
+            wrongCards = [wrongCard] + Array(cards.filter(pick.answer.contains).prefix(pick.required - 1))
+            pickCards(wrongCards, app)
+        } else {
+            wrongCards = []
+            tap("choice-\(wrong)", app)
+        }
         XCTAssertEqual(element("coverage", app).label, "Skills practised 0/9")
         reopen(app)
         XCTAssertEqual(activityID(app), firstID)
         XCTAssertEqual(evidence(app), firstCards)
-        XCTAssertTrue(button("choice-\(wrong)", app).isSelected)
+        if firstActivity.pick != nil {
+            XCTAssertTrue(button("submit", app).isEnabled, "Relaunch restores the unconfirmed cards")
+            for card in wrongCards { XCTAssertTrue(app.buttons["ownership-card-\(card)"].isSelected) }
+        } else {
+            XCTAssertTrue(button("choice-\(wrong)", app).isSelected)
+        }
         XCTAssertTrue(button("submit", app).isEnabled)
         XCTAssertFalse(element("feedback", app).exists)
         XCTAssertEqual(element("coverage", app).label, "Skills practised 0/9")
@@ -84,12 +100,19 @@ final class CourseReviewFlowTests: XCTestCase {
         tap("submit", app)
         XCTAssertEqual(element("feedback", app).label, "Not quite")
         XCTAssertEqual(element("coverage", app).label, "Skills practised 1/9")
-        let explanation = element("explanation", app).label
+        let explanationID = firstActivity.pick == nil ? "explanation" : "feedback-detail"
+        let explanation = element(explanationID, app).label
         reopen(app)
-        XCTAssertEqual(element("explanation", app).label, explanation)
+        XCTAssertEqual(element(explanationID, app).label, explanation)
         XCTAssertFalse(button("submit", app).exists)
         XCTAssertEqual(element("coverage", app).label, "Skills practised 1/9")
-        tap("next", app)
+        if firstActivity.pick != nil {
+            for card in wrongCards { XCTAssertTrue(app.buttons["ownership-card-\(card)"].isSelected) }
+            tap("try-again", app)
+            try answerCorrectly(firstActivity, in: app)
+        } else {
+            tap("next", app)
+        }
 
         var uniqueTopics = Set([firstSkill])
         var firstSetUnits = Set([firstSkill.isUnitA])
@@ -152,21 +175,36 @@ final class CourseReviewFlowTests: XCTestCase {
         app.terminate()
         app.launchEnvironment.removeValue(forKey: "GT_DEMO_COURSE_REVIEW")
         app.launch()
-        let row = app.buttons["learn-course-review"]
-        XCTAssertTrue(row.waitForExistence(timeout: 10))
-        bringIntoView(row, in: app)
-        row.tap()
+        app.openCourseReviewFromProgress()
         tap("resume", app)
     }
 
     private func answerCorrectly(_ activity: CourseReviewActivity, in app: XCUIApplication) throws {
-        let answer = try XCTUnwrap(activity.correctChoice)
-        tap("choice-\(answer)", app)
+        if let pick = activity.pick {
+            pickCards((pick.mine + pick.shared).filter(pick.answer.contains), app)
+        } else {
+            let answer = try XCTUnwrap(activity.correctChoice)
+            tap("choice-\(answer)", app)
+        }
         tap("submit", app)
         let feedback = element("feedback", app)
         XCTAssertTrue(feedback.waitForExistence(timeout: 5))
-        XCTAssertEqual(feedback.label, "Correct")
+        XCTAssertEqual(feedback.label, activity.pick == nil ? "Correct" : "Right!")
         tap("next", app)
+    }
+
+    private func pickCards(_ cards: [Card], _ app: XCUIApplication) {
+        let scroll = app.scrollViews["course-review-scroll"]
+        for card in cards {
+            let target = app.buttons["ownership-card-\(card)"]
+            XCTAssertTrue(target.waitForExistence(timeout: 6), card.description)
+            for _ in 0..<8 where !target.isHittable {
+                if target.frame.midY < scroll.frame.midY { scroll.swipeDown() }
+                else { scroll.swipeUp() }
+            }
+            XCTAssertTrue(target.isHittable, card.description)
+            if !target.isSelected { target.tap() }
+        }
     }
 
     private func activity(named identifier: String) throws -> (CourseReviewSkill, CourseReviewActivity) {
@@ -187,7 +225,10 @@ final class CourseReviewFlowTests: XCTestCase {
     }
 
     private func evidence(_ app: XCUIApplication) -> [String] {
-        element("cards", app).descendants(matching: .any).matching(
+        let pickCards = app.buttons.matching(
+            NSPredicate(format: "identifier BEGINSWITH %@", "ownership-card-"))
+        if pickCards.firstMatch.exists { return pickCards.allElementsBoundByIndex.map(\.label).sorted() }
+        return element("cards", app).descendants(matching: .any).matching(
             NSPredicate(format: "label MATCHES %@", "(2|3|4|5|6|7|8|9|10|J|Q|K|A) of (clubs|diamonds|hearts|spades)"))
             .allElementsBoundByIndex.map(\.label).sorted()
     }

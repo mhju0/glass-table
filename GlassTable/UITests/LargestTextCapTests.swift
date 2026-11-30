@@ -26,13 +26,12 @@ final class LargestTextCapTests: XCTestCase {
         return found
     }
 
-    private struct RaiseHeights { let title, pill, amount, context: CGFloat }
+    private struct RaiseHeights { let title, amount, context: CGFloat }
 
     private func raiseHeights(_ size: String, code: String) -> RaiseHeights {
         let app = launch(size, code: code, phase: "raise-open")
         XCTAssertTrue(app.buttons["free-raise-confirm"].waitForExistence(timeout: 15))
         let heights = RaiseHeights(title: element(app, "free-table-title").frame.height,
-                                   pill: element(app, "free-table-help").frame.height,
                                    amount: element(app, "free-raise-amount").frame.height,
                                    context: element(app, "free-raise-context").frame.height)
         app.terminate()
@@ -43,7 +42,6 @@ final class LargestTextCapTests: XCTestCase {
         let at3 = raiseHeights(ax3, code: code)
         let at5 = raiseHeights(ax5, code: code)
         XCTAssertEqual(at5.title, at3.title, accuracy: 0.5, "The top-bar title stops growing at AX3")
-        XCTAssertEqual(at5.pill, at3.pill, accuracy: 0.5, "The Decision help pill stops growing at AX3")
         XCTAssertEqual(at5.amount, at3.amount, accuracy: 0.5, "The raise title stops growing at AX3")
         XCTAssertGreaterThan(at5.context, at3.context + 5, "The explanation under the raise title keeps growing")
     }

@@ -59,6 +59,15 @@ public struct UnitBLessonResult: Codable, Equatable, Sendable {
     public let questionCount: Int
     public let retryRight: Int
     public let retryCount: Int
+
+    /// Unit B keeps its completion snapshot while a standalone replay can improve B2's best.
+    public func withLatestPairBest(_ pairLesson: PairLessonProgress?) -> Self {
+        guard lesson == .pairComparison, let best = pairLesson?.bestFirstRight, best > firstRight else {
+            return self
+        }
+        return Self(lesson: lesson, firstRight: best, questionCount: questionCount,
+                    retryRight: retryRight, retryCount: retryCount)
+    }
 }
 
 private enum UnitBAnswer: Codable, Equatable, Sendable {

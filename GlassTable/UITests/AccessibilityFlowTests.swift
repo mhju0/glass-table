@@ -562,13 +562,15 @@ final class AccessibilityFlowTests: XCTestCase {
             let element = app.buttons[id]
             XCTAssertTrue(element.waitForExistence(timeout: 15), id)
             XCTAssertTrue(scrollUntilHittable(element, in: app), "\(id) must remain reachable at AX XXXL")
+            element.waitForStableFrame()
             element.tap()
         }
         tap("firstLesson.start")
         XCTAssertTrue(app.staticTexts["firstLesson.teachPair.heading"].waitForExistence(timeout: 5))
         tap("firstLesson.next")
         for index in 1...5 {
-            XCTAssertTrue(app.staticTexts["비교 \(index)/5"].waitForExistence(timeout: 5))
+            XCTAssertTrue(app.staticTexts["비교 \(index)/5"].waitForExistence(timeout: 15),
+                          "Opening lesson comparison \(index) must appear after Next")
             tap("firstLesson.choice.0")
             tap("firstLesson.next")
             if index == 2 {
