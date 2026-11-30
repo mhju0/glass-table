@@ -12,6 +12,7 @@ struct QuickPlayArchiveView: View {
     let onClose: () -> Void
     @State private var selectedHand: ArchivedHandSelection?
     @State private var pendingHand: PracticeTableState?
+    @State private var reviewChoiceHand: PracticeTableState?
 
     var body: some View {
         NavigationStack {
@@ -39,6 +40,12 @@ struct QuickPlayArchiveView: View {
                     onClose()
                 }.accessibilityIdentifier("quick-game-close")
             })
+            .modifier(FreePlayQuestReviewNotice(isPresented: Binding(
+                get: { reviewChoiceHand != nil },
+                set: { if !$0 { reviewChoiceHand = nil } }
+            ), onReview: {
+                if let hand = reviewChoiceHand { openHand(hand) }
+            }))
             .modifier(ProgressSaveNotice())
             .fullScreenCover(item: $selectedHand) { hand in
                 FreeTableHandCoachView(table: hand.table) { selectedHand = nil }
@@ -97,7 +104,9 @@ struct QuickPlayArchiveView: View {
                 .font(GT.body(14)).foregroundStyle(GT.inkSecondary)
             ForEach(session.hands, id: \.handID) { hand in
                 SecondaryCTAButton(title: language.text("\(hand.handNumber + 1)번째 핸드 돌아보기", "Review hand \(hand.handNumber + 1)")) {
-                    openHand(hand)
+                    if model.freePlayQuestAwaitsAnswer(handID: hand.handID) {
+                        if model.saveError == nil { reviewChoiceHand = hand }
+                    } else { openHand(hand) }
                 }
                 .accessibilityIdentifier("archive-hand-\(hand.handNumber + 1)")
             }

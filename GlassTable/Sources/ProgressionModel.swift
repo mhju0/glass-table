@@ -1050,15 +1050,20 @@ final class ProgressionModel {
 
     @discardableResult
     func startTable(seed: UInt64, styles: [Archetype], startingStack: Int? = nil, handLimit: Int? = nil,
-                    expectedEpoch: UUID, now: Date = Date()) throws -> Bool {
-        guard expectedEpoch == epoch, state.tableState == nil, (1...3).contains(styles.count) else {
+                    replacing handID: String? = nil, expectedEpoch: UUID, now: Date = Date()) throws -> Bool {
+        let previous = state.tableState
+        guard expectedEpoch == epoch, previous?.handID == handID, (1...3).contains(styles.count) else {
             return false
         }
         var table = PracticeTableState(seed: seed, styles: styles, handID: UUID().uuidString,
                                        startingStack: startingStack, handLimit: handLimit)
         try table.advanceBots()
         let observation = observationIfSettled(table, now: now)
-        return commit { candidate in
+        return commit(keepFailedCandidate: false) { candidate in
+            if let previous {
+                candidate.finishQuickPlay(previous)
+                candidate.freePlayQuest = nil
+            }
             candidate.tableState = table
             candidate.captureQuickPlay(table)
             if let observation { candidate.appendHandObservation(observation) }

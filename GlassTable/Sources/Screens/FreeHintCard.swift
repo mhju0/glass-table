@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Michael Ju (github.com/mhju0)
 import SwiftUI
 import GlassTableDrills
+import GlassTableEngine
 
 /// The free table's Hint, above the action buttons: the beginner chart's pick, one short
 /// line about the hand and the break-even bar. "Why?" swaps the bar for the price rows.
@@ -11,6 +12,7 @@ struct FreeHintCard: View {
     let expanded: Bool
     let onWhy: () -> Void
     let onClose: () -> Void
+    var showsControls = true
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: GT.Radius.panel, style: .continuous)
@@ -22,7 +24,7 @@ struct FreeHintCard: View {
                 .accessibilityIdentifier("free-hint-line")
             if expanded {
                 rows
-            } else if let needShare = hint.breakEvenShare {
+            } else if !typeSize.isAccessibilitySize, let needShare = hint.breakEvenShare {
                 FreeHintBar(needText: FreeTableWords.potShare(callCost: hint.callCost, pot: hint.potAfterCall, in: language),
                             needShare: needShare, winText: Self.estimatedShare(hint), winShare: hint.winShare,
                             comparison: hint.isEstimateBelowBreakEven, drawEstimate: !hint.hasPendingOpponentCall,
@@ -57,28 +59,34 @@ struct FreeHintCard: View {
                                                       "Beginner chart's pick: \(verdict)"))
                     .accessibilityIdentifier("free-hint-verdict")
             }
-            if !typeSize.isAccessibilitySize { Spacer(minLength: 8) }
-            HStack(spacing: 4) {
-                Button(action: onWhy) {
-                    Text(expanded ? language.text("접기", "Hide") : language.text("왜?", "Why?"))
-                        .font(GT.semibold(15)).foregroundStyle(GT.supportInk)
-                        .fixedSize()
-                        .padding(.horizontal, 8)
-                        .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
-                }
-                .buttonStyle(GTPress())
-                .accessibilityHint(expanded ? language.text("계산을 접어요", "Folds the math away")
-                                            : language.text("이 선택의 계산을 보여 줘요", "Shows the math behind this pick"))
-                .accessibilityIdentifier("free-hint-why")
-                Button(action: onClose) {
-                    Image(systemName: "xmark")
-                        .font(.system(size: 15, weight: .semibold)).foregroundStyle(GT.supportInk)
-                        .frame(width: 44, height: 44).contentShape(Rectangle())
-                }
-                .buttonStyle(GTPress())
-                .accessibilityLabel(language.text("힌트 닫기", "Close hint"))
-                .accessibilityIdentifier("free-hint-close")
+            if showsControls {
+                if !typeSize.isAccessibilitySize { Spacer(minLength: 8) }
+                controls
             }
+        }
+    }
+
+    private var controls: some View {
+        HStack(spacing: 4) {
+            Button(action: onWhy) {
+                Text(expanded ? language.text("접기", "Hide") : language.text("왜?", "Why?"))
+                    .font(GT.semibold(15)).foregroundStyle(GT.supportInk)
+                    .fixedSize()
+                    .padding(.horizontal, 8)
+                    .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+            }
+            .buttonStyle(GTPress())
+            .accessibilityHint(expanded ? language.text("계산을 접어요", "Folds the math away")
+                                        : language.text("이 선택의 계산을 보여 줘요", "Shows the math behind this pick"))
+            .accessibilityIdentifier("free-hint-why")
+            Button(action: onClose) {
+                Image(systemName: "xmark")
+                    .font(.system(size: 15, weight: .semibold)).foregroundStyle(GT.supportInk)
+                    .frame(width: 44, height: 44).contentShape(Rectangle())
+            }
+            .buttonStyle(GTPress())
+            .accessibilityLabel(language.text("힌트 닫기", "Close hint"))
+            .accessibilityIdentifier("free-hint-close")
         }
     }
 
@@ -105,8 +113,8 @@ struct FreeHintCard: View {
                     }
                     if hint.winPercent != nil {
                         Text(hint.winFollowsActions
-                             ? language.text("상대의 행동에 맞는 패로 추정했어요. 무승부면 팟을 나눠요.",
-                                             "Estimated from hands that fit how they've played. Ties split the pot.")
+                             ? language.text("상대 행동에 맞는 가능한 패로 추정했어요. 무승부면 팟을 나눠요.",
+                                             "Estimated from possible hands that fit their actions. Ties split the pot.")
                              : language.text("모델과 행동이 맞지 않는 상대만 가능한 모든 패를 써요. 무승부면 팟을 나눠요.",
                                              "Uses all possible hands only for opponents whose actions don't fit the model. Ties split the pot."))
                             .font(GT.body(13)).foregroundStyle(GT.supportInk)
@@ -294,5 +302,43 @@ struct FreeHintBar: View {
             language.text("예상 팟 지분 \($0).", "Estimated pot share \($0).")
         } ?? ""
         return [estimate, needLine, assumptions].filter { !$0.isEmpty }.joined(separator: " ")
+    }
+}
+
+
+struct FreeHintExplanation: View {
+    @Environment(\.learningLanguage) private var language
+    let hint: PracticeHint
+    let board: [Card]
+    let hole: [Card]
+    let onBack: () -> Void
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: GT.Space.section) {
+                Text(language.text("이 선택을 권하는 이유", "Why this choice?"))
+                    .font(GT.title(26)).accessibilityAddTraits(.isHeader)
+                HStack(spacing: 6) {
+                    ForEach(hole, id: \.self) { PlayingCardView(card: $0, size: 43) }
+                }
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel(language.text("내 카드", "Your cards"))
+                if !board.isEmpty {
+                    CardRow(cards: board)
+                        .accessibilityElement(children: .contain)
+                        .accessibilityLabel(language.text("공용 카드", "Community cards"))
+                }
+                FreeHintCard(hint: hint, expanded: true, onWhy: {}, onClose: {}, showsControls: false)
+            }
+            .gtContentEdge()
+        }
+        .accessibilityIdentifier("free-hint-explanation")
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            PrimaryCTAButton(title: language.text("선택으로 돌아가기", "Back to decision"), action: onBack)
+                .accessibilityIdentifier("free-hint-back-to-decision")
+                .padding(GT.Space.edge)
+                .background(GT.felt)
+        }
+        .background(FeltBackground())
     }
 }

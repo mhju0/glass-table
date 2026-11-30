@@ -3,50 +3,24 @@ import SwiftUI
 import GlassTableDrills
 import GlassTableEngine
 
-struct FreePlayProgressView: View {
+struct FreePlayQuestReviewNotice: ViewModifier {
     @Environment(\.learningLanguage) private var language
-    let hands: Int
-    let quest: FreePlayQuest?
-    let canAnswer: Bool
-    let disabled: Bool
-    let onQuest: () -> Void
+    @Binding var isPresented: Bool
+    var onQuest: (() -> Void)? = nil
+    let onReview: () -> Void
 
-    var body: some View {
-        HStack(spacing: GT.Space.related) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(language.text("마친 핸드 \(hands)개", hands == 1 ? "1 hand played" : "\(hands) hands played"))
-                    .font(GT.semibold(13).monospacedDigit())
-                    .foregroundStyle(GT.inkSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("free-session-count")
-                HStack(spacing: 4) {
-                    ForEach(0..<3) { index in
-                        Capsule().fill(index < hands ? GT.cta : GT.progressTrack)
-                            .frame(width: 17, height: 4)
-                    }
-                }
-                .accessibilityHidden(true)
+    func body(content: Content) -> some View {
+        content.alert(language.text("돌아보기에 퀘스트 답이 나와요", "Review reveals the quest answer"),
+                      isPresented: $isPresented) {
+            if let onQuest {
+                Button(language.text("퀘스트 풀기", "Try the quest"), action: onQuest)
             }
-            Spacer(minLength: 0)
-            Button(action: onQuest) {
-                Text(questTitle)
-                    .font(GT.semibold(13).monospacedDigit())
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .buttonStyle(GTOutlinedAction())
-            .accessibilityIdentifier("free-quest")
-            .disabled(disabled)
+            Button(language.text("돌아보기 계속", "Continue to review"), action: onReview)
+            Button(language.text("취소", "Cancel"), role: .cancel) {}
+        } message: {
+            Text(language.text("돌아보기를 열면 이 핸드의 퀘스트는 건너뛰어요.",
+                               "Opening review skips the quest for this hand."))
         }
-        .gtTablePartTextCap()
-        .padding(.horizontal, GT.Space.edge)
-        .padding(.bottom, GT.Space.compact)
-    }
-
-    private var questTitle: String {
-        if canAnswer { return language.text("퀘스트 답하기", "Answer quest") }
-        guard let quest else { return language.text("퀘스트", "Quest") }
-        return language.text("퀘스트 \(quest.correct)/2", "Quest \(quest.correct)/2")
     }
 }
 
@@ -149,6 +123,7 @@ struct FreePlayQuestSheet: View {
 
 struct FreePlayReviewSheet: View {
     @Environment(\.learningLanguage) private var language
+    let table: PracticeTableState
     let review: PracticeTableReview
     let onNext: (() -> Void)?
     let onDetail: () -> Void
@@ -163,7 +138,10 @@ struct FreePlayReviewSheet: View {
                 let delta = net > 0 ? "+\(net)" : "\(net)"
                 Text(language.text("내 칩 \(delta)", "Your chips \(delta)"))
                     .font(GT.title(20).monospacedDigit())
-                SecondaryCTAButton(title: language.text("선택 하나씩 보기", "Review decisions"), action: onDetail)
+                if let moment = FreeHandReviewHighlight.pick(from: PracticeHandCoach.steps(for: table)) {
+                    FreeHandReviewHighlight(table: table, step: moment)
+                }
+                SecondaryCTAButton(title: language.text("모든 선택 보기", "View all decisions"), action: onDetail)
                     .accessibilityIdentifier("free-review-decisions")
                 if let showdown = review.bestFiveShowdownPair,
                    review.holeCards.indices.contains(showdown.winner),

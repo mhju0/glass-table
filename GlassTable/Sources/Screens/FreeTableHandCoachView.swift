@@ -3,6 +3,67 @@ import SwiftUI
 import GlassTableDrills
 import GlassTableEngine
 
+struct FreeHandReviewHighlight: View {
+    @Environment(\.learningLanguage) private var language
+    let table: PracticeTableState
+    let step: PracticeCoachStep
+
+    static func pick(from steps: [PracticeCoachStep]) -> PracticeCoachStep? {
+        let priced = steps.filter { $0.facts.requiredEquityPercent != nil }
+        return priced.first { $0.verdict == .risky } ?? priced.first ?? steps.first
+    }
+
+    var body: some View {
+        let board = table.review.map {
+            Array($0.board.prefix(table.frame(after: step.stepIndex).boardCount)).compactMap(Card.init)
+        } ?? []
+        VStack(alignment: .leading, spacing: GT.Space.related) {
+            Text(FreeTableWords.street(step.street, language: language))
+                .font(GT.title(20)).accessibilityAddTraits(.isHeader)
+            CardRow(cards: table.learnerHole.compactMap(Card.init))
+            if !board.isEmpty { CardRow(cards: board) }
+            Text(language.text("내 선택 · \(action)", "You chose · \(action)"))
+                .font(GT.semibold(16)).fixedSize(horizontal: false, vertical: true)
+            Text(reason)
+                .font(GT.body(15)).foregroundStyle(GT.inkSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .gtInset(GT.Space.card, firstText: .title(20))
+        .gtPanel()
+        .accessibilityIdentifier("free-review-highlight")
+    }
+
+    private var action: String {
+        switch step.action {
+        case .fold: language.text("폴드", "Fold")
+        case .check: language.text("체크", "Check")
+        case .call: language.text("콜 \(step.chips)칩", "Call \(step.chips)")
+        case .raise(let total): step.facts.toCall == 0 && step.street != .preflop
+            ? language.text("벳 \(step.chips)칩", "Bet \(step.chips)")
+            : language.text("\(total)칩까지 레이즈", "Raise to \(total)")
+        }
+    }
+
+    private var reason: String {
+        let facts = step.facts
+        if facts.requiredEquityPercent != nil {
+            let share = FreeTableWords.potShare(callCost: facts.netCallCost, pot: facts.potAfterCall, in: language)
+            return facts.hasPendingOpponentCall
+                ? language.text("다른 상대가 콜하지 않으면 본전에 필요한 비율은 \(share)예요.",
+                                "Calling breaks even at \(share) if no other player calls.")
+                : language.text("콜해서 본전을 내려면 팟에서 이만큼 가져와야 해요. \(share)",
+                                "Calling breaks even if you win \(share) on average.")
+        }
+        if step.action == .check {
+            return language.text("체크하면 칩을 더 내지 않고 상대에게 차례를 넘겨요.",
+                                 "Checking passes the turn without adding chips to the pot.")
+        }
+        return FreeTableWords.chartAdvice(step.strength, recommendation: step.recommendation,
+                                          isRefundedCall: facts.netCallCost == 0 && !facts.hasPendingOpponentCall,
+                                          language: language)
+    }
+}
+
 /// A finished hand retold one decision at a time: what you held, what the others had
 /// done, what it cost, what the beginner chart suggests, and how your choice compares.
 /// The last page shows showdown cards and the hand category at each wager.

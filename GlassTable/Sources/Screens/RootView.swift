@@ -11,6 +11,7 @@ struct RootView: View {
     @State private var tab: Tab = .learn
     @State private var showFreePlay = false
     @State private var showReview = false
+    @State private var opensSkillReviewAfterCourse = false
     /// The skill a passed lesson's "연습" opens straight into.
     @State private var practiceConcept: Concept?
     @State private var showPlacement = false
@@ -224,7 +225,6 @@ struct RootView: View {
         TabView(selection: $tab) {
             NavigationStack {
                 LearnView(onOpenNode: { journey.present(.lesson($0)) },
-                          onOpenReview: { showReview = true },
                           onOpenCourseReview: { openCourseReview($0) },
                           onOpenPractice: { practiceConcept = $0 },
                           onChoosePractice: { showFreePlay = true },
@@ -251,7 +251,7 @@ struct RootView: View {
             .tag(Tab.play)
 
             NavigationStack {
-                RecordsView(onContinue: { tab = .learn }, onOpenReview: { showReview = true },
+                RecordsView(onContinue: { tab = .learn }, onOpenReview: { openCourseReview(nil) },
                             onOpenCourseReview: { openCourseReview(nil) })
                     .modifier(ProgressSaveNotice())
                     .toolbar(.hidden, for: .navigationBar)
@@ -285,10 +285,22 @@ struct RootView: View {
         .fullScreenCover(isPresented: showing {
             if case .courseReview = $0 { return true }
             return false
-        }, onDismiss: afterDismiss) {
+        }, onDismiss: {
+            afterDismiss()
+            if opensSkillReviewAfterCourse {
+                opensSkillReviewAfterCourse = false
+                showReview = true
+            }
+        }) {
             NavigationStack {
                 if case let .courseReview(scope)? = journey.presented {
-                    CourseReviewView(initialScope: scope, onStartLesson: startLessonFromCourseReview)
+                    CourseReviewView(initialScope: scope, onStartLesson: startLessonFromCourseReview,
+                                     onSkillReview: {
+                                         opensSkillReviewAfterCourse = true
+                                         journey.close()
+                                     }, onPairReview: {
+                                         journey.close(then: .pairLessonFollowUp(.review))
+                                     })
                         .modifier(ProgressSaveNotice())
                 }
             }.environment(model)

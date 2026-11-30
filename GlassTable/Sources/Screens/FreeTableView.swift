@@ -20,7 +20,7 @@ struct FreeTableView: View {
     /// A table that was just dealt replays from the blinds; a reopened one does not.
     var replayFromStart = false
     let onClose: () -> Void
-    /// The finished table was left; the caller opens table setup.
+    /// Opens setup while the existing game remains available.
     let onNewTable: () -> Void
 
     @State private var shownSteps = 0
@@ -44,12 +44,12 @@ struct FreeTableView: View {
     @State private var winFollowsActions = true
     @State private var winIsSampled = false
     @State private var revealFolded = false
-    @State private var confirmNewTable = false
     @State private var confirmEndGame = false
     @State private var showGameReview = false
     @State private var showCoach = false
     @State private var showCoachAfterSheet = false
     @State private var progressSheet: ProgressSheet?
+    @State private var reviewChoice: ReviewDestination?
     @State private var pendingReview: (handID: String, destination: ReviewDestination)?
     @State private var failure = false
     @State private var replaySpeed = 1.0
@@ -67,7 +67,7 @@ struct FreeTableView: View {
     #endif
 
     private enum ProgressSheet: String, Identifiable {
-        case quest, review, history, guide
+        case quest, review, history, guide, hintWhy
         var id: Self { self }
     }
 
@@ -188,7 +188,7 @@ struct FreeTableView: View {
                 case .review:
                     if let review = table.review {
                         FreePlayReviewSheet(
-                            review: review, onNext: table.isGameOver ? nil : {
+                            table: table, review: review, onNext: table.isGameOver ? nil : {
                                 progressSheet = nil
                                 continueAfterHand(table)
                             }, onDetail: {
@@ -199,6 +199,12 @@ struct FreeTableView: View {
                 case .history:
                     FreeTableInfoSheet(content: .history, table: table, shownSteps: shownCount(table),
                                        revealFolded: $revealFolded) { progressSheet = nil }
+                case .hintWhy:
+                    if let live = liveHint(table) {
+                        FreeHintExplanation(hint: live, board: table.visibleBoard.compactMap(Card.init),
+                                            hole: table.learnerHole.compactMap(Card.init)) { progressSheet = nil }
+                        .presentationDragIndicator(.visible)
+                    }
                 case .guide:
                     FreeTableInfoSheet(content: .guide, table: table, shownSteps: shownCount(table),
                                        revealFolded: $revealFolded) { progressSheet = nil }
@@ -222,17 +228,15 @@ struct FreeTableView: View {
             }
             Button(language.text("계속하기", "Keep playing"), role: .cancel) {}
         } message: { Text(endGameMessage) }
-        .confirmationDialog(language.text("새 게임을 시작할까요?", "Start a new game?"),
-                            isPresented: $confirmNewTable, titleVisibility: .visible) {
-            Button(language.text("새 게임 시작", "Start new game")) {
-                guard let table = model.state.tableState,
-                      model.endTable(handID: table.handID, expectedEpoch: epoch) else { return }
-                onNewTable()
-            }
-            Button(language.text("취소", "Cancel"), role: .cancel) {}
-        } message: {
-            Text(endGameMessage)
-        }
+        .modifier(FreePlayQuestReviewNotice(isPresented: Binding(
+            get: { reviewChoice != nil },
+            set: { if !$0 { reviewChoice = nil } }
+        ), onQuest: {
+            if let table = presentationTable { openQuest(table) }
+        }, onReview: {
+            guard let destination = reviewChoice, let table = presentationTable else { return }
+            openReview(destination, handID: table.handID)
+        }))
         .alert(language.text("선택을 처리하지 못했어요", "Couldn't apply that choice"), isPresented: $failure) {
             Button(language.text("확인", "OK"), role: .cancel) {}
         } message: {
@@ -290,14 +294,12 @@ struct FreeTableView: View {
                 if typeSize.isAccessibilitySize || hintIsOpen {
                     ScrollView {
                         VStack(spacing: 0) {
-                            questNudge(table)
                             tableSurface(table).padding(.horizontal, 8)
                         }
                     }
                     .accessibilityIdentifier("free-table-scroll")
                 } else {
                     VStack(spacing: 0) {
-                        questNudge(table)
                         tableSurface(table, fillsHeight: true)
                             .padding(.horizontal, 8).padding(.bottom, 12)
                             .frame(maxHeight: .infinity, alignment: .top)
@@ -321,13 +323,13 @@ struct FreeTableView: View {
                 Button(language.text("퀘스트", "Quest")) { openQuest(table) }
                     .disabled(isReplaying(table) || model.saveError != nil)
                     .accessibilityIdentifier("free-menu-quest")
-                Button(language.text("핸드 기록", "Hand history")) { openReview(.history, handID: table.handID) }
+                Button(language.text("핸드 기록", "Hand history")) { requestReview(.history, table: table) }
                     .accessibilityIdentifier("free-menu-history")
                 Button(language.text("테이블 안내", "Table guide")) { progressSheet = .guide }
                     .accessibilityIdentifier("free-menu-guide")
                 Divider()
                 Button(language.text("게임 마치기", "End game"), role: .destructive) { confirmEndGame = true }
-                Button(language.text("새 게임 시작", "Start new game")) { confirmNewTable = true }
+                Button(language.text("새 테이블 만들기", "Set up a new table"), action: onNewTable)
                 if !currentReviewSessions.isEmpty {
                     Button(language.text("게임 돌아보기", "Game review")) {
                         openGameArchive()
@@ -339,19 +341,6 @@ struct FreeTableView: View {
             .accessibilityLabel(language.text("게임 메뉴", "Game menu"))
             .accessibilityIdentifier("free-game-menu")
         })
-    }
-
-    /// The quest lives in the game menu; only an answer that is waiting shows on the table.
-    @ViewBuilder
-    private func questNudge(_ table: PracticeTableState) -> some View {
-        let replaying = isReplaying(table)
-        if !replaying, awaitsQuestAnswer(table) {
-            FreePlayProgressView(
-                hands: table.handNumber + (table.review != nil ? 1 : 0),
-                quest: model.state.freePlayQuest, canAnswer: true,
-                disabled: model.saveError != nil
-            ) { openQuest(table) }
-        }
     }
 
     private func openQuest(_ table: PracticeTableState) {
@@ -475,11 +464,20 @@ struct FreeTableView: View {
             status = seat == 0 ? nil : style?.beginnerTitle(in: language)
         }
         let myTurn = seat == 0 && !isReplaying(table) && table.currentSeat == 0
+        let displayStatus: String?
+        if myTurn, let event = frame.lastEvent[seat], event.action != nil, let status {
+            let previous = event.label == "call"
+                ? language.text("\(event.chips)칩 콜", "Called \(event.chips)") : status
+            displayStatus = typeSize.isAccessibilitySize ? nil
+                : language.text("이전 행동 · \(previous)", "Last action · \(previous)")
+        } else {
+            displayStatus = status
+        }
         return TableSeat(
             id: "practice-\(seat)",
             place: places[seat],
             name: seatName(seat),
-            status: status,
+            status: displayStatus,
             tone: thinkingSeat == seat || won ? .action : .neutral,
             isActive: thinkingSeat == seat || myTurn,
             isFolded: frame.folded[seat],
@@ -538,7 +536,10 @@ struct FreeTableView: View {
 
     private func hintCard(_ live: PracticeHint, at decision: String) -> some View {
         FreeHintCard(hint: live, expanded: hint.face(at: decision) == .why,
-                     onWhy: { withDockMotion { hint.toggleWhy() } },
+                     onWhy: {
+                         if typeSize.isAccessibilitySize { progressSheet = .hintWhy }
+                         else { withDockMotion { hint.toggleWhy() } }
+                     },
                      onClose: { withDockMotion { hint.dismiss() } })
     }
 
@@ -553,7 +554,8 @@ struct FreeTableView: View {
             VStack(alignment: .leading, spacing: 12) {
                 dockHeader(language.text("핸드가 끝났어요", "Hand over"), warning: nil)
                 resultBody(netText: language.text("+100칩", "+100 chips"), positive: true,
-                           onNext: {}, onReview: {}, onChange: {}) { Color.clear }
+                           onNext: {}, onReview: {}, onChange: {},
+                           quest: awaitsQuestAnswer(table) ? (table.handNumber + 1, {}) : nil) { Color.clear }
             }
         } else {
             controls(table, minimumHeight: 0)
@@ -1045,7 +1047,7 @@ struct FreeTableView: View {
         guard presentationTable?.handID == table.handID, table.review != nil,
               !isReplaying(table), model.saveError == nil, acceptsNewTap else { return }
             if table.isGameOver {
-                if model.leaveFinishedTable(handID: table.handID, expectedEpoch: epoch) { onNewTable() }
+                onNewTable()
                 return
             }
             previousHand = table
@@ -1069,6 +1071,15 @@ struct FreeTableView: View {
 
     private func awaitsQuestAnswer(_ table: PracticeTableState) -> Bool {
         model.freePlayQuestAwaitsAnswer(handID: table.handID)
+    }
+
+    private func requestReview(_ destination: ReviewDestination, table: PracticeTableState) {
+        if awaitsQuestAnswer(table) {
+            guard !isReplaying(table), model.saveError == nil else { return }
+            reviewChoice = destination
+        } else {
+            openReview(destination, handID: table.handID)
+        }
     }
 
     private func openReview(_ destination: ReviewDestination, handID: String) {
@@ -1105,8 +1116,9 @@ struct FreeTableView: View {
         return resultBody(netText: text, positive: net > 0, gameOver: table.isGameOver, onNext: {
             continueAfterHand(table)
         }, onReview: {
-            openReview(.recap, handID: table.handID)
-        }, onChange: { confirmNewTable = true }) {
+            requestReview(.recap, table: table)
+        }, onChange: onNewTable,
+                          quest: awaitsQuestAnswer(table) ? (table.handNumber + 1, { openQuest(table) }) : nil) {
             ForEach(winners, id: \.self) { seat in
                 let name = seatName(seat)
                 Text(awaitsQuestAnswer(table)
@@ -1146,7 +1158,8 @@ struct FreeTableView: View {
 
     private func resultBody<Prose: View>(netText: String, positive: Bool, gameOver: Bool = false,
                                         onNext: @escaping () -> Void, onReview: @escaping () -> Void,
-                                        onChange: @escaping () -> Void, @ViewBuilder prose: () -> Prose) -> some View {
+                                        onChange: @escaping () -> Void, quest: (hands: Int, open: () -> Void)?,
+                                        @ViewBuilder prose: () -> Prose) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             ScrollView {
                 Text(netText).font(GT.title(26).monospacedDigit())
@@ -1162,6 +1175,20 @@ struct FreeTableView: View {
             }
             .frame(height: resultProseHeight)
             .accessibilityIdentifier("free-result-prose")
+            if let quest {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(language.text("내 패의 가장 높은 족보는 뭘까요?", "Can you name your best hand?"))
+                        .font(GT.body(15)).foregroundStyle(GT.inkSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    SecondaryCTAButton(title: language.text("풀어 보기", "Try it"), action: quest.open)
+                        .accessibilityHint(language.text("쇼다운에서 만든 내 패의 족보를 골라요.",
+                                                         "Name the best hand you made at showdown."))
+                        .accessibilityIdentifier("free-quest")
+                    Text(language.text("마친 핸드 \(quest.hands)개", quest.hands == 1 ? "1 hand played" : "\(quest.hands) hands played"))
+                        .font(GT.body(13)).foregroundStyle(GT.inkSecondary)
+                        .accessibilityIdentifier("free-session-count")
+                }
+            }
             PrimaryCTAButton(title: gameOver ? language.text("새 게임", "New game")
                                              : language.text("다음 핸드", "Next hand"), action: onNext)
                 .accessibilityIdentifier(gameOver ? "free-new-game" : "free-next-hand")
@@ -1171,7 +1198,7 @@ struct FreeTableView: View {
                 SecondaryCTAButton(title: language.text("핸드 돌아보기", "Review this hand"), action: onReview)
                     .accessibilityIdentifier("free-review")
                 if !gameOver {
-                    SecondaryCTAButton(title: language.text("새 게임 시작", "Start new game"), action: onChange)
+                    SecondaryCTAButton(title: language.text("새 테이블", "New table"), action: onChange)
                         .accessibilityIdentifier("free-change-table")
                 }
             }
@@ -1473,7 +1500,8 @@ struct FreeTableView: View {
         case "why":
             raising = false
             hint.show(at: PracticeHintPanel.decision(fixture))
-            hint.toggleWhy()
+            if typeSize.isAccessibilitySize { progressSheet = .hintWhy }
+            else { hint.toggleWhy() }
         case .some:
             raising = false
             hint.show(at: PracticeHintPanel.decision(fixture))

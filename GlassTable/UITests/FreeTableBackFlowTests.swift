@@ -200,7 +200,14 @@ final class FreeTableBackFlowTests: XCTestCase {
     func testReviewThisHandWalksThroughEveryDecisionThenTheShowdown() {
         let app = launch(phase: "result-review")
         app.buttons["free-review"].tap()
-        app.buttons["free-review-decisions"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["free-review-highlight"].waitForExistence(timeout: 5))
+        let reviewBody = app.scrollViews["free-review-content"]
+        let decisions = app.buttons["free-review-decisions"]
+        let nextHand = app.buttons["free-review-next-hand"]
+        nextHand.waitForStableFrame()
+        let footerInset = app.windows.firstMatch.frame.maxY - nextHand.frame.minY + 8
+        reveal(decisions, app: app, scroll: reviewBody, windowBottomInset: footerInset)
+        decisions.tap()
         let progress = app.staticTexts["coach-progress"]
         XCTAssertTrue(progress.waitForExistence(timeout: 5))
         XCTAssertTrue(progress.label.hasPrefix("Step 1 of "), progress.label)
@@ -243,6 +250,9 @@ final class FreeTableBackFlowTests: XCTestCase {
         let detail = app.buttons["free-review-decisions"]
         let footer = app.buttons["free-review-next-hand"]
         XCTAssertTrue(detail.waitForExistence(timeout: 5))
+        footer.waitForStableFrame()
+        let footerInset = app.windows.firstMatch.frame.maxY - footer.frame.minY + 8
+        reveal(detail, app: app, scroll: body, windowBottomInset: footerInset)
         XCTAssertTrue(detail.isHittable)
         XCTAssertLessThanOrEqual(detail.frame.maxY, footer.frame.minY,
                                  "Review decisions is visible above the hand controls")
@@ -301,7 +311,7 @@ final class FreeTableBackFlowTests: XCTestCase {
             XCTFail("No decision rows in settled review: \(app.debugDescription)"); return
         }
         reveal(last, app: app, scroll: app.scrollViews["free-info-content"], windowBottomInset: 28)
-        let ready = expectation(for: NSPredicate(format: "label CONTAINS %@ AND NOT label CONTAINS %@", "Chance", "—"), evaluatedWith: last)
+        let ready = expectation(for: NSPredicate(format: "label CONTAINS %@ AND NOT label CONTAINS %@", "With revealed cards", "—"), evaluatedWith: last)
         wait(for: [ready], timeout: 20)
         print("review scroll viewport=\(app.scrollViews["free-info-content"].frame), dock=\(app.descendants(matching: .any)["free-dock"].frame)")
         reveal(first, app: app, scroll: app.scrollViews["free-info-content"], windowBottomInset: 28)
@@ -346,7 +356,7 @@ final class FreeTableBackFlowTests: XCTestCase {
         let row = rows.firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         let before = row.label
-        XCTAssertTrue(before.contains("Chance —"), before)
+        XCTAssertTrue(before.contains("Opponent cards unknown"), before)
         let toggle = app.switches["free-review-folded"]
         reveal(toggle, app: app, scroll: app.scrollViews["free-info-content"])
         toggle.tap()
@@ -433,12 +443,18 @@ final class FreeTableBackFlowTests: XCTestCase {
         reveal(why, app: app, scroll: hintBody.exists ? hintBody : outer)
         attach(app, "\(language)-AX-hint")
         why.tap()
+        let explanation = app.scrollViews["free-hint-explanation"]
+        XCTAssertTrue(explanation.waitForExistence(timeout: 5))
+        let back = app.buttons["free-hint-back-to-decision"]
+        XCTAssertTrue(back.isHittable)
         let need = app.descendants(matching: .any)["free-hint-row-need"]
-        reveal(need, app: app, scroll: hintBody.exists ? hintBody : outer)
+        reveal(need, app: app, scroll: explanation, windowBottomInset: back.frame.height + 35)
         XCTAssertTrue(need.label.contains("40%"), need.label)
         attach(app, "\(language)-AX-hint-why")
         let rule = app.descendants(matching: .any)["free-hint-rule"]
-        reveal(rule, app: app, scroll: hintBody.exists ? hintBody : outer)
+        reveal(rule, app: app, scroll: explanation, windowBottomInset: back.frame.height + 35)
+        back.tap()
+        XCTAssertTrue(explanation.waitForNonExistence(timeout: 5))
         for (action, closedFrame) in zip(bettingActions, closedFrames) {
             XCTAssertTrue(action.isHittable, "\(action.identifier) stays visible while Hint scrolls")
             XCTAssertEqual(action.frame.minY, closedFrame.minY, accuracy: 1,
@@ -513,6 +529,10 @@ final class FreeTableBackFlowTests: XCTestCase {
             let top = max(130, scroll.frame.minY)
             let bottom = min(window.maxY - windowBottomInset, scroll.frame.maxY)
             if frame.minY >= top - 0.5 && frame.maxY <= bottom + 0.5 { return }
+            if frame.minY > bottom + 300 {
+                scroll.swipeUp(velocity: .fast)
+                continue
+            }
             print("reveal \(target.identifier): target=\(frame), viewport=\(top)...\(bottom)")
             var startY = min(bottom - 50, window.maxY - 80)
             // A short slow drag that starts on a button can register as a tap on it.

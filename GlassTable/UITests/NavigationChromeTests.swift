@@ -94,7 +94,7 @@ final class NavigationChromeTests: XCTestCase {
         menu.tap()
         let endGame = app.buttons[korean ? "게임 마치기" : "End game"]
         XCTAssertTrue(endGame.waitForExistence(timeout: 5))
-        let newGame = app.buttons[korean ? "새 게임 시작" : "Start new game"]
+        let newGame = app.buttons[korean ? "새 테이블 만들기" : "Set up a new table"]
         XCTAssertTrue(newGame.exists)
         capture(app, "navigation-menu-open-\(suffix)")
         let dismissal = CGPoint(x: app.frame.minX + 2, y: app.frame.midY)

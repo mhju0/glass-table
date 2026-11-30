@@ -98,6 +98,47 @@ struct QuickPlayModelTests {
         }
     }
 
+    @Test func tableReplacementSavesTogetherAndRequiresTheSamePausedHand() throws {
+        try withStore { store in
+            let model = ProgressionModel(store: store)
+            let epoch = model.epoch
+            #expect(try model.startTable(seed: 97, styles: [.tag], startingStack: 40,
+                                         handLimit: 10, expectedEpoch: epoch))
+            try settle(model)
+            let settled = try #require(model.state.tableState)
+            var active = settled
+            while active.review != nil && !active.isGameOver {
+                let nextID = "paused-\(active.handNumber + 1)"
+                #expect(try model.nextTableHand(handID: nextID, after: active.handID, expectedEpoch: epoch))
+                active = try #require(model.state.tableState)
+            }
+            try #require(active.review == nil)
+            let pausedID = active.handID
+            #expect(model.joinFreePlayQuest(handID: pausedID, expectedEpoch: epoch))
+            let before = model.state
+            let parent = store.url.deletingLastPathComponent()
+            let original = try Data(contentsOf: store.url)
+            try FileManager.default.removeItem(at: parent)
+            try Data("blocked".utf8).write(to: parent)
+            #expect(try !model.startTable(seed: 31, styles: [.station], replacing: pausedID, expectedEpoch: epoch))
+            #expect(model.state == before)
+            #expect(model.saveError != nil)
+            try FileManager.default.removeItem(at: parent)
+            try FileManager.default.createDirectory(at: parent, withIntermediateDirectories: true)
+            try original.write(to: store.url)
+            model.retrySave()
+            #expect(model.state == before)
+            #expect(model.saveError == nil)
+            #expect(try model.startTable(seed: 31, styles: [.station], replacing: pausedID, expectedEpoch: epoch))
+            #expect(model.state.tableState?.handID != pausedID)
+            #expect(model.state.freePlayQuest == nil)
+            #expect(model.state.quickPlaySessions.first?.hands == before.quickPlaySessions.first?.hands)
+            #expect(model.state.quickPlaySessions.first?.endReason == .endedEarly)
+            #expect(try !model.startTable(seed: 97, styles: [.tag], replacing: pausedID, expectedEpoch: epoch))
+            #expect(ProgressionModel(store: store).state == model.state)
+        }
+    }
+
     @Test func importAndResetArchivePreserveReplacementRecoveryAndRejectStaleEnd() throws {
         try withStore { store in
             let model = ProgressionModel(store: store)
