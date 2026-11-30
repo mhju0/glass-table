@@ -127,6 +127,7 @@ struct FreePlayReviewSheet: View {
     let review: PracticeTableReview
     let onNext: (() -> Void)?
     let onDetail: () -> Void
+    var returnsToArchive = false
     let onClose: () -> Void
 
     var body: some View {
@@ -168,7 +169,9 @@ struct FreePlayReviewSheet: View {
                     PrimaryCTAButton(title: language.text("다음 핸드", "Next hand"), action: onNext)
                         .accessibilityIdentifier("free-review-next-hand")
                 }
-                SecondaryCTAButton(title: language.text("결과로 돌아가기", "Back to result"), action: onClose)
+                let back = returnsToArchive ? language.text("게임 기록으로 돌아가기", "Back to game review")
+                    : language.text("결과로 돌아가기", "Back to result")
+                SecondaryCTAButton(title: back, action: onClose)
                     .accessibilityIdentifier("free-progress-close")
             }
             .padding(.horizontal, GT.Space.edge).padding(.vertical, GT.Space.compact)

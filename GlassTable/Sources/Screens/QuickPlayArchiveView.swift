@@ -11,6 +11,7 @@ struct QuickPlayArchiveView: View {
     let epoch: UUID
     let onClose: () -> Void
     @State private var selectedHand: ArchivedHandSelection?
+    @State private var showsCoach = false
     @State private var pendingHand: PracticeTableState?
     @State private var reviewChoiceHand: PracticeTableState?
 
@@ -48,7 +49,12 @@ struct QuickPlayArchiveView: View {
             }))
             .modifier(ProgressSaveNotice())
             .fullScreenCover(item: $selectedHand) { hand in
-                FreeTableHandCoachView(table: hand.table) { selectedHand = nil }
+                FreePlayReviewSheet(table: hand.table, review: hand.review, onNext: nil,
+                                    onDetail: { showsCoach = true }, returnsToArchive: true,
+                                    onClose: { selectedHand = nil })
+                    .fullScreenCover(isPresented: $showsCoach) {
+                        FreeTableHandCoachView(table: hand.table) { showsCoach = false }
+                    }
             }
             .onChange(of: model.saveError != nil) { _, failed in
                 guard !failed, let pendingHand else { return }
@@ -115,12 +121,12 @@ struct QuickPlayArchiveView: View {
     }
 
     private func openHand(_ hand: PracticeTableState) {
-        guard scenePhase == .active, epoch == model.epoch else { return }
+        guard scenePhase == .active, epoch == model.epoch, let review = hand.review else { return }
         let awaiting = model.freePlayQuestAwaitsAnswer(handID: hand.handID)
         if awaiting && model.saveError != nil { return }
         pendingHand = nil
         if model.prepareFreePlayReview(handID: hand.handID, expectedEpoch: epoch) {
-            selectedHand = ArchivedHandSelection(table: hand)
+            selectedHand = ArchivedHandSelection(table: hand, review: review)
         } else if awaiting && model.saveError != nil {
             pendingHand = hand
         }
@@ -148,6 +154,7 @@ struct QuickPlayArchiveView: View {
 
 private struct ArchivedHandSelection: Identifiable {
     let table: PracticeTableState
+    let review: PracticeTableReview
     var id: String { table.handID }
 }
 

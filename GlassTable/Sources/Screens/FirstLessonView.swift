@@ -993,7 +993,6 @@ struct FirstLessonView: View {
 
     private func comparison(_ spot: ShowdownSpot, revealed: Bool) -> some View {
         let pair = revealed ? BestFivePair(spot) : nil
-        let boardEvidence = pair?.rows.flatMap(\.comparisonCards) ?? []
         return VStack(alignment: .leading, spacing: GT.Space.related) {
             Text(comparisonTitle)
                 .font(GT.title(28)).foregroundStyle(GT.onFelt)
@@ -1001,7 +1000,7 @@ struct FirstLessonView: View {
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("firstLesson.heading")
             VStack(alignment: .leading, spacing: GT.Space.related) {
-                board(spot.board, highlighted: boardEvidence)
+                board(spot.board, comparison: pair)
                 if revealed {
                     verdict(spot: spot)
                     comparisonReason(spot)
@@ -1038,13 +1037,24 @@ struct FirstLessonView: View {
         }
     }
 
-    private func board(_ cards: [Card], highlighted: [Card] = []) -> some View {
-        VStack(alignment: .center, spacing: 9) {
+    private func board(_ cards: [Card], comparison: BestFivePair?) -> some View {
+        let evidence = cards.compactMap { card -> (Card, String)? in
+            let learner = comparison?.first.comparisonCards.contains(card) == true
+            let opponent = comparison?.second.comparisonCards.contains(card) == true
+            switch (learner, opponent) {
+            case (true, true): return (card, language.text("비교할 카드 · 양쪽 패", "Comparison card for both hands"))
+            case (true, false): return (card, language.text("비교할 카드 · 내 패", "Comparison card for your hand"))
+            case (false, true): return (card, language.text("비교할 카드 · 상대 패", "Comparison card for the opponent’s hand"))
+            case (false, false): return nil
+            }
+        }
+        return VStack(alignment: .center, spacing: 9) {
             Text(copy(.sharedCards))
                 .font(GT.semibold(14)).foregroundStyle(GT.onTable)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
-            CardRow(cards: cards, highlight: highlighted.filter(cards.contains))
+            CardRow(cards: cards, highlight: evidence.map(\.0),
+                    highlightDescriptions: Dictionary(uniqueKeysWithValues: evidence))
         }
         .padding(.vertical, GT.Space.related)
         .frame(maxWidth: .infinity)
@@ -1123,7 +1133,7 @@ struct FirstLessonView: View {
         return VStack(alignment: .leading, spacing: GT.Space.compact) {
             handLayout(label: handChoiceLabel(title), cards: hand.hole, highlighted: hand.comparisonCards)
             details {
-                Text(DrillTerms.hand(hand.brief, in: language))
+                Text(hand.name(in: language))
                     .font(GT.body(13)).foregroundStyle(GT.inkSecondary)
                     .fixedSize(horizontal: false, vertical: true)
                 if let mark {
@@ -1132,6 +1142,12 @@ struct FirstLessonView: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityLabel(mark.spoken)
                 }
+            }
+            let sharedEvidence = hand.board.filter(hand.comparisonCards.contains)
+            if !sharedEvidence.isEmpty {
+                Text(language.text("공용 카드에서 \(spoken(sharedEvidence))", "From the board, \(spoken(sharedEvidence))"))
+                    .font(GT.body(13)).foregroundStyle(GT.inkSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         .gtInset(GT.Space.card, firstText: dynamicTypeSize.isAccessibilitySize ? .title(17) : nil)

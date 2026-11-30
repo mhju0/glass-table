@@ -466,17 +466,11 @@ struct FreeTableView: View {
             status = seat == 0 ? nil : style?.beginnerTitle(in: language)
         }
         let myTurn = seat == 0 && !isReplaying(table) && table.currentSeat == 0
-        let displayStatus: String?
-        if myTurn, let previous = previousAction(in: table) {
-            displayStatus = typeSize.isAccessibilitySize ? nil : previous
-        } else {
-            displayStatus = status
-        }
         return TableSeat(
             id: "practice-\(seat)",
             place: places[seat],
             name: seatName(seat),
-            status: displayStatus,
+            status: myTurn && frame.lastEvent[seat]?.action != nil ? nil : status,
             tone: thinkingSeat == seat || won ? .action : .neutral,
             isActive: thinkingSeat == seat || myTurn,
             isFolded: frame.folded[seat],
@@ -603,7 +597,7 @@ struct FreeTableView: View {
             } else {
                 let frame = table.frame(after: shownCount(table))
                 turnHeader(warning: warning(table), price: FreeDockChoices(frame: frame).price, pot: frame.pot,
-                           previousAction: typeSize.isAccessibilitySize ? previousAction(in: table) : nil,
+                           previousAction: previousAction(in: table),
                            onHint: liveHint(table) == nil ? nil : { withDockMotion { hint.show(at: decision) } })
             }
         } else {
