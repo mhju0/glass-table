@@ -118,7 +118,7 @@ jobs:
           grep -E 'EXPORT SUCCEEDED|Uploaded|Delivery UUID' "$RUNNER_TEMP/export.log" | tail -12 || true
           echo 'Apple accepted the upload for Glass Table 1.1 (40).'
 
-          for check in {1..24}; do
+          for _ in {1..24}; do
             if response=$(asc_get 'https://api.appstoreconnect.apple.com/v1/builds' \
               --data-urlencode "filter[app]=$app_id" --data-urlencode "filter[version]=$build" \
               --data-urlencode 'filter[preReleaseVersion.platform]=IOS' \
