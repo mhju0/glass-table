@@ -45,7 +45,11 @@ final class UnitAFlowTests: XCTestCase {
         tap("submit", app)
         tap("next", app)
 
-        XCTAssertEqual(element("phase", app).label, "Try the missed question again")
+        let phase = element("phase", app)
+        let retry = NSPredicate(format: "label == %@", "Try the missed question again")
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: retry, object: phase)],
+                                      timeout: 6), .completed,
+                       "Next should open the missed question; phase is \(phase.label)")
         XCTAssertTrue(first.exists)
         XCTAssertTrue(ownershipCard("4c", app).exists)
         XCTAssertFalse(element("feedback", app).exists)
