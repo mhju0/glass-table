@@ -53,7 +53,7 @@ struct FirstLessonView: View {
     }
 
     var body: some View {
-        let inlinePanel = dynamicTypeSize.isAccessibilitySize && responseIndex(step) == nil
+        let inlinePanel = dynamicTypeSize.isAccessibilitySize
         VStack(spacing: 0) {
             // The brand screen has no bar; its Skip sits under Start.
             if step == .welcome { Color.clear.frame(height: 44) }
@@ -64,7 +64,7 @@ struct FirstLessonView: View {
                         VStack(alignment: .leading, spacing: GT.Space.section) {
                             content.id(Self.lessonTop)
                             if inlinePanel, step != .welcome {
-                                ActionSheet(band: panelBand) { panel }
+                                ActionSheet(band: panelBand, collapsible: false) { panel }
                             }
                         }
                             .padding(.horizontal, 18).padding(.vertical, 12)
@@ -81,10 +81,8 @@ struct FirstLessonView: View {
                         } else {
                             return
                         }
-                        let anchor: UnitPoint = target == Self.comparisonFeedback && dynamicTypeSize.isAccessibilitySize
-                            ? .bottom : .top
                         withAnimation(reduceMotion ? nil : GT.Motion.change) {
-                            proxy.scrollTo(target, anchor: anchor)
+                            proxy.scrollTo(target, anchor: .top)
                         }
                     }
                 }
