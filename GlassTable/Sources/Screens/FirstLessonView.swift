@@ -81,8 +81,10 @@ struct FirstLessonView: View {
                         } else {
                             return
                         }
+                        let anchor: UnitPoint = target == Self.comparisonFeedback && dynamicTypeSize.isAccessibilitySize
+                            ? .bottom : .top
                         withAnimation(reduceMotion ? nil : GT.Motion.change) {
-                            proxy.scrollTo(target, anchor: .top)
+                            proxy.scrollTo(target, anchor: anchor)
                         }
                     }
                 }
@@ -999,7 +1001,7 @@ struct FirstLessonView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("firstLesson.heading")
-            VStack(alignment: .leading, spacing: GT.Space.related) {
+            VStack(alignment: .leading, spacing: GT.Space.compact) {
                 board(spot.board, comparison: pair)
                 if revealed {
                     verdict(spot: spot)
