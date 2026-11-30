@@ -62,8 +62,7 @@ struct LearnView: View {
                 }
                 .buttonStyle(GTPress())
                 .accessibilityIdentifier("learn-view-course")
-                reviewLink
-                    .padding(.bottom, GT.Space.related)
+                .padding(.bottom, GT.Space.related)
                 if let opening = model.state.pendingFirstLesson {
                     let title = language.text("시작 안내 이어서 보기", "Continue the opening guide")
                     let detail = language.text("예시 \(opening.exploredCount)/5개를 살펴봤어요. 저장한 카드에서 이어가요.",
@@ -85,6 +84,7 @@ struct LearnView: View {
                 LearnDeck(row: path.currentUnit, focusedID: $focusedLessonID, onOpen: open)
                     // The deck runs to the screen edges so the next cards can peek in.
                     .padding(.horizontal, -GT.Space.edge)
+                reviewLink
                 LessonHand(row: path.currentUnit, focusedID: focusedLessonID) { showsCourse = true }
                     .padding(.top, GT.Space.section)
                     .padding(.bottom, GT.Space.section)

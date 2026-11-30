@@ -53,12 +53,13 @@ final class LearnListTests: XCTestCase {
             primary.waitForStableFrame()
             XCTAssertTrue(primary.isHittable)
             XCTAssertLessThanOrEqual(primary.frame.maxY, app.tabBars.firstMatch.frame.minY + 0.5,
-                                     "Start clears the tab bar with both shortcuts visible")
+                                     "Start clears the tab bar even when a review is due")
         }
         attach(app, "\(language)-\(ax ? "AX5" : "large")-learn-review-entry")
         viewCourse.tap()
         XCTAssertTrue(app.staticTexts["course-sheet-title"].waitForExistence(timeout: 5))
         app.buttons["course-sheet-close"].tap()
+        reach(review, app: app)
         review.tap()
         XCTAssertTrue(app.buttons["review-hub-skill"].waitForExistence(timeout: 5))
         app.buttons["course-review-close"].tap()
