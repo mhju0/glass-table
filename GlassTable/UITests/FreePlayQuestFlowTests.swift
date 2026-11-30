@@ -210,10 +210,18 @@ final class FreePlayQuestFlowTests: XCTestCase {
         wait(next)
         capture(app, "ko-reduced-restored-result")
         next.doubleTap()
-        XCTAssertTrue(app.staticTexts["free-table-title"].label.contains("2번째 핸드"))
+        let title = app.staticTexts["free-table-title"]
+        XCTAssertTrue(title.label.contains("2번째 핸드"), "Expected hand two after a double tap, got \(title.label)")
         // Seed 97's small blind folds on hand two without a learner action.
         questProgress(app, "맞힌 횟수 1/2")
         capture(app, "ko-reduced-next-bot-fold")
+        XCTAssertTrue(title.label.contains("2번째 핸드"))
+        wait(next)
+        next.tap()
+        let thirdHand = app.staticTexts.matching(NSPredicate(
+            format: "identifier == %@ AND label CONTAINS %@", "free-table-title", "3번째 핸드"
+        )).firstMatch
+        wait(thirdHand)
     }
 
     private func launch(_ language: String, reduced: Bool, opensFixture: Bool = true,
