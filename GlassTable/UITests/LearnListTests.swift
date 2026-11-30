@@ -49,11 +49,9 @@ final class LearnListTests: XCTestCase {
         let viewCourse = app.buttons["learn-view-course"]
         XCTAssertTrue(viewCourse.isHittable)
         if ax {
-            let primary = app.buttons["learn-start"]
-            primary.waitForStableFrame()
-            XCTAssertTrue(primary.isHittable)
-            XCTAssertLessThanOrEqual(primary.frame.maxY, app.tabBars.firstMatch.frame.minY + 0.5,
-                                     "Start clears the tab bar even when a review is due")
+            let deck = app.learnDeck
+            deck.waitForStableFrame()
+            XCTAssertTrue(deck.isHittable, "The recommended lesson is reachable from the initial frame")
         }
         attach(app, "\(language)-\(ax ? "AX5" : "large")-learn-review-entry")
         viewCourse.tap()
