@@ -77,7 +77,7 @@ final class AccessibilityFlowTests: XCTestCase {
             print("Free table menu \(code) \(category): \(menu.frame), surface=\(usesMenu ? "menu" : "ellipsis"), wrapperHittable=\(menu.isHittable), glyph=\(glyph.frame), glyphHittable=\(glyph.isHittable)")
             menu.tap()
             let endGame = app.buttons[code == "ko" ? "게임 마치기" : "End game"]
-            let newGame = app.buttons[code == "ko" ? "새 게임 시작" : "Start new game"]
+            let newGame = app.buttons[code == "ko" ? "새 테이블 만들기" : "Set up a new table"]
             let popup = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
                 endGame.exists && newGame.exists
             }, object: nil)

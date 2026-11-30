@@ -53,7 +53,7 @@ struct FirstLessonView: View {
     }
 
     var body: some View {
-        let inlinePanel = dynamicTypeSize.isAccessibilitySize && responseIndex(step) == nil
+        let inlinePanel = dynamicTypeSize.isAccessibilitySize
         VStack(spacing: 0) {
             // The brand screen has no bar; its Skip sits under Start.
             if step == .welcome { Color.clear.frame(height: 44) }
@@ -64,7 +64,7 @@ struct FirstLessonView: View {
                         VStack(alignment: .leading, spacing: GT.Space.section) {
                             content.id(Self.lessonTop)
                             if inlinePanel, step != .welcome {
-                                ActionSheet(band: panelBand) { panel }
+                                ActionSheet(band: panelBand, collapsible: false) { panel }
                             }
                         }
                             .padding(.horizontal, 18).padding(.vertical, 12)
@@ -72,9 +72,17 @@ struct FirstLessonView: View {
                     }
                     .scrollBounceBehavior(.basedOnSize)
                     .onChange(of: step) { previousStep, nextStep in
-                        guard responseIndex(previousStep) != nil || responseIndex(nextStep) != nil else { return }
+                        let target: String
+                        if responseIndex(nextStep) != nil {
+                            target = Self.comparisonFeedback
+                        } else if comparisonNumber(previousStep) != comparisonNumber(nextStep)
+                                    || responseIndex(previousStep) != nil {
+                            target = Self.lessonTop
+                        } else {
+                            return
+                        }
                         withAnimation(reduceMotion ? nil : GT.Motion.change) {
-                            proxy.scrollTo(Self.lessonTop, anchor: .top)
+                            proxy.scrollTo(target, anchor: .top)
                         }
                     }
                 }
@@ -82,7 +90,7 @@ struct FirstLessonView: View {
             if step == .welcome {
                 brandStart
             } else if !inlinePanel {
-                ActionSheet(band: panelBand) {
+                ActionSheet(band: panelBand, collapsible: false) {
                     VStack(alignment: .leading, spacing: GT.Space.related) { panel }
                 }
                 .layoutPriority(1)
@@ -426,7 +434,9 @@ struct FirstLessonView: View {
         rulePage.map { language.text("추가 안내 4단계 중 \($0)단계", "Optional step \($0) of 4") }
     }
 
-    private var comparisonIndex: Int? {
+    private var comparisonIndex: Int? { comparisonNumber(step) }
+
+    private func comparisonNumber(_ step: Step) -> Int? {
         switch step {
         case .example, .exampleAnswer: 0
         case .transfer, .transferAnswer: 1
@@ -483,11 +493,9 @@ struct FirstLessonView: View {
                 PrimaryCTAButton(title: finishTitle, action: finish)
                     .accessibilityIdentifier("firstLesson.finish")
             }
-        case .example: handChoices(exampleSpot)
-        case .transfer: handChoices(transferSpot)
+        case .example, .transfer, .comparison: comparisonHelp
         case .exampleAnswer: nextComparisonButton(isTransfer: false)
         case .transferAnswer: nextComparisonButton(isTransfer: true)
-        case .comparison(let i): handChoices(comparisons[i])
         case .comparisonAnswer: nextComparisonButton(isTransfer: true)
         }
     }
@@ -980,38 +988,73 @@ struct FirstLessonView: View {
     }
 
     private func question(spot: ShowdownSpot) -> some View {
-        VStack(alignment: .leading, spacing: GT.Space.related) {
+        comparison(spot, revealed: false)
+    }
+
+    private func comparison(_ spot: ShowdownSpot, revealed: Bool) -> some View {
+        let pair = revealed ? BestFivePair(spot) : nil
+        return VStack(alignment: .leading, spacing: GT.Space.related) {
             Text(comparisonTitle)
-                .accessibilityIdentifier("firstLesson.heading")
                 .font(GT.title(28)).foregroundStyle(GT.onFelt)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
-            board(spot.board)
-            VStack(alignment: .leading, spacing: 7) {
-                Text(comparisonRuleText)
-                    .font(GT.body(GT.Typography.explanationSize)).foregroundStyle(GT.onFeltSecondary)
-                    .lineSpacing(GT.Typography.bodyLineSpacing)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("firstLesson.rule")
-                // The offer to see the answer first is made once, on the first comparison.
-                Text(step == .example
-                     ? language.text("이길 패를 골라요. 설명부터 봐도 괜찮아요.",
-                                     "Choose the winning hand, or see the explanation first.")
-                     : language.text("이길 패를 골라요.", "Choose the winning hand."))
-                    .font(GT.body(GT.Typography.explanationSize)).foregroundStyle(GT.onFeltSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("firstLesson.question")
+                .accessibilityIdentifier("firstLesson.heading")
+            VStack(alignment: .leading, spacing: GT.Space.compact) {
+                board(spot.board, comparison: pair)
+                if revealed {
+                    comparisonReason(spot)
+                        .font(GT.semibold(GT.Typography.explanationSize)).foregroundStyle(GT.onFelt)
+                        .lineSpacing(GT.Typography.explanationLineSpacing)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("firstLesson.reason")
+                } else {
+                    Text(language.text("이길 것 같은 패를 눌러 보세요.", "Tap the hand you think wins."))
+                        .font(GT.body(15)).foregroundStyle(GT.onFeltSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("firstLesson.question")
+                }
             }
+            .id(Self.comparisonFeedback)
+            if revealed { verdict(spot: spot) }
+            VStack(spacing: GT.Space.related) {
+                if let pair {
+                    resultHand(title: copy(.heroCards), hand: pair.first, value: 0,
+                               winner: spot.winner)
+                    resultHand(title: copy(.villainCards), hand: pair.second, value: 1,
+                               winner: spot.winner)
+                } else {
+                    handButton(title: copy(.heroCards), cards: spot.hero, answer: 0, spot: spot)
+                    handButton(title: copy(.villainCards), cards: spot.villain, answer: 1, spot: spot)
+                }
+            }
+            let rule = revealed ? [comparisonRuleText, comparisonSideFact].compactMap { $0 }.joined(separator: " ")
+                : comparisonRuleText
+            Text(rule)
+                .font(GT.body(GT.Typography.explanationSize)).foregroundStyle(GT.onFeltSecondary)
+                .lineSpacing(GT.Typography.bodyLineSpacing)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("firstLesson.rule")
         }
     }
 
-    private func board(_ cards: [Card]) -> some View {
-        VStack(alignment: .center, spacing: 9) {
+    private func board(_ cards: [Card], comparison: BestFivePair?) -> some View {
+        let evidence = cards.compactMap { card -> (Card, String)? in
+            let learner = comparison?.first.comparisonCards.contains(card) == true
+            let opponent = comparison?.second.comparisonCards.contains(card) == true
+            switch (learner, opponent) {
+            case (true, true): return (card, language.text("비교할 카드 · 양쪽 패", "Comparison card for both hands"))
+            case (true, false): return (card, language.text("비교할 카드 · 내 패", "Comparison card for your hand"))
+            case (false, true): return (card, language.text("비교할 카드 · 상대 패", "Comparison card for the opponent’s hand"))
+            case (false, false): return nil
+            }
+        }
+        return VStack(alignment: .center, spacing: 9) {
             Text(copy(.sharedCards))
                 .font(GT.semibold(14)).foregroundStyle(GT.onTable)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
-            CardRow(cards: cards)
+            CardRow(cards: cards, highlight: evidence.map(\.0),
+                    highlightDescriptions: Dictionary(uniqueKeysWithValues: evidence))
         }
         .padding(.vertical, GT.Space.related)
         .frame(maxWidth: .infinity)
@@ -1021,20 +1064,17 @@ struct FirstLessonView: View {
                 .strokeBorder(GT.tableHairline)
         }
         .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("firstLesson.comparisonBoard")
     }
 
     // MARK: Choosing
 
-    private func handChoices(_ spot: ShowdownSpot) -> some View {
-        VStack(spacing: 10) {
-            handButton(title: copy(.heroCards), cards: spot.hero, answer: 0, spot: spot)
-            handButton(title: copy(.villainCards), cards: spot.villain, answer: 1, spot: spot)
-            withPrevious {
-                SecondaryCTAButton(title: language.text("먼저 설명해 주세요", "Show me first")) {
-                    let result = answerStepForCurrentQuestion
-                    transition(to: result, response: .demonstrated)
-                }.accessibilityIdentifier("firstLesson.help")
+    private var comparisonHelp: some View {
+        withPrevious {
+            SecondaryCTAButton(title: language.text("먼저 설명해 주세요", "Show me first")) {
+                transition(to: answerStepForCurrentQuestion, response: .demonstrated)
             }
+            .accessibilityIdentifier("firstLesson.help")
         }
     }
 
@@ -1074,17 +1114,10 @@ struct FirstLessonView: View {
     // MARK: Result
 
     private static let lessonTop = "first-lesson-top"
+    private static let comparisonFeedback = "first-lesson-feedback"
 
     private func answerContent(spot: ShowdownSpot) -> some View {
-        let pair = BestFivePair(spot)
-        return VStack(alignment: .leading, spacing: GT.Space.related) {
-            verdict(spot: spot)
-            explanation(spot: spot)
-            VStack(spacing: 12) {
-                resultHand(title: copy(.heroCards), hand: pair.first, value: 0, winner: spot.winner)
-                resultHand(title: copy(.villainCards), hand: pair.second, value: 1, winner: spot.winner)
-            }
-        }
+        comparison(spot, revealed: true)
     }
 
     /// The pick carries its verdict: green ✓ when right, red ✗ when wrong, and the
@@ -1095,13 +1128,15 @@ struct FirstLessonView: View {
         let mark: (text: String, spoken: String, band: GradeBand)? =
             showsHelp ? nil : picked ? (copy(.myPick), wins ? copy(.pickCorrect) : copy(.pickWrong), wins ? .spotOn : .off)
                    : (wins ? (copy(.rightAnswer), copy(.rightAnswer), .spotOn) : nil)
-        return VStack(alignment: .leading, spacing: 10) {
-            let labels = dynamicTypeSize.isAccessibilitySize
-                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
-                : AnyLayout(HStackLayout(alignment: .top, spacing: 8))
-            labels {
-                resultLabel(title: title, hand: hand.brief)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+        let details = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: GT.Space.compact))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: GT.Space.compact))
+        return VStack(alignment: .leading, spacing: GT.Space.compact) {
+            handLayout(label: handChoiceLabel(title), cards: hand.hole, highlighted: hand.comparisonCards)
+            details {
+                Text(hand.name(in: language))
+                    .font(GT.body(13)).foregroundStyle(GT.inkSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
                 if let mark {
                     Label(mark.text, systemImage: mark.band.glyph)
                         .font(GT.semibold(12)).foregroundStyle(mark.band.ink)
@@ -1109,26 +1144,18 @@ struct FirstLessonView: View {
                         .accessibilityLabel(mark.spoken)
                 }
             }
-            SevenCardRow(hole: hand.hole, board: hand.board, used: hand.used,
-                         deciding: hand.deciding, comparisonCards: hand.comparisonCards, size: 44)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityElement(children: .contain)
+            let sharedEvidence = hand.board.filter(hand.comparisonCards.contains)
+            if !sharedEvidence.isEmpty {
+                Text(language.text("공용 카드에서 \(spoken(sharedEvidence))", "From the board, \(spoken(sharedEvidence))"))
+                    .font(GT.body(13)).foregroundStyle(GT.inkSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
-        .gtInset(GT.Space.card, firstText: .title(16))
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .gtInset(GT.Space.card, firstText: dynamicTypeSize.isAccessibilitySize ? .title(17) : nil)
+        .frame(maxWidth: .infinity, minHeight: 76, alignment: .leading)
         .gtCard(radius: GT.Radius.panel, band: mark?.band)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("firstLesson.resultHand.\(value)")
-    }
-
-    private func resultLabel(title: String, hand: HandBrief) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text(title).font(GT.title(16)).foregroundStyle(GT.ink)
-            Text(DrillTerms.hand(hand, in: language))
-                .font(GT.body(13)).foregroundStyle(GT.inkSecondary)
-        }
-        .fixedSize(horizontal: false, vertical: true)
-        .accessibilityElement(children: .combine)
     }
 
     private func verdict(spot: ShowdownSpot) -> some View {
@@ -1155,23 +1182,6 @@ struct FirstLessonView: View {
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
         .accessibilityIdentifier("firstLesson.verdict")
-    }
-
-    private func explanation(spot: ShowdownSpot) -> some View {
-        VStack(alignment: .leading, spacing: GT.Space.compact) {
-            comparisonReason(spot)
-                .font(GT.semibold(GT.Typography.explanationSize)).foregroundStyle(GT.ink)
-                .lineSpacing(GT.Typography.explanationLineSpacing)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityIdentifier("firstLesson.reason")
-            Text([comparisonRuleText, comparisonSideFact].compactMap { $0 }.joined(separator: " "))
-                .font(GT.body(15)).foregroundStyle(GT.inkSecondary)
-                .lineSpacing(GT.Typography.bodyLineSpacing)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .gtInset(GT.Space.card, firstText: .semibold(GT.Typography.explanationSize))
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .gtCard(radius: GT.Radius.panel)
     }
 
     @ViewBuilder
@@ -1211,18 +1221,17 @@ struct FirstLessonView: View {
 
     // MARK: Shared
 
-    @ViewBuilder
-    private func handLayout(label: some View, cards: [Card]) -> some View {
-        if dynamicTypeSize.isAccessibilitySize {
-            VStack(alignment: .leading, spacing: 10) {
-                label
-                CardRow(cards: cards)
-            }
-        } else {
+    private func handLayout(label: some View, cards: [Card], highlighted: [Card] = []) -> some View {
+        let evidence = highlighted.filter(cards.contains)
+        return ViewThatFits(in: .horizontal) {
             HStack(spacing: 14) {
-                label
+                label.fixedSize(horizontal: true, vertical: false)
                 Spacer(minLength: 6)
-                CardRow(cards: cards)
+                CardRow(cards: cards, highlight: evidence)
+            }
+            VStack(alignment: .leading, spacing: 8) {
+                label
+                CardRow(cards: cards, highlight: evidence)
             }
         }
     }

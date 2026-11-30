@@ -10,6 +10,8 @@ struct TableSetupView: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.dismiss) private var dismiss
     let epoch: UUID
+    let previousTable: PracticeTableState?
+    let returnsToTable: Bool
     /// Presents the new table. Without it, setup just closes.
     var onStarted: (() -> Void)? = nil
     @State private var styles: [Archetype] = [.casual, .casual, .casual]
@@ -18,12 +20,22 @@ struct TableSetupView: View {
     @State private var quick = true
     @State private var showGuide = false
     @State private var failure = false
+    @State private var confirmsReplacement = false
 
     /// `quick` preselects the game length the Play row named.
-    init(epoch: UUID, quick: Bool = true, onStarted: (() -> Void)? = nil) {
+    init(epoch: UUID, quick: Bool = true, replacing table: PracticeTableState? = nil,
+         returnsToTable: Bool = false, onStarted: (() -> Void)? = nil) {
         self.epoch = epoch
         self.onStarted = onStarted
-        _quick = State(initialValue: quick)
+        previousTable = table
+        self.returnsToTable = returnsToTable
+        _quick = State(initialValue: table.map { $0.handLimit != nil } ?? quick)
+        if let table {
+            _players = State(initialValue: table.seatCount)
+            var startingStyles: [Archetype] = [.casual, .casual, .casual]
+            for computer in table.computerSeats { startingStyles[computer.seat - 1] = computer.style }
+            _styles = State(initialValue: startingStyles)
+        }
     }
 
     var body: some View {
@@ -97,14 +109,30 @@ struct TableSetupView: View {
                 }
                 .gtContentEdge()
             }
-            PrimaryCTAButton(title: language.text("이 테이블로 시작", "Start this table")) { start() }
+            PrimaryCTAButton(title: language.text("이 테이블로 시작", "Start this table")) {
+                if let previousTable, previousTable.review == nil {
+                    confirmsReplacement = true
+                } else { start() }
+            }
                 .accessibilityIdentifier("table-start")
                 .disabled(model.saveError != nil)
                 .padding(.horizontal, GT.Space.edge).padding(.top, 10).padding(.bottom, 12)
         }
         .background(FeltBackground())
         .toolbar(.hidden, for: .tabBar)
-        .gtChrome(leading: { ChromeButton.back(language.text("플레이로", "Back to Play")) { dismiss() } })
+        .gtChrome(leading: {
+            ChromeButton.back(returnsToTable ? language.text("테이블로", "Back to table")
+                                             : language.text("플레이로", "Back to Play")) { dismiss() }
+        })
+        .confirmationDialog(language.text("하던 게임을 바꿀까요?", "Replace your current game?"),
+                            isPresented: $confirmsReplacement, titleVisibility: .visible) {
+            Button(language.text("새 테이블로 시작", "Start new table"), role: .destructive, action: start)
+            Button(language.text("취소", "Cancel"), role: .cancel) {}
+        } message: {
+            Text(language.text("새 테이블이 시작되면 진행 중인 핸드가 끝나요. 마친 빠른 게임 핸드는 기록에 남아요.",
+                               "Starting this table ends your current hand. Finished Quick Game hands stay in History."))
+        }
+        .modifier(ProgressSaveNotice())
         .sheet(isPresented: $showGuide) { StyleGuideView { showGuide = false } }
         .alert(language.text("테이블을 시작하지 못했어요", "Couldn't start the table"), isPresented: $failure) {
             Button(language.text("확인", "OK"), role: .cancel) {}
@@ -168,7 +196,7 @@ struct TableSetupView: View {
                                     styles: Array(styles.prefix(players - 1)),
                                     startingStack: quick ? Self.quickStack : nil,
                                     handLimit: quick ? Self.quickHands : nil,
-                                    expectedEpoch: epoch) {
+                                    replacing: previousTable?.handID, expectedEpoch: epoch) {
                 if let onStarted { onStarted() } else { dismiss() }
             } else if model.saveError == nil {
                 failure = true

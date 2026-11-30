@@ -12,6 +12,7 @@ struct FreeTableDecisionSnapshot: Identifiable, Sendable {
     var breakEvenShare: Double { Double(callCost) / Double(potAfterCall) }
     let hero: [Card]
     let villain: [Card]?
+    let isMultiway: Bool
     let board: [Card]
     var cacheKey: String { (hero + (villain ?? []) + board).map(\.description).joined(separator: ",") }
 
@@ -36,7 +37,7 @@ struct FreeTableDecisionSnapshot: Identifiable, Sendable {
             rows.append(Self(id: "\(table.handID)-\(eventIndex)", street: event.street,
                              callCost: facts.netCallCost, potAfterCall: facts.potAfterCall,
                              hasPendingOpponentCall: facts.hasPendingOpponentCall, hero: hero, villain: villain,
-                             board: Card.parse(review.board.prefix(frame.boardCount).joined()) ?? []))
+                             isMultiway: live.count > 1, board: Card.parse(review.board.prefix(frame.boardCount).joined()) ?? []))
         }
         return rows
     }
@@ -83,7 +84,7 @@ struct FreeTableDecisionReview: View {
                                 .offset(x: max(0, geometry.size.width - 2) * row.breakEvenShare)
                         }
                     }.frame(height: 10)
-                    let chance = Text(language.text("실제", "Chance") + " " + chanceText(row))
+                    let chance = Text(chanceText(row))
                     let needed = Text(language.text("본전", "Break-even") + " "
                                       + FreeTableWords.potShare(callCost: row.callCost, pot: row.potAfterCall, in: language))
                     ViewThatFits(in: .horizontal) {
@@ -92,6 +93,7 @@ struct FreeTableDecisionReview: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                         VStack(alignment: .leading, spacing: 4) { chance; needed }
                     }.font(GT.semibold(13)).monospacedDigit()
+                        .fixedSize(horizontal: false, vertical: true)
                     if row.hasPendingOpponentCall {
                         Text(language.text("다른 상대가 콜하지 않을 때의 계산이에요.",
                                            "Break-even assumes no other player calls."))
@@ -118,7 +120,14 @@ struct FreeTableDecisionReview: View {
         }
     }
     private func chanceText(_ row: FreeTableDecisionSnapshot) -> String {
-        guard publishedHand == table.handID, let chance = chances[row.id] else { return "—" }
-        return "\(Int((chance * 100).rounded()))%"
+        if row.isMultiway {
+            return language.text("두 명일 때만 에퀴티를 계산해요", "Equity is calculated only heads-up")
+        }
+        guard row.villain != nil else {
+            return language.text("확인된 상대 패 없음", "Opponent cards unknown")
+        }
+        let label = language.text("공개된 패 기준 에퀴티", "With revealed cards, equity")
+        guard publishedHand == table.handID, let chance = chances[row.id] else { return label + " —" }
+        return label + " \(Int((chance * 100).rounded()))%"
     }
 }

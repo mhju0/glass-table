@@ -137,11 +137,11 @@ final class PairLessonFlowTests: XCTestCase {
         app.terminate()
         app.launchEnvironment["GT_TEST_PAIR_DAY_OFFSET"] = "1"
         app.launch()
-        let ready = app.buttons["learn-pair-review"]
+        let ready = app.buttons["learn-review"]
         reachLearn(ready, in: app, towardsTop: true)
         XCTAssertFalse(upcoming.exists)
         attach(app, "pair-lesson-en-review-ready")
-        openFromLearn("learn-pair-review", app, towardsTop: true)
+        openPairReviewFromLearn(app)
         XCTAssertEqual(element("follow-up-title", app).label, "One-pair review")
         let reviewDeal = try deal(in: app)
         XCTAssertFalse(lessonDeals.contains(reviewDeal))
@@ -154,7 +154,7 @@ final class PairLessonFlowTests: XCTestCase {
 
         app.terminate()
         app.launch()
-        openFromLearn("learn-pair-review", app, towardsTop: true)
+        openPairReviewFromLearn(app)
         XCTAssertEqual(try deal(in: app), reviewDeal)
         XCTAssertFalse(element("explanation", app).exists)
         XCTAssertTrue(button("submit", app).isEnabled)
@@ -166,7 +166,7 @@ final class PairLessonFlowTests: XCTestCase {
         app.launchArguments = ["-appAppearance", "dark", "-UIPreferredContentSizeCategoryName",
                                "UICTContentSizeCategoryAccessibilityXXXL"]
         app.launch()
-        openFromLearn("learn-pair-review", app, towardsTop: true)
+        openPairReviewFromLearn(app)
         XCTAssertEqual(element("follow-up-title", app).label, "원 페어 복습")
         XCTAssertEqual(element("feedback", app).label, "틀렸어요")
         XCTAssertTrue(button("done", app).isHittable)
@@ -238,6 +238,17 @@ final class PairLessonFlowTests: XCTestCase {
         let row = app.buttons[identifier]
         reachLearn(row, in: app, towardsTop: towardsTop)
         row.tap()
+        XCTAssertTrue(button("close", app).waitForExistence(timeout: 10))
+    }
+
+    private func openPairReviewFromLearn(_ app: XCUIApplication) {
+        let hub = app.buttons["learn-review"]
+        reachLearn(hub, in: app, towardsTop: true)
+        hub.tap()
+        let review = app.buttons["learn-pair-review"]
+        for _ in 0..<5 where !review.isHittable { app.swipeUp() }
+        XCTAssertTrue(review.isHittable)
+        review.tap()
         XCTAssertTrue(button("close", app).waitForExistence(timeout: 10))
     }
 

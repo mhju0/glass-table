@@ -1288,3 +1288,25 @@ answers still determine the score and pass, with hinted answers excluded from
 independent credit. The retry answers are separate. The saved session, next-day
 review and Unit B completion rules stay as they are. Show scheduled progress and
 remaining retries separately so the scheduled progress bar stays full during retries.
+
+### D67 · Keep the player oriented between lessons, the table and review
+
+**Status: ACTIVE · owner approved on 2026-11-30.**
+
+- Replacement setup opens with the current game's settings. Back keeps the
+  existing game. Starting a replacement confirms loss of an unfinished hand,
+  then saves the new table and closes the old game in one transaction.
+- At the table, label the player's previous action separately from the current
+  price. Hand History names estimates calculated with revealed cards. At
+  accessibility sizes, Why opens a scrollable explanation with the public
+  decision cards and a return action.
+- Opening comparisons keep the shared board and the same two hands on screen
+  after a tap, with the decisive cards highlighted. Scored course questions
+  keep the existing select, check and next flow.
+- Learn keeps the course map link above the deck and gives due or paused
+  review a shortcut to the same review hub used by Progress. A completed card
+  names its actual destination, including when it opens unit review.
+- After a qualifying showdown, the result offers the pending quest alongside
+  Next hand. Review explains that it reveals the answer before consuming the
+  pending question. Hand review leads with one decision and keeps the full
+  chronological coach behind View all decisions.

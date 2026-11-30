@@ -18,6 +18,27 @@ final class PlayListTests: XCTestCase {
     func testENLongTableBetweenHandsShowsNoCards() { longBetweenHands("en") }
     func testKOLongTableBetweenHandsShowsNoCards() { longBetweenHands("ko") }
 
+    func testCancelingSetupFromTableReturnsToTheSameHand() {
+        let app = launch("en", ax: false, ["GT_TEST_STORE_ID": UUID().uuidString,
+            "GT_TEST_FIRST_LESSON": "0", "GT_DEMO_TAB": "play", "GT_DEMO_PLAY_OPEN": "6"])
+        let resume = app.buttons["play-continue"]
+        XCTAssertTrue(resume.waitForExistence(timeout: 15))
+        resume.tap()
+        closeTableGuide(in: app)
+        let title = app.staticTexts["free-table-title"]
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        let hand = title.label
+        let menu = app.buttons["free-game-menu"]
+        menu.tap()
+        app.buttons["Set up a new table"].tap()
+        let back = app.buttons["Back to table"]
+        XCTAssertTrue(back.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["game-length-quick"].isSelected)
+        back.tap()
+        XCTAssertTrue(title.waitForExistence(timeout: 10))
+        XCTAssertEqual(title.label, hand)
+    }
+
     private func empty(_ language: String) {
         let ko = language == "ko"
         let app = launch(language, ax: false, ["GT_TEST_STORE_ID": UUID().uuidString, "GT_TEST_FIRST_LESSON": "0",
@@ -28,8 +49,8 @@ final class PlayListTests: XCTestCase {
         XCTAssertFalse(app.buttons["play-continue"].exists, "No open table, no Continue row")
         XCTAssertFalse(app.staticTexts[ko ? "이어하기" : "Continue"].exists)
         XCTAssertTrue(app.staticTexts[ko ? "새 테이블 시작" : "Start a new table"].exists)
-        XCTAssertEqual(quick.label, ko ? "빠른 게임, 각자 40칩. 10핸드 뒤에 끝나요."
-                                       : "Quick game, 40 chips each. Ends after 10 hands.")
+        XCTAssertEqual(quick.label, ko ? "빠른 게임, 각자 40칩. 최대 10핸드예요."
+                                       : "Quick game, 40 chips each. Up to 10 hands.")
         let long = app.buttons["play-long"]
         XCTAssertEqual(long.label, ko ? "긴 테이블, 각자 100칩. 그만할 때까지 계속해요."
                                       : "Long table, 100 chips each. Play until you stop.")
@@ -64,7 +85,7 @@ final class PlayListTests: XCTestCase {
         XCTAssertTrue(action.exists)
         XCTAssertEqual(action.label, ko ? "이어서, 빠른 게임 · 4명" : "Continue, Quick game · 4 players")
         // The open table leads; the ways to start a new one follow it.
-        XCTAssertLessThan(row.frame.maxY, app.buttons["play-quick"].frame.minY)
+        XCTAssertLessThan(row.frame.maxY, app.buttons["play-new-setup"].frame.minY)
         let window = app.windows.firstMatch.frame
         if ax {
             XCTAssertGreaterThan(action.frame.width, window.width * 0.6, "At AX sizes the action spans the row")
@@ -128,35 +149,42 @@ final class PlayListTests: XCTestCase {
         app.buttons[ko ? "닫기" : "Close"].firstMatch.tap()
         XCTAssertTrue(styles.waitForExistence(timeout: 5))
 
-        // Starting a new table while one is open asks first; cancelling keeps it.
-        reveal(app.buttons["play-quick"], in: app)
-        app.buttons["play-quick"].tap()
-        let confirm = app.buttons[ko ? "새 게임 시작" : "Start new game"]
+        let pausedLabel = row.label
+        let setup = app.buttons["play-new-setup"]
+        reveal(setup, in: app)
+        setup.tap()
+        let start = app.buttons["table-start"]
+        XCTAssertTrue(start.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["game-length-quick"].isSelected)
+        XCTAssertTrue(app.buttons["player-count-4"].isSelected)
+        let capture = XCTAttachment(screenshot: app.screenshot())
+        capture.name = "\(language)-replacement-setup"
+        capture.lifetime = .keepAlways
+        add(capture)
+
+        start.tap()
+        let confirm = app.buttons[ko ? "새 테이블로 시작" : "Start new table"]
         XCTAssertTrue(confirm.waitForExistence(timeout: 5))
-        // iOS 26 shows this dialog as a popover with no Cancel button; tapping outside cancels.
         let cancel = app.buttons[ko ? "취소" : "Cancel"]
         if cancel.exists { cancel.tap() }
         else if app.otherElements["PopoverDismissRegion"].exists { app.otherElements["PopoverDismissRegion"].tap() }
         else { app.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.1)).tap() }
         XCTAssertTrue(confirm.waitForNonExistence(timeout: 5))
-        XCTAssertFalse(app.buttons["game-length-quick"].exists)
-        XCTAssertTrue(row.exists, "Cancelling keeps the open table")
+        app.buttons[ko ? "플레이로" : "Back to Play"].tap()
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        XCTAssertEqual(row.label, pausedLabel)
 
-        // Long table: confirming ends the open table and sets up a long one.
-        app.buttons["play-long"].tap()
+        reveal(setup, in: app)
+        setup.tap()
+        XCTAssertTrue(start.waitForExistence(timeout: 5))
+        app.buttons["game-length-long"].tap()
+        start.tap()
         XCTAssertTrue(confirm.waitForExistence(timeout: 5))
         confirm.tap()
-        XCTAssertTrue(app.buttons["game-length-long"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["game-length-long"].isSelected, "The row's length is chosen")
-        app.buttons[ko ? "플레이로" : "Back to Play"].tap()
-        XCTAssertTrue(app.buttons["play-quick"].waitForExistence(timeout: 5))
-        XCTAssertFalse(row.exists, "The ended table is no longer open")
-
-        // Quick game: no open table, so setup opens straight away with quick chosen.
-        app.buttons["play-quick"].tap()
-        XCTAssertTrue(app.buttons["game-length-quick"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["game-length-quick"].isSelected)
-        XCTAssertFalse(app.buttons["game-length-long"].isSelected)
+        XCTAssertTrue(table.waitForExistence(timeout: 10))
+        app.buttons[ko ? "닫기" : "Close"].firstMatch.tap()
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        XCTAssertTrue(row.label.hasPrefix(ko ? "긴 테이블" : "Long table"))
     }
 
     /// A settled hand waits for the next deal, so the row shows no cards to name.

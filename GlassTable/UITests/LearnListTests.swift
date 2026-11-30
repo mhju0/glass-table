@@ -45,9 +45,22 @@ final class LearnListTests: XCTestCase {
             // An available review stays reachable below the lesson recommendation.
             XCTAssertTrue(review.isHittable)
         }
-        // The due count follows the clock, so only the wording is pinned.
-        let pattern = ko ? #"^복습 \d+개가 준비됐어요, 시작$"# : #"^\d+ reviews are ready, Start$"#
-        XCTAssertNotNil(review.label.range(of: pattern, options: .regularExpression), review.label)
+        XCTAssertEqual(review.label, ko ? "복습 준비 완료" : "Review ready")
+        let viewCourse = app.buttons["learn-view-course"]
+        XCTAssertTrue(viewCourse.isHittable)
+        if ax {
+            let deck = app.learnDeck
+            deck.waitForStableFrame()
+            XCTAssertTrue(deck.isHittable, "The recommended lesson is reachable from the initial frame")
+        }
+        attach(app, "\(language)-\(ax ? "AX5" : "large")-learn-review-entry")
+        viewCourse.tap()
+        XCTAssertTrue(app.staticTexts["course-sheet-title"].waitForExistence(timeout: 5))
+        app.buttons["course-sheet-close"].tap()
+        reach(review, app: app)
+        review.tap()
+        XCTAssertTrue(app.buttons["review-hub-skill"].waitForExistence(timeout: 5))
+        app.buttons["course-review-close"].tap()
         assertOneMark(app)
         let next = app.buttons["lesson-u3-rfi"]
         XCTAssertTrue(next.label.contains(ko ? "다음" : "Next"), next.label)

@@ -48,8 +48,10 @@ enum LearnPathCopy {
             return language.text("결과 보기", "View results")
         case .unit:
             return card.resumes ? language.text("이어서", "Continue") : language.text("시작", "Start")
+        case .review(.lesson):
+            return language.text("이 레슨 복습", "Practice this lesson")
         case .review:
-            return language.text("다시 풀기", "Practice again")
+            return language.text("이 단원 복습", "Review this unit")
         }
     }
 

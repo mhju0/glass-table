@@ -12,9 +12,8 @@ struct LearnView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let onOpenNode: (CurriculumNode) -> Void
-    let onOpenReview: () -> Void
     /// A finished lesson's replay: fresh questions on that lesson or its unit.
-    let onOpenCourseReview: (CourseReviewScope) -> Void
+    let onOpenCourseReview: (CourseReviewScope?) -> Void
     /// Five questions on one skill, the round the practice screen runs.
     let onOpenPractice: (Concept) -> Void
     /// The practice screen's skill picker, the way on once every lesson is passed (D38).
@@ -30,6 +29,7 @@ struct LearnView: View {
     /// A lesson opened ahead of the suggested order, awaiting the learner's choice.
     @State private var early: CurriculumNode?
     @State private var pairReviewDay: DayKey?
+    @State private var courseReviewDay: DayKey?
     /// The lesson the deck shows; it returns to the current lesson whenever Learn appears.
     @State private var focusedLessonID: String?
     @State private var showsCourse = false
@@ -52,7 +52,17 @@ struct LearnView: View {
                     .foregroundStyle(GT.onFelt)
                     .accessibilityAddTraits(.isHeader)
                 unitLine(path)
-                    .padding(.bottom, GT.Space.related)
+                Button { showsCourse = true } label: {
+                    Label(language.text("전체 과정 보기", "View course"), systemImage: "square.grid.2x2")
+                        .font(GT.semibold(15))
+                        .foregroundStyle(GT.onFelt)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(GTPress())
+                .accessibilityIdentifier("learn-view-course")
+                .padding(.bottom, GT.Space.related)
                 if let opening = model.state.pendingFirstLesson {
                     let title = language.text("시작 안내 이어서 보기", "Continue the opening guide")
                     let detail = language.text("예시 \(opening.exploredCount)/5개를 살펴봤어요. 저장한 카드에서 이어가요.",
@@ -74,10 +84,10 @@ struct LearnView: View {
                 LearnDeck(row: path.currentUnit, focusedID: $focusedLessonID, onOpen: open)
                     // The deck runs to the screen edges so the next cards can peek in.
                     .padding(.horizontal, -GT.Space.edge)
+                reviewLink
                 LessonHand(row: path.currentUnit, focusedID: focusedLessonID) { showsCourse = true }
                     .padding(.top, GT.Space.section)
                     .padding(.bottom, GT.Space.section)
-                reviewLine(pathComplete: path.isComplete)
                 pairFollowUps
                 sectionHeader(language.text("기존 연습", "Other practice"), count: nil)
                 recommendationForMarkedLesson
@@ -291,30 +301,29 @@ struct LearnView: View {
         .padding(.bottom, GT.Space.compact)
     }
 
-    /// One line, only when there is a review to start or to finish.
-    @ViewBuilder private func reviewLine(pathComplete: Bool) -> some View {
-        let open = model.state.activeReviewSession != nil
-        if open || !due.isEmpty {
-            let text = open ? language.text("↻ 복습 진행 중", "↻ Review in progress")
-                : language.text("↻ 복습 \(due.count)개가 준비됐어요", "↻ \(due.count) reviews are ready")
-            let action = open ? language.text("이어서", "Continue") : language.text("시작", "Start")
-            Button(action: onOpenReview) {
-                layoutStack(spacing: 10) {
-                    Text(text).font(GT.semibold(15)).foregroundStyle(GT.onFelt)
-                        .fixedSize(horizontal: false, vertical: true)
-                    if !stacks { Spacer(minLength: 8) }
-                    pill(action, filled: pathComplete && marked == nil && model.state.pendingFirstLesson == nil)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.vertical, 8)
-                .overlay(alignment: .bottom) { Rectangle().fill(GT.border).frame(height: 1) }
-                .contentShape(Rectangle())
+    @ViewBuilder private var reviewLink: some View {
+        let pair = model.state.pairLessonFollowUp
+        let pairDue = pair?.isAvailable(.review, on: pairReviewDay ?? PairLessonFollowUpProgress.localDay(at: model.pairLessonNow)) == true
+        let courseDue = !model.state.masteryReviewDue(on: courseReviewDay ?? model.courseReviewDay).isEmpty
+        let resumed = model.state.activeReviewSession != nil
+            || model.state.courseReview.map { $0.phase != .finished } == true
+            || (pairDue && pair?.attempt(for: .review)?.selection != nil)
+        let hasResults = model.state.courseReview?.phase == .finished
+        if resumed || hasResults || courseDue || pairDue || !due.isEmpty {
+            let title = if resumed { language.text("복습 이어서", "Resume review") }
+                else if hasResults { language.text("복습 결과 보기", "View review results") }
+                else { language.text("복습 준비 완료", "Review ready") }
+            Button {
+                onOpenCourseReview(nil)
+            } label: {
+                Label(title, systemImage: "arrow.counterclockwise")
+                    .font(GT.semibold(15))
+                    .foregroundStyle(GT.onFelt)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(GTPress())
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(open ? language.text("복습 이어서", "Continue review")
-                                     : "\(text.dropFirst(2)), \(action)")
-            .accessibilityAddTraits(.isButton)
             .accessibilityIdentifier("learn-review")
         }
     }
@@ -330,14 +339,7 @@ struct LearnView: View {
                                action: resumed ? language.text("이어서", "Continue") : language.text("풀기", "Try it"),
                                id: "learn-pair-fresh", emphasized: false) { onOpenPairFollowUp(.fresh) }
             }
-            if followUp.isAvailable(.review, on: today) {
-                let resumed = followUp.attempt(for: .review)?.selection != nil
-                recommendation(title: language.text("원 페어 복습", "Review one pair"),
-                               detail: language.text("새 카드로 배운 내용을 확인해요.", "Recall the rule on a new deal."),
-                               status: nil,
-                               action: resumed ? language.text("이어서", "Continue") : language.text("복습", "Review"),
-                               id: "learn-pair-review", emphasized: false) { onOpenPairFollowUp(.review) }
-            } else if today < followUp.reviewDueDay, followUp.attempt(for: .review)?.finished == false {
+            if today < followUp.reviewDueDay, followUp.attempt(for: .review)?.finished == false {
                 Label(language.text("원 페어 복습은 레슨 다음 날 열려요.",
                                     "One-pair review opens the next day."),
                       systemImage: "calendar")
@@ -352,6 +354,7 @@ struct LearnView: View {
 
     private func refreshPairReviewDay() {
         pairReviewDay = PairLessonFollowUpProgress.localDay(at: model.pairLessonNow)
+        courseReviewDay = model.courseReviewDay
     }
 
     /// Nothing left to mark: say so, and still lead somewhere (D38).

@@ -17,6 +17,8 @@ struct CourseReviewView: View {
 
     var initialScope: CourseReviewScope? = nil
     var onStartLesson: () -> Void = {}
+    var onSkillReview: () -> Void = {}
+    var onPairReview: () -> Void = {}
 
     private enum Focus: Hashable { case heading, feedback }
     private enum ScrollTarget: Hashable { case start, feedback }
@@ -61,9 +63,27 @@ struct CourseReviewView: View {
         let skills = CourseReviewSession.eligibleSkills(in: model.state)
         let fresh = model.state.masteryReviewDue(on: reviewDay ?? model.courseReviewDay)
         let missed = CourseReviewSession.eligibleSkills(in: model.state, scope: .journeyPractice)
+        let legacyDue = model.dueConcepts()
+        let legacyOpen = model.state.activeReviewSession != nil
+        let pair = model.state.pairLessonFollowUp
+        let pairDue = pair?.isAvailable(.review, on: PairLessonFollowUpProgress.localDay(at: model.pairLessonNow)) == true
         return ScrollView {
             VStack(alignment: .leading, spacing: GT.Space.section) {
                 heading(language.text("복습", "Review"), id: "course-review-title")
+                if legacyOpen {
+                    destination(language.text("기술 복습 이어서", "Resume skill review"), detail: nil,
+                                id: "review-hub-skill", prominent: true, action: onSkillReview)
+                }
+                if pairDue {
+                    destination(language.text("원 페어 복습", "Review one pair"),
+                                detail: language.text("새 카드로 배운 내용을 확인해요.", "Recall the rule on a new deal."),
+                                id: "learn-pair-review", prominent: false, action: onPairReview)
+                }
+                if !legacyOpen && !legacyDue.isEmpty {
+                    destination(language.text("기술 복습", "Review skills"),
+                                detail: language.text("복습할 기술 \(legacyDue.count)개", "\(legacyDue.count) skills are due"),
+                                id: "review-hub-skill", prominent: false, action: onSkillReview)
+                }
                 if let session = model.state.courseReview {
                     if let initialScope, initialScope != session.scope {
                         prose(language.text("다른 복습이 저장되어 있어요. 저장한 복습을 먼저 열어 주세요.",
@@ -102,10 +122,12 @@ struct CourseReviewView: View {
                                             "Covers earlier lesson-bank topics. Next-day review and practice on missed topics open separately."))
                         unitOptions
                         lessonOptions
-                    } else if fresh.isEmpty && missed.isEmpty && !model.state.hasUpcomingMasteryReview {
+                    } else if fresh.isEmpty && missed.isEmpty && !model.state.hasUpcomingMasteryReview
+                                && !legacyOpen && legacyDue.isEmpty && !pairDue {
                         emptyState
                     }
                 }
+
             }
             .padding(.horizontal, GT.Space.edge)
             .padding(.vertical, GT.Space.related)

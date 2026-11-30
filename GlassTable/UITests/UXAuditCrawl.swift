@@ -315,8 +315,9 @@ final class UXAuditCrawl: XCTestCase {
         if review.waitForExistence(timeout: 3) {
             let label = review.label
             tap(review, "복습")
+            tap(app.buttons["review-hub-skill"], "기술 복습")
             pause(1)
-            rec.shot("복습 시작", after: "‘\(label)’ 탭")
+            rec.shot("복습 시작", after: "‘\(label)’에서 기술 복습 열기")
             var memory: [String: QMemory] = [:]
             driveSession(pass: .first, memory: &memory, maxSteps: 30, flowLabel: "복습")
         }
@@ -427,10 +428,10 @@ final class UXAuditCrawl: XCTestCase {
                 if explore { exploreReview(hand: hand) }
                 if last {
                     tap(app.buttons["free-change-table"], "테이블 바꾸기")
-                    rec.shot("테이블 바꾸기 확인", after: "‘테이블 바꾸기’ 탭", scroll: false)
-                    tap(button("테이블 다시 만들기"), "테이블 다시 만들기")
+                    rec.shot("새 테이블 설정", after: "‘새 테이블’ 탭", scroll: false)
+                    tap(app.buttons["table-start"], "이 테이블로 시작")
                     pause(1)
-                    rec.shot("테이블을 다시 만든 뒤", after: "‘테이블 다시 만들기’ 탭")
+                    rec.shot("테이블을 다시 만든 뒤", after: "‘이 테이블로 시작’ 탭")
                 } else {
                     tap(app.buttons["free-next-hand"], "다음 핸드")
                 }

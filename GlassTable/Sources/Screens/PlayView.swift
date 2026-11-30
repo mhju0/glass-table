@@ -11,8 +11,8 @@ struct PlayView: View {
     @State private var showSetup = false
     /// The game length setup opens with: the row that was tapped.
     @State private var setupQuick = true
-    /// A new table's length, waiting on the learner to end the open one.
-    @State private var pendingNewTable: Bool?
+    @State private var setupTable: PracticeTableState?
+    @State private var returnToTableAfterSetup = false
     @State private var showStyles = false
     @State private var showGraded = false
     @State private var showTable = false
@@ -51,33 +51,26 @@ struct PlayView: View {
                     continueRow(table)
                 }
                 sectionHeader(language.text("새 테이블 시작", "Start a new table"))
-                VStack(spacing: 0) {
-                    row(title: language.text("빠른 게임", "Quick game"),
-                        detail: language.text("각자 \(TableSetupView.quickStack)칩. \(TableSetupView.quickHands)핸드 뒤에 끝나요.",
-                                              "\(TableSetupView.quickStack) chips each. Ends after \(TableSetupView.quickHands) hands."),
-                        id: "play-quick", featured: model.state.tableState == nil, open: { startNewTable(quick: true) }) { PlayGlyph(kind: .quick) }
-                        .disabled(model.saveError != nil)
-                    row(title: language.text("긴 테이블", "Long table"),
-                        detail: language.text("각자 100칩. 그만할 때까지 계속해요.", "100 chips each. Play until you stop."),
-                        id: "play-long", open: { startNewTable(quick: false) }) { PlayGlyph(kind: .long) }
-                        .disabled(model.saveError != nil)
-                }
-                // The same question the table asks before its own "Start new game".
-                .confirmationDialog(language.text("새 게임을 시작할까요?", "Start a new game?"),
-                                    isPresented: Binding(get: { pendingNewTable != nil }, set: { if !$0 { pendingNewTable = nil } }),
-                                    titleVisibility: .visible, presenting: pendingNewTable) { quick in
-                    Button(language.text("새 게임 시작", "Start new game")) {
-                        guard let table = model.state.tableState,
-                              model.endTable(handID: table.handID, expectedEpoch: epoch ?? model.epoch) else { return }
-                        setupQuick = quick
-                        showSetup = true
+                if let table = model.state.tableState {
+                    row(title: language.text("새 테이블 만들기", "Set up a new table"),
+                        detail: language.text("시작하기 전까지 하던 게임을 이어갈 수 있어요.",
+                                              "Your current game stays available until the new table starts."),
+                        id: "play-new-setup", open: { startNewTable(quick: table.handLimit != nil) }) {
+                        PlayGlyph(kind: .quick)
                     }
-                    Button(language.text("취소", "Cancel"), role: .cancel) {}
-                } message: { _ in
-                    Text(model.state.tableState?.street == .finished
-                         ? language.text("끝난 빠른 게임 핸드는 기록에 남아요.", "Settled Quick Game hands stay in history.")
-                         : language.text("진행 중인 핸드는 버리고, 끝난 빠른 게임 핸드는 기록에 남아요.",
-                                         "The unfinished hand will be discarded. Settled Quick Game hands stay in history."))
+                    .disabled(model.saveError != nil)
+                } else {
+                    VStack(spacing: 0) {
+                        row(title: language.text("빠른 게임", "Quick game"),
+                            detail: language.text("각자 \(TableSetupView.quickStack)칩. 최대 \(TableSetupView.quickHands)핸드예요.",
+                                                  "\(TableSetupView.quickStack) chips each. Up to \(TableSetupView.quickHands) hands."),
+                            id: "play-quick", featured: true, open: { startNewTable(quick: true) }) { PlayGlyph(kind: .quick) }
+                            .disabled(model.saveError != nil)
+                        row(title: language.text("긴 테이블", "Long table"),
+                            detail: language.text("각자 100칩. 그만할 때까지 계속해요.", "100 chips each. Play until you stop."),
+                            id: "play-long", open: { startNewTable(quick: false) }) { PlayGlyph(kind: .long) }
+                            .disabled(model.saveError != nil)
+                    }
                 }
                 row(title: language.text("1:1 채점 연습", "Graded 1:1 practice"),
                     detail: language.text("선택마다 평가를 받아요.",
@@ -101,7 +94,9 @@ struct PlayView: View {
         }
         .gtTabBarClearance()
         .navigationDestination(isPresented: $showSetup) {
-            TableSetupView(epoch: epoch ?? model.epoch, quick: setupQuick) {
+            TableSetupView(epoch: epoch ?? model.epoch, quick: setupQuick, replacing: setupTable,
+                           returnsToTable: returnToTableAfterSetup) {
+                returnToTableAfterSetup = false
                 var instant = Transaction()
                 instant.disablesAnimations = true
                 withTransaction(instant) { showSetup = false }
@@ -112,11 +107,21 @@ struct PlayView: View {
         .navigationDestination(isPresented: $showGraded) { TableView() }
         .fullScreenCover(isPresented: $showTable, onDismiss: {
             replayFromStart = false
-            if setupAfterTable { setupAfterTable = false; setupQuick = true; showSetup = true }
+            if setupAfterTable {
+                setupAfterTable = false
+                returnToTableAfterSetup = true
+                startNewTable(quick: model.state.tableState?.handLimit != nil)
+            }
         }) {
             FreeTableView(epoch: epoch ?? model.epoch, replayFromStart: replayFromStart,
                           onClose: { showTable = false },
                           onNewTable: { setupAfterTable = true; showTable = false })
+        }
+        .onChange(of: showSetup) { _, presented in
+            if !presented && returnToTableAfterSetup {
+                returnToTableAfterSetup = false
+                showTable = model.state.tableState != nil
+            }
         }
         .fullScreenCover(isPresented: $showArchive) {
             QuickPlayArchiveView(sessions: savedGames, epoch: epoch ?? model.epoch) { showArchive = false }
@@ -217,12 +222,9 @@ struct PlayView: View {
     }
 
     private func startNewTable(quick: Bool) {
-        if model.state.tableState != nil {
-            pendingNewTable = quick
-        } else {
-            setupQuick = quick
-            showSetup = true
-        }
+        setupTable = model.state.tableState
+        setupQuick = quick
+        showSetup = true
     }
 
     /// A small link under the list, as on the board; table setup keeps its own.

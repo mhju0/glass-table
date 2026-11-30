@@ -44,6 +44,7 @@ final class BilingualConsistencyB20Tests: XCTestCase {
             explanation(code: "en", appearance: "light", ax: ax, response: "correct")
             explanation(code: "en", appearance: "light", ax: ax, response: "wrong")
         }
+        explanation(code: "en", appearance: "dark", ax: true, response: "correct", comparisonIndex: 4)
     }
 
     func testEnglishLightAX5BottomActionsAndHelpReturn() { interactions(code: "en", appearance: "light") }
@@ -272,11 +273,16 @@ final class BilingualConsistencyB20Tests: XCTestCase {
     }
 
     @discardableResult
-    private func explanation(code: String, appearance: String, ax: Bool, response: String) -> CGFloat {
+    private func explanation(code: String, appearance: String, ax: Bool, response: String,
+                             comparisonIndex: Int = 0) -> CGFloat {
         let app = launch(code: code, appearance: appearance, ax: ax, environment: ["GT_TEST_FIRST_LESSON": "1"])
         tap(app.buttons["firstLesson.start"], app: app)
         tap(app.buttons["firstLesson.next"], app: app)
-        let winner = FirstLesson.requiredComparisons(seed: 0)[0].spot.winner
+        for _ in 0..<comparisonIndex {
+            tap(app.buttons["firstLesson.help"], app: app)
+            tap(app.buttons["firstLesson.next"], app: app)
+        }
+        let winner = FirstLesson.requiredComparisons(seed: 0)[comparisonIndex].spot.winner
         let choice = response == "correct" ? winner : 1 - winner
         tap(app.buttons[response == "show-me" ? "firstLesson.help" : "firstLesson.choice.\(choice)"], app: app)
         let reason = app.staticTexts["firstLesson.reason"]
@@ -288,6 +294,13 @@ final class BilingualConsistencyB20Tests: XCTestCase {
         let viewport = app.scrollViews.firstMatch.frame.intersection(app.windows.firstMatch.frame.insetBy(dx: 0, dy: 20))
         XCTAssertGreaterThanOrEqual(reason.frame.minY, viewport.minY - 1)
         XCTAssertLessThanOrEqual(reason.frame.maxY, viewport.maxY + 1)
+        let board = app.descendants(matching: .any)["firstLesson.comparisonBoard"]
+        XCTAssertTrue(board.exists)
+        XCTAssertGreaterThanOrEqual(board.frame.minY, viewport.minY - 1)
+        XCTAssertLessThanOrEqual(board.frame.maxY, viewport.maxY + 1)
+        let comparisonCard = app.descendants(matching: .any).matching(NSPredicate(
+            format: "value BEGINSWITH %@", code == "ko" ? "비교할 카드" : "Comparison card")).firstMatch
+        XCTAssertTrue(comparisonCard.exists, "VoiceOver must identify the outlined cards")
         capture(app, "b20-opening-\(response)-\(code)-\(appearance)-\(ax ? "AX5" : "normal")")
         print("B20_EXPLANATION_VISIBLE \(response) \(code) \(appearance) \(ax ? "AX5" : "normal") frame=\(reason.frame) viewport=\(viewport)")
         let height = reason.frame.height

@@ -162,25 +162,25 @@ private struct GTReleaseInsideTouch: UIViewRepresentable {
 /// A row of cards at the app's canonical size. When a screen cannot fit the row,
 /// its container reflows or scrolls instead of teaching a second card geometry.
 struct CardRow: View {
+    @Environment(\.learningLanguage) private var language
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let cards: [Card]
     var dead: Bool = false
-    /// Cards to call out — the winning five on a reveal, say. Everything else steps
-    /// back rather than disappearing, so the row still reads as a whole hand.
     var highlight: [Card] = []
+    var highlightDescriptions: [Card: String] = [:]
     private func row(_ size: CGFloat) -> some View {
         HStack(spacing: 8) {
             ForEach(Array(cards.enumerated()), id: \.offset) { _, card in
                 let lit = highlight.contains(card)
-                let dim = !highlight.isEmpty && !lit
                 PlayingCardView(card: card, size: size, dead: dead)
                     .overlay {
                         if lit {
-                            RoundedRectangle(cornerRadius: PlayingCardView.cornerRadius(for: size))
-                                .strokeBorder(GT.mint, lineWidth: 3)
+                            let edge = RoundedRectangle(cornerRadius: PlayingCardView.cornerRadius(for: size))
+                            edge.strokeBorder(GT.cardInk, lineWidth: 2)
+                            edge.inset(by: 2).strokeBorder(GT.mint, lineWidth: 2)
                         }
                     }
-                    .opacity(dim ? 0.62 : 1)
+                    .accessibilityValue(lit ? highlightDescriptions[card] ?? language.text("비교할 카드", "Comparison card") : "")
                     .animation(reduceMotion ? nil : GT.Motion.change, value: highlight)
             }
         }

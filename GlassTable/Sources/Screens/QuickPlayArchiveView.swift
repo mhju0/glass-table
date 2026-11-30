@@ -11,7 +11,9 @@ struct QuickPlayArchiveView: View {
     let epoch: UUID
     let onClose: () -> Void
     @State private var selectedHand: ArchivedHandSelection?
+    @State private var showsCoach = false
     @State private var pendingHand: PracticeTableState?
+    @State private var reviewChoiceHand: PracticeTableState?
 
     var body: some View {
         NavigationStack {
@@ -39,9 +41,20 @@ struct QuickPlayArchiveView: View {
                     onClose()
                 }.accessibilityIdentifier("quick-game-close")
             })
+            .modifier(FreePlayQuestReviewNotice(isPresented: Binding(
+                get: { reviewChoiceHand != nil },
+                set: { if !$0 { reviewChoiceHand = nil } }
+            ), onReview: {
+                if let hand = reviewChoiceHand { openHand(hand) }
+            }))
             .modifier(ProgressSaveNotice())
             .fullScreenCover(item: $selectedHand) { hand in
-                FreeTableHandCoachView(table: hand.table) { selectedHand = nil }
+                FreePlayReviewSheet(table: hand.table, review: hand.review, onNext: nil,
+                                    onDetail: { showsCoach = true }, returnsToArchive: true,
+                                    onClose: { selectedHand = nil })
+                    .fullScreenCover(isPresented: $showsCoach) {
+                        FreeTableHandCoachView(table: hand.table) { showsCoach = false }
+                    }
             }
             .onChange(of: model.saveError != nil) { _, failed in
                 guard !failed, let pendingHand else { return }
@@ -97,7 +110,9 @@ struct QuickPlayArchiveView: View {
                 .font(GT.body(14)).foregroundStyle(GT.inkSecondary)
             ForEach(session.hands, id: \.handID) { hand in
                 SecondaryCTAButton(title: language.text("\(hand.handNumber + 1)번째 핸드 돌아보기", "Review hand \(hand.handNumber + 1)")) {
-                    openHand(hand)
+                    if model.freePlayQuestAwaitsAnswer(handID: hand.handID) {
+                        if model.saveError == nil { reviewChoiceHand = hand }
+                    } else { openHand(hand) }
                 }
                 .accessibilityIdentifier("archive-hand-\(hand.handNumber + 1)")
             }
@@ -106,12 +121,12 @@ struct QuickPlayArchiveView: View {
     }
 
     private func openHand(_ hand: PracticeTableState) {
-        guard scenePhase == .active, epoch == model.epoch else { return }
+        guard scenePhase == .active, epoch == model.epoch, let review = hand.review else { return }
         let awaiting = model.freePlayQuestAwaitsAnswer(handID: hand.handID)
         if awaiting && model.saveError != nil { return }
         pendingHand = nil
         if model.prepareFreePlayReview(handID: hand.handID, expectedEpoch: epoch) {
-            selectedHand = ArchivedHandSelection(table: hand)
+            selectedHand = ArchivedHandSelection(table: hand, review: review)
         } else if awaiting && model.saveError != nil {
             pendingHand = hand
         }
@@ -139,6 +154,7 @@ struct QuickPlayArchiveView: View {
 
 private struct ArchivedHandSelection: Identifiable {
     let table: PracticeTableState
+    let review: PracticeTableReview
     var id: String { table.handID }
 }
 

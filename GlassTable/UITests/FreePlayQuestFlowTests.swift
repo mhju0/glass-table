@@ -19,7 +19,11 @@ final class FreePlayQuestFlowTests: XCTestCase {
         XCTAssertEqual(surface.value as? String, "winnerCards=0")
         capture(app, "winner-unanswered-resume-reduced")
 
-        app.buttons["free-quest"].tap()
+        wait(app.buttons["free-quest"])
+        app.buttons["free-review"].tap()
+        let tryQuest = app.alerts.buttons["Try the quest"]
+        wait(tryQuest)
+        tryQuest.tap()
         let answer = app.buttons["free-quest-choice-1"]
         wait(answer)
         answer.tap()
@@ -38,12 +42,12 @@ final class FreePlayQuestFlowTests: XCTestCase {
         openHistory(app)
         app.buttons["quick-game-close"].tap()
         resume(app)
-        XCTAssertEqual(app.buttons["free-quest"].label, "Answer quest")
+        XCTAssertEqual(app.buttons["free-quest"].label, "Try it")
         app.buttons["Close"].tap()
         openHistory(app)
         openFirstArchivedHand(app)
-        wait(app.staticTexts["coach-progress"])
-        app.buttons["coach-close"].tap()
+        wait(app.buttons["free-review-decisions"])
+        app.buttons["free-progress-close"].tap()
         app.buttons["quick-game-close"].tap()
         resume(app)
         questProgress(app, "Correct answers 0/2")
@@ -55,6 +59,7 @@ final class FreePlayQuestFlowTests: XCTestCase {
         settle(app)
         let review = app.buttons["free-review"]
         review.tap()
+        continueToReview(app)
         _ = retryButton(app)
         XCTAssertFalse(app.buttons["free-review-decisions"].exists)
         XCTAssertFalse(review.isEnabled)
@@ -73,12 +78,12 @@ final class FreePlayQuestFlowTests: XCTestCase {
         openHistory(app)
         openFirstArchivedHand(app)
         _ = retryButton(app, label: "다시 저장")
-        XCTAssertFalse(app.staticTexts["coach-progress"].exists)
+        XCTAssertFalse(app.buttons["free-review-decisions"].exists)
         openFirstArchivedHand(app)
         retryButton(app, label: "다시 저장").tap()
-        wait(app.staticTexts["coach-progress"])
+        wait(app.buttons["free-review-decisions"])
         capture(app, "ko-archive-open-after-save-retry")
-        app.buttons["coach-close"].tap()
+        app.buttons["free-progress-close"].tap()
         app.buttons["quick-game-close"].tap()
         resume(app)
         questProgress(app, "맞힌 횟수 0/2")
@@ -91,11 +96,12 @@ final class FreePlayQuestFlowTests: XCTestCase {
         relaunchAtPlay(app)
         resume(app)
         app.buttons["free-review"].tap()
+        continueToReview(app)
         _ = retryButton(app)
         app.buttons["Close"].tap()
         retryButton(app).tap()
         resume(app)
-        XCTAssertEqual(app.buttons["free-quest"].label, "Answer quest")
+        XCTAssertEqual(app.buttons["free-quest"].label, "Try it")
         XCTAssertFalse(app.buttons["free-review-next-hand"].exists)
         XCTAssertEqual(app.otherElements["practice-table"].value as? String, "winnerCards=0")
     }
@@ -111,8 +117,8 @@ final class FreePlayQuestFlowTests: XCTestCase {
         app.buttons["quick-game-close"].tap()
         retryButton(app).tap()
         resume(app)
-        XCTAssertEqual(app.buttons["free-quest"].label, "Answer quest")
-        XCTAssertFalse(app.staticTexts["coach-progress"].exists)
+        XCTAssertEqual(app.buttons["free-quest"].label, "Try it")
+        XCTAssertFalse(app.buttons["free-review-decisions"].exists)
     }
 
     func testEnglishPlaySetupAndFoldCountTowardSession() {
@@ -150,7 +156,7 @@ final class FreePlayQuestFlowTests: XCTestCase {
         settle(app)
         count(app, "1 hand played")
         let quest = app.buttons["free-quest"]
-        XCTAssertEqual(quest.label, "Answer quest")
+        XCTAssertEqual(quest.label, "Try it")
         quest.tap()
         let skip = app.buttons["free-quest-skip"]
         wait(skip)
@@ -175,7 +181,7 @@ final class FreePlayQuestFlowTests: XCTestCase {
         settle(app)
         count(app, "마친 핸드 1개")
         let quest = app.buttons["free-quest"]
-        XCTAssertEqual(quest.label, "퀘스트 답하기")
+        XCTAssertEqual(quest.label, "풀어 보기")
         quest.tap()
         let choice = app.buttons["free-quest-choice-0"]
         wait(choice)
@@ -258,6 +264,9 @@ final class FreePlayQuestFlowTests: XCTestCase {
         for _ in 0..<6 where !hand.isHittable { scroll.swipeUp() }
         wait(hand)
         hand.tap()
+        let label = app.launchEnvironment["GT_DEMO_LANGUAGE"] == "ko" ? "돌아보기 계속" : "Continue to review"
+        let proceed = app.alerts.buttons[label]
+        if proceed.waitForExistence(timeout: 3) { proceed.tap() }
     }
 
     /// The quest lives in the game menu; only a waiting answer shows on the table.
@@ -326,6 +335,12 @@ final class FreePlayQuestFlowTests: XCTestCase {
             element.exists && element.isEnabled && element.isHittable
         }, object: nil)
         XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: timeout), .completed, "Unreachable: \(element)")
+    }
+
+    private func continueToReview(_ app: XCUIApplication) {
+        let proceed = app.alerts.buttons["Continue to review"]
+        wait(proceed)
+        proceed.tap()
     }
 
     private func retryButton(_ app: XCUIApplication, label: String = "Retry save") -> XCUIElement {
