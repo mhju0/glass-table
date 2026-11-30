@@ -53,7 +53,8 @@ struct FreeTableView: View {
     @State private var pendingReview: (handID: String, destination: ReviewDestination)?
     @State private var failure = false
     @State private var replaySpeed = 1.0
-    @State private var nextAllowedTap = -Double.infinity
+    @State private var lastActionCommit = -Double.infinity
+    @State private var lastHandAdvance = -Double.infinity
     @ScaledMetric(relativeTo: .body) private var resultProseHeight = 51
     @ScaledMetric(relativeTo: .title) private var resultNetHeight = 36
     @ScaledMetric(relativeTo: .title2) private var raiseAmountHeight = 36
@@ -1080,8 +1081,10 @@ struct FreeTableView: View {
     }
 
     private func continueAfterHand(_ table: PracticeTableState) {
+        // A bot can finish the next hand immediately, putting Next hand under the second tap.
         guard presentationTable?.handID == table.handID, table.review != nil,
-              !isReplaying(table), model.saveError == nil, acceptsNewTap else { return }
+              !isReplaying(table), model.saveError == nil, acceptsNewTap,
+              !reduceMotion || ProcessInfo.processInfo.systemUptime - lastHandAdvance >= 0.4 else { return }
             if table.isGameOver {
                 onNewTable()
                 return
@@ -1100,8 +1103,9 @@ struct FreeTableView: View {
             if perform({
                 try model.nextTableHand(handID: UUID().uuidString, after: table.handID, expectedEpoch: epoch)
         }) {
-            // A bot can finish the next hand immediately, putting Next hand under the second tap.
-            nextAllowedTap = ProcessInfo.processInfo.systemUptime + 0.4
+            let now = ProcessInfo.processInfo.systemUptime
+            lastActionCommit = now
+            lastHandAdvance = now
             requestFeedback(.commit(allIn: false))
         }
     }
@@ -1275,7 +1279,7 @@ struct FreeTableView: View {
 
     private var acceptsNewTap: Bool {
         // In Reduce Motion a new decision or another result can replace the tapped control immediately.
-        !reduceMotion || ProcessInfo.processInfo.systemUptime >= nextAllowedTap
+        !reduceMotion || ProcessInfo.processInfo.systemUptime - lastActionCommit >= 0.22
     }
 
     private func choose(_ action: PracticeAction, table: PracticeTableState) {
@@ -1291,7 +1295,7 @@ struct FreeTableView: View {
             try model.applyTableAction(action, actionID: "\(table.handID)-learner-\(table.events.count)",
                                        handID: table.handID, expectedEpoch: epoch)
         }) {
-            nextAllowedTap = ProcessInfo.processInfo.systemUptime + 0.22
+            lastActionCommit = ProcessInfo.processInfo.systemUptime
             requestFeedback(.commit(allIn: allIn))
         }
     }
