@@ -8,7 +8,7 @@ permissions:
   actions: read
 
 concurrency:
-  group: testflight
+  group: internal-testflight-build-40
   cancel-in-progress: false
 
 jobs:
@@ -31,6 +31,11 @@ jobs:
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GT_SOURCE"
           test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GT_SOURCE"
+          for status in queued in_progress waiting pending requested; do
+            test "$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/release.yml/runs?status=$status" \
+              --jq .total_count)" = 0 ||
+                { echo 'A tag-based TestFlight release is already active.'; exit 1; }
+          done
           for run in 46485396220 46485401128; do
             gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" |
               jq -e --arg source "$GT_SOURCE" '
@@ -47,8 +52,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test -n "$ASC_KEY_ID" && test -n "$ASC_ISSUER_ID"
-          test -n "$ASC_KEY_P8" && test -n "$APPLE_TEAM_ID"
+          for name in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8 APPLE_TEAM_ID; do
+            test -n "${!name}" || { echo "Missing repository secret $name."; exit 1; }
+          done
           umask 077
           key_path="$RUNNER_TEMP/AuthKey_$ASC_KEY_ID.p8"
           trap 'rm -f "$key_path"' EXIT
@@ -84,55 +90,68 @@ jobs:
           version=1.1
           uploads=$(asc_get "https://api.appstoreconnect.apple.com/v1/apps/$app_id/buildUploads" \
             --data-urlencode "filter[cfBundleVersion]=$build")
-          printf '%s' "$uploads" | jq -e '.data | type == "array" and all(.[]; .attributes.state.state == "FAILED")' >/dev/null ||
-            { echo 'Build 40 has a pending or completed upload. Stopping before transfer.'; exit 1; }
-
-          test "$(plutil -extract CFBundleShortVersionString raw GlassTable/Info.plist)" = "$version"
-          test "$(plutil -extract CFBundleVersion raw GlassTable/Info.plist)" = "$build"
-          archive="$RUNNER_TEMP/GlassTable.xcarchive"
-          options="$RUNNER_TEMP/ExportOptions.plist"
-          xcodebuild -project GlassTable.xcodeproj -scheme GlassTable -configuration Release \
-            -destination 'generic/platform=iOS' -archivePath "$archive" \
-            -allowProvisioningUpdates -authenticationKeyPath "$key_path" \
-            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
-            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CODE_SIGN_STYLE=Automatic archive > "$RUNNER_TEMP/archive.log" 2>&1 ||
-              { grep -E 'error:|ARCHIVE FAILED' "$RUNNER_TEMP/archive.log" | tail -20; exit 1; }
-          app="$archive/Products/Applications/GlassTable.app"
-          python3 tools/verify_release.py "$app"
-          codesign --verify --deep --strict "$app"
-          test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = com.michaelju.glasstable
-          test "$(plutil -extract CFBundleShortVersionString raw "$app/Info.plist")" = "$version"
-          test "$(plutil -extract CFBundleVersion raw "$app/Info.plist")" = "$build"
-          plutil -create xml1 "$options"
-          plutil -insert method -string app-store-connect "$options"
-          plutil -insert destination -string upload "$options"
-          plutil -insert teamID -string "$APPLE_TEAM_ID" "$options"
-          plutil -insert signingStyle -string automatic "$options"
-          plutil -insert manageAppVersionAndBuildNumber -bool false "$options"
-          plutil -insert testFlightInternalTestingOnly -bool true "$options"
-          xcodebuild -exportArchive -archivePath "$archive" -exportOptionsPlist "$options" \
-            -exportPath "$RUNNER_TEMP/export" -allowProvisioningUpdates \
-            -authenticationKeyPath "$key_path" -authenticationKeyID "$ASC_KEY_ID" \
-            -authenticationKeyIssuerID "$ASC_ISSUER_ID" > "$RUNNER_TEMP/export.log" 2>&1 ||
-              { grep -E 'error:|EXPORT FAILED' "$RUNNER_TEMP/export.log" | tail -20; exit 1; }
-          grep -E 'EXPORT SUCCEEDED|Uploaded|Delivery UUID' "$RUNNER_TEMP/export.log" | tail -12 || true
-          echo 'Apple accepted the upload for Glass Table 1.1 (40).'
+          if printf '%s' "$uploads" | jq -e '.data | type == "array" and all(.[]; .attributes.state.state == "FAILED")' >/dev/null; then
+            test "$(plutil -extract CFBundleShortVersionString raw GlassTable/Info.plist)" = "$version"
+            test "$(plutil -extract CFBundleVersion raw GlassTable/Info.plist)" = "$build"
+            archive="$RUNNER_TEMP/GlassTable.xcarchive"
+            options="$RUNNER_TEMP/ExportOptions.plist"
+            xcodebuild -project GlassTable.xcodeproj -scheme GlassTable -configuration Release \
+              -destination 'generic/platform=iOS' -archivePath "$archive" \
+              -allowProvisioningUpdates -authenticationKeyPath "$key_path" \
+              -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+              DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CODE_SIGN_STYLE=Automatic archive > "$RUNNER_TEMP/archive.log" 2>&1 ||
+                { grep -E 'error:|ARCHIVE FAILED' "$RUNNER_TEMP/archive.log" | tail -20; exit 1; }
+            app="$archive/Products/Applications/GlassTable.app"
+            python3 tools/verify_release.py "$app"
+            codesign --verify --deep --strict "$app"
+            test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = com.michaelju.glasstable
+            test "$(plutil -extract CFBundleShortVersionString raw "$app/Info.plist")" = "$version"
+            test "$(plutil -extract CFBundleVersion raw "$app/Info.plist")" = "$build"
+            plutil -create xml1 "$options"
+            plutil -insert method -string app-store-connect "$options"
+            plutil -insert destination -string upload "$options"
+            plutil -insert teamID -string "$APPLE_TEAM_ID" "$options"
+            plutil -insert signingStyle -string automatic "$options"
+            plutil -insert manageAppVersionAndBuildNumber -bool false "$options"
+            plutil -insert testFlightInternalTestingOnly -bool true "$options"
+            xcodebuild -exportArchive -archivePath "$archive" -exportOptionsPlist "$options" \
+              -exportPath "$RUNNER_TEMP/export" -allowProvisioningUpdates \
+              -authenticationKeyPath "$key_path" -authenticationKeyID "$ASC_KEY_ID" \
+              -authenticationKeyIssuerID "$ASC_ISSUER_ID" > "$RUNNER_TEMP/export.log" 2>&1 ||
+                { grep -E 'error:|EXPORT FAILED' "$RUNNER_TEMP/export.log" | tail -20; exit 1; }
+            grep -E 'EXPORT SUCCEEDED|Uploaded|Delivery UUID' "$RUNNER_TEMP/export.log" | tail -12 || true
+            echo 'Apple accepted the upload for Glass Table 1.1 (40).'
+          elif [ "$GITHUB_RUN_ATTEMPT" -gt 1 ]; then
+            echo 'Build 40 already has an upload. Resuming verification.'
+          else
+            echo 'Build 40 already has an upload. Stopping before transfer.'
+            exit 1
+          fi
 
           for _ in {1..24}; do
             if response=$(asc_get 'https://api.appstoreconnect.apple.com/v1/builds' \
               --data-urlencode "filter[app]=$app_id" --data-urlencode "filter[version]=$build" \
               --data-urlencode 'filter[preReleaseVersion.platform]=IOS' \
-              --data-urlencode 'include=preReleaseVersion,buildBetaDetail,betaGroups') &&
-              printf '%s' "$response" | jq -e --arg version "$version" '
+              --data-urlencode "filter[preReleaseVersion.version]=$version" \
+              --data-urlencode 'include=preReleaseVersion,buildBetaDetail,betaGroups'); then
+              if printf '%s' "$response" | jq -e '
+                any(.data[]; .attributes.processingState == "FAILED" or .attributes.processingState == "INVALID")
+              ' >/dev/null; then
+                echo 'App Store Connect rejected build 40 during processing.'
+                exit 1
+              fi
+              if printf '%s' "$response" | jq -e --arg version "$version" '
                 any(.data[]; .attributes.processingState == "VALID"
                   and .attributes.buildAudienceType == "INTERNAL_ONLY")
                 and any(.included[]?; .type == "preReleaseVersions" and .attributes.version == $version)
                 and any(.included[]?; .type == "buildBetaDetails" and .attributes.internalBuildState == "IN_BETA_TESTING")
                 and any(.included[]?; .type == "betaGroups" and .attributes.isInternalGroup and .attributes.name == "Me")
               ' >/dev/null; then
-              echo 'Glass Table 1.1 (40) is available for internal testing in Me.'
-              exit 0
+                echo 'Glass Table 1.1 (40) is available for internal testing in Me.'
+                exit 0
+              fi
             fi
             sleep 30
           done
-          echo 'Apple accepted the upload. Internal tester availability is still pending.'
+          echo 'Build 40 has an upload record. Internal tester availability is still pending.'
+          exit 1
