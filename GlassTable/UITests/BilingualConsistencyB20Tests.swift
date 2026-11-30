@@ -81,45 +81,46 @@ final class BilingualConsistencyB20Tests: XCTestCase {
         }
     }
 
-    func testRemainingComparisonsB22AllModes() {
-        for ax in [false, true] {
-            for appearance in ["light", "dark"] {
-                var heights: [String: [CGFloat]] = [:]
-                for code in ["en", "ko"] {
-                    let app = launch(code: code, appearance: appearance, ax: ax,
-                                     environment: ["GT_TEST_FIRST_LESSON": "1"])
-                    tap(app.buttons["firstLesson.start"], app: app)
-                    tap(app.buttons["firstLesson.next"], app: app)
-                    for index in 0..<5 {
-                        XCTAssertTrue(app.staticTexts["firstLesson.question"].waitForExistence(timeout: 5))
-                        do {
-                            if !ax {
-                                for id in ["firstLesson.heading", "firstLesson.rule", "firstLesson.question"] {
-                                    let text = app.staticTexts[id]
-                                    XCTAssertTrue(text.exists)
-                                    XCTAssertFalse(text.label.contains("…"))
-                                    heights["\(index)-\(id)", default: []].append(text.frame.height)
-                                }
-                            }
-                            capture(app, "b22-final-comparison-\(index + 1)-\(code)-\(appearance)-\(ax ? "AX5" : "normal")")
+    func testRemainingComparisonsB22Light() { remainingComparisons(appearance: "light", ax: false) }
+    func testRemainingComparisonsB22Dark() { remainingComparisons(appearance: "dark", ax: false) }
+    func testRemainingComparisonsB22LightAX5() { remainingComparisons(appearance: "light", ax: true) }
+    func testRemainingComparisonsB22DarkAX5() { remainingComparisons(appearance: "dark", ax: true) }
+
+    private func remainingComparisons(appearance: String, ax: Bool) {
+        var heights: [String: [CGFloat]] = [:]
+        for code in ["en", "ko"] {
+            let app = launch(code: code, appearance: appearance, ax: ax,
+                             environment: ["GT_TEST_FIRST_LESSON": "1"])
+            tap(app.buttons["firstLesson.start"], app: app)
+            tap(app.buttons["firstLesson.next"], app: app)
+            for index in 0..<5 {
+                XCTAssertTrue(app.staticTexts["firstLesson.question"].waitForExistence(timeout: 5))
+                do {
+                    if !ax {
+                        for id in ["firstLesson.heading", "firstLesson.rule", "firstLesson.question"] {
+                            let text = app.staticTexts[id]
+                            XCTAssertTrue(text.exists)
+                            XCTAssertFalse(text.label.contains("…"))
+                            heights["\(index)-\(id)", default: []].append(text.frame.height)
                         }
-                        tap(app.buttons["firstLesson.help"], app: app)
-                        XCTAssertTrue(app.descendants(matching: .any)["firstLesson.verdict"].waitForExistence(timeout: 5))
-                        tap(app.buttons["firstLesson.next"], app: app)
                     }
-                    XCTAssertTrue(app.staticTexts[code == "ko" ? "내 차례의 행동" : "Actions on your turn"]
-                        .waitForExistence(timeout: 5))
-                    app.terminate()
+                    capture(app, "b22-final-comparison-\(index + 1)-\(code)-\(appearance)-\(ax ? "AX5" : "normal")")
                 }
-                for (id, values) in heights {
-                    XCTAssertEqual(values.count, 2)
-                    if values.count == 2 {
-                        print("B22_FINAL_PAIR \(appearance) \(id) EN=\(values[0]) KO=\(values[1])")
-                        // Body text wraps naturally; only headings keep paired heights.
-                        XCTAssertEqual(values[0], values[1], accuracy: id.hasSuffix("heading") ? 1 : oneLine,
-                                       "\(id): the two languages may differ by one line at most")
-                    }
-                }
+                tap(app.buttons["firstLesson.help"], app: app)
+                XCTAssertTrue(app.descendants(matching: .any)["firstLesson.verdict"].waitForExistence(timeout: 5))
+                tap(app.buttons["firstLesson.next"], app: app)
+            }
+            XCTAssertTrue(app.staticTexts[code == "ko" ? "내 차례의 행동" : "Actions on your turn"]
+                .waitForExistence(timeout: 5))
+            app.terminate()
+        }
+        for (id, values) in heights {
+            XCTAssertEqual(values.count, 2)
+            if values.count == 2 {
+                print("B22_FINAL_PAIR \(appearance) \(id) EN=\(values[0]) KO=\(values[1])")
+                // Body text wraps naturally; only headings keep paired heights.
+                XCTAssertEqual(values[0], values[1], accuracy: id.hasSuffix("heading") ? 1 : oneLine,
+                               "\(id): the two languages may differ by one line at most")
             }
         }
     }

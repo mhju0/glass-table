@@ -64,6 +64,7 @@ struct FreeTableView: View {
     @State private var motionStarted = false
     @State private var pausedSnapshot = ""
     @State private var resumedSnapshot = ""
+    @State private var guideRequestedAt: TimeInterval?
     #endif
 
     private enum ProgressSheet: String, Identifiable {
@@ -209,6 +210,9 @@ struct FreeTableView: View {
                 case .guide:
                     FreeTableInfoSheet(content: .guide, table: table, shownSteps: shownCount(table),
                                        revealFolded: $revealFolded) { progressSheet = nil }
+                    #if DEBUG
+                    .environment(\.freeGuideRequestedAt, guideRequestedAt)
+                    #endif
                 }
             }
         }
@@ -326,8 +330,15 @@ struct FreeTableView: View {
                     .accessibilityIdentifier("free-menu-quest")
                 Button(language.text("핸드 기록", "Hand history")) { requestReview(.history, table: table) }
                     .accessibilityIdentifier("free-menu-history")
-                Button(language.text("테이블 안내", "Table guide")) { progressSheet = .guide }
-                    .accessibilityIdentifier("free-menu-guide")
+                Button(language.text("테이블 안내", "Table guide")) {
+                    #if DEBUG
+                    if ProcessInfo.processInfo.environment["GT_TEST_FREE_GUIDE_TIMING"] == "1" {
+                        guideRequestedAt = ProcessInfo.processInfo.systemUptime
+                    }
+                    #endif
+                    progressSheet = .guide
+                }
+                .accessibilityIdentifier("free-menu-guide")
                 Divider()
                 Button(language.text("게임 마치기", "End game"), role: .destructive) { confirmEndGame = true }
                 Button(language.text("새 테이블 만들기", "Set up a new table"), action: onNewTable)
@@ -1673,6 +1684,12 @@ enum FreeTableWords {
 
 // MARK: - Help panel
 
+#if DEBUG
+private extension EnvironmentValues {
+    @Entry var freeGuideRequestedAt: TimeInterval? = nil
+}
+#endif
+
 /// Hand history and the table guide, opened from the game menu.
 private struct FreeTableInfoSheet: View {
     enum Content { case history, guide }
@@ -1682,6 +1699,10 @@ private struct FreeTableInfoSheet: View {
     let shownSteps: Int
     @Binding var revealFolded: Bool
     let onClose: () -> Void
+    #if DEBUG
+    @Environment(\.freeGuideRequestedAt) private var guideRequestedAt
+    @State private var guideLatency: TimeInterval?
+    #endif
 
     private var frame: PracticeTableFrame { table.frame(after: shownSteps) }
 
@@ -1694,6 +1715,9 @@ private struct FreeTableInfoSheet: View {
                         .font(GT.title(26)).foregroundStyle(GT.ink)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)
+                    #if DEBUG
+                        .accessibilityIdentifier(guideLatency.map { "free-guide-timing-\($0)" } ?? "free-info-title")
+                    #endif
                     switch content {
                     case .history: hand
                     case .guide:
@@ -1706,6 +1730,13 @@ private struct FreeTableInfoSheet: View {
                 .gtContentEdge()
             }
             .accessibilityIdentifier("free-info-content")
+            #if DEBUG
+            .onAppear {
+                if let guideRequestedAt, guideLatency == nil {
+                    guideLatency = ProcessInfo.processInfo.systemUptime - guideRequestedAt
+                }
+            }
+            #endif
             .background(FeltBackground())
             .gtChrome(leading: { ChromeButton.close(onClose).accessibilityIdentifier("free-info-close") })
             .gtSheetSurface()

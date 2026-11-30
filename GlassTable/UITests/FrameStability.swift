@@ -43,9 +43,9 @@ func revealHandReviewDetails(in app: XCUIApplication) -> XCUIElement {
     for _ in 0..<12 {
         detail.waitForStableFrame()
         let frame = detail.frame
-        if detail.isHittable, frame.midY - 22 >= top, frame.midY + 22 <= bottom { return detail }
+        if detail.isHittable, frame.minY >= top - 0.5, frame.maxY <= bottom + 0.5 { return detail }
         // Start on noninteractive content, clear of the detail button and pinned controls.
-        let below = frame.midY + 22 > bottom
+        let below = frame.maxY > bottom
         let startY = below ? min(frame.minY - 32, bottom - 48) : max(frame.maxY + 32, top + 48)
         let endY = below ? max(top + 16, startY - 160) : min(bottom - 16, startY + 160)
         let start = app.coordinate(withNormalizedOffset: .zero)

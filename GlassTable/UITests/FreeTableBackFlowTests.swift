@@ -5,7 +5,8 @@ final class FreeTableBackFlowTests: XCTestCase {
     override func setUpWithError() throws { continueAfterFailure = false }
 
     private func launch(_ language: String = "en", ax: Bool = false, phase: String = "raise-open",
-                        players: Int = 4, back: String? = nil, contentSize: String? = nil) -> XCUIApplication {
+                        players: Int = 4, back: String? = nil, contentSize: String? = nil,
+                        measureGuide: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(\(language))", "-AppleLocale", language == "ko" ? "ko_KR" : "en_US"]
         if let size = contentSize ?? (ax ? "UICTContentSizeCategoryAccessibilityXXXL" : nil) {
@@ -15,6 +16,7 @@ final class FreeTableBackFlowTests: XCTestCase {
                                  "GT_DEMO_LANGUAGE": language, "GT_DEMO_TAB": "play", "GT_DEMO_PRACTICE": "1",
                                  "GT_DEMO_FREE_PHASE": phase, "GT_DEMO_PLAYERS": "\(players)"]
         if let back { app.launchEnvironment["GT_DEMO_FREE_BACK"] = back }
+        if measureGuide { app.launchEnvironment["GT_TEST_FREE_GUIDE_TIMING"] = "1" }
         app.launch()
         let ready = back == "rules" || back == "hand"
             ? app.scrollViews["free-info-content"] : app.buttons["free-game-menu"]
@@ -312,8 +314,8 @@ final class FreeTableBackFlowTests: XCTestCase {
         XCTAssertTrue(review.waitForExistence(timeout: 5))
     }
 
-    func testPreflopEquityWorkKeepsTabsResponsiveOnLeaveAndReopen() {
-        let app = launch(phase: "result-all-in", players: 2)
+    func testPreflopEquityWorkKeepsTabsResponsiveOnLeaveAndReopen() throws {
+        let app = launch(phase: "result-all-in", players: 2, measureGuide: true)
         menu(app, "free-menu-history")
         XCTAssertTrue(app.descendants(matching: .any)["free-decision-review"].waitForExistence(timeout: 5))
         for _ in 0..<2 {
@@ -322,8 +324,12 @@ final class FreeTableBackFlowTests: XCTestCase {
             let guide = app.buttons["free-menu-guide"]
             XCTAssertTrue(guide.waitForExistence(timeout: 5))
             guide.tap()
-            // Bound the guide transition without timing XCTest's tap delivery.
             XCTAssertTrue(app.staticTexts["Your cards"].waitForExistence(timeout: 5))
+            let prefix = "free-guide-timing-"
+            let timing = app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH %@", prefix)).firstMatch
+            XCTAssertTrue(timing.waitForExistence(timeout: 5), "Missing guide presentation timing")
+            let latency = try XCTUnwrap(Double(timing.identifier.dropFirst(prefix.count)))
+            XCTAssertLessThan(latency, 5, "Guide presentation should stay responsive during equity work")
             closeSheet(app)
             menu(app, "free-menu-history")
             XCTAssertTrue(app.descendants(matching: .any)["free-decision-review"].waitForExistence(timeout: 5))
