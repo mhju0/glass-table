@@ -529,10 +529,7 @@ final class FreeTableBackFlowTests: XCTestCase {
             let top = max(130, scroll.frame.minY)
             let bottom = min(window.maxY - windowBottomInset, scroll.frame.maxY)
             if frame.minY >= top - 0.5 && frame.maxY <= bottom + 0.5 { return }
-            if frame.minY > bottom + 300 {
-                scroll.swipeUp(velocity: .fast)
-                continue
-            }
+            let distant = frame.minY > bottom + 300
             print("reveal \(target.identifier): target=\(frame), viewport=\(top)...\(bottom)")
             var startY = min(bottom - 50, window.maxY - 80)
             // A short slow drag that starts on a button can register as a tap on it.
@@ -540,11 +537,16 @@ final class FreeTableBackFlowTests: XCTestCase {
                 startY = frame.minY - 10 > top + 10 ? frame.minY - 10 : min(frame.maxY + 10, bottom - 10)
             }
             let start = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: max(25, scroll.frame.minX + 5), dy: startY))
-            let delta: CGFloat = frame.maxY > bottom
-                ? max(-120, min(-24, bottom - frame.maxY - 2))
-                : min(120, max(24, top - frame.minY + 2))
+            let delta: CGFloat
+            if distant {
+                delta = -min(320, max(90, bottom - top - 85))
+            } else {
+                delta = frame.maxY > bottom
+                    ? max(-120, min(-24, bottom - frame.maxY - 2))
+                    : min(120, max(24, top - frame.minY + 2))
+            }
             start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: delta)),
-                        withVelocity: .slow, thenHoldForDuration: 0.3)
+                        withVelocity: distant ? .fast : .slow, thenHoldForDuration: 0.3)
         }
         attach(app, "unreachable-\(target.identifier)")
         XCTFail("Unreachable target \(target.identifier): \(target.frame), scroll \(scroll.frame)")
