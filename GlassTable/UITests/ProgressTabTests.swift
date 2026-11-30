@@ -81,6 +81,9 @@ final class ProgressTabTests: XCTestCase {
         let start = app.buttons["progress-refresh-start"]
         reveal(start, in: app)
         start.tap()
+        let reviewSkills = app.buttons["review-hub-skill"]
+        XCTAssertTrue(reviewSkills.waitForExistence(timeout: 10))
+        reviewSkills.tap()
         // The review opens on the due skill's short intro, then its first question.
         let tryQuestion = app.buttons["Try a question"]
         XCTAssertTrue(tryQuestion.waitForExistence(timeout: 10))

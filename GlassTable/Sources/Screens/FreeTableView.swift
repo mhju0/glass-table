@@ -331,6 +331,7 @@ struct FreeTableView: View {
                 Divider()
                 Button(language.text("게임 마치기", "End game"), role: .destructive) { confirmEndGame = true }
                 Button(language.text("새 테이블 만들기", "Set up a new table"), action: onNewTable)
+                    .disabled(model.saveError != nil)
                 if !currentReviewSessions.isEmpty {
                     Button(language.text("게임 돌아보기", "Game review")) {
                         openGameArchive()
