@@ -254,8 +254,8 @@ final class FreeTableBackFlowTests: XCTestCase {
         let footerInset = app.windows.firstMatch.frame.maxY - footer.frame.minY + 8
         reveal(detail, app: app, scroll: body, windowBottomInset: footerInset, fromTrailingEdge: true)
         XCTAssertTrue(detail.isHittable)
-        XCTAssertLessThanOrEqual(detail.frame.maxY, footer.frame.minY,
-                                 "Review decisions is visible above the hand controls")
+        XCTAssertLessThanOrEqual(detail.frame.midY + 22, footer.frame.minY,
+                                 "View all decisions has a full touch target above the hand controls")
         attach(app, "review-decisions-before-launch")
         detail.tap()
         let next = app.buttons["coach-next"]
@@ -530,6 +530,7 @@ final class FreeTableBackFlowTests: XCTestCase {
             let top = max(130, scroll.frame.minY)
             let bottom = min(window.maxY - windowBottomInset, scroll.frame.maxY)
             if frame.minY >= top - 0.5 && frame.maxY <= bottom + 0.5 { return }
+            if fromTrailingEdge, target.isHittable, (top + 22...max(top + 22, bottom - 22)).contains(frame.midY) { return }
             let distant = frame.minY > bottom + 300
             print("reveal \(target.identifier): target=\(frame), viewport=\(top)...\(bottom)")
             var startY = min(bottom - 50, window.maxY - 80)

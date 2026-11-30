@@ -195,6 +195,7 @@ struct FreeTableView: View {
                                 showCoachAfterSheet = true
                                 progressSheet = nil
                             }, onClose: { progressSheet = nil })
+                        .presentationContentInteraction(.scrolls)
                     }
                 case .history:
                     FreeTableInfoSheet(content: .history, table: table, shownSteps: shownCount(table),
