@@ -162,6 +162,7 @@ private struct GTReleaseInsideTouch: UIViewRepresentable {
 /// A row of cards at the app's canonical size. When a screen cannot fit the row,
 /// its container reflows or scrolls instead of teaching a second card geometry.
 struct CardRow: View {
+    @Environment(\.learningLanguage) private var language
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let cards: [Card]
     var dead: Bool = false
@@ -181,6 +182,7 @@ struct CardRow: View {
                         }
                     }
                     .opacity(dim ? 0.62 : 1)
+                    .accessibilityValue(lit ? language.text("비교할 카드", "Comparison card") : "")
                     .animation(reduceMotion ? nil : GT.Motion.change, value: highlight)
             }
         }

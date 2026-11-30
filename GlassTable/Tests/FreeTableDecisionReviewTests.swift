@@ -19,6 +19,7 @@ struct FreeTableDecisionReviewTests {
         let rows = FreeTableDecisionSnapshot.rows(table: table)
         #expect(rows.count == 1)
         #expect(rows[0].villain == nil)
+        #expect(!rows[0].isMultiway)
         #expect(rows[0].board.isEmpty)
     }
 
@@ -43,7 +44,7 @@ struct FreeTableDecisionReviewTests {
     @Test func equityCacheReturnsExactTieFraction() async throws {
         let cache = FreeTableEquityCache()
         let row = FreeTableDecisionSnapshot(id: "river", street: .river, callCost: 1, potAfterCall: 4, hasPendingOpponentCall: false,
-            hero: try #require(Card.parse("AsKd")), villain: try #require(Card.parse("AcKh")),
+            hero: try #require(Card.parse("AsKd")), villain: try #require(Card.parse("AcKh")), isMultiway: false,
             board: try #require(Card.parse("2s3d4c5h6s")))
         let first = await cache.equity(for: row)
         #expect(first == 0.5)
@@ -63,7 +64,9 @@ struct FreeTableDecisionReviewTests {
         #expect(rows.count == 5)
         #expect(rows[0].villain == nil)
         #expect(rows[0].hasPendingOpponentCall)
+        #expect(rows[0].isMultiway)
         #expect(rows[1].villain != nil)
+        #expect(!rows[1].isMultiway)
         #expect(rows[0].street == rows[1].street)
         #expect(Set(rows.map(\.id)).count == rows.count)
     }
@@ -76,7 +79,7 @@ struct FreeTableDecisionReviewTests {
         let available = Deck.all.filter { !(hero + villain + prefix).contains($0) }
         for card in available.prefix(13) {
             let row = FreeTableDecisionSnapshot(id: card.description, street: .river, callCost: 1, potAfterCall: 4, hasPendingOpponentCall: false,
-                                               hero: hero, villain: villain, board: prefix + [card])
+                                               hero: hero, villain: villain, isMultiway: false, board: prefix + [card])
             #expect(await cache.equity(for: row) != nil)
         }
         #expect(await cache.cachedEntryCount == 12)

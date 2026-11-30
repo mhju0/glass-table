@@ -288,6 +288,9 @@ final class BilingualConsistencyB20Tests: XCTestCase {
         let viewport = app.scrollViews.firstMatch.frame.intersection(app.windows.firstMatch.frame.insetBy(dx: 0, dy: 20))
         XCTAssertGreaterThanOrEqual(reason.frame.minY, viewport.minY - 1)
         XCTAssertLessThanOrEqual(reason.frame.maxY, viewport.maxY + 1)
+        let comparisonCard = app.descendants(matching: .any).matching(NSPredicate(
+            format: "value == %@", code == "ko" ? "비교할 카드" : "Comparison card")).firstMatch
+        XCTAssertTrue(comparisonCard.exists, "VoiceOver must identify the outlined cards")
         capture(app, "b20-opening-\(response)-\(code)-\(appearance)-\(ax ? "AX5" : "normal")")
         print("B20_EXPLANATION_VISIBLE \(response) \(code) \(appearance) \(ax ? "AX5" : "normal") frame=\(reason.frame) viewport=\(viewport)")
         let height = reason.frame.height

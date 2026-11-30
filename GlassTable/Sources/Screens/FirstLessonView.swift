@@ -72,10 +72,17 @@ struct FirstLessonView: View {
                     }
                     .scrollBounceBehavior(.basedOnSize)
                     .onChange(of: step) { previousStep, nextStep in
-                        guard let current = comparisonNumber(nextStep),
-                              comparisonNumber(previousStep) != current else { return }
+                        let target: String
+                        if responseIndex(nextStep) != nil {
+                            target = Self.comparisonFeedback
+                        } else if comparisonNumber(previousStep) != comparisonNumber(nextStep)
+                                    || responseIndex(previousStep) != nil {
+                            target = Self.lessonTop
+                        } else {
+                            return
+                        }
                         withAnimation(reduceMotion ? nil : GT.Motion.change) {
-                            proxy.scrollTo(Self.lessonTop, anchor: .top)
+                            proxy.scrollTo(target, anchor: .top)
                         }
                     }
                 }
@@ -1011,8 +1018,11 @@ struct FirstLessonView: View {
                 }
             }
             if revealed {
-                verdict(spot: spot)
-                explanation(spot: spot)
+                VStack(alignment: .leading, spacing: GT.Space.related) {
+                    verdict(spot: spot)
+                    explanation(spot: spot)
+                }
+                .id(Self.comparisonFeedback)
             } else {
                 Text(comparisonRuleText)
                     .font(GT.body(GT.Typography.explanationSize)).foregroundStyle(GT.onFeltSecondary)
@@ -1088,6 +1098,7 @@ struct FirstLessonView: View {
     // MARK: Result
 
     private static let lessonTop = "first-lesson-top"
+    private static let comparisonFeedback = "first-lesson-feedback"
 
     private func answerContent(spot: ShowdownSpot) -> some View {
         comparison(spot, revealed: true)
@@ -1101,9 +1112,12 @@ struct FirstLessonView: View {
         let mark: (text: String, spoken: String, band: GradeBand)? =
             showsHelp ? nil : picked ? (copy(.myPick), wins ? copy(.pickCorrect) : copy(.pickWrong), wins ? .spotOn : .off)
                    : (wins ? (copy(.rightAnswer), copy(.rightAnswer), .spotOn) : nil)
+        let details = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: GT.Space.compact))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: GT.Space.compact))
         return VStack(alignment: .leading, spacing: GT.Space.compact) {
             handLayout(label: handChoiceLabel(title), cards: hand.hole, highlighted: hand.comparisonCards)
-            HStack(alignment: .firstTextBaseline, spacing: GT.Space.compact) {
+            details {
                 Text(DrillTerms.hand(hand.brief, in: language))
                     .font(GT.body(13)).foregroundStyle(GT.inkSecondary)
                     .fixedSize(horizontal: false, vertical: true)

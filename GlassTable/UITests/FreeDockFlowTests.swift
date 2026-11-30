@@ -252,6 +252,12 @@ final class FreeDockFlowTests: XCTestCase {
             let pinned = app.scrollViews["free-turn-content"].exists
             let viewport = pinned ? app.descendants(matching: .any)["free-dock"] : scroll
             XCTAssertTrue(viewport.exists)
+            if phase == "short-all-in" {
+                let previous = app.staticTexts["free-previous-action"]
+                XCTAssertTrue(previous.exists)
+                XCTAssertTrue(previous.label.contains("80"), previous.label)
+                XCTAssertTrue(app.descendants(matching: .any)["free-turn-facts"].label.contains("20"))
+            }
             if code == "en", ["all-in-call", "short-all-in"].contains(phase) {
                 let hint = app.buttons["free-hint-show"].staticTexts["Hint"]
                 XCTAssertTrue(hint.exists)

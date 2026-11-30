@@ -466,11 +466,8 @@ struct FreeTableView: View {
         }
         let myTurn = seat == 0 && !isReplaying(table) && table.currentSeat == 0
         let displayStatus: String?
-        if myTurn, let event = frame.lastEvent[seat], event.action != nil, let status {
-            let previous = event.label == "call"
-                ? language.text("\(event.chips)칩 콜", "Called \(event.chips)") : status
-            displayStatus = typeSize.isAccessibilitySize ? nil
-                : language.text("이전 행동 · \(previous)", "Last action · \(previous)")
+        if myTurn, let previous = previousAction(in: frame) {
+            displayStatus = typeSize.isAccessibilitySize ? nil : previous
         } else {
             displayStatus = status
         }
@@ -487,6 +484,13 @@ struct FreeTableView: View {
             stack: frame.stacks[seat],
             committed: frame.streetCommitted[seat],
             isHero: seat == 0)
+    }
+
+    private func previousAction(in frame: PracticeTableFrame) -> String? {
+        guard let event = frame.lastEvent[0], event.action != nil else { return nil }
+        let action = event.label == "call"
+            ? language.text("\(event.chips)칩 콜", "Called \(event.chips)") : eventDescription(event)
+        return language.text("이전 행동 · \(action)", "Last action · \(action)")
     }
 
     static func wentToShowdown(_ review: PracticeTableReview) -> Bool {
@@ -587,6 +591,7 @@ struct FreeTableView: View {
             } else {
                 let frame = table.frame(after: shownCount(table))
                 turnHeader(warning: warning(table), price: FreeDockChoices(frame: frame).price, pot: frame.pot,
+                           previousAction: typeSize.isAccessibilitySize ? previousAction(in: frame) : nil,
                            onHint: liveHint(table) == nil ? nil : { withDockMotion { hint.show(at: decision) } })
             }
         } else {
@@ -706,7 +711,8 @@ struct FreeTableView: View {
     }
 
     /// "Your turn", the price and the pot on one line, and the Hint button.
-    private func turnHeader(warning: String?, price: Int, pot: Int, onHint: (() -> Void)?) -> some View {
+    private func turnHeader(warning: String?, price: Int, pot: Int, previousAction: String? = nil,
+                            onHint: (() -> Void)?) -> some View {
         let facts = price == 0
             ? language.text("콜할 칩 없음 · 팟 \(pot)칩", "Nothing to call · Pot \(pot)")
             : language.text("콜 \(price)칩 · 팟 \(pot)칩", "Call \(price) · Pot \(pot)")
@@ -727,6 +733,11 @@ struct FreeTableView: View {
                             ? language.text("콜할 칩 없음, 팟 \(pot)칩", "Nothing to call, pot \(pot) chips")
                             : language.text("콜하려면 \(price)칩, 팟 \(pot)칩", "To call \(price) chips, pot \(pot) chips"))
                         .accessibilityIdentifier("free-turn-facts")
+                    if let previousAction {
+                        Text(previousAction).font(GT.body(14)).foregroundStyle(GT.inkSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("free-previous-action")
+                    }
                 }
                 if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
                 if let onHint { hintButton(action: onHint) }
