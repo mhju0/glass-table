@@ -8,7 +8,7 @@ permissions:
   actions: read
 
 concurrency:
-  group: internal-testflight-build-40
+  group: testflight
   cancel-in-progress: false
 
 jobs:
@@ -30,12 +30,6 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GT_SOURCE"
-          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GT_SOURCE"
-          for status in queued in_progress waiting pending requested; do
-            test "$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/release.yml/runs?status=$status" \
-              --jq .total_count)" = 0 ||
-                { echo 'A tag-based TestFlight release is already active.'; exit 1; }
-          done
           for run in 46485396220 46485401128; do
             gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" |
               jq -e --arg source "$GT_SOURCE" '
@@ -91,6 +85,7 @@ jobs:
           uploads=$(asc_get "https://api.appstoreconnect.apple.com/v1/apps/$app_id/buildUploads" \
             --data-urlencode "filter[cfBundleVersion]=$build")
           if printf '%s' "$uploads" | jq -e '.data | type == "array" and all(.[]; .attributes.state.state == "FAILED")' >/dev/null; then
+            test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GT_SOURCE"
             test "$(plutil -extract CFBundleShortVersionString raw GlassTable/Info.plist)" = "$version"
             test "$(plutil -extract CFBundleVersion raw GlassTable/Info.plist)" = "$build"
             archive="$RUNNER_TEMP/GlassTable.xcarchive"
@@ -114,6 +109,11 @@ jobs:
             plutil -insert signingStyle -string automatic "$options"
             plutil -insert manageAppVersionAndBuildNumber -bool false "$options"
             plutil -insert testFlightInternalTestingOnly -bool true "$options"
+            test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GT_SOURCE"
+            uploads=$(asc_get "https://api.appstoreconnect.apple.com/v1/apps/$app_id/buildUploads" \
+              --data-urlencode "filter[cfBundleVersion]=$build")
+            printf '%s' "$uploads" | jq -e '.data | type == "array" and all(.[]; .attributes.state.state == "FAILED")' >/dev/null ||
+              { echo 'An upload appeared while archiving. Stopping before transfer.'; exit 1; }
             xcodebuild -exportArchive -archivePath "$archive" -exportOptionsPlist "$options" \
               -exportPath "$RUNNER_TEMP/export" -allowProvisioningUpdates \
               -authenticationKeyPath "$key_path" -authenticationKeyID "$ASC_KEY_ID" \
