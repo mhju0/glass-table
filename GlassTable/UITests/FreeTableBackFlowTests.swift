@@ -324,11 +324,16 @@ final class FreeTableBackFlowTests: XCTestCase {
             let guide = app.buttons["free-menu-guide"]
             XCTAssertTrue(guide.waitForExistence(timeout: 5))
             guide.tap()
-            XCTAssertTrue(app.staticTexts["Your cards"].waitForExistence(timeout: 5))
+            let visible = expectation(for: NSPredicate(format: "hittable == true"),
+                                      evaluatedWith: app.staticTexts["Your cards"])
+            wait(for: [visible], timeout: 5)
+            let presentedAt = ProcessInfo.processInfo.systemUptime
             let prefix = "free-guide-timing-"
             let timing = app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH %@", prefix)).firstMatch
-            XCTAssertTrue(timing.waitForExistence(timeout: 5), "Missing guide presentation timing")
-            let latency = try XCTUnwrap(Double(timing.identifier.dropFirst(prefix.count)))
+            XCTAssertTrue(timing.exists, "Missing guide action timestamp")
+            let requestedAt = try XCTUnwrap(Double(timing.identifier.dropFirst(prefix.count)))
+            let latency = presentedAt - requestedAt
+            XCTAssertGreaterThanOrEqual(latency, 0)
             XCTAssertLessThan(latency, 5, "Guide presentation should stay responsive during equity work")
             closeSheet(app)
             menu(app, "free-menu-history")
