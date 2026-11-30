@@ -53,9 +53,15 @@ final class FirstLessonFeedbackFlowTests: XCTestCase {
             XCTAssertTrue(app.staticTexts["firstLesson.rule"].exists)
             tap(hero)
             XCTAssertTrue(verdict.waitForExistence(timeout: 5))
-            for _ in 0..<10 where !next.isHittable { app.swipeUp() }
+            let windowBottom = app.windows.firstMatch.frame.maxY
+            let lesson = app.scrollViews.firstMatch
+            for _ in 0..<10 {
+                next.waitForStableFrame()
+                if next.isHittable, next.frame.maxY <= windowBottom { break }
+                lesson.swipeUp()
+            }
             XCTAssertTrue(next.isHittable)
-            XCTAssertLessThanOrEqual(next.frame.maxY, app.windows.firstMatch.frame.maxY)
+            XCTAssertLessThanOrEqual(next.frame.maxY, windowBottom)
             let attachment = XCTAttachment(screenshot: app.screenshot())
             attachment.name = "first-guide-required-\(english ? "en" : "ko-ax5")-\(index)"
             attachment.lifetime = .keepAlways

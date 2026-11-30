@@ -31,7 +31,9 @@ final class FreeTableBackFlowTests: XCTestCase {
     }
 
     private func closeSheet(_ app: XCUIApplication) {
-        app.buttons["free-info-close"].tap()
+        let close = app.buttons["free-info-close"]
+        close.tap()
+        XCTAssertTrue(close.waitForNonExistence(timeout: 5))
     }
 
     private var hint: (XCUIApplication) -> XCUIElement { { $0.descendants(matching: .any)["free-hint"] } }
@@ -201,13 +203,7 @@ final class FreeTableBackFlowTests: XCTestCase {
         let app = launch(phase: "result-review")
         app.buttons["free-review"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["free-review-highlight"].waitForExistence(timeout: 5))
-        let reviewBody = app.scrollViews["free-review-content"]
-        let decisions = app.buttons["free-review-decisions"]
-        let nextHand = app.buttons["free-review-next-hand"]
-        nextHand.waitForStableFrame()
-        let footerInset = app.windows.firstMatch.frame.maxY - nextHand.frame.minY + 8
-        reveal(decisions, app: app, scroll: reviewBody, windowBottomInset: footerInset, fromTrailingEdge: true)
-        decisions.tap()
+        revealHandReviewDetails(in: app).tap()
         let progress = app.staticTexts["coach-progress"]
         XCTAssertTrue(progress.waitForExistence(timeout: 5))
         XCTAssertTrue(progress.label.hasPrefix("Step 1 of "), progress.label)
@@ -245,17 +241,7 @@ final class FreeTableBackFlowTests: XCTestCase {
         let review = app.buttons["free-review"]
         for _ in 0..<6 where !review.isHittable { app.swipeUp() }
         review.tap()
-        let body = app.scrollViews["free-review-content"]
-        XCTAssertTrue(body.waitForExistence(timeout: 10))
-        let detail = app.buttons["free-review-decisions"]
-        let footer = app.buttons["free-review-next-hand"]
-        XCTAssertTrue(detail.waitForExistence(timeout: 5))
-        footer.waitForStableFrame()
-        let footerInset = app.windows.firstMatch.frame.maxY - footer.frame.minY + 8
-        reveal(detail, app: app, scroll: body, windowBottomInset: footerInset, fromTrailingEdge: true)
-        XCTAssertTrue(detail.isHittable)
-        XCTAssertLessThanOrEqual(detail.frame.midY + 22, footer.frame.minY,
-                                 "View all decisions has a full touch target above the hand controls")
+        let detail = revealHandReviewDetails(in: app)
         attach(app, "review-decisions-before-launch")
         detail.tap()
         let next = app.buttons["coach-next"]
@@ -330,18 +316,14 @@ final class FreeTableBackFlowTests: XCTestCase {
         let app = launch(phase: "result-all-in", players: 2)
         menu(app, "free-menu-history")
         XCTAssertTrue(app.descendants(matching: .any)["free-decision-review"].waitForExistence(timeout: 5))
-        for index in 0..<2 {
+        for _ in 0..<2 {
             closeSheet(app)
             app.buttons["free-game-menu"].tap()
             let guide = app.buttons["free-menu-guide"]
             XCTAssertTrue(guide.waitForExistence(timeout: 5))
-            // Times only the choice itself, as the old tab switch did.
-            let start = Date()
             guide.tap()
+            // Bound the guide transition without timing XCTest's tap delivery.
             XCTAssertTrue(app.staticTexts["Your cards"].waitForExistence(timeout: 5))
-            let elapsed = Date().timeIntervalSince(start)
-            print("preflop background sheet cycle \(index): \(elapsed) seconds")
-            XCTAssertLessThan(elapsed, 5)
             closeSheet(app)
             menu(app, "free-menu-history")
             XCTAssertTrue(app.descendants(matching: .any)["free-decision-review"].waitForExistence(timeout: 5))
@@ -521,7 +503,7 @@ final class FreeTableBackFlowTests: XCTestCase {
     }
 
     private func reveal(_ target: XCUIElement, app: XCUIApplication, scroll: XCUIElement,
-                        windowBottomInset: CGFloat = 20, fromTrailingEdge: Bool = false) {
+                        windowBottomInset: CGFloat = 20) {
         XCTAssertTrue(target.waitForExistence(timeout: 5))
         let window = app.windows.firstMatch.frame
         for _ in 0..<60 {
@@ -530,7 +512,6 @@ final class FreeTableBackFlowTests: XCTestCase {
             let top = max(130, scroll.frame.minY)
             let bottom = min(window.maxY - windowBottomInset, scroll.frame.maxY)
             if frame.minY >= top - 0.5 && frame.maxY <= bottom + 0.5 { return }
-            if fromTrailingEdge, target.isHittable, (top + 22...max(top + 22, bottom - 22)).contains(frame.midY) { return }
             let distant = frame.minY > bottom + 300
             print("reveal \(target.identifier): target=\(frame), viewport=\(top)...\(bottom)")
             var startY = min(bottom - 50, window.maxY - 80)
@@ -538,16 +519,15 @@ final class FreeTableBackFlowTests: XCTestCase {
             if startY >= frame.minY && startY <= frame.maxY {
                 startY = frame.minY - 10 > top + 10 ? frame.minY - 10 : min(frame.maxY + 10, bottom - 10)
             }
-            let x = fromTrailingEdge ? scroll.frame.maxX - 10 : max(25, scroll.frame.minX + 5)
+            let x = max(25, scroll.frame.minX + 5)
             let start = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: startY))
-            let minimumDrag: CGFloat = fromTrailingEdge ? 60 : 24
             let delta: CGFloat
             if distant {
                 delta = -min(320, max(90, bottom - top - 85))
             } else {
                 delta = frame.maxY > bottom
-                    ? max(-120, min(-minimumDrag, bottom - frame.maxY - 2))
-                    : min(120, max(minimumDrag, top - frame.minY + 2))
+                    ? max(-120, min(-24, bottom - frame.maxY - 2))
+                    : min(120, max(24, top - frame.minY + 2))
             }
             start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: delta)),
                         withVelocity: distant ? .fast : .slow, thenHoldForDuration: 0.3)

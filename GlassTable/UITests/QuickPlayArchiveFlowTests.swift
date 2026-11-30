@@ -34,10 +34,7 @@ final class QuickPlayArchiveFlowTests: XCTestCase {
             reveal(button, scroll: scroll)
             capture(app, "\(language)-\(ax ? "ax5" : "large")-archive-hand-\(hand)")
             button.tap()
-            let details = app.buttons["free-review-decisions"]
-            XCTAssertTrue(details.waitForExistence(timeout: 5))
-            reveal(details, scroll: app.scrollViews["free-review-content"])
-            details.tap()
+            revealHandReviewDetails(in: app).tap()
             XCTAssertTrue(app.staticTexts["coach-progress"].waitForExistence(timeout: 5))
             let next = app.buttons["coach-next"].exists ? app.buttons["coach-next"] : app.buttons["coach-done"]
             XCTAssertTrue(next.isHittable)

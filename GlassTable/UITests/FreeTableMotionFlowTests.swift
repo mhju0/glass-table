@@ -147,9 +147,13 @@ final class FreeTableMotionFlowTests: XCTestCase {
         RunLoop.current.run(until: Date().addingTimeInterval(4))
         app.activate()
         assertFrozenPause(app)
-        let resumed = value(app)
-        XCTAssertNotEqual(resumed, before)
-        XCTAssertTrue(resumed.hasPrefix("refund") || resumed.hasPrefix("award"), resumed)
+        let snapshots = value(app).components(separatedBy: "#")
+        let paused = snapshots.first { $0.hasPrefix("paused=") }?.dropFirst(7) ?? ""
+        let initial = before.components(separatedBy: "#")[0]
+        XCTAssertTrue(initial.hasPrefix("refund"), initial)
+        XCTAssertNotEqual(String(paused), initial)
+        // SpringBoard may background the app at the wait between payouts.
+        XCTAssertTrue(["refund", "award", "wait"].contains { paused.hasPrefix($0) }, String(paused))
         capture(app, "refund-resumed-at-cursor")
         wait(app, prefix: "finished", timeout: 90)
         XCTAssertTrue(app.buttons["free-next-hand"].exists)
