@@ -994,7 +994,11 @@ struct FirstLessonView: View {
     private func comparison(_ spot: ShowdownSpot, revealed: Bool) -> some View {
         let pair = revealed ? BestFivePair(spot) : nil
         let winningEvidence = pair.map {
-            (spot.winner == 0 ? $0.first : $0.second).comparisonCards
+            switch spot.winner {
+            case 0: $0.first.comparisonCards
+            case 1: $0.second.comparisonCards
+            default: []
+            }
         } ?? []
         return VStack(alignment: .leading, spacing: GT.Space.related) {
             Text(comparisonTitle)
@@ -1002,34 +1006,41 @@ struct FirstLessonView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("firstLesson.heading")
-            board(spot.board, highlighted: winningEvidence)
-            Text(revealed ? language.text("표시한 카드로 승부가 갈려요.", "The highlights show what decided it.")
-                          : language.text("이길 것 같은 패를 눌러 보세요.", "Tap the hand you think wins."))
-                .font(GT.body(15)).foregroundStyle(GT.onFeltSecondary)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityIdentifier(revealed ? "firstLesson.evidence" : "firstLesson.question")
+            VStack(alignment: .leading, spacing: GT.Space.related) {
+                board(spot.board, highlighted: winningEvidence)
+                if revealed {
+                    verdict(spot: spot)
+                    comparisonReason(spot)
+                        .font(GT.semibold(GT.Typography.explanationSize)).foregroundStyle(GT.onFelt)
+                        .lineSpacing(GT.Typography.explanationLineSpacing)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("firstLesson.reason")
+                } else {
+                    Text(language.text("이길 것 같은 패를 눌러 보세요.", "Tap the hand you think wins."))
+                        .font(GT.body(15)).foregroundStyle(GT.onFeltSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("firstLesson.question")
+                }
+            }
+            .id(Self.comparisonFeedback)
             VStack(spacing: GT.Space.related) {
                 if let pair {
-                    resultHand(title: copy(.heroCards), hand: pair.first, value: 0, winner: spot.winner)
-                    resultHand(title: copy(.villainCards), hand: pair.second, value: 1, winner: spot.winner)
+                    resultHand(title: copy(.heroCards), hand: pair.first, value: 0,
+                               winner: spot.winner, highlighted: winningEvidence)
+                    resultHand(title: copy(.villainCards), hand: pair.second, value: 1,
+                               winner: spot.winner, highlighted: winningEvidence)
                 } else {
                     handButton(title: copy(.heroCards), cards: spot.hero, answer: 0, spot: spot)
                     handButton(title: copy(.villainCards), cards: spot.villain, answer: 1, spot: spot)
                 }
             }
-            if revealed {
-                VStack(alignment: .leading, spacing: GT.Space.related) {
-                    verdict(spot: spot)
-                    explanation(spot: spot)
-                }
-                .id(Self.comparisonFeedback)
-            } else {
-                Text(comparisonRuleText)
-                    .font(GT.body(GT.Typography.explanationSize)).foregroundStyle(GT.onFeltSecondary)
-                    .lineSpacing(GT.Typography.bodyLineSpacing)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("firstLesson.rule")
-            }
+            let rule = revealed ? [comparisonRuleText, comparisonSideFact].compactMap { $0 }.joined(separator: " ")
+                : comparisonRuleText
+            Text(rule)
+                .font(GT.body(GT.Typography.explanationSize)).foregroundStyle(GT.onFeltSecondary)
+                .lineSpacing(GT.Typography.bodyLineSpacing)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("firstLesson.rule")
         }
     }
 
@@ -1106,7 +1117,8 @@ struct FirstLessonView: View {
 
     /// The pick carries its verdict: green ✓ when right, red ✗ when wrong, and the
     /// winning hand is marked ✓ 정답 after a miss. Shape and words back the colour.
-    private func resultHand(title: String, hand: BestFiveHand, value: Int, winner: Int) -> some View {
+    private func resultHand(title: String, hand: BestFiveHand, value: Int, winner: Int,
+                            highlighted: [Card]) -> some View {
         let picked = answer == value
         let wins = winner == value
         let mark: (text: String, spoken: String, band: GradeBand)? =
@@ -1116,7 +1128,7 @@ struct FirstLessonView: View {
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: GT.Space.compact))
             : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: GT.Space.compact))
         return VStack(alignment: .leading, spacing: GT.Space.compact) {
-            handLayout(label: handChoiceLabel(title), cards: hand.hole, highlighted: hand.comparisonCards)
+            handLayout(label: handChoiceLabel(title), cards: hand.hole, highlighted: highlighted)
             details {
                 Text(DrillTerms.hand(hand.brief, in: language))
                     .font(GT.body(13)).foregroundStyle(GT.inkSecondary)
@@ -1160,23 +1172,6 @@ struct FirstLessonView: View {
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
         .accessibilityIdentifier("firstLesson.verdict")
-    }
-
-    private func explanation(spot: ShowdownSpot) -> some View {
-        VStack(alignment: .leading, spacing: GT.Space.compact) {
-            comparisonReason(spot)
-                .font(GT.semibold(GT.Typography.explanationSize)).foregroundStyle(GT.ink)
-                .lineSpacing(GT.Typography.explanationLineSpacing)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityIdentifier("firstLesson.reason")
-            Text([comparisonRuleText, comparisonSideFact].compactMap { $0 }.joined(separator: " "))
-                .font(GT.body(15)).foregroundStyle(GT.inkSecondary)
-                .lineSpacing(GT.Typography.bodyLineSpacing)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .gtInset(GT.Space.card, firstText: .semibold(GT.Typography.explanationSize))
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .gtCard(radius: GT.Radius.panel)
     }
 
     @ViewBuilder

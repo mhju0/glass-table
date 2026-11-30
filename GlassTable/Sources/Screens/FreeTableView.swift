@@ -466,7 +466,7 @@ struct FreeTableView: View {
         }
         let myTurn = seat == 0 && !isReplaying(table) && table.currentSeat == 0
         let displayStatus: String?
-        if myTurn, let previous = previousAction(in: frame) {
+        if myTurn, let previous = previousAction(in: table) {
             displayStatus = typeSize.isAccessibilitySize ? nil : previous
         } else {
             displayStatus = status
@@ -486,11 +486,16 @@ struct FreeTableView: View {
             isHero: seat == 0)
     }
 
-    private func previousAction(in frame: PracticeTableFrame) -> String? {
-        guard let event = frame.lastEvent[0], event.action != nil else { return nil }
-        let action = event.label == "call"
-            ? language.text("\(event.chips)칩 콜", "Called \(event.chips)") : eventDescription(event)
-        return language.text("이전 행동 · \(action)", "Last action · \(action)")
+    private func previousAction(in table: PracticeTableState) -> String? {
+        for step in table.replaySteps.prefix(shownCount(table)).reversed() {
+            guard case let .action(index) = step else { continue }
+            let event = table.events[index]
+            guard event.seat == 0, event.action != nil else { continue }
+            let action = event.label == "call"
+                ? language.text("\(event.chips)칩 콜", "Called \(event.chips)") : eventDescription(event)
+            return language.text("이전 행동 · \(action)", "Last action · \(action)")
+        }
+        return nil
     }
 
     static func wentToShowdown(_ review: PracticeTableReview) -> Bool {
@@ -591,7 +596,7 @@ struct FreeTableView: View {
             } else {
                 let frame = table.frame(after: shownCount(table))
                 turnHeader(warning: warning(table), price: FreeDockChoices(frame: frame).price, pot: frame.pot,
-                           previousAction: typeSize.isAccessibilitySize ? previousAction(in: frame) : nil,
+                           previousAction: typeSize.isAccessibilitySize ? previousAction(in: table) : nil,
                            onHint: liveHint(table) == nil ? nil : { withDockMotion { hint.show(at: decision) } })
             }
         } else {
