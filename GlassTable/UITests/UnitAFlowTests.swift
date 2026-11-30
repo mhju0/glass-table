@@ -45,7 +45,11 @@ final class UnitAFlowTests: XCTestCase {
         tap("submit", app)
         tap("next", app)
 
-        XCTAssertEqual(element("phase", app).label, "Try the missed question again")
+        let phase = element("phase", app)
+        let retry = NSPredicate(format: "label == %@", "Try the missed question again")
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: retry, object: phase)],
+                                      timeout: 6), .completed,
+                       "Next should open the missed question; phase is \(phase.label)")
         XCTAssertTrue(first.exists)
         XCTAssertTrue(ownershipCard("4c", app).exists)
         XCTAssertFalse(element("feedback", app).exists)
@@ -172,30 +176,42 @@ final class UnitAFlowTests: XCTestCase {
         for card in cards {
             let target = ownershipCard(card, app)
             XCTAssertTrue(target.waitForExistence(timeout: 6), card)
-            reveal(target, in: app)
-            target.tap()
+            reveal(target, in: app, entireTarget: true)
+            XCTAssertTrue(target.isEnabled, card)
+            target.press(forDuration: 0.12)
+            let selected = NSPredicate(format: "selected == true")
+            XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: selected, object: target)],
+                                          timeout: 5), .completed, "\(card) should register as selected")
         }
     }
 
     private func tap(_ name: String, _ app: XCUIApplication) {
         let target = button(name, app)
         XCTAssertTrue(target.waitForExistence(timeout: 6), name)
-        if name.hasPrefix("choice-") { reveal(target, in: app) }
+        if name.hasPrefix("choice-") { reveal(target, in: app, entireTarget: true) }
         XCTAssertTrue(target.isHittable, name)
-        target.tap()
+        XCTAssertTrue(target.isEnabled, name)
+        target.press(forDuration: 0.12)
     }
 
-    private func reveal(_ target: XCUIElement, in app: XCUIApplication) {
+    private func reveal(_ target: XCUIElement, in app: XCUIApplication, entireTarget: Bool = false) {
         let scroll = app.scrollViews["unit-a-scroll"]
         let submit = button("submit", app)
         let dock = submit.exists ? submit : button("next", app)
         let top = button("close", app).frame.maxY
         let bottom = dock.frame.minY
         func reachable() -> Bool {
-            target.isHittable && target.frame.midY > top && target.frame.midY < bottom
+            let frame = target.frame
+            let visible = entireTarget ? frame.minY >= top && frame.maxY <= bottom
+                : frame.midY > top && frame.midY < bottom
+            return visible && target.isHittable
         }
-        for _ in 0..<8 where !reachable() {
-            if target.frame.midY < top { scroll.swipeDown() } else { scroll.swipeUp() }
+        for _ in 0..<8 {
+            target.waitForStableFrame()
+            if reachable() { return }
+            let frame = target.frame
+            let upperEdge = entireTarget ? frame.minY : frame.midY
+            if upperEdge < top { scroll.swipeDown() } else { scroll.swipeUp() }
         }
         XCTAssertTrue(reachable(), target.debugDescription)
     }
