@@ -45,9 +45,16 @@ final class LearnListTests: XCTestCase {
             // An available review stays reachable below the lesson recommendation.
             XCTAssertTrue(review.isHittable)
         }
-        XCTAssertEqual(review.label, ko ? "복습이 준비됐어요" : "Review ready")
+        XCTAssertEqual(review.label, ko ? "복습 준비 완료" : "Review ready")
         let viewCourse = app.buttons["learn-view-course"]
         XCTAssertTrue(viewCourse.isHittable)
+        if ax {
+            let primary = app.buttons["learn-start"]
+            primary.waitForStableFrame()
+            XCTAssertTrue(primary.isHittable)
+            XCTAssertLessThanOrEqual(primary.frame.maxY, app.tabBars.firstMatch.frame.minY + 0.5,
+                                     "Start clears the tab bar with both shortcuts visible")
+        }
         attach(app, "\(language)-\(ax ? "AX5" : "large")-learn-review-entry")
         viewCourse.tap()
         XCTAssertTrue(app.staticTexts["course-sheet-title"].waitForExistence(timeout: 5))

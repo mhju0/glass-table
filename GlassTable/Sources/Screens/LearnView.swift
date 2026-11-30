@@ -313,7 +313,7 @@ struct LearnView: View {
                 onOpenCourseReview(nil)
             } label: {
                 Label(resumed ? language.text("복습 이어서", "Resume review")
-                              : language.text("복습이 준비됐어요", "Review ready"),
+                              : language.text("복습 준비 완료", "Review ready"),
                       systemImage: "arrow.counterclockwise")
                     .font(GT.semibold(15))
                     .foregroundStyle(GT.onFelt)
