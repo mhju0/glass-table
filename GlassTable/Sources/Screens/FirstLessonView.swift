@@ -1002,7 +1002,6 @@ struct FirstLessonView: View {
             VStack(alignment: .leading, spacing: GT.Space.compact) {
                 board(spot.board, comparison: pair)
                 if revealed {
-                    verdict(spot: spot)
                     comparisonReason(spot)
                         .font(GT.semibold(GT.Typography.explanationSize)).foregroundStyle(GT.onFelt)
                         .lineSpacing(GT.Typography.explanationLineSpacing)
@@ -1016,6 +1015,7 @@ struct FirstLessonView: View {
                 }
             }
             .id(Self.comparisonFeedback)
+            if revealed { verdict(spot: spot) }
             VStack(spacing: GT.Space.related) {
                 if let pair {
                     resultHand(title: copy(.heroCards), hand: pair.first, value: 0,
@@ -1064,6 +1064,7 @@ struct FirstLessonView: View {
                 .strokeBorder(GT.tableHairline)
         }
         .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("firstLesson.comparisonBoard")
     }
 
     // MARK: Choosing
