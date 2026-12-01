@@ -1,0 +1,60 @@
+name: Glass Table App Store Connect preflight
+on:
+  push:
+    branches: ['release/inspect-glass-table-builds']
+permissions:
+  contents: read
+jobs:
+  build-number:
+    if: github.repository == 'mhju0/glass-table'
+    runs-on: macos-26
+    timeout-minutes: 5
+    steps:
+      - name: Read recent build uploads
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          for name in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8; do
+            test -n "${!name}" || { echo "Missing repository secret $name."; exit 1; }
+          done
+          umask 077
+          key_path="$RUNNER_TEMP/AuthKey_$ASC_KEY_ID.p8"
+          trap 'rm -f "$key_path"' EXIT
+          printf '%s' "$ASC_KEY_P8" | base64 --decode > "$key_path"
+          export ASC_KEY_PATH="$key_path"
+          unset ASC_KEY_P8
+
+          jwt() {
+            ruby -ropenssl -rbase64 -rjson <<'RUBY'
+          def encode(value)
+            Base64.urlsafe_encode64(value, padding: false)
+          end
+          issued = Time.now.to_i
+          header = {alg: 'ES256', kid: ENV.fetch('ASC_KEY_ID'), typ: 'JWT'}
+          claims = {iss: ENV.fetch('ASC_ISSUER_ID'), iat: issued, exp: issued + 600, aud: 'appstoreconnect-v1'}
+          payload = [encode(header.to_json), encode(claims.to_json)].join('.')
+          key = OpenSSL::PKey.read(File.binread(ENV.fetch('ASC_KEY_PATH')))
+          signature = OpenSSL::ASN1.decode(key.sign('SHA256', payload)).value
+          raw = signature.map { |part| part.value.to_s(2).rjust(32, "\x00") }.join
+          puts "#{payload}.#{encode(raw)}"
+          RUBY
+          }
+
+          asc_get() {
+            local token
+            token=$(jwt)
+            curl --fail --silent --show-error --max-time 40 --get \
+              --header "Authorization: Bearer $token" "$@"
+          }
+
+          asc_get 'https://api.appstoreconnect.apple.com/v1/apps/6818035006/buildUploads' \
+            --data-urlencode 'sort=-uploadedDate' --data-urlencode 'limit=10' |
+            jq -r '.data[] | [.attributes.cfBundleShortVersionString, .attributes.cfBundleVersion, .attributes.state.state] | @tsv'
+          echo 'Build 41 upload records'
+          asc_get 'https://api.appstoreconnect.apple.com/v1/apps/6818035006/buildUploads' \
+            --data-urlencode 'filter[cfBundleVersion]=41' |
+            jq -r '.data | length'
