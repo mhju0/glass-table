@@ -726,7 +726,6 @@ struct FreeTableView: View {
                 : language.text("카드를 나눠요", "Dealing")
         }
         guard let review = table.review else { return language.text("선택할 차례", "Your turn") }
-        if table.isGameOver { return language.text("게임이 끝났어요", "Game over") }
         return resultHeadline(review, table: table)
     }
 
@@ -1181,9 +1180,6 @@ struct FreeTableView: View {
         }, onChange: onNewTable,
                           quest: awaitsQuestAnswer(table) ? (table.handNumber + 1, { openQuest(table) }) : nil) {
             if !awaitsQuestAnswer(table) {
-                if table.isGameOver {
-                    Text(resultHeadline(review, table: table)).font(GT.semibold(17))
-                }
                 quickRanks(review, table: table)
                 DisclosureGroup(language.text("팟 내역", "Pot breakdown")) {
                     let pots = review.displayedPots

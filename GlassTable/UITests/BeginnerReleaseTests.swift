@@ -507,8 +507,26 @@ final class BeginnerReleaseTests: XCTestCase {
         XCTAssertTrue(long.waitForExistence(timeout: 5))
         XCTAssertTrue(long.isSelected)
         back.tap()
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(app.tabBars.buttons["Play"].waitForExistence(timeout: 15))
+        app.tabBars.buttons["Play"].tap()
+        XCTAssertTrue(app.staticTexts["play-finished"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["play-continue"].exists)
         app.buttons["play-finished-review"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["quick-game-review"].waitForExistence(timeout: 5))
+        app.buttons["quick-game-close"].tap()
+
+        let newGame = app.buttons["play-finished-new-game"]
+        XCTAssertTrue(newGame.waitForExistence(timeout: 5))
+        newGame.tap()
+        let start = app.buttons["table-start"]
+        XCTAssertTrue(start.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["game-length-quick"].isSelected)
+        app.buttons["2 players"].tap()
+        start.tap()
+        XCTAssertTrue(app.staticTexts["Two players · Hand 1 of 10"].waitForExistence(timeout: 15))
+        XCTAssertFalse(app.staticTexts["free-game-over"].exists)
     }
 
     /// Reads the screen once and taps by position, so a control that leaves while
