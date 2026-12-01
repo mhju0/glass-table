@@ -153,30 +153,17 @@ struct FreePotBreakdown: View {
 
     private func winnerLine(_ seat: Int) -> String {
         let name = seatName(seat)
-        // Net and pot differ by the winner's own chips. Saying so keeps the headline,
-        // the seat and this line from reading as three different results.
-        let own = review.payouts[seat] - (review.endingStacks[seat] - review.startingStacks[seat])
+        let own = review.contributions[seat] - review.refunds[seat]
         let pot = own > 0
             ? language.text("팟 \(review.payouts[seat])칩 (낸 칩 \(own) 포함)",
                             "won \(review.payouts[seat]) chips (\(own) their own)")
             : language.text("팟 \(review.payouts[seat])칩", "won \(review.payouts[seat]) chips")
         guard FreeTableView.wentToShowdown(review), review.board.count == 5,
-              let cards = Card.parse((review.holeCards[seat] + review.board).joined()) else {
+              let cards = Card.parse((review.holeCards[seat] + review.board).joined()), cards.count == 7 else {
             return "\(name) · \(pot)"
         }
-        let brief = bestHand(cards)
-        let hand = DrillTerms.hand(brief, in: language)
-        // Same named hand on both sides means the side cards decided it. Without this
-        // the line gives no reason one pair beat the other.
-        let rivals = Set(review.pots.filter { $0.winners.contains(seat) }.flatMap(\.eligibleSeats))
-            .subtracting(review.pots.flatMap(\.winners))
-        let kicker = rivals.contains { rival in
-            guard let theirs = Card.parse((review.holeCards[rival] + review.board).joined()) else { return false }
-            let other = bestHand(theirs)
-            return other.category == brief.category && other.topRank == brief.topRank
-        }
+        let hand = DrillTerms.hand(bestHand(cards), in: language)
         return "\(name) · \(pot) · \(hand)"
-            + (kicker ? language.text(" · 나머지 카드(키커)가 더 높아요", " · higher side card (kicker)") : "")
     }
 }
 
