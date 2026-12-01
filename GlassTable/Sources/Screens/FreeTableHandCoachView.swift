@@ -131,8 +131,9 @@ struct FreeTableHandCoachView: View {
                 .foregroundStyle(GT.inkSecondary)
                 .accessibilityIdentifier("coach-example")
         }
+        let pot = language.text("팟 \(frame.pot)칩", "Pot \(frame.pot)")
         TableSurface(seats: replaySeats(frame), center: TableCenter(board: board, reservesBoard: true,
-            potTotal: language.text("팟 \(frame.pot)칩", "Pot \(frame.pot)")))
+            potTotal: pot, potSpoken: pot))
             .accessibilityIdentifier("coach-table")
         section(isExample ? language.text("A의 행동", "Seat A’s move")
                           : language.text("선택한 행동", "Choice")) {

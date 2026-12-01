@@ -230,6 +230,7 @@ struct PlayView: View {
         VStack(alignment: .leading, spacing: 8) {
             Text(language.text("빠른 게임 완료", "Quick Game complete"))
                 .font(GT.title(18)).accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier("play-finished")
             Text(FreeTableWords.standing(table, language: language) + " · " + language.text(
                 "\(table.handNumber + 1)핸드", table.handNumber == 0 ? "1 hand" : "\(table.handNumber + 1) hands"))
                 .font(GT.body(15)).foregroundStyle(GT.inkSecondary)
@@ -245,7 +246,6 @@ struct PlayView: View {
             }
         }
         .padding(GT.Space.card).gtPanel()
-        .accessibilityIdentifier("play-finished")
     }
 
     private var finishedActions: some View {

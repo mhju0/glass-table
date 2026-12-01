@@ -1186,8 +1186,9 @@ struct FreeTableView: View {
                 }
                 quickRanks(review, table: table)
                 DisclosureGroup(language.text("팟 내역", "Pot breakdown")) {
-                    ForEach(review.pots.indices, id: \.self) { index in
-                        let pot = review.pots[index]
+                    let pots = review.displayedPots
+                    ForEach(pots.indices, id: \.self) { index in
+                        let pot = pots[index]
                         let names = pot.winners.map(seatName).joined(separator: ", ")
                         let label = index == 0 ? language.text("메인 팟", "Main pot")
                             : language.text("사이드 팟 \(index)", "Side pot \(index)")

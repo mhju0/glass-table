@@ -107,6 +107,7 @@ private func finishHand(_ table: inout PracticeTableState, tag: String) throws {
     saved.saveQuickPlaySnapshot(next)
     try saved.validateQuickPlayArchive()
 
+
 }
 
 @Test func terminalKnockoutIsArchivedOnceWithoutOpeningAnotherSession() throws {
@@ -155,4 +156,34 @@ private func finishHand(_ table: inout PracticeTableState, tag: String) throws {
     #expect(table.events[1].seat == nextBigBlind)
     #expect(table.dealer != nextBigBlind)
     try table.validate()
+}
+
+@Test func bigBlindAdvancesWhenFourSeatsDropToThree() throws {
+    var candidate: PracticeTableState?
+    for seed in 0..<200 where candidate == nil {
+        var table = PracticeTableState(seed: UInt64(seed), styles: [.station, .maniac, .station],
+                                       startingStack: 8, handLimit: 10, knockouts: true)
+        try finishHand(&table, tag: "four-to-three")
+        if !table.isGameOver, table.seats.filter({ $0.stack > 0 }).count == 3,
+           table.seats[table.events[0].seat].stack == 0 {
+            candidate = table
+        }
+    }
+    var table = try #require(candidate)
+    let oldBigBlind = table.events[1].seat
+    let nextBigBlind = try #require((1...table.seatCount).map { (oldBigBlind + $0) % table.seatCount }
+        .first(where: { table.seats[$0].stack > 0 }))
+    try table.nextHand(handID: "three-remain")
+    #expect(table.events[1].seat == nextBigBlind)
+    try table.validate()
+}
+
+@Test func foldedBlindChipsBelongToTheSameDisplayedPot() throws {
+    let table = PracticeTableState.settlementFixture(contributions: [6, 6, 1, 0],
+        folded: [false, false, true, true], holes: [["As", "Kd"], ["Qs", "Jd"], ["3h", "4d"], ["5c", "6s"]],
+        board: ["Ah", "7c", "8s", "2h", "Th"], dealer: 0)
+    let review = try #require(table.review)
+    #expect(review.pots.count == 2)
+    #expect(review.displayedPots.map(\.amount) == [13])
+    #expect(review.displayedPots.first?.winners == [0])
 }

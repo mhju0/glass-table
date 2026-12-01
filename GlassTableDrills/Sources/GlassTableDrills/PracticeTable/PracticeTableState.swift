@@ -70,6 +70,18 @@ public struct PracticeTableReview: Codable, Equatable, Sendable {
     public let endingStacks: [Int]
     public let learnerEnteredVoluntarily: Bool
     public let learnerRaisedPreflop: Bool
+
+    /// Older games stored one award per contribution level. Equal eligibility is one pot.
+    public var displayedPots: [PracticePot] {
+        var result: [PracticePot] = []
+        for pot in pots {
+            if let last = result.last, last.eligibleSeats == pot.eligibleSeats, last.winners == pot.winners {
+                result[result.count - 1] = PracticePot(amount: last.amount + pot.amount,
+                                                       eligibleSeats: last.eligibleSeats, winners: last.winners)
+            } else { result.append(pot) }
+        }
+        return result
+    }
 }
 
 /// Persist this entire value after each accepted command. No global RNG or clock is used.
@@ -328,10 +340,13 @@ public struct PracticeTableState: Codable, Equatable, Sendable {
                 seats[i].stack = startingStack; refills[i] += startingStack
             }
         }
-        if usesKnockouts, seats.filter({ $0.stack > 0 }).count == 2 {
-            // The big blind advances first when the table drops to two players.
+        if usesKnockouts {
+            // Advance the big blind even when one of the blind positions busts.
             let bigBlind = nextFundedSeat(after: events[1].seat)
-            dealer = nextFundedSeat(after: bigBlind)
+            let funded = seats.indices.filter { seats[$0].stack > 0 }
+            let bigBlindIndex = funded.firstIndex(of: bigBlind)!
+            let distance = funded.count == 2 ? 1 : 2
+            dealer = funded[(bigBlindIndex + funded.count - distance) % funded.count]
         } else {
             dealer = nextFundedSeat(after: dealer)
         }
@@ -453,33 +468,39 @@ public struct PracticeTableState: Codable, Equatable, Sendable {
         var refunds = [Int](repeating: 0, count: seatCount)
         var payouts = [Int](repeating: 0, count: seatCount)
         var pots: [PracticePot] = []
+        var slices: [(amount: Int, eligible: [Int])] = []
         var previous = 0
         for level in Set(contributions).filter({ $0 > 0 }).sorted() {
             let contributors = (0..<seatCount).filter { contributions[$0] >= level }
             let amount = (level - previous) * contributors.count
-            let eligible = contributors.filter { !seats[$0].folded }
+            previous = level
             if contributors.count == 1 {
                 refunds[contributors[0]] += amount
-            } else if eligible.count == 1 {
-                payouts[eligible[0]] += amount
-                pots.append(PracticePot(amount: amount, eligibleSeats: eligible, winners: eligible))
-            } else if !eligible.isEmpty {
-                var winners = [eligible[0]]
-                for seat in eligible.dropFirst() {
-                    let a = cardList(seats[seat].hole), b = cardList(seats[winners[0]].hole)
-                    let result = exactEquityHeadsUp(hero: a, villain: b, board: cardList(board))
-                    if result.wins == 1 { winners = [seat] }
-                    else if result.ties == 1 { winners.append(seat) }
-                }
-                let share = amount / winners.count
-                for winner in winners { payouts[winner] += share }
-                var remainder = amount % winners.count
-                for seat in (1...seatCount).map({ (dealer + $0) % seatCount }) where winners.contains(seat) && remainder > 0 {
-                    payouts[seat] += 1; remainder -= 1
-                }
-                pots.append(PracticePot(amount: amount, eligibleSeats: eligible, winners: winners))
+                continue
             }
-            previous = level
+            let eligible = contributors.filter { !seats[$0].folded }
+            guard !eligible.isEmpty else { continue }
+            if usesKnockouts, slices.last?.eligible == eligible {
+                slices[slices.count - 1].amount += amount
+            } else {
+                slices.append((amount, eligible))
+            }
+        }
+        for (amount, eligible) in slices {
+            var winners = [eligible[0]]
+            for seat in eligible.dropFirst() {
+                let a = cardList(seats[seat].hole), b = cardList(seats[winners[0]].hole)
+                let result = exactEquityHeadsUp(hero: a, villain: b, board: cardList(board))
+                if result.wins == 1 { winners = [seat] }
+                else if result.ties == 1 { winners.append(seat) }
+            }
+            let share = amount / winners.count
+            for winner in winners { payouts[winner] += share }
+            var remainder = amount % winners.count
+            for seat in (1...seatCount).map({ (dealer + $0) % seatCount }) where winners.contains(seat) && remainder > 0 {
+                payouts[seat] += 1; remainder -= 1
+            }
+            pots.append(PracticePot(amount: amount, eligibleSeats: eligible, winners: winners))
         }
         for i in 0..<seatCount { seats[i].stack += refunds[i] + payouts[i] }
         let exposedBoard = visibleBoard
