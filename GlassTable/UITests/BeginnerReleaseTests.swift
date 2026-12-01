@@ -515,6 +515,20 @@ final class BeginnerReleaseTests: XCTestCase {
         XCTAssertFalse(app.buttons["play-continue"].exists)
         app.buttons["play-finished-review"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["quick-game-review"].waitForExistence(timeout: 5))
+        let finalHand = app.buttons["archive-hand-10"]
+        let archive = app.scrollViews["quick-game-scroll"]
+        for _ in 0..<14 where !finalHand.isHittable { archive.swipeUp() }
+        XCTAssertTrue(finalHand.isHittable)
+        finalHand.tap()
+        let recap = app.scrollViews["free-review-content"]
+        XCTAssertTrue(recap.waitForExistence(timeout: 5))
+        let breakdown = app.buttons["Pot breakdown"]
+        for _ in 0..<6 where !breakdown.isHittable { recap.swipeUp() }
+        XCTAssertTrue(breakdown.isHittable)
+        breakdown.tap()
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Main pot"))
+            .firstMatch.waitForExistence(timeout: 5))
+        app.buttons["free-progress-close"].tap()
         app.buttons["quick-game-close"].tap()
 
         let newGame = app.buttons["play-finished-new-game"]

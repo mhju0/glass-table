@@ -1172,7 +1172,6 @@ struct FreeTableView: View {
         let net = review.endingStacks[0] - review.startingStacks[0]
         let text = net > 0 ? language.text("+\(net)칩", "+\(net) chips")
             : net < 0 ? language.text("−\(-net)칩", "−\(-net) chips") : language.text("±0칩", "±0 chips")
-        let winners = (0..<table.seatCount).filter { review.payouts[$0] > 0 }
         return resultBody(netText: text, positive: net > 0, gameOver: table.isGameOver, onNext: {
             continueAfterHand(table)
         }, onReview: {
@@ -1181,31 +1180,7 @@ struct FreeTableView: View {
                           quest: awaitsQuestAnswer(table) ? (table.handNumber + 1, { openQuest(table) }) : nil) {
             if !awaitsQuestAnswer(table) {
                 quickRanks(review, table: table)
-                DisclosureGroup(language.text("팟 내역", "Pot breakdown")) {
-                    let pots = review.displayedPots
-                    ForEach(pots.indices, id: \.self) { index in
-                        let pot = pots[index]
-                        let names = pot.winners.map(seatName).joined(separator: ", ")
-                        let label = index == 0 ? language.text("메인 팟", "Main pot")
-                            : language.text("사이드 팟 \(index)", "Side pot \(index)")
-                        Text(language.text("\(label) \(pot.amount)칩 · \(names)", "\(label) \(pot.amount) chips · \(names)"))
-                            .font(GT.body(14)).fixedSize(horizontal: false, vertical: true)
-                        if review.splitUsesBoard(pot) {
-                            Text(language.text("공용 카드 다섯 장으로 무승부예요.", "The winners play the five shared cards."))
-                                .font(GT.body(14)).fixedSize(horizontal: false, vertical: true)
-                        }
-                    }
-                    ForEach(review.refunds.indices.filter { review.refunds[$0] > 0 }, id: \.self) { seat in
-                        let amount = review.refunds[seat]
-                        Text(language.text("\(seatName(seat)) · \(amount)칩 반환", "\(seatName(seat)) · \(amount) chips returned"))
-                            .font(GT.body(14)).fixedSize(horizontal: false, vertical: true)
-                    }
-                    ForEach(winners, id: \.self) { seat in
-                        Text(winnerLine(seat, review: review, table: table))
-                            .font(GT.body(14)).fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-                .font(GT.semibold(14)).foregroundStyle(GT.inkSecondary)
+                FreePotBreakdown(review: review)
             }
             if table.isGameOver {
                 Text(FreeTableWords.standing(table, language: language))
@@ -1339,34 +1314,6 @@ struct FreeTableView: View {
                 }
             }
         }
-    }
-
-    private func winnerLine(_ seat: Int, review: PracticeTableReview, table: PracticeTableState) -> String {
-        let name = seatName(seat)
-        // Net and pot differ by the winner's own chips. Saying so keeps the headline,
-        // the seat and this line from reading as three different results.
-        let own = review.payouts[seat] - (review.endingStacks[seat] - review.startingStacks[seat])
-        let pot = own > 0
-            ? language.text("팟 \(review.payouts[seat])칩 (낸 칩 \(own) 포함)",
-                            "won \(review.payouts[seat]) chips (\(own) their own)")
-            : language.text("팟 \(review.payouts[seat])칩", "won \(review.payouts[seat]) chips")
-        guard Self.wentToShowdown(review), review.board.count == 5,
-              let cards = Card.parse((review.holeCards[seat] + review.board).joined()) else {
-            return "\(name) · \(pot)"
-        }
-        let brief = bestHand(cards)
-        let hand = DrillTerms.hand(brief, in: language)
-        // Same named hand on both sides means the side cards decided it. Without this
-        // the line gives no reason one pair beat the other.
-        let rivals = Set(review.pots.filter { $0.winners.contains(seat) }.flatMap(\.eligibleSeats))
-            .subtracting(review.pots.flatMap(\.winners))
-        let kicker = rivals.contains { rival in
-            guard let theirs = Card.parse((review.holeCards[rival] + review.board).joined()) else { return false }
-            let other = bestHand(theirs)
-            return other.category == brief.category && other.topRank == brief.topRank
-        }
-        return "\(name) · \(pot) · \(hand)"
-            + (kicker ? language.text(" · 나머지 카드(키커)가 더 높아요", " · higher side card (kicker)") : "")
     }
 
     // MARK: Acting
