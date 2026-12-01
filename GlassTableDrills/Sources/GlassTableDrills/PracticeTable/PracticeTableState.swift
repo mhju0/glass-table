@@ -71,6 +71,14 @@ public struct PracticeTableReview: Codable, Equatable, Sendable {
     public let learnerEnteredVoluntarily: Bool
     public let learnerRaisedPreflop: Bool
 
+    /// Survivors place above a seat busted this hand. Simultaneous knockouts use
+    /// the stacks at the deal and share a place when those stacks were equal.
+    var learnerKnockoutPlace: Int {
+        1 + endingStacks.indices.dropFirst().filter {
+            endingStacks[$0] > 0 || startingStacks[$0] > startingStacks[0]
+        }.count
+    }
+
     /// Older games stored one award per contribution level. Equal eligibility is one pot.
     public var displayedPots: [PracticePot] {
         var result: [PracticePot] = []
@@ -141,6 +149,14 @@ public struct PracticeTableState: Codable, Equatable, Sendable {
         guard let handLimit, street == .finished else { return false }
         return handNumber + 1 >= handLimit || seats[0].stack == 0
             || (usesKnockouts && seats.filter { $0.stack > 0 }.count == 1)
+    }
+
+    public var learnerPlace: Int {
+        if usesKnockouts, seats[0].stack == 0, let review {
+            return review.learnerKnockoutPlace
+        }
+        let scores = seats.indices.map { seats[$0].stack - refills[$0] }
+        return 1 + scores.filter { $0 > scores[0] }.count
     }
 
     /// Call after decoding an imported snapshot before it replaces live progress.

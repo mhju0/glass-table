@@ -187,3 +187,11 @@ private func finishHand(_ table: inout PracticeTableState, tag: String) throws {
     #expect(review.displayedPots.map(\.amount) == [13])
     #expect(review.displayedPots.first?.winners == [0])
 }
+
+@Test func knockoutPlacementUsesStacksForSimultaneousElimination() {
+    let final = PracticeTableReview(settlementID: "final", handID: "final", board: [],
+        holeCards: [], contributions: [], refunds: [], payouts: [], pots: [], events: [],
+        startingStacks: [10, 18, 0, 12], endingStacks: [0, 0, 0, 40],
+        learnerEnteredVoluntarily: true, learnerRaisedPreflop: false)
+    #expect(final.learnerKnockoutPlace == 3)
+}

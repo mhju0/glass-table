@@ -1726,8 +1726,7 @@ enum FreeTableWords {
     }
 
     static func standing(_ table: PracticeTableState, language: LearningLanguage) -> String {
-        let scores = (0..<table.seatCount).map { table.seats[$0].stack - table.refills[$0] }
-        let place = 1 + scores.filter { $0 > scores[0] }.count
+        let place = table.learnerPlace
         let chips = table.seats[0].stack
         let ordinal = ["1st", "2nd", "3rd", "4th"][place - 1]
         return language.text("\(table.seatCount)명 중 \(place)등 · \(chips)칩",
@@ -1991,8 +1990,8 @@ private struct FreeTablePolicyDetails: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(language.text("규칙 \(PracticeTableState.rulesVersion) · 상대 정책 \(PracticeTableState.policyVersion)",
-                               "Rules \(PracticeTableState.rulesVersion) · Bot policy \(PracticeTableState.policyVersion)"))
+            Text(language.text("규칙 \(table.storedRulesVersion) · 상대 정책 \(table.storedPolicyVersion)",
+                               "Rules \(table.storedRulesVersion) · Bot policy \(table.storedPolicyVersion)"))
             ForEach(table.computerSeats, id: \.seat) { entry in
                 let style = entry.style
                 Text("\(FreeTableWords.seatName(entry.seat, language: language)): \(style.beginnerTitle(in: language))")

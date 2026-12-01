@@ -643,10 +643,10 @@ final class BeginnerReleaseTests: XCTestCase {
             XCTAssertTrue(label.exists, "Seat \(seat) is named")
             XCTAssertTrue(label.label.contains("2 face-down cards"), label.label)
         }
-        let you = table.descendants(matching: .any)
-            .matching(NSPredicate(format: "label BEGINSWITH %@", "You,")).firstMatch
-        XCTAssertTrue(you.exists)
-        XCTAssertFalse(you.label.contains("face-down"), you.label)
+        let learner = table.descendants(matching: .any)
+            .matching(NSPredicate(format: "label BEGINSWITH %@", "Me,")).firstMatch
+        XCTAssertTrue(learner.exists)
+        XCTAssertFalse(learner.label.contains("face-down"), learner.label)
         let pot = table.descendants(matching: .any)["table-pot"]
         XCTAssertTrue(pot.exists)
         XCTAssertTrue(pot.label.hasPrefix("Pot, ") && pot.label.hasSuffix(" chips"), pot.label)
