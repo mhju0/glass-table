@@ -309,22 +309,18 @@ struct FreeTableView: View {
                 ? max(0, canPinActions ? actionLimit : limit)
                 : hintIsOpen ? max(0, availableHeight - 160) : nil
             Group {
-                if typeSize.isAccessibilitySize || hintIsOpen {
-                    GeometryReader { viewport in
-                        ScrollView {
-                            tableSurface(table).padding(.horizontal, 8).padding(.bottom, 12)
-                                .frame(minHeight: hintIsOpen && !typeSize.isAccessibilitySize
-                                       ? viewport.size.height : 0, alignment: .bottom)
-                        }
-                        .scrollBounceBehavior(.basedOnSize)
-                        .accessibilityIdentifier("free-table-scroll")
-                    }
-                } else {
-                    VStack(spacing: 0) {
+                if typeSize.isAccessibilitySize {
+                    scrollableTable(table)
+                } else if hintIsOpen {
+                    ViewThatFits(in: .vertical) {
                         tableSurface(table, fillsHeight: true)
                             .padding(.horizontal, 8).padding(.bottom, 12)
-                            .frame(maxHeight: .infinity, alignment: .top)
+                        scrollableTable(table)
                     }
+                } else {
+                    tableSurface(table, fillsHeight: true)
+                        .padding(.horizontal, 8).padding(.bottom, 12)
+                        .frame(maxHeight: .infinity, alignment: .top)
                 }
             }
             .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -371,6 +367,14 @@ struct FreeTableView: View {
             .accessibilityLabel(language.text("게임 메뉴", "Game menu"))
             .accessibilityIdentifier("free-game-menu")
         })
+    }
+
+    private func scrollableTable(_ table: PracticeTableState) -> some View {
+        ScrollView {
+            tableSurface(table).padding(.horizontal, 8).padding(.bottom, 12)
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .accessibilityIdentifier("free-table-scroll")
     }
 
     private func openQuest(_ table: PracticeTableState) {
@@ -1182,6 +1186,19 @@ struct FreeTableView: View {
                 }
                 quickRanks(review, table: table)
                 DisclosureGroup(language.text("팟 내역", "Pot breakdown")) {
+                    ForEach(review.pots.indices, id: \.self) { index in
+                        let pot = review.pots[index]
+                        let names = pot.winners.map(seatName).joined(separator: ", ")
+                        let label = index == 0 ? language.text("메인 팟", "Main pot")
+                            : language.text("사이드 팟 \(index)", "Side pot \(index)")
+                        Text(language.text("\(label) \(pot.amount)칩 · \(names)", "\(label) \(pot.amount) chips · \(names)"))
+                            .font(GT.body(14)).fixedSize(horizontal: false, vertical: true)
+                    }
+                    ForEach(review.refunds.indices.filter { review.refunds[$0] > 0 }, id: \.self) { seat in
+                        let amount = review.refunds[seat]
+                        Text(language.text("\(seatName(seat)) · \(amount)칩 반환", "\(seatName(seat)) · \(amount) chips returned"))
+                            .font(GT.body(14)).fixedSize(horizontal: false, vertical: true)
+                    }
                     ForEach(winners, id: \.self) { seat in
                         Text(winnerLine(seat, review: review, table: table))
                             .font(GT.body(14)).fixedSize(horizontal: false, vertical: true)
@@ -1248,11 +1265,12 @@ struct FreeTableView: View {
                     ?? (table.isOut(seat, settled: false) ? language.text("탈락", "Out")
                         : table.seats[seat].folded ? language.text("폴드", "Folded")
                         : winners.contains(seat) ? language.text("팟 획득", "Won a pot") : nil)
-                if let rank {
+                if let rank, seat != 0 || winners != [0] {
+                    let label = seat == 0 ? language.text("내 패", "Hand") : seatName(seat)
                     Divider()
                     ViewThatFits(in: .horizontal) {
                         HStack(spacing: 8) {
-                            Text(seatName(seat)).font(GT.semibold(14))
+                            Text(label).font(GT.semibold(14))
                             Spacer(minLength: 8)
                             Text(rank).font(GT.body(14))
                             if out && !table.isOut(seat, settled: false) {
@@ -1260,7 +1278,7 @@ struct FreeTableView: View {
                             }
                         }
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(seatName(seat)).font(GT.semibold(14))
+                            Text(label).font(GT.semibold(14))
                             Text(rank).font(GT.body(14))
                             if out && !table.isOut(seat, settled: false) {
                                 Text(language.text("탈락", "Out")).font(GT.semibold(12))

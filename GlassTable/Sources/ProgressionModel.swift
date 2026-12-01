@@ -1172,6 +1172,7 @@ final class ProgressionModel {
                                       now: Date) -> PracticeHandObservation? {
         guard let review = table.review else { return nil }
         return PracticeHandObservation(handID: review.handID, day: DayKey(now).raw,
+                                       rulesVersion: table.storedRulesVersion, policyVersion: table.storedPolicyVersion,
                                        voluntarilyEntered: review.learnerEnteredVoluntarily,
                                        raisedPreflop: review.learnerRaisedPreflop)
     }

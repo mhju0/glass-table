@@ -19,7 +19,7 @@ struct PlayView: View {
     @State private var showArchive = false
     /// A table just dealt from setup replays its blinds and the computers' first moves.
     @State private var replayFromStart = false
-    /// Leaving a finished table lands on setup, not back here.
+    /// The table’s New game action opens setup after the cover closes.
     @State private var setupAfterTable = false
 
     var body: some View {
@@ -66,9 +66,9 @@ struct PlayView: View {
                     VStack(spacing: 0) {
                         if model.state.tableState?.isGameOver != true {
                             row(title: language.text("빠른 게임", "Quick game"),
-                            detail: language.text("각자 \(TableSetupView.quickStack)칩. 최대 \(TableSetupView.quickHands)핸드예요.",
-                                                  "\(TableSetupView.quickStack) chips each. Up to \(TableSetupView.quickHands) hands."),
-                            id: "play-quick", featured: true, open: { startNewTable(quick: true) }) { PlayGlyph(kind: .quick) }
+                                detail: language.text("각자 \(TableSetupView.quickStack)칩. 최대 \(TableSetupView.quickHands)핸드예요.",
+                                                      "\(TableSetupView.quickStack) chips each. Up to \(TableSetupView.quickHands) hands."),
+                                id: "play-quick", featured: true, open: { startNewTable(quick: true) }) { PlayGlyph(kind: .quick) }
                                 .disabled(model.saveError != nil)
                         }
                         row(title: language.text("긴 테이블", "Long table"),

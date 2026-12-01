@@ -214,8 +214,8 @@ final class FreeTableBackFlowTests: XCTestCase {
         XCTAssertFalse(app.buttons["coach-back"].exists)
         for page in 1..<pages {
             XCTAssertEqual(progress.label, "Step \(page) of \(pages)")
-            XCTAssertTrue(app.staticTexts["What you had"].exists)
-            XCTAssertTrue(app.staticTexts["The beginner chart says"].exists)
+            XCTAssertTrue(app.descendants(matching: .any)["coach-table"].firstMatch.exists)
+            XCTAssertTrue(app.descendants(matching: .any)["coach-decision-details"].firstMatch.exists)
             let verdict = app.staticTexts["coach-verdict"]
             for _ in 0..<6 where !verdict.exists { app.swipeUp() }
             XCTAssertTrue(verdict.exists)
