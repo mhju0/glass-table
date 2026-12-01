@@ -110,16 +110,19 @@ struct FreeTableReplayPlan {
     }
     static func awards(review: PracticeTableReview, dealer: Int) -> [(pot: Int, amounts: [Int], odd: Bool)] {
         var result: [(Int, [Int], Bool)] = []
-        for index in review.pots.indices.reversed() {
-            let pot = review.pots[index]
-            guard !pot.winners.isEmpty else { continue }
-            var amounts = Array(repeating: 0, count: review.payouts.count)
-            for seat in pot.winners { amounts[seat] = pot.amount / pot.winners.count }
-            result.append((index, amounts, false))
-            let order = (1...amounts.count).map { (dealer + $0) % amounts.count }.filter { pot.winners.contains($0) }
-            for seat in order.prefix(pot.amount % pot.winners.count) {
-                var odd = Array(repeating: 0, count: amounts.count); odd[seat] = 1
-                result.append((index, odd, true))
+        let groups = review.displayedPotGroups
+        for index in groups.indices.reversed() {
+            for pot in groups[index].reversed() where !pot.winners.isEmpty {
+                var amounts = Array(repeating: 0, count: review.payouts.count)
+                for seat in pot.winners { amounts[seat] = pot.amount / pot.winners.count }
+                result.append((index, amounts, false))
+                let order = (1...amounts.count).map { (dealer + $0) % amounts.count }
+                    .filter { pot.winners.contains($0) }
+                for seat in order.prefix(pot.amount % pot.winners.count) {
+                    var odd = Array(repeating: 0, count: amounts.count)
+                    odd[seat] = 1
+                    result.append((index, odd, true))
+                }
             }
         }
         return result
@@ -238,7 +241,7 @@ struct FreeTableReplayPlan {
 
     func projection(at elapsed: Double) -> FreeTableReplayProjection {
         var p = FreeTableReplayProjection(frame: table.frame(after: 0))
-        p.remainingPots = table.review?.pots.map(\.amount) ?? []
+        p.remainingPots = table.review?.displayedPots.map(\.amount) ?? []
         p.visuals.arrived = Array(repeating: 0, count: table.seatCount)
         p.visibleHole = Array(repeating: [], count: table.seatCount)
         for phase in phases where elapsed >= phase.start {

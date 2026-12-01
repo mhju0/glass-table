@@ -1190,6 +1190,10 @@ struct FreeTableView: View {
                             : language.text("사이드 팟 \(index)", "Side pot \(index)")
                         Text(language.text("\(label) \(pot.amount)칩 · \(names)", "\(label) \(pot.amount) chips · \(names)"))
                             .font(GT.body(14)).fixedSize(horizontal: false, vertical: true)
+                        if review.splitUsesBoard(pot) {
+                            Text(language.text("공용 카드 다섯 장으로 무승부예요.", "The winners play the five shared cards."))
+                                .font(GT.body(14)).fixedSize(horizontal: false, vertical: true)
+                        }
                     }
                     ForEach(review.refunds.indices.filter { review.refunds[$0] > 0 }, id: \.self) { seat in
                         let amount = review.refunds[seat]

@@ -79,16 +79,38 @@ public struct PracticeTableReview: Codable, Equatable, Sendable {
         }.count
     }
 
-    /// Older games stored one award per contribution level. Equal eligibility is one pot.
-    public var displayedPots: [PracticePot] {
-        var result: [PracticePot] = []
-        for pot in pots {
-            if let last = result.last, last.eligibleSeats == pot.eligibleSeats, last.winners == pot.winners {
-                result[result.count - 1] = PracticePot(amount: last.amount + pot.amount,
-                                                       eligibleSeats: last.eligibleSeats, winners: last.winners)
-            } else { result.append(pot) }
+    /// A tied pot plays the board only when no winner improves on the five shared cards.
+    public func splitUsesBoard(_ pot: PracticePot) -> Bool {
+        guard pot.winners.count > 1, let shared = Card.parse(board.joined()), shared.count == 5 else {
+            return false
         }
-        return result
+        return pot.winners.allSatisfy { seat in
+            guard holeCards.indices.contains(seat),
+                  let hole = Card.parse(holeCards[seat].joined()), hole.count == 2 else { return false }
+            return compareHands(hero: shared, villain: shared + hole) == 2
+        }
+    }
+
+    /// Older games stored one award per contribution level. Preserve each award
+    /// for exact payouts while displaying slices with equal eligibility as one pot.
+    public var displayedPotGroups: [[PracticePot]] {
+        var groups: [[PracticePot]] = []
+        for pot in pots {
+            if let last = groups.last?.last, last.eligibleSeats == pot.eligibleSeats, last.winners == pot.winners {
+                groups[groups.count - 1].append(pot)
+            } else {
+                groups.append([pot])
+            }
+        }
+        return groups
+    }
+
+    public var displayedPots: [PracticePot] {
+        displayedPotGroups.compactMap { group in
+            guard let first = group.first else { return nil }
+            return PracticePot(amount: group.reduce(0) { $0 + $1.amount },
+                               eligibleSeats: first.eligibleSeats, winners: first.winners)
+        }
     }
 }
 

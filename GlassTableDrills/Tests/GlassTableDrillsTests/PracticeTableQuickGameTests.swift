@@ -221,3 +221,21 @@ private func finishHand(_ table: inout PracticeTableState, tag: String) throws {
     #expect(!review.learnerEnteredVoluntarily)
     try table.validate()
 }
+
+@Test func boardPlayRequiresEveryWinnerToUseTheSharedFive() throws {
+    let board = ["8h", "5s", "As", "5c", "8c"]
+    let folded = [false, false, true, true]
+    for (first, second, playsBoard) in [
+        (["3d", "6s"], ["Qc", "Jh"], true),
+        (["8d", "6s"], ["8s", "Jh"], false)
+    ] {
+        let table = PracticeTableState.settlementFixture(contributions: [6, 6, 1, 0], folded: folded,
+            holes: [first, second, ["Ks", "Td"], ["2s", "4c"]], board: board, dealer: 0)
+        let review = try #require(table.review)
+        let pot = try #require(review.displayedPots.first)
+        #expect(pot.winners == [0, 1])
+        #expect(pot.amount == 13)
+        #expect(review.splitUsesBoard(pot) == playsBoard)
+        #expect(review.payouts == [6, 7, 0, 0])
+    }
+}
