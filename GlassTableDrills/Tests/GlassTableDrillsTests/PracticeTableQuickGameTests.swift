@@ -245,3 +245,23 @@ private func finishHand(_ table: inout PracticeTableState, tag: String) throws {
         #expect(review.payouts == [6, 7, 0, 0])
     }
 }
+
+@Test func finishedReviewCombinesTheActiveArchiveWithItsTerminalSnapshot() throws {
+    var table = PracticeTableState(seed: 31, styles: [.station], handID: "archived-first",
+                                   startingStack: 40, handLimit: 2)
+    try finishHand(&table, tag: "first")
+    let first = table
+    var state = ProgressState(tableState: table)
+    state.captureQuickPlay(first)
+
+    try table.nextHand(handID: "archived-second")
+    try finishHand(&table, tag: "second")
+    state.tableState = table
+    try state.validateQuickPlayArchive()
+
+    let session = try #require(state.finishedQuickPlaySession)
+    #expect(session.hands == [first, table])
+    #expect(session.endReason == .completed)
+    #expect(session.id == state.activeQuickPlaySessionID)
+    try session.validate()
+}

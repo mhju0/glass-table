@@ -175,7 +175,9 @@ public struct ProgressionStore {
             upgraded.courseReviewCardDraft = CardOwnershipDraft(legacyChoiceActivityID: activity.id)
         }
         if let table = upgraded.tableState, table.isGameOver {
-            upgraded.finishQuickPlay(table)
+            var archived = upgraded
+            archived.finishQuickPlay(table)
+            if (try? archived.validateQuickPlayArchive()) != nil { upgraded = archived }
         }
         return upgraded
     }

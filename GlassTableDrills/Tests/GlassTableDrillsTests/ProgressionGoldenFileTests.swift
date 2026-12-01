@@ -92,6 +92,28 @@ final class ProgressionGoldenFileTests: XCTestCase {
         XCTAssertEqual(reloaded, upgraded)
     }
 
+    func testUpgradeRetainsLegacyFinishedTableBeyondTheArchiveLimit() throws {
+        var table = PracticeTableState(seed: 31, styles: [.station], handID: "legacy-0", handLimit: 101)
+        for hand in 0..<101 {
+            try table.advanceBots()
+            while table.review == nil {
+                try table.apply(table.legalActions.contains(.fold) ? .fold : .check,
+                                actionID: "legacy-action-\(table.events.count)")
+                try table.advanceBots()
+            }
+            if table.isGameOver { break }
+            try table.nextHand(handID: "legacy-\(hand + 1)")
+        }
+        XCTAssertTrue(table.isGameOver)
+        let bytes = try JSONEncoder().encode(ProgressState(schemaVersion: 18, tableState: table))
+        let store = try store(with: bytes)
+        guard case let .loaded(upgraded) = store.load() else { return XCTFail("legacy table must still load") }
+        XCTAssertEqual(upgraded.tableState, table)
+        XCTAssertTrue(upgraded.quickPlaySessions.isEmpty)
+        XCTAssertEqual(upgraded.finishedQuickPlaySession?.hands, [table])
+        XCTAssertEqual(try files(containing: "schema-18-").map { try Data(contentsOf: $0) }, [bytes])
+    }
+
     func testEveryFixtureLoadsValidatesRoundTripsAndRegrades() throws {
         for name in Self.fixtures {
             try freshDirectory()

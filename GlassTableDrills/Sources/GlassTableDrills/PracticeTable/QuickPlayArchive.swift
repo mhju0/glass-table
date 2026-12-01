@@ -133,10 +133,13 @@ extension ProgressState {
     /// A finished snapshot remains reviewable if an imported save omitted its archive.
     public var finishedQuickPlaySession: QuickPlaySession? {
         guard let table = tableState, table.isGameOver else { return nil }
-        if let session = quickPlaySessions.first(where: { $0.hands.last?.handID == table.handID }) {
-            return session
+        if let completed = quickPlaySessions.first(where: {
+            $0.endReason != nil && $0.hands.last?.handID == table.handID
+        }) {
+            return completed
         }
-        var session = QuickPlaySession(table: table)
+        var session = quickPlaySessions.first { $0.id == activeQuickPlaySessionID }
+            ?? QuickPlaySession(table: table)
         session.capture(table)
         session.finish(table: table)
         return session
@@ -159,12 +162,20 @@ extension ProgressState {
     }
 
     public mutating func finishQuickPlay(_ table: PracticeTableState) {
-        guard !quickPlaySessions.contains(where: { $0.endReason != nil && $0.hands.last?.handID == table.handID })
+        guard table.handLimit != nil,
+              !quickPlaySessions.contains(where: { $0.endReason != nil && $0.hands.last?.handID == table.handID })
         else { return }
-        captureQuickPlay(table)
         if let index = quickPlaySessions.firstIndex(where: { $0.id == activeQuickPlaySessionID }) {
+            quickPlaySessions[index].capture(table)
             if quickPlaySessions[index].hands.isEmpty { quickPlaySessions.remove(at: index) }
             else { quickPlaySessions[index].finish(table: table) }
+        } else if table.review != nil {
+            var session = QuickPlaySession(table: table)
+            session.capture(table)
+            session.finish(table: table)
+            // A legacy table may satisfy its original rules without meeting archive limits.
+            guard (try? session.validate()) != nil else { return }
+            quickPlaySessions.append(session)
         }
         activeQuickPlaySessionID = nil
         while quickPlaySessions.filter({ $0.endReason != nil }).count > Self.quickPlayCompletedSessionCap {
