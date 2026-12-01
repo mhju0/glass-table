@@ -122,7 +122,13 @@ private func finishHand(_ table: inout PracticeTableState, tag: String) throws {
     #expect(table.isGameOver)
     #expect(throws: PracticeTableError.gameOver) { try table.nextHand(handID: "after-win") }
     var saved = ProgressState(tableState: table)
+    let fallback = try #require(saved.finishedQuickPlaySession)
+    #expect(fallback.hands == [table])
+    #expect(fallback.endReason == .completed)
+    #expect(saved.quickPlaySessions.isEmpty)
+    try fallback.validate()
     saved.saveQuickPlaySnapshot(table)
+    #expect(saved.finishedQuickPlaySession == saved.quickPlaySessions.first)
     let initial = saved
     saved.finishQuickPlay(table)
     #expect(saved == initial)

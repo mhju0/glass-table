@@ -300,7 +300,8 @@ public struct ProgressionStore {
               state.recentHands.allSatisfy({ DayKey(raw: $0.day) != nil }),
               (try? state.tableState?.validate()) != nil || state.tableState == nil,
               state.schemaVersion >= 19 || (state.tableState?.usesKnockouts != true
-                  && !state.quickPlaySessions.contains { $0.hands.contains(where: \.usesKnockouts) }),
+                  && !state.quickPlaySessions.contains { $0.hands.contains(where: \.usesKnockouts) }
+                  && !state.recentHands.contains { $0.rulesVersion == PracticeTableState.knockoutRulesVersion }),
               state.freePlayQuest.map({ quest in
                   state.schemaVersion >= 17 && state.tableState.map { quest.isValid(for: $0) } == true
               }) ?? true

@@ -16,11 +16,23 @@ struct PlayView: View {
     @State private var showStyles = false
     @State private var showGraded = false
     @State private var showTable = false
-    @State private var showArchive = false
+    @State private var archiveDestination: ArchiveDestination?
     /// A table just dealt from setup replays its blinds and the computers' first moves.
     @State private var replayFromStart = false
     /// The table’s New game action opens setup after the cover closes.
     @State private var setupAfterTable = false
+
+    private enum ArchiveDestination: Identifiable {
+        case history
+        case finished(QuickPlaySession)
+
+        var id: String {
+            switch self {
+            case .history: "history"
+            case .finished(let session): session.id
+            }
+        }
+    }
 
     var body: some View {
         Group {
@@ -86,7 +98,7 @@ struct PlayView: View {
                     row(title: language.text("게임 돌아보기", "Game review"),
                         detail: language.text("저장된 게임 \(savedGames.count)개. 어느 핸드든 선택 하나씩 다시 봐요.",
                                               "\(savedGames.count) saved \(savedGames.count == 1 ? "game" : "games"). Replay any hand, one choice at a time."),
-                        id: "play-quick-history", open: { showArchive = true }) { PlayGlyph(kind: .review) }
+                        id: "play-quick-history", open: { archiveDestination = .history }) { PlayGlyph(kind: .review) }
                 }
                 styleLink
             }
@@ -128,8 +140,12 @@ struct PlayView: View {
                 showTable = model.state.tableState != nil
             }
         }
-        .fullScreenCover(isPresented: $showArchive) {
-            QuickPlayArchiveView(sessions: savedGames, epoch: epoch ?? model.epoch) { showArchive = false }
+        .fullScreenCover(item: $archiveDestination) { destination in
+            let sessions = switch destination {
+            case .history: savedGames
+            case .finished(let session): [session]
+            }
+            QuickPlayArchiveView(sessions: sessions, epoch: epoch ?? model.epoch) { archiveDestination = nil }
         }
         .sheet(isPresented: $showStyles) { StyleGuideView { showStyles = false } }
         .modifier(ProgressSaveNotice())
@@ -254,7 +270,11 @@ struct PlayView: View {
                 .buttonStyle(GTOutlinedAction())
                 .accessibilityIdentifier("play-finished-new-game")
                 .disabled(model.saveError != nil)
-            Button(language.text("게임 돌아보기", "Review game")) { showArchive = true }
+            Button(language.text("게임 돌아보기", "Review game")) {
+                if let session = model.state.finishedQuickPlaySession {
+                    archiveDestination = .finished(session)
+                }
+            }
                 .buttonStyle(GTOutlinedAction())
                 .accessibilityIdentifier("play-finished-review")
         }

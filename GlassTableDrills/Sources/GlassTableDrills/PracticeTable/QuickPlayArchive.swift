@@ -130,6 +130,18 @@ public struct QuickPlayMetrics: Equatable, Sendable {
 extension ProgressState {
     public static let quickPlayCompletedSessionCap = 20
 
+    /// A finished snapshot remains reviewable if an imported save omitted its archive.
+    public var finishedQuickPlaySession: QuickPlaySession? {
+        guard let table = tableState, table.isGameOver else { return nil }
+        if let session = quickPlaySessions.first(where: { $0.hands.last?.handID == table.handID }) {
+            return session
+        }
+        var session = QuickPlaySession(table: table)
+        session.capture(table)
+        session.finish(table: table)
+        return session
+    }
+
     /// Called inside the same transaction as tableState and recentHands.
     public mutating func captureQuickPlay(_ table: PracticeTableState) {
         guard table.handLimit != nil else { return }

@@ -55,6 +55,18 @@ final class ProgressionGoldenFileTests: XCTestCase {
         XCTAssertEqual(ProgressState.currentSchemaVersion, 19)
     }
 
+    func testSchemaEighteenCannotContainKnockoutObservations() throws {
+        let observation = PracticeHandObservation(handID: "knockout", day: "2026-12-01",
+            rulesVersion: PracticeTableState.knockoutRulesVersion,
+            voluntarilyEntered: true, raisedPreflop: false)
+        let invalid = ProgressState(schemaVersion: 18, recentHands: [observation])
+        let bytes = try JSONEncoder().encode(invalid)
+        let store = try store(with: bytes)
+        XCTAssertThrowsError(try store.importData(bytes))
+        XCTAssertEqual(try Data(contentsOf: store.url), bytes)
+        XCTAssertTrue(try files(containing: "schema-18-").isEmpty)
+    }
+
     func testUpgradeArchivesALegacyTerminalQuickGameOnceAndBacksUpOriginal() throws {
         var table = PracticeTableState(seed: 31, styles: [.station], handID: "legacy-final",
                                        startingStack: 40, handLimit: 1)
