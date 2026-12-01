@@ -138,6 +138,31 @@ final class ProgressionGoldenFileTests: XCTestCase {
         XCTAssertEqual(upgraded.finishedQuickPlaySession?.hands, [table])
     }
 
+    func testArchiveBackfillKeepsEverySavedGameAtTheRetentionLimit() throws {
+        func settledTable(_ id: String) throws -> PracticeTableState {
+            var table = PracticeTableState(seed: 97, styles: [.tag], handID: id,
+                                           startingStack: 40, handLimit: 1)
+            try table.apply(.fold, actionID: "fold")
+            return table
+        }
+
+        var state = ProgressState(schemaVersion: 18)
+        for game in 0..<ProgressState.quickPlayCompletedSessionCap {
+            let table = try settledTable("game-\(game)")
+            state.tableState = table
+            state.saveQuickPlaySnapshot(table)
+        }
+        let terminal = try settledTable("old-open-final")
+        state.tableState = terminal
+        state.captureQuickPlay(terminal)
+        let bytes = try JSONEncoder().encode(state)
+        let store = try store(with: bytes)
+        guard case let .loaded(upgraded) = store.load() else { return XCTFail("legacy table must load") }
+        XCTAssertEqual(upgraded.quickPlaySessions, state.quickPlaySessions)
+        XCTAssertEqual(upgraded.finishedQuickPlaySession?.hands, [terminal])
+        XCTAssertEqual(upgraded.finishedQuickPlaySession?.endReason, .completed)
+    }
+
     func testEveryFixtureLoadsValidatesRoundTripsAndRegrades() throws {
         for name in Self.fixtures {
             try freshDirectory()

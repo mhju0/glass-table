@@ -181,7 +181,10 @@ public struct ProgressionStore {
         if let table = upgraded.tableState, table.isGameOver {
             var archived = upgraded
             archived.finishQuickPlay(table)
-            if (try? archived.validateQuickPlayArchive()) != nil,
+            let previousIDs = Set(upgraded.quickPlaySessions.map(\.id))
+            let archivedIDs = Set(archived.quickPlaySessions.map(\.id))
+            if previousIDs.isSubset(of: archivedIDs),
+               (try? archived.validateQuickPlayArchive()) != nil,
                (try? encodeWithinSizeLimit(archived)) != nil {
                 upgraded = archived
             }
