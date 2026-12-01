@@ -222,7 +222,10 @@ struct PlayView: View {
 
     /// The open table, marked like Learn's open lesson: its own cards and hand count.
     private func continueRow(_ table: PracticeTableState) -> some View {
-        let players = language.text("\(table.seatCount)명", "\(table.seatCount) players")
+        let remaining = table.remainingPlayers(settled: table.street == .finished)
+        let players = remaining == table.seatCount
+            ? language.text("\(remaining)명", "\(remaining) players")
+            : language.text("\(remaining)명 남음", "\(remaining) players left")
         let title = table.handLimit == nil
             ? language.text("긴 테이블 · \(players)", "Long table · \(players)")
             : language.text("빠른 게임 · \(players)", "Quick game · \(players)")

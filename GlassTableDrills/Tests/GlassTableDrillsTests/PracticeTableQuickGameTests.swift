@@ -86,11 +86,14 @@ private func finishHand(_ table: inout PracticeTableState, tag: String) throws {
         }
     }
     let first = try #require(candidate)
+    #expect(first.remainingPlayers(settled: false) == 3)
+    #expect(first.remainingPlayers(settled: true) == 2)
     let out = try #require(first.seats.firstIndex { $0.stack == 0 })
     let clockwise = (1...first.seatCount).map { (first.dealer + $0) % first.seatCount }
     let dealer = try #require(clockwise.first { $0 != out })
     var next = first
     try next.nextHand(handID: "heads-up")
+    #expect(next.remainingPlayers(settled: false) == 2)
     #expect(next.dealer == dealer)
     #expect(next.events.prefix(2).map(\.seat) == [dealer, clockwise.first { $0 != out && $0 != dealer }])
     #expect(next.events.first?.label == "small blind")

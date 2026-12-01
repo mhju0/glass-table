@@ -388,7 +388,11 @@ struct FreeTableView: View {
     }
 
     private func title(_ table: PracticeTableState) -> String {
-        let players = switch table.seatCount {
+        let remaining = table.remainingPlayers(settled: !isReplaying(table) && table.street == .finished)
+        let players = switch remaining {
+        case 1: language.text("한 명 남음", "1 player left")
+        case let count where count < table.seatCount:
+            language.text("\(count)명 남음", "\(count) players left")
         case 2: language.text("두 명", "Two players")
         case 3: language.text("세 명", "Three players")
         default: language.text("네 명", "Four players")

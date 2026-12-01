@@ -172,6 +172,10 @@ public struct PracticeTableState: Codable, Equatable, Sendable {
         usesKnockouts && (startingStacks[seat] == 0 || (settled && review?.endingStacks[seat] == 0))
     }
 
+    public func remainingPlayers(settled: Bool) -> Int {
+        seats.indices.filter { !isOut($0, settled: settled) }.count
+    }
+
     private var hasReachedHandCap: Bool { handLimit.map { handNumber + 1 >= $0 } ?? false }
 
     /// Quick games end at the cap, at a learner bust, or when the last player wins.
