@@ -67,7 +67,7 @@ jobs:
             focused-ui.xcresult
 
   release:
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
@@ -77,6 +77,8 @@ jobs:
         uses: ./.github/actions/changes
       - if: steps.changes.outputs.code == 'true'
         uses: ./.github/actions/prepare
+        with:
+          xcode-version: "27.2"
       - name: Gate (release)
         if: steps.changes.outputs.code == 'true'
         run: scripts/check.sh --part release

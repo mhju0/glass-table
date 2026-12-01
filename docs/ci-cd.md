@@ -1,8 +1,10 @@
 # CI and TestFlight
 
-Four GitHub Actions workflows on `macos-26` runners (free minutes, since the repo is public).
-`ci.yml`, `ui-tests.yml` and `release.yml` all build with one pinned Xcode, 26.6, set in
-`.github/actions/prepare`; raise it there.
+The unit, focused UI and full UI jobs use `macos-26` with Xcode 26.6, the default
+in `.github/actions/prepare`. The CI release smoke test and TestFlight upload use
+the `xcode-27` runner with Xcode 27.2. Update those two pins together to keep CI's
+release checks on the shipping toolchain. The TestFlight job checks the archive
+for iOS SDK 27 or later before upload.
 
 | Workflow | Runs on | What it checks | Time |
 | --- | --- | --- | --- |
