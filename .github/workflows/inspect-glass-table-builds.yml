@@ -59,6 +59,5 @@ jobs:
             --data-urlencode 'filter[cfBundleVersion]=41' |
             jq -r '.data | length'
           echo 'Internal automatic distribution'
-          asc_get 'https://api.appstoreconnect.apple.com/v1/apps/6818035006/betaGroups' \
-            --data-urlencode 'filter[isInternalGroup]=true' |
-            jq -r '.data[] | [.attributes.name, .attributes.hasAccessToAllBuilds] | @tsv'
+          asc_get 'https://api.appstoreconnect.apple.com/v1/apps/6818035006/betaGroups' |
+            jq -r '.data[] | select(.attributes.isInternalGroup) | [.attributes.name, .attributes.hasAccessToAllBuilds] | @tsv'
