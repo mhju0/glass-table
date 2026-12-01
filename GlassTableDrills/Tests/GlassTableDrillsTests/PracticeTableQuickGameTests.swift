@@ -200,6 +200,7 @@ private func finishHand(_ table: inout PracticeTableState, tag: String) throws {
         startingStacks: [10, 18, 0, 12], endingStacks: [0, 0, 0, 40],
         learnerEnteredVoluntarily: true, learnerRaisedPreflop: false)
     #expect(final.learnerKnockoutPlace == 3)
+    #expect(!final.learnerSharesKnockoutPlace)
 }
 
 @Test func matchedShortBlindsRunOutWithoutAVoluntaryCall() throws {
@@ -282,6 +283,6 @@ private func finishHand(_ table: inout PracticeTableState, tag: String) throws {
     #expect(table.review?.startingStacks == [1, 4, 5, 10])
     #expect(table.seats.map(\.stack) == [0, 2, 0, 18])
     #expect(table.isGameOver)
-    #expect(table.learnerSharesPlaceAtCap)
+    #expect(table.learnerSharesPlace)
     #expect(table.learnerPlace == 3)
 }

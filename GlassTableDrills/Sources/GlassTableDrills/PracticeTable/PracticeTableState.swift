@@ -79,6 +79,12 @@ public struct PracticeTableReview: Codable, Equatable, Sendable {
         }.count
     }
 
+    var learnerSharesKnockoutPlace: Bool {
+        endingStacks.indices.dropFirst().contains {
+            endingStacks[$0] == 0 && startingStacks[$0] == startingStacks[0]
+        }
+    }
+
     /// A tied pot plays the board only when no winner improves on the five shared cards.
     public func splitUsesBoard(_ pot: PracticePot) -> Bool {
         guard pot.winners.count > 1, let shared = Card.parse(board.joined()), shared.count == 5 else {
@@ -183,9 +189,10 @@ public struct PracticeTableState: Codable, Equatable, Sendable {
         return 1 + scores.filter { $0 > scores[0] }.count
     }
 
-    public var learnerSharesPlaceAtCap: Bool {
-        usesKnockouts && hasReachedHandCap && street == .finished
-            && seats.dropFirst().contains { $0.stack == seats[0].stack }
+    public var learnerSharesPlace: Bool {
+        guard usesKnockouts, isGameOver, let review else { return false }
+        if hasReachedHandCap { return seats.dropFirst().contains { $0.stack == seats[0].stack } }
+        return seats[0].stack == 0 && review.learnerSharesKnockoutPlace
     }
 
     /// Call after decoding an imported snapshot before it replaces live progress.

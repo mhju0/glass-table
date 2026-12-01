@@ -153,11 +153,9 @@ struct FreePotBreakdown: View {
 
     private func winnerLine(_ seat: Int) -> String {
         let name = seatName(seat)
-        let own = review.contributions[seat] - review.refunds[seat]
-        let pot = own > 0
-            ? language.text("팟 \(review.payouts[seat])칩 (낸 칩 \(own) 포함)",
-                            "won \(review.payouts[seat]) chips (\(own) their own)")
-            : language.text("팟 \(review.payouts[seat])칩", "won \(review.payouts[seat]) chips")
+        let paid = review.contributions[seat]
+        let won = review.payouts[seat]
+        let pot = language.text("낸 칩 \(paid) · 받은 팟 \(won)", "Paid \(paid) chips · Won \(won) chips")
         guard FreeTableView.wentToShowdown(review), review.board.count == 5,
               let cards = Card.parse((review.holeCards[seat] + review.board).joined()), cards.count == 7 else {
             return "\(name) · \(pot)"

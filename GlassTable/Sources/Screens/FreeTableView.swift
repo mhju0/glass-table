@@ -311,7 +311,7 @@ struct FreeTableView: View {
             Group {
                 if typeSize.isAccessibilitySize {
                     scrollableTable(table)
-                } else if hintIsOpen {
+                } else if hintIsOpen || table.review != nil {
                     ViewThatFits(in: .vertical) {
                         tableSurface(table, fillsHeight: true)
                             .padding(.horizontal, 8).padding(.bottom, 12)
@@ -1676,7 +1676,7 @@ enum FreeTableWords {
         let place = table.learnerPlace
         let chips = table.seats[0].stack
         let ordinal = ["1st", "2nd", "3rd", "4th"][place - 1]
-        if table.learnerSharesPlaceAtCap {
+        if table.learnerSharesPlace {
             return language.text("\(table.seatCount)명 중 공동 \(place)등 · \(chips)칩",
                                  "Tied \(ordinal) of \(table.seatCount) · \(chips) chips")
         }
