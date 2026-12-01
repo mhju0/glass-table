@@ -719,7 +719,7 @@ struct FreeTableView: View {
             let frame = table.frame(after: shownCount(table))
             let live = frame.folded.indices.filter { !frame.folded[$0] }
             let funded = live.filter { frame.stacks[$0] > 0 }
-            let shownBet = max(frame.street == .preflop ? 2 : 0, frame.streetCommitted.max() ?? 0)
+            let shownBet = frame.streetWager
             let runningOut = live.count > 1 && funded.count <= 1
                 && funded.allSatisfy { frame.streetCommitted[$0] >= shownBet }
             return runningOut ? language.text("끝까지 펼쳐요", "Running it out")
@@ -1698,7 +1698,7 @@ struct FreeDockChoices: Equatable {
     let bet: Bool
 
     init(frame: PracticeTableFrame) {
-        let publicBet = max(frame.street == .preflop ? 2 : 0, frame.streetCommitted.max() ?? 0)
+        let publicBet = frame.streetWager
         owed = max(0, publicBet - frame.streetCommitted[0])
         price = min(owed, frame.stacks[0])
         allIn = owed > 0 && price == frame.stacks[0]
@@ -2015,7 +2015,14 @@ private struct FreeTablePolicyDetails: View {
             }
             Text(language.text("공용 카드 전에는 Chen 점수 순으로 고른 핸드를 사용해요. 이후에는 공개된 족보별 행동 규칙을 따라, ‘\(Archetype.casual.beginnerTitle(in: language))’ 스타일이 아니면 최소 금액으로 벳하거나 올려요. 자기 카드와 공개된 정보만 보고 골라요. 최적 전략이라는 뜻은 아니에요.", "Before shared cards, bots select hands ranked by Chen score. Afterward, they follow published hand-category rules and, except for the \(Archetype.casual.beginnerTitle(in: language)) style, bet or raise the minimum. They see only their own cards and public information. This is not an optimal-strategy claim."))
             GlossaryChip(term: "시작 패 점수 (Chen)").accessibilityIdentifier("free-policy-chen-glossary")
-            Text(language.text("D는 딜러 버튼이에요. 버튼 다음 두 사람이 1칩과 2칩을 먼저 내요. 매 핸드 버튼이 이동해요.", "D is the dealer button. The next two players post 1 and 2 chips. The button moves after each hand."))
+            Text(language.text("D는 딜러 버튼이에요. 세 명 이상이면 버튼 다음 두 사람이 1칩과 2칩을 먼저 내요. 두 명이면 버튼이 1칩을 먼저 내고 프리플랍에서 먼저 행동해요.",
+                               "D is the dealer button. With three or more players, the next two players post 1 and 2 chips. Heads-up, the dealer posts 1 chip and acts first preflop."))
+            if table.usesKnockouts {
+                Text(language.text("빅 블라인드는 칩이 남은 다음 자리로 이동해요. 탈락 직후에는 딜러 버튼이 같은 자리에 남을 수 있어요.",
+                                   "The big blind moves to the next seat with chips. After a knockout, the dealer button may stay in place."))
+            } else {
+                Text(language.text("매 핸드 버튼이 이동해요.", "The button moves after each hand."))
+            }
             Text(language.text("컴퓨터는 각 베팅 라운드에 벳하거나 올리는 행동을 한 번만 해요. 그 뒤에는 콜하거나 체크해요. 사람의 벳 횟수를 제한하는 규칙은 아니에요.", "Each computer bets or raises at most once per betting round. After that, it calls or checks. This is a bot policy, not a limit on your raises."))
         }
         .font(GT.body(14)).foregroundStyle(GT.ink)

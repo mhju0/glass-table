@@ -89,7 +89,7 @@ struct FreeTableReplayPlan {
     static func canExposeRunout(_ frame: PracticeTableFrame) -> Bool {
         let live = frame.folded.indices.filter { !frame.folded[$0] }
         let funded = live.filter { frame.stacks[$0] > 0 }
-        let bet = max(frame.street == .preflop ? 2 : 0, frame.streetCommitted.max() ?? 0)
+        let bet = frame.streetWager
         return live.count > 1 && funded.count <= 1 && funded.allSatisfy { frame.streetCommitted[$0] >= bet }
     }
     func allInAmount(seat: Int, after steps: Int) -> Int? {

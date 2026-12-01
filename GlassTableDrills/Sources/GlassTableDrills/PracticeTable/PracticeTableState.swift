@@ -455,6 +455,14 @@ public struct PracticeTableState: Codable, Equatable, Sendable {
     private mutating func progress(after actor: Int) {
         let live = (0..<seatCount).filter { !seats[$0].folded }
         if live.count == 1 { settle(); return }
+        if usesKnockouts {
+            let funded = live.filter { mayAct($0) }
+            if funded.count == 1, let seat = funded.first {
+                // With nobody left to raise, only the chips actually wagered are at stake.
+                currentBet = live.map { seats[$0].streetCommitted }.max() ?? 0
+                needsAction[seat] = seats[seat].streetCommitted < currentBet
+            }
+        }
         if let next = (1...seatCount).map({ (actor + $0) % seatCount }).first(where: { needsAction[$0] && mayAct($0) }) {
             currentSeat = next; return
         }

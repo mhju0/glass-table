@@ -195,3 +195,29 @@ private func finishHand(_ table: inout PracticeTableState, tag: String) throws {
         learnerEnteredVoluntarily: true, learnerRaisedPreflop: false)
     #expect(final.learnerKnockoutPlace == 3)
 }
+
+@Test func matchedShortBlindsRunOutWithoutAVoluntaryCall() throws {
+    var table = PracticeTableState(seed: 164, styles: [.casual, .casual, .casual],
+                                   startingStack: 40, handLimit: 10, knockouts: true)
+    for hand in 0..<9 {
+        var turn = 0
+        try table.advanceBots()
+        while table.street != .finished {
+            let action = try #require(table.legalActions.last)
+            try table.apply(action, actionID: "short-blind-\(hand)-\(turn)")
+            try table.advanceBots()
+            turn += 1
+        }
+        try table.nextHand(handID: "hand-\(hand + 1)")
+    }
+
+    let review = try #require(table.review)
+    #expect(table.street == .finished)
+    #expect(table.events.map(\.chips) == [1, 1])
+    #expect(table.events.map(\.seat) == [0, 2])
+    #expect(review.board.count == 5)
+    #expect(review.pots.first?.eligibleSeats == [0, 2])
+    #expect(review.refunds == [0, 0, 0, 0])
+    #expect(!review.learnerEnteredVoluntarily)
+    try table.validate()
+}

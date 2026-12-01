@@ -21,7 +21,16 @@ public struct PracticeTableFrame: Equatable, Sendable {
     /// Each seat's latest action on the current street; a new street clears it.
     public var lastEvent: [PracticeEvent?]
     public var settled: Bool
+    let usesKnockouts: Bool
     public var pot: Int { settled ? 0 : committed.reduce(0, +) }
+
+    public var streetWager: Int {
+        let live = folded.indices.filter { !folded[$0] }
+        if usesKnockouts, live.count > 1, live.filter({ stacks[$0] > 0 }).count <= 1 {
+            return live.map { streetCommitted[$0] }.max() ?? 0
+        }
+        return max(street == .preflop ? 2 : 0, streetCommitted.max() ?? 0)
+    }
 }
 
 extension PracticeTableState {
@@ -52,7 +61,8 @@ extension PracticeTableState {
             stacks: starting, committed: Array(repeating: 0, count: seatCount),
             streetCommitted: Array(repeating: 0, count: seatCount),
             folded: starting.map { $0 == 0 }, street: .preflop,
-            boardCount: 0, lastEvent: Array(repeating: nil, count: seatCount), settled: false)
+            boardCount: 0, lastEvent: Array(repeating: nil, count: seatCount), settled: false,
+            usesKnockouts: usesKnockouts)
         for step in replaySteps.prefix(max(0, count)) {
             switch step {
             case let .action(index):
@@ -142,7 +152,7 @@ public struct PracticeDecisionFacts: Equatable {
             startingHand = nil
         }
         madeHand = board.count >= 3 ? bestHandOfAny(hole + board) : nil
-        let streetWager = max(frame.street == .preflop ? 2 : 0, frame.streetCommitted.max() ?? 0)
+        let streetWager = frame.streetWager
         toCall = frame.settled || frame.folded[0] ? 0
             : min(frame.stacks[0], max(0, streetWager - frame.streetCommitted[0]))
         pot = frame.pot
