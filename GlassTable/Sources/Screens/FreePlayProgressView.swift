@@ -63,7 +63,7 @@ struct FreePlayQuestSheet: View {
                         labeledCards(language.text("내 카드", "Your cards"), question.hole)
                         VStack(spacing: GT.Space.compact) {
                             ForEach(question.choices, id: \.self) { choice in
-                                SecondaryCTAButton(title: categoryName(choice)) { onAnswer(choice) }
+                                SecondaryCTAButton(title: FreeTableWords.handCategory(choice, language: language)) { onAnswer(choice) }
                                     .accessibilityIdentifier("free-quest-choice-\(choice)")
                                     .disabled(saveBlocked)
                             }
@@ -110,14 +110,6 @@ struct FreePlayQuestSheet: View {
             Text(label).font(GT.semibold(13)).foregroundStyle(GT.inkSecondary)
             FreePlayCardRow(cards: cards)
         }
-    }
-
-    private func categoryName(_ category: Int) -> String {
-        let korean = ["하이 카드", "원 페어", "투 페어", "트리플", "스트레이트", "플러시",
-                      "풀 하우스", "포카드", "스트레이트 플러시"]
-        let english = ["High card", "One pair", "Two pair", "Three of a kind", "Straight", "Flush",
-                       "Full house", "Four of a kind", "Straight flush"]
-        return language.text(korean[category], english[category])
     }
 }
 

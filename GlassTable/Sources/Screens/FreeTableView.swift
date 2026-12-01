@@ -1244,17 +1244,8 @@ struct FreeTableView: View {
               let cards = Card.parse((review.holeCards[seat] + review.board).joined()), cards.count == 7
         else { return nil }
         let brief = bestHand(cards)
-        return switch brief.category {
-        case 0: DrillTerms.hand(brief, in: language)
-        case 1: language.text("원페어", "One pair")
-        case 2: language.text("투페어", "Two pair")
-        case 3: language.text("트리플", "Three of a kind")
-        case 4: language.text("스트레이트", "Straight")
-        case 5: language.text("플러시", "Flush")
-        case 6: language.text("풀하우스", "Full house")
-        case 7: language.text("포카드", "Four of a kind")
-        default: language.text("스트레이트 플러시", "Straight flush")
-        }
+        return brief.category == 0 ? DrillTerms.hand(brief, in: language)
+            : FreeTableWords.handCategory(brief.category, language: language)
     }
 
     private func quickRanks(_ review: PracticeTableReview, table: PracticeTableState) -> some View {
@@ -1310,7 +1301,8 @@ struct FreeTableView: View {
                 VStack(alignment: .leading, spacing: 10, content: prose)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .frame(height: resultProseHeight)
+            // Keep this inner scroller shorter than the compact result dock at large type.
+            .frame(height: min(resultProseHeight, 156))
             .accessibilityIdentifier("free-result-prose")
             if let quest {
                 VStack(alignment: .leading, spacing: 4) {
@@ -1723,6 +1715,14 @@ enum FreeTableWords {
         case 2: language.text("마이클", "Mike")
         default: language.text("알렉스", "Alex")
         }
+    }
+
+    static func handCategory(_ category: Int, language: LearningLanguage) -> String {
+        let korean = ["하이 카드", "원 페어", "투 페어", "트리플", "스트레이트", "플러시",
+                      "풀 하우스", "포카드", "스트레이트 플러시"]
+        let english = ["High card", "One pair", "Two pair", "Three of a kind", "Straight", "Flush",
+                       "Full house", "Four of a kind", "Straight flush"]
+        return language.text(korean[category], english[category])
     }
 
     static func standing(_ table: PracticeTableState, language: LearningLanguage) -> String {
