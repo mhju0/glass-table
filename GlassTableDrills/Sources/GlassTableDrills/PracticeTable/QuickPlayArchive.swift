@@ -34,10 +34,16 @@ public struct QuickPlaySession: Codable, Equatable, Sendable, Identifiable {
             ? (table.seats[0].stack == 0 ? .learnerBusted : .completed) : .endedEarly
     }
 
+    static let maximumHandLimit = 100
+
     public func validate() throws {
+        // Legacy table snapshots could have a larger cap before archives existed.
+        let legacyTerminalSnapshot = hands.count == 1 && hands[0].isGameOver
+            && !hands[0].usesKnockouts && endReason != nil
         guard UUID(uuidString: id) != nil, (1...3).contains(styles.count),
               styles.allSatisfy({ Archetype(rawValue: $0) != nil }),
-              (2...Int.max / 64).contains(startingStack), (1...100).contains(handLimit),
+              (2...Int.max / 64).contains(startingStack), handLimit > 0,
+              handLimit <= Self.maximumHandLimit || legacyTerminalSnapshot,
               (0..<handLimit).contains(coverageStartHandNumber),
               hands.count <= handLimit - coverageStartHandNumber,
               endReason == nil || !hands.isEmpty else { throw PracticeTableError.invalidState }

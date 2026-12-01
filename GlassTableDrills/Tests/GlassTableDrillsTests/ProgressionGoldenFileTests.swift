@@ -92,7 +92,7 @@ final class ProgressionGoldenFileTests: XCTestCase {
         XCTAssertEqual(reloaded, upgraded)
     }
 
-    func testUpgradeRetainsLegacyFinishedTableBeyondTheArchiveLimit() throws {
+    func testUpgradeArchivesLegacyFinishedTableBeyondTheOriginalArchiveLimit() throws {
         var table = PracticeTableState(seed: 31, styles: [.station], handID: "legacy-0", handLimit: 101)
         for hand in 0..<101 {
             try table.advanceBots()
@@ -109,9 +109,33 @@ final class ProgressionGoldenFileTests: XCTestCase {
         let store = try store(with: bytes)
         guard case let .loaded(upgraded) = store.load() else { return XCTFail("legacy table must still load") }
         XCTAssertEqual(upgraded.tableState, table)
+        XCTAssertEqual(upgraded.quickPlaySessions.first?.hands, [table])
+        XCTAssertEqual(upgraded.finishedQuickPlaySession, upgraded.quickPlaySessions.first)
+        XCTAssertEqual(try files(containing: "schema-18-").map { try Data(contentsOf: $0) }, [bytes])
+        var replaced = upgraded
+        replaced.finishQuickPlay(table)
+        let next = PracticeTableState(seed: 42, startingStack: 40, handLimit: 10, knockouts: true)
+        replaced.tableState = next
+        replaced.saveQuickPlaySnapshot(next)
+        try store.save(replaced)
+        guard case let .loaded(reopened) = store.load() else { return XCTFail("replacement must load") }
+        XCTAssertEqual(reopened.tableState, next)
+        XCTAssertEqual(reopened.quickPlaySessions.first?.hands, [table])
+    }
+
+    func testArchiveBackfillSkipsAnOtherwiseReadableSaveNearTheFileLimit() throws {
+        let id = String(repeating: "h", count: 6_000_000)
+        var table = PracticeTableState(seed: 97, styles: [.tag], handID: id,
+                                       startingStack: 40, handLimit: 1)
+        try table.apply(.fold, actionID: "fold")
+        let previous = ProgressState(schemaVersion: 18, tableState: table)
+        let bytes = try JSONEncoder().encode(previous)
+        XCTAssertLessThan(bytes.count, ProgressionStore.maximumFileBytes)
+        let store = try store(with: bytes)
+        guard case let .loaded(upgraded) = store.load() else { return XCTFail("legacy table must load") }
+        XCTAssertEqual(upgraded.tableState, table)
         XCTAssertTrue(upgraded.quickPlaySessions.isEmpty)
         XCTAssertEqual(upgraded.finishedQuickPlaySession?.hands, [table])
-        XCTAssertEqual(try files(containing: "schema-18-").map { try Data(contentsOf: $0) }, [bytes])
     }
 
     func testEveryFixtureLoadsValidatesRoundTripsAndRegrades() throws {

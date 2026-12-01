@@ -195,3 +195,13 @@ review clears the corresponding entry.
 Migration copies the original schema 17 bytes. Earlier multiple-choice
 selections and reveals keep their original multiple-choice UI until the
 learner advances. New ownership questions use card picks.
+
+## Schema 19 · Quick Game knockouts
+
+New Quick Games store table rules version 2. Busted seats stay out, while
+rules version 1 retains refill play and replay. On a terminal settlement, the
+current table and completed archive are saved in the same transaction. A
+schema 18 file is backed up byte-for-byte before the upgrade. The upgrade
+closes a legacy terminal game's archive when its saved hands validate,
+including a single terminal snapshot from an older game with a cap above 100.
+Earlier schemas refuse knockout tables, archives and hand observations.

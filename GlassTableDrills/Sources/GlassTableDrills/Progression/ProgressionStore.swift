@@ -96,14 +96,18 @@ public struct ProgressionStore {
     /// Encode in-memory progress too, including answers awaiting a successful save.
     public func exportData(_ state: ProgressState) throws -> Data {
         try Self.validate(state)
+        return try Self.encodeWithinSizeLimit(state)
+    }
+
+    private static func encodeWithinSizeLimit(_ state: ProgressState) throws -> Data {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
         if #available(macOS 10.15, iOS 13, *) {
             encoder.outputFormatting.insert(.withoutEscapingSlashes)
         }
         let data = try encoder.encode(state)
-        guard data.count <= Self.maximumFileBytes else {
-            throw StoreError.fileTooLarge(maximumBytes: Self.maximumFileBytes)
+        guard data.count <= maximumFileBytes else {
+            throw StoreError.fileTooLarge(maximumBytes: maximumFileBytes)
         }
         return data
     }
@@ -177,7 +181,10 @@ public struct ProgressionStore {
         if let table = upgraded.tableState, table.isGameOver {
             var archived = upgraded
             archived.finishQuickPlay(table)
-            if (try? archived.validateQuickPlayArchive()) != nil { upgraded = archived }
+            if (try? archived.validateQuickPlayArchive()) != nil,
+               (try? encodeWithinSizeLimit(archived)) != nil {
+                upgraded = archived
+            }
         }
         return upgraded
     }
@@ -302,7 +309,9 @@ public struct ProgressionStore {
               state.recentHands.allSatisfy({ DayKey(raw: $0.day) != nil }),
               (try? state.tableState?.validate()) != nil || state.tableState == nil,
               state.schemaVersion >= 19 || (state.tableState?.usesKnockouts != true
-                  && !state.quickPlaySessions.contains { $0.hands.contains(where: \.usesKnockouts) }
+                  && !state.quickPlaySessions.contains {
+                      $0.handLimit > QuickPlaySession.maximumHandLimit || $0.hands.contains(where: \.usesKnockouts)
+                  }
                   && !state.recentHands.contains { $0.rulesVersion == PracticeTableState.knockoutRulesVersion }),
               state.freePlayQuest.map({ quest in
                   state.schemaVersion >= 17 && state.tableState.map { quest.isValid(for: $0) } == true

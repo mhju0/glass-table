@@ -264,6 +264,10 @@ struct FreeTableView: View {
     }
 
     private var currentReviewSessions: [QuickPlaySession] {
+        if let table = presentationTable, table.isGameOver, model.state.tableState?.handID == table.handID,
+           let finished = model.state.finishedQuickPlaySession {
+            return [finished]
+        }
         let saved = model.state.quickPlaySessions.filter { session in
             !session.hands.isEmpty && (session.id == model.state.activeQuickPlaySessionID
                 || presentationTable.map { session.hands.last?.handID == $0.handID } == true)
