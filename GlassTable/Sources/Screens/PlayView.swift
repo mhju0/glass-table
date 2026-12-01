@@ -238,6 +238,11 @@ struct PlayView: View {
                     .fixedSize(horizontal: true, vertical: false)
                 VStack(alignment: .leading, spacing: 8) { finishedActions }
             }
+            if model.freePlayQuestAwaitsAnswer(handID: table.handID) {
+                Button(language.text("쇼다운 퀘스트 풀기", "Finish showdown quest")) { showTable = true }
+                    .buttonStyle(GTOutlinedAction())
+                    .accessibilityIdentifier("play-finished-quest")
+            }
         }
         .padding(GT.Space.card).gtPanel()
         .accessibilityIdentifier("play-finished")

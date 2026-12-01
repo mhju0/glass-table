@@ -129,3 +129,30 @@ private func finishHand(_ table: inout PracticeTableState, tag: String) throws {
     #expect(saved.quickPlaySessions.first?.endReason == .completed)
     try saved.validateQuickPlayArchive()
 }
+
+@Test func headsUpTransitionAdvancesTheBigBlindWhenTheButtonBusts() throws {
+    var transition: PracticeTableState?
+    for seed in 0..<140 where transition == nil {
+        var table = PracticeTableState(seed: UInt64(seed), styles: [.station, .maniac],
+                                       startingStack: 10, handLimit: 10, knockouts: true)
+        for hand in 0..<9 {
+            try finishHand(&table, tag: "rotation-\(hand)")
+            if !table.isGameOver, table.dealer != 0, table.seats[table.dealer].stack == 0,
+               table.review?.startingStacks.allSatisfy({ $0 > 0 }) == true,
+               table.seats.filter({ $0.stack > 0 }).count == 2 {
+                transition = table
+                break
+            }
+            if table.isGameOver { break }
+            try table.nextHand(handID: "rotation-next-\(hand)")
+        }
+    }
+    var table = try #require(transition)
+    let previousBigBlind = table.events[1].seat
+    let nextBigBlind = try #require((1...table.seatCount).map { (previousBigBlind + $0) % table.seatCount }
+        .first(where: { table.seats[$0].stack > 0 }))
+    try table.nextHand(handID: "heads-up-after-button-bust")
+    #expect(table.events[1].seat == nextBigBlind)
+    #expect(table.dealer != nextBigBlind)
+    try table.validate()
+}

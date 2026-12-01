@@ -328,7 +328,13 @@ public struct PracticeTableState: Codable, Equatable, Sendable {
                 seats[i].stack = startingStack; refills[i] += startingStack
             }
         }
-        dealer = nextFundedSeat(after: dealer)
+        if usesKnockouts, seats.filter({ $0.stack > 0 }).count == 2 {
+            // The big blind advances first when the table drops to two players.
+            let bigBlind = nextFundedSeat(after: events[1].seat)
+            dealer = nextFundedSeat(after: bigBlind)
+        } else {
+            dealer = nextFundedSeat(after: dealer)
+        }
         handNumber += 1; handID = newID
         deal()
     }

@@ -502,6 +502,11 @@ final class BeginnerReleaseTests: XCTestCase {
         back.tap()
         XCTAssertTrue(app.descendants(matching: .any)["play-finished"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["play-continue"].exists)
+        app.buttons["play-long"].tap()
+        let long = app.buttons["game-length-long"]
+        XCTAssertTrue(long.waitForExistence(timeout: 5))
+        XCTAssertTrue(long.isSelected)
+        back.tap()
         app.buttons["play-finished-review"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["quick-game-review"].waitForExistence(timeout: 5))
     }

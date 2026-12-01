@@ -1924,23 +1924,30 @@ private struct FreeTableInfoSheet: View {
     }
 
     private func seatReview(_ seat: Int, review: PracticeTableReview) -> some View {
-        let shown = seat == 0 || revealFolded || (FreeTableView.wentToShowdown(review) && review.pots.contains { $0.eligibleSeats.contains(seat) })
+        let hole = review.holeCards[seat]
+        let dealt = hole.count == 2
+        let shown = dealt && (seat == 0 || revealFolded
+            || (FreeTableView.wentToShowdown(review) && review.pots.contains { $0.eligibleSeats.contains(seat) }))
         return VStack(alignment: .leading, spacing: 5) {
             Text(seatName(seat)).font(GT.semibold(15))
-            Text(review.refunds[seat] > 0
+            if !dealt {
+                Text(language.text("탈락", "Out")).font(GT.body(14))
+            } else {
+                Text(review.refunds[seat] > 0
                  ? language.text("낸 칩 \(review.contributions[seat]) · 반환 \(review.refunds[seat]) · 받은 팟 \(review.payouts[seat])",
                                  "Paid \(review.contributions[seat]) · Returned \(review.refunds[seat]) · Won \(review.payouts[seat])")
                  : language.text("낸 칩 \(review.contributions[seat]) · 받은 팟 \(review.payouts[seat])",
                                  "Paid \(review.contributions[seat]) · Won \(review.payouts[seat])"))
-                .font(GT.body(14)).monospacedDigit()
+                    .font(GT.body(14)).monospacedDigit()
+            }
             if shown {
                 HStack(spacing: 5) {
-                    ForEach(review.holeCards[seat].highCardFirst, id: \.self) { raw in
+                    ForEach(hole.highCardFirst, id: \.self) { raw in
                         if let card = Card(raw) { PlayingCardView(card: card, size: 44) }
                     }
                 }
                 if review.board.count == 5,
-                   let cards = Card.parse((review.holeCards[seat] + review.board).joined()) {
+                   let cards = Card.parse((hole + review.board).joined()), cards.count == 7 {
                     Text(DrillTerms.hand(bestHand(cards), in: language)).font(GT.semibold(14))
                     HStack(spacing: 4) {
                         ForEach(bestFiveCards(cards), id: \.self) { PlayingCardView(card: $0, size: 34) }
@@ -1955,7 +1962,7 @@ private struct FreeTableInfoSheet: View {
 
     private func seatName(_ seat: Int) -> String {
         guard let style = table.computerSeats.first(where: { $0.seat == seat })?.style else {
-            return language.text("나", "You")
+            return FreeTableWords.seatName(seat, language: language)
         }
         return "\(FreeTableWords.seatName(seat, language: language)) · \(style.beginnerTitle(in: language))"
     }

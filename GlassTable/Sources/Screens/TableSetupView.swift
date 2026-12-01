@@ -29,7 +29,7 @@ struct TableSetupView: View {
         self.onStarted = onStarted
         previousTable = table
         self.returnsToTable = returnsToTable
-        _quick = State(initialValue: table.map { $0.handLimit != nil } ?? quick)
+        _quick = State(initialValue: quick)
         if let table {
             _players = State(initialValue: table.seatCount)
             var startingStyles: [Archetype] = [.casual, .casual, .casual]
