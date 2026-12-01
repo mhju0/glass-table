@@ -36,11 +36,15 @@ struct QuickPlayModelTests {
                 #expect(try model.nextTableHand(handID: nextID, after: hand.handID, expectedEpoch: model.epoch))
             }
             let hand = try #require(model.state.tableState)
-            #expect(model.state.quickPlaySessions.first?.hands.count == 10)
-            let id = model.state.activeQuickPlaySessionID
+            #expect(model.state.quickPlaySessions.first?.hands.count == hand.handNumber + 1)
+            #expect(model.state.activeQuickPlaySessionID == nil)
+            let id = model.state.quickPlaySessions.first?.id
+            let endReason: QuickPlayEndReason = hand.seats[0].stack == 0 ? .learnerBusted : .completed
+            #expect(model.state.quickPlaySessions.first?.endReason == endReason)
             #expect(model.endTable(handID: hand.handID, expectedEpoch: model.epoch))
             #expect(model.state.tableState == nil)
-            #expect(model.state.quickPlaySessions.first?.endReason == .completed)
+            #expect(model.state.quickPlaySessions.count == 1)
+            #expect(model.state.quickPlaySessions.first?.endReason == endReason)
             #expect(try model.startTable(seed: 97, styles: [.tag, .station, .lag],
                 startingStack: 40, handLimit: 10, expectedEpoch: model.epoch))
             #expect(model.state.activeQuickPlaySessionID != id)

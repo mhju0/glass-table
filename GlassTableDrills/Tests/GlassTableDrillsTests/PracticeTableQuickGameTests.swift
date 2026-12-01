@@ -71,3 +71,61 @@ private func finishHand(_ table: inout PracticeTableState, tag: String) throws {
     try decoded.validate()
     #expect(decoded == table)
 }
+
+@Test func knockoutSkipsBustedSeatAndUsesHeadsUpBlinds() throws {
+    var candidate: PracticeTableState?
+    for seed in 0..<200 where candidate == nil {
+        var table = PracticeTableState(seed: UInt64(seed), styles: [.station, .maniac],
+                                       handID: "first-hand", startingStack: 6, handLimit: 10, knockouts: true)
+        for hand in 0..<9 {
+            try finishHand(&table, tag: "knockout-\(hand)")
+            let funded = table.seats.map(\.stack).filter { $0 > 0 }.count
+            if funded == 2, table.seats[0].stack > 0, hand == 0 { candidate = table; break }
+            if table.isGameOver { break }
+            try table.nextHand(handID: "knockout-hand-\(hand + 1)")
+        }
+    }
+    let first = try #require(candidate)
+    let out = try #require(first.seats.firstIndex { $0.stack == 0 })
+    let clockwise = (1...first.seatCount).map { (first.dealer + $0) % first.seatCount }
+    let dealer = try #require(clockwise.first { $0 != out })
+    var next = first
+    try next.nextHand(handID: "heads-up")
+    #expect(next.dealer == dealer)
+    #expect(next.events.prefix(2).map(\.seat) == [dealer, clockwise.first { $0 != out && $0 != dealer }])
+    #expect(next.events.first?.label == "small blind")
+    #expect(next.frame(after: 0).folded[out])
+    #expect(next.refills == [0, 0, 0])
+    try finishHand(&next, tag: "heads-up")
+    #expect(next.review?.holeCards[out].isEmpty == true)
+    #expect(next.review?.pots.allSatisfy { !$0.eligibleSeats.contains(out) } == true)
+    #expect(next.seats.map(\.stack).reduce(0, +) == 18)
+    try next.validate()
+
+    var saved = ProgressState(tableState: next)
+    saved.captureQuickPlay(first)
+    saved.saveQuickPlaySnapshot(next)
+    try saved.validateQuickPlayArchive()
+
+}
+
+@Test func terminalKnockoutIsArchivedOnceWithoutOpeningAnotherSession() throws {
+    var candidate: PracticeTableState?
+    for seed in 0..<50 where candidate == nil {
+        var table = PracticeTableState(seed: UInt64(seed), styles: [.maniac], handID: "terminal",
+                                       startingStack: 2, handLimit: 10, knockouts: true)
+        try finishHand(&table, tag: "terminal")
+        if table.seats[0].stack > 0, table.seats[1].stack == 0 { candidate = table }
+    }
+    var table = try #require(candidate)
+    #expect(table.isGameOver)
+    #expect(throws: PracticeTableError.gameOver) { try table.nextHand(handID: "after-win") }
+    var saved = ProgressState(tableState: table)
+    saved.saveQuickPlaySnapshot(table)
+    let initial = saved
+    saved.finishQuickPlay(table)
+    #expect(saved == initial)
+    #expect(saved.activeQuickPlaySessionID == nil)
+    #expect(saved.quickPlaySessions.first?.endReason == .completed)
+    try saved.validateQuickPlayArchive()
+}

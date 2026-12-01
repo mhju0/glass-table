@@ -92,3 +92,5 @@ fixture to `ProgressionGoldenFileTests.fixtures`.
 - `schema17-free-play-quest.json` combines that course draft, the completed all-in unit and appointments from schema 15, and the settled Long Table hand from the schema 2 build 16 fixture. The learner answered “one pair” once. The golden test checks the combined fixture against the store encoder.
 
 - `schema18-card-ownership-draft.json` saves an unchecked partial card pick in Unit A.
+
+Schema 19 adds Quick Game knockout rules. The schema19-quick-game-knockouts fixture captures a game with three starting seats, a busted seat, and a subsequent heads-up hand. Existing fixtures keep their original refill semantics.

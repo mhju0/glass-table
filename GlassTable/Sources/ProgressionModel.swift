@@ -1056,7 +1056,7 @@ final class ProgressionModel {
             return false
         }
         var table = PracticeTableState(seed: seed, styles: styles, handID: UUID().uuidString,
-                                       startingStack: startingStack, handLimit: handLimit)
+                                       startingStack: startingStack, handLimit: handLimit, knockouts: handLimit != nil)
         try table.advanceBots()
         let observation = observationIfSettled(table, now: now)
         return commit(keepFailedCandidate: false) { candidate in
@@ -1065,7 +1065,7 @@ final class ProgressionModel {
                 candidate.freePlayQuest = nil
             }
             candidate.tableState = table
-            candidate.captureQuickPlay(table)
+            candidate.saveQuickPlaySnapshot(table)
             if let observation { candidate.appendHandObservation(observation) }
         }
     }
@@ -1085,7 +1085,7 @@ final class ProgressionModel {
         let observation = observationIfSettled(table, now: now)
         return commit { candidate in
             candidate.tableState = table
-            candidate.captureQuickPlay(table)
+            candidate.saveQuickPlaySnapshot(table)
             if let observation { candidate.appendHandObservation(observation) }
         }
     }
@@ -1105,7 +1105,7 @@ final class ProgressionModel {
             candidate.captureQuickPlay(previous)
             candidate.tableState = table
             candidate.freePlayQuest?.beginNextHand()
-            candidate.captureQuickPlay(table)
+            candidate.saveQuickPlaySnapshot(table)
             if let observation { candidate.appendHandObservation(observation) }
         }
     }

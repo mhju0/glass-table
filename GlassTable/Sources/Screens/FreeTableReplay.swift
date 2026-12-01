@@ -143,12 +143,19 @@ struct FreeTableReplayPlan {
         add(.reveal(seat), 200)
         cues.append(Cue(time: phases.last!.end, feedback: .card, phase: phases.count - 1))
     }
+    private var dealOrder: [Int] {
+        let first = table.events.first?.seat ?? table.dealer
+        return (0..<table.seatCount).map { (first + $0) % table.seatCount }
+            .filter { !table.isOut($0, settled: false) }
+    }
+
     private mutating func build() {
-        let n = table.seatCount
+        let order = dealOrder
+        let n = order.count
         if let previous, previous.handID != table.handID {
             add(.clear, 300)
             let seats = previous.review?.endingStacks.indices.filter { previous.review?.endingStacks[$0] == 0 } ?? []
-            if !seats.isEmpty { add(.refill(seats), 400) }
+            if !table.usesKnockouts, !seats.isEmpty { add(.refill(seats), 400) }
             add(.dealer, Self.dealerSpring.settlingDuration * 1_000)
         }
         var exposed: Set<Int> = [0]
@@ -163,8 +170,7 @@ struct FreeTableReplayPlan {
                         if case let .action(i) = step, table.events[i].action == nil { return i }; return nil
                     }
                     add(.blinds(blinds), 180 * Double(max(0, blinds.count - 1)) + 250)
-                    let sb = n == 2 ? table.dealer : (table.dealer + 1) % n
-                    let heroEnd = Double(n + (n - sb) % n) * 60 + 400
+                    let heroEnd = Double(n + (order.firstIndex(of: 0) ?? 0)) * 60 + 400
                     add(.holes, max(Double(2 * n - 1) * 60 + 220, heroEnd))
                     cues.append(Cue(time: reduceMotion ? phases.last!.end : phases.last!.start + heroEnd, feedback: .card, phase: phases.count - 1))
                     index += blinds.count; continue
@@ -273,7 +279,7 @@ struct FreeTableReplayPlan {
                 }
             }
         case let .refill(seats):
-            for seat in seats { p.frame.stacks[seat] = Int(100 * progress); if !complete { p.refilling[seat] = p.frame.stacks[seat] } }
+            for seat in seats { p.frame.stacks[seat] = Int(Double(table.startingStack) * progress); if !complete { p.refilling[seat] = p.frame.stacks[seat] } }
         case .dealer:
             if !complete, let previous { p.visuals.dealerMoving = true; flight("dealer", .seat(previous.dealer), .seat(table.dealer), .dealer,
                     Self.dealerSpring.value(target: 1.0, initialVelocity: 0, time: local / 1_000)) }
@@ -288,14 +294,15 @@ struct FreeTableReplayPlan {
                 }
             }
         case .holes:
-            let n = table.seatCount, sb = n == 2 ? table.dealer : (table.dealer + 1) % n
+            let order = dealOrder
+            let n = order.count
             for index in 0..<(2 * n) {
-                let seat = (sb + index % n) % n, card = index / n
+                let seat = order[index % n], card = index / n
                 let fraction = reduced ? progress : min(1, max(0, (local - Double(index) * 60) / 220))
                 if fraction >= 1 { p.visuals.arrived[seat] += 1 }
                 else if fraction > 0 { flight("hole-\(index)", .pot, .hole(seat, card), .card, fraction) }
             }
-            let flip = reduced ? progress : min(1, max(0, (local - Double(n + (n - sb) % n) * 60 - 220) / 180))
+            let flip = reduced ? progress : min(1, max(0, (local - Double(n + (order.firstIndex(of: 0) ?? 0)) * 60 - 220) / 180))
             if flip >= 1 { p.visuals.exposed.insert(0); p.visibleHole[0] = table.learnerHole }
             else if flip > 0 { p.visuals.flipping[0] = flip }
         case let .think(seat): p.thinkingSeat = complete ? nil : seat

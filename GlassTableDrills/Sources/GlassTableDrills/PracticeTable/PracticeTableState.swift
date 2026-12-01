@@ -75,6 +75,7 @@ public struct PracticeTableReview: Codable, Equatable, Sendable {
 /// Persist this entire value after each accepted command. No global RNG or clock is used.
 public struct PracticeTableState: Codable, Equatable, Sendable {
     public static let rulesVersion = 1
+    static let knockoutRulesVersion = 2
     public static let policyVersion = 1
     public let storedRulesVersion: Int
     public let storedPolicyVersion: Int
@@ -116,16 +117,24 @@ public struct PracticeTableState: Codable, Equatable, Sendable {
     public var seatCount: Int { styles.count + 1 }
     /// Chips each seat starts with, and the amount a busted seat is topped up to.
     public var startingStack: Int { quickStack ?? 100 }
-    /// A quick game is over once its last hand settles or the learner has no chips left.
+    public var usesKnockouts: Bool { storedRulesVersion == Self.knockoutRulesVersion }
+
+    /// A seat can be all-in during a hand without having been eliminated.
+    public func isOut(_ seat: Int, settled: Bool) -> Bool {
+        usesKnockouts && (startingStacks[seat] == 0 || (settled && review?.endingStacks[seat] == 0))
+    }
+
+    /// Quick games end at the cap, at a learner bust, or when the last player wins.
     public var isGameOver: Bool {
         guard let handLimit, street == .finished else { return false }
         return handNumber + 1 >= handLimit || seats[0].stack == 0
+            || (usesKnockouts && seats.filter { $0.stack > 0 }.count == 1)
     }
 
     /// Call after decoding an imported snapshot before it replaces live progress.
     public func validate() throws {
         let chipBound = Int.max / 64
-        guard storedRulesVersion == Self.rulesVersion,
+        guard storedRulesVersion == Self.rulesVersion || (usesKnockouts && handLimit != nil),
               storedPolicyVersion == Self.policyVersion,
               (1...3).contains(styles.count), styles.allSatisfy({ Archetype(rawValue: $0) != nil }),
               seats.count == seatCount, refills.count == seatCount, needsAction.count == seatCount,
@@ -134,18 +143,22 @@ public struct PracticeTableState: Codable, Equatable, Sendable {
               (2...chipBound).contains(startingStack), handLimit.map({ $0 > handNumber }) ?? true,
               !handID.isEmpty,
               refills.allSatisfy({ (0...chipBound).contains($0) }),
-              startingStacks.allSatisfy({ (1...chipBound).contains($0) }),
+              startingStacks.allSatisfy({ ((usesKnockouts ? 0 : 1)...chipBound).contains($0) }),
+              startingStacks[dealer] > 0, startingStacks.filter({ $0 > 0 }).count >= 2,
+              !usesKnockouts || (startingStacks[0] > 0 && refills.allSatisfy({ $0 == 0 })
+                                  && startingStacks.reduce(0, +) == startingStack * seatCount),
               deck.count == 52, Set(deck).count == 52,
               deck.allSatisfy({ Card($0) != nil }),
               board.count == 5, (0...5).contains(revealedCount),
               board.allSatisfy({ deck.contains($0) }),
-              seats.allSatisfy({ $0.hole.count == 2 && (0...chipBound).contains($0.stack)
-                                && (0...chipBound).contains($0.committed)
-                                && (0...$0.committed).contains($0.streetCommitted)
-                                && $0.hole.allSatisfy(deck.contains) }),
-              Set(seats.flatMap(\.hole)).count == 2 * seatCount,
+              seats.enumerated().allSatisfy({ index, seat in
+                  seat.hole.count == (startingStacks[index] == 0 ? 0 : 2) && (0...chipBound).contains(seat.stack)
+                                && (0...chipBound).contains(seat.committed)
+                                && (0...seat.committed).contains(seat.streetCommitted)
+                                && seat.hole.allSatisfy(deck.contains) }),
+              Set(seats.flatMap(\.hole)).count == 2 * startingStacks.filter({ $0 > 0 }).count,
               Set(board).count == 5,
-              Set(seats.flatMap(\.hole) + board).count == 2 * seatCount + 5,
+              Set(seats.flatMap(\.hole) + board).count == 2 * startingStacks.filter({ $0 > 0 }).count + 5,
               Set(appliedActionIDs).count == appliedActionIDs.count,
               (0...chipBound).contains(currentBet), (2...chipBound).contains(fullRaise),
               lastActedFacing.allSatisfy({ $0.map { (0...chipBound).contains($0) } ?? true }),
@@ -166,7 +179,7 @@ public struct PracticeTableState: Codable, Equatable, Sendable {
         // Imported state must be reachable by the versioned rules, not merely add
         // up. Replaying also verifies private deck order and every payout/review row.
         var replay = Self(seed: seed, styles: styles.compactMap(Archetype.init(rawValue:)), handID: handID,
-                          startingStack: quickStack, handLimit: handLimit)
+                          startingStack: quickStack, handLimit: handLimit, knockouts: usesKnockouts)
         replay.dealer = dealer
         replay.handNumber = handNumber
         replay.refills = refills
@@ -190,7 +203,8 @@ public struct PracticeTableState: Codable, Equatable, Sendable {
     /// Returns false if the replay stopped early because it no longer matched the hand.
     @discardableResult
     func publicReplay(_ visit: (_ before: PracticeTableState, _ event: PracticeEvent) -> Void) -> Bool {
-        var replay = Self(seed: 0, styles: styles.compactMap(Archetype.init(rawValue:)), handID: handID)
+        var replay = Self(seed: 0, styles: styles.compactMap(Archetype.init(rawValue:)), handID: handID,
+                          handLimit: handLimit, knockouts: usesKnockouts)
         replay.dealer = dealer
         let frame = frame(after: 0)
         for seat in 0..<seatCount { replay.seats[seat].stack = frame.stacks[seat] }
@@ -205,13 +219,14 @@ public struct PracticeTableState: Codable, Equatable, Sendable {
 
     /// `startingStack` nil seats a long table: 100 chips each.
     public init(seed: UInt64, styles: [Archetype] = [.tag, .station, .lag], handID: String = "hand-0",
-                startingStack: Int? = nil, handLimit: Int? = nil) {
+                startingStack: Int? = nil, handLimit: Int? = nil, knockouts: Bool = false) {
         precondition((1...3).contains(styles.count), "Practice seats one to three bots")
         precondition(startingStack.map { $0 >= 2 } ?? true && handLimit.map { $0 >= 1 } ?? true)
+        precondition(!knockouts || handLimit != nil)
         quickStack = startingStack
         self.handLimit = handLimit
         self.seed = seed
-        storedRulesVersion = Self.rulesVersion
+        storedRulesVersion = knockouts ? Self.knockoutRulesVersion : Self.rulesVersion
         storedPolicyVersion = Self.policyVersion
         self.styles = styles.map(\.rawValue)
         let count = styles.count + 1
@@ -308,11 +323,22 @@ public struct PracticeTableState: Codable, Equatable, Sendable {
         if newID == handID { return }
         guard street == .finished else { throw PracticeTableError.handStillRunning }
         guard !isGameOver else { throw PracticeTableError.gameOver }
-        for i in 0..<seatCount where seats[i].stack == 0 {
-            seats[i].stack = startingStack; refills[i] += startingStack
+        if !usesKnockouts {
+            for i in 0..<seatCount where seats[i].stack == 0 {
+                seats[i].stack = startingStack; refills[i] += startingStack
+            }
         }
-        dealer = (dealer + 1) % seatCount; handNumber += 1; handID = newID
+        dealer = nextFundedSeat(after: dealer)
+        handNumber += 1; handID = newID
         deal()
+    }
+
+    private func nextFundedSeat(after seat: Int) -> Int {
+        for offset in 1...seatCount {
+            let next = (seat + offset) % seatCount
+            if seats[next].stack > 0 { return next }
+        }
+        preconditionFailure("A deal requires funded seats")
     }
 
     private mutating func deal() {
@@ -321,24 +347,27 @@ public struct PracticeTableState: Codable, Equatable, Sendable {
         cards.shuffle(using: &rng)
         deck = cards.map(\.description)
         let count = seatCount
+        var nextCard = 0
         for i in 0..<count {
-            seats[i].hole = Array(deck[(i * 2)..<(i * 2 + 2)])
+            let out = seats[i].stack == 0
+            seats[i].hole = out ? [] : Array(deck[nextCard..<(nextCard + 2)])
+            if !out { nextCard += 2 }
             seats[i].committed = 0; seats[i].streetCommitted = 0
-            seats[i].folded = false; seats[i].enteredVoluntarily = false
+            seats[i].folded = out; seats[i].enteredVoluntarily = false
             seats[i].raisedPreflop = false
         }
-        board = Array(deck[(count * 2)..<(count * 2 + 5)]); street = .preflop; review = nil; revealedCount = 0
+        board = Array(deck[nextCard..<(nextCard + 5)]); street = .preflop; review = nil; revealedCount = 0
         events = []; appliedActionIDs = []; startingStacks = seats.map(\.stack)
-        needsAction = Array(repeating: true, count: count)
+        needsAction = seats.map { $0.stack > 0 }
         lastActedFacing = Array(repeating: nil, count: count)
         // Heads-up, the button is the small blind and speaks first before the flop.
-        let sb = count == 2 ? dealer : (dealer + 1) % count
-        let bb = (sb + 1) % count
+        let sb = nextCard == 4 ? dealer : nextFundedSeat(after: dealer)
+        let bb = nextFundedSeat(after: sb)
         postBlind(sb, amount: 1, label: "small blind")
         postBlind(bb, amount: 2, label: "big blind")
         currentBet = 2; fullRaise = 2
-        currentSeat = (bb + 1) % count
-        if !mayAct(currentSeat!) { progress(after: (currentSeat! + count - 1) % count) }
+        currentSeat = nil
+        progress(after: bb)
     }
 
     /// Internal deterministic rules fixture; production starts every seat at 100.

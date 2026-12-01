@@ -47,11 +47,14 @@ struct PlayView: View {
                 Text(language.text("플레이", "Play")).font(GT.title(30))
                     .padding(.bottom, GT.Space.related)
                 if let table = model.state.tableState {
-                    sectionHeader(language.text("이어하기", "Continue"))
-                    continueRow(table)
+                    if table.isGameOver { finishedCard(table) }
+                    else {
+                        sectionHeader(language.text("이어하기", "Continue"))
+                        continueRow(table)
+                    }
                 }
                 sectionHeader(language.text("새 테이블 시작", "Start a new table"))
-                if let table = model.state.tableState {
+                if let table = model.state.tableState, !table.isGameOver {
                     row(title: language.text("새 테이블 만들기", "Set up a new table"),
                         detail: language.text("시작하기 전까지 하던 게임을 이어갈 수 있어요.",
                                               "Your current game stays available until the new table starts."),
@@ -61,11 +64,13 @@ struct PlayView: View {
                     .disabled(model.saveError != nil)
                 } else {
                     VStack(spacing: 0) {
-                        row(title: language.text("빠른 게임", "Quick game"),
+                        if model.state.tableState?.isGameOver != true {
+                            row(title: language.text("빠른 게임", "Quick game"),
                             detail: language.text("각자 \(TableSetupView.quickStack)칩. 최대 \(TableSetupView.quickHands)핸드예요.",
                                                   "\(TableSetupView.quickStack) chips each. Up to \(TableSetupView.quickHands) hands."),
                             id: "play-quick", featured: true, open: { startNewTable(quick: true) }) { PlayGlyph(kind: .quick) }
-                            .disabled(model.saveError != nil)
+                                .disabled(model.saveError != nil)
+                        }
                         row(title: language.text("긴 테이블", "Long table"),
                             detail: language.text("각자 100칩. 그만할 때까지 계속해요.", "100 chips each. Play until you stop."),
                             id: "play-long", open: { startNewTable(quick: false) }) { PlayGlyph(kind: .long) }
@@ -109,7 +114,7 @@ struct PlayView: View {
             replayFromStart = false
             if setupAfterTable {
                 setupAfterTable = false
-                returnToTableAfterSetup = true
+                returnToTableAfterSetup = model.state.tableState?.isGameOver == false
                 startNewTable(quick: model.state.tableState?.handLimit != nil)
             }
         }) {
@@ -219,6 +224,35 @@ struct PlayView: View {
             PlayGlyph(kind: .open(hole: hole, hand: hand, of: table.handLimit))
         }
         .disabled(model.saveError != nil)
+    }
+
+    private func finishedCard(_ table: PracticeTableState) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(language.text("빠른 게임 완료", "Quick Game complete"))
+                .font(GT.title(18)).accessibilityAddTraits(.isHeader)
+            Text(FreeTableWords.standing(table, language: language) + " · " + language.text(
+                "\(table.handNumber + 1)핸드", table.handNumber == 0 ? "1 hand" : "\(table.handNumber + 1) hands"))
+                .font(GT.body(15)).foregroundStyle(GT.inkSecondary)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) { finishedActions }
+                    .fixedSize(horizontal: true, vertical: false)
+                VStack(alignment: .leading, spacing: 8) { finishedActions }
+            }
+        }
+        .padding(GT.Space.card).gtPanel()
+        .accessibilityIdentifier("play-finished")
+    }
+
+    private var finishedActions: some View {
+        Group {
+            Button(language.text("새 게임", "New game")) { startNewTable(quick: true) }
+                .buttonStyle(GTOutlinedAction())
+                .accessibilityIdentifier("play-finished-new-game")
+                .disabled(model.saveError != nil)
+            Button(language.text("게임 돌아보기", "Review game")) { showArchive = true }
+                .buttonStyle(GTOutlinedAction())
+                .accessibilityIdentifier("play-finished-review")
+        }
     }
 
     private func startNewTable(quick: Bool) {

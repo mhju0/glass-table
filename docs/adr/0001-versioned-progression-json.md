@@ -43,7 +43,7 @@ described below for files written by builds 30 and later.
 
 | Version | Field | Accepted values | Checked in |
 |---|---|---|---|
-| File schema | `schemaVersion` | 1…`ProgressState.currentSchemaVersion` (17). Newer files are refused. | `ProgressionStore.decodeAndValidate` (header read before full decode), `validate(_ ProgressState)` and `load`/`upgrade` |
+| File schema | `schemaVersion` | 1…`ProgressState.currentSchemaVersion` (19). Newer files are refused. | `ProgressionStore.decodeAndValidate` (header read before full decode), `validate(_ ProgressState)` and `load`/`upgrade` |
 | Lesson session format | `activeNodeSession.formatVersion` | 1…`Curriculum.sessionFormat` (2); 1 = five questions, 2 = three | `ProgressionStore.validate(_ NodeSessionSnapshot)` via `Curriculum.sessionConcepts(for:seed:format:)` |
 | Pair lesson content | `pairLesson.contentVersion` | Exactly 1 when `pairLesson` is present | `ProgressionStore.validate(_ ProgressState)` via `PairLessonProgress.isValid` |
 | Pair lesson follow-up | `pairLessonFollowUp.contentVersion` | Exactly 1 when `pairLessonFollowUp` is present | `ProgressionStore.validate(_ ProgressState)` via `PairLessonFollowUpProgress.isValid` |
@@ -57,7 +57,7 @@ described below for files written by builds 30 and later.
 | Saved reveal | `reveal.version` inside saved answers | exactly 1 | `SavedDrillReveal.isValid` |
 | Opening guide | `pendingFirstLesson.comparisonVersion` | 1…`FirstLesson.currentComparisonVersion` (2); missing reads as 1 | `FirstLessonSnapshot.init(from:)` / `isValid` |
 | Placement | `placement.assessmentVersion` | exactly `PlacementGuide.version` (1) | `ProgressionStore.validate(_ PlacementState)` |
-| Table rules / bot policy | `tableState.storedRulesVersion`, `storedPolicyVersion`; `recentHands[].rulesVersion`, `policyVersion` | equal to `PracticeTableState.rulesVersion` / `policyVersion` (1) | `PracticeTableState.validate`; style report filters other versions out |
+| Table rules / bot policy | `tableState.storedRulesVersion`, `storedPolicyVersion`; `recentHands[].rulesVersion`, `policyVersion` | Table rules 1 (refills) or 2 (Quick Game knockouts, schema 19). Policy 1 | `PracticeTableState.validate`; style report filters other versions out |
 
 A new inner version value is a new meaning for an existing key, so it bumps the
 schema too. The inner checks stay: they are what rejects an impossible combination

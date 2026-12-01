@@ -51,7 +51,7 @@ extension PracticeTableState {
         var frame = PracticeTableFrame(
             stacks: starting, committed: Array(repeating: 0, count: seatCount),
             streetCommitted: Array(repeating: 0, count: seatCount),
-            folded: Array(repeating: false, count: seatCount), street: .preflop,
+            folded: starting.map { $0 == 0 }, street: .preflop,
             boardCount: 0, lastEvent: Array(repeating: nil, count: seatCount), settled: false)
         for step in replaySteps.prefix(max(0, count)) {
             switch step {

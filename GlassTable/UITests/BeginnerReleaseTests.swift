@@ -471,7 +471,7 @@ final class BeginnerReleaseTests: XCTestCase {
         XCTAssertTrue(app.buttons["game-length-quick"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["game-length-quick"].isSelected)
         XCTAssertEqual(app.staticTexts["game-length-detail"].label,
-                       "40 chips each · ends after 10 hands or when you run out · blinds 1 and 2 chips")
+                       "40 chips each · up to 10 hands · zero chips means out · blinds 1 and 2 chips")
         app.buttons["game-length-long"].tap()
         XCTAssertEqual(app.staticTexts["game-length-detail"].label,
                        "100 chips each · plays on · blinds 1 and 2 chips")
@@ -494,10 +494,16 @@ final class BeginnerReleaseTests: XCTestCase {
         XCTAssertFalse(app.buttons["free-change-table"].exists)
         let line = app.staticTexts["free-game-over"]
         XCTAssertTrue(line.exists)
-        XCTAssertTrue(line.label.hasPrefix("You finished "), line.label)
-        XCTAssertTrue(line.label.contains(" of 2 with "), line.label)
+        XCTAssertTrue(line.label.contains(" of 2 · "), line.label)
         done.tap()
         XCTAssertTrue(app.buttons["table-start"].waitForExistence(timeout: 5), "A new game returns to setup")
+        let back = app.buttons["table-setup-back"]
+        XCTAssertTrue(back.exists)
+        back.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["play-finished"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["play-continue"].exists)
+        app.buttons["play-finished-review"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["quick-game-review"].waitForExistence(timeout: 5))
     }
 
     /// Reads the screen once and taps by position, so a control that leaves while

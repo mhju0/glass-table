@@ -63,7 +63,7 @@ public struct QuickPlaySession: Codable, Equatable, Sendable, Identifiable {
         func matches(startingStack: Int?) throws -> Bool {
             var replay = PracticeTableState(seed: table.seed,
                 styles: table.styles.compactMap(Archetype.init(rawValue:)), handID: table.handID,
-                startingStack: startingStack, handLimit: table.handLimit)
+                startingStack: startingStack, handLimit: table.handLimit, knockouts: table.usesKnockouts)
             guard replay.events == Array(table.events.prefix(2)) else { return false }
             for event in table.events.dropFirst(2) {
                 guard replay.currentSeat == event.seat, let action = event.action else { return false }
@@ -141,7 +141,14 @@ extension ProgressState {
         quickPlaySessions[index].capture(table)
     }
 
+    public mutating func saveQuickPlaySnapshot(_ table: PracticeTableState) {
+        if table.isGameOver { finishQuickPlay(table) }
+        else { captureQuickPlay(table) }
+    }
+
     public mutating func finishQuickPlay(_ table: PracticeTableState) {
+        guard !quickPlaySessions.contains(where: { $0.endReason != nil && $0.hands.last?.handID == table.handID })
+        else { return }
         captureQuickPlay(table)
         if let index = quickPlaySessions.firstIndex(where: { $0.id == activeQuickPlaySessionID }) {
             if quickPlaySessions[index].hands.isEmpty { quickPlaySessions.remove(at: index) }

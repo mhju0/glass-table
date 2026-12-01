@@ -22,7 +22,7 @@ struct FreeHandReviewHighlight: View {
                 .font(GT.title(20)).accessibilityAddTraits(.isHeader)
             CardRow(cards: table.learnerHole.compactMap(Card.init))
             if !board.isEmpty { CardRow(cards: board) }
-            Text(language.text("내 선택 · \(action)", "You chose · \(action)"))
+            Text(language.text("내 선택 · \(action)", "Choice · \(action)"))
                 .font(GT.semibold(16)).fixedSize(horizontal: false, vertical: true)
             Text(reason)
                 .font(GT.body(15)).foregroundStyle(GT.inkSecondary)
@@ -122,7 +122,8 @@ struct FreeTableHandCoachView: View {
 
     @ViewBuilder
     private func decision(_ step: PracticeCoachStep) -> some View {
-        let board = Array((table.review?.board ?? []).prefix(table.frame(after: step.stepIndex).boardCount))
+        let frame = table.frame(after: step.stepIndex)
+        let board = Array((table.review?.board ?? []).prefix(frame.boardCount)).compactMap(Card.init)
         Text(FreeTableWords.street(step.street, language: language)).font(GT.title(28))
         if isExample {
             Text(language.text("A 자리로 다시 보는 연습 핸드", "Example hand from seat A"))
@@ -130,51 +131,77 @@ struct FreeTableHandCoachView: View {
                 .foregroundStyle(GT.inkSecondary)
                 .accessibilityIdentifier("coach-example")
         }
-        section(isExample ? language.text("A의 카드", "Seat A’s cards")
-                          : language.text("선택 당시 카드", "What you had"), onTable: true) {
-            cards(table.learnerHole.highCardFirst, size: 54)
-            if !board.isEmpty {
-                cards(board, size: 40)
-                    .accessibilityLabel(language.text("공용 카드 \(board.count)장", "\(board.count) shared cards"))
-            }
-            Text(strengthLine(step)).font(GT.body(15))
-            if step.facts.startingHandTopPercent != nil {
-                Text(language.text("시작 패 순위는 승률과 달라요.", "Hand rank isn’t win probability."))
-                    .font(GT.body(14)).foregroundStyle(GT.onTableSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        if !step.pressure.isEmpty {
-            section(isExample ? language.text("A의 차례 전", "Before seat A acts")
-                              : language.text("차례 전에", "Before your turn")) {
-                ForEach(step.pressure, id: \.seat) { pressure in
-                    Text(pressureLine(pressure, street: step.street)).font(GT.body(15))
-                }
-            }
-        }
-        if step.facts.toCall > 0 {
-            section(language.text("가격", "The price")) {
-                Text(priceLine(step)).font(GT.body(15)).monospacedDigit()
-            }
-        }
-        if !isExample {
-            section(language.text("초보자 차트", "The beginner chart says")) {
-                let facts = step.facts
-                let advice = FreeTableWords.chartAdvice(
-                    step.strength, recommendation: step.recommendation,
-                    isRefundedCall: facts.netCallCost == 0 && !facts.hasPendingOpponentCall,
-                    language: language)
-                Text(advice).font(GT.body(15))
-            }
-        }
+        TableSurface(seats: replaySeats(frame), center: TableCenter(board: board, reservesBoard: true,
+            potTotal: language.text("팟 \(frame.pot)칩", "Pot \(frame.pot)")))
+            .accessibilityIdentifier("coach-table")
         section(isExample ? language.text("A의 행동", "Seat A’s move")
-                          : language.text("선택한 행동", "You chose")) {
+                          : language.text("선택한 행동", "Choice")) {
             Text(actionLine(step)).font(GT.semibold(17))
+            if step.facts.toCall > 0 {
+                Text(language.text("팟 \(step.facts.pot)칩 · 콜 \(step.facts.toCall)칩",
+                                   "Pot \(step.facts.pot) · Call \(step.facts.toCall)"))
+                    .font(GT.body(14).monospacedDigit())
+            }
             if !isExample {
                 Text(verdictLine(step.verdict)).font(GT.semibold(15))
                     .foregroundStyle(step.verdict == .risky ? GT.cta : GT.ink)
                     .accessibilityIdentifier("coach-verdict")
             }
+        }
+        section(language.text("선택 자세히 보기", "Decision details")) {
+            DisclosureGroup(language.text("판단 근거", "Why this choice?")) {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(strengthLine(step))
+                    if step.facts.startingHandTopPercent != nil {
+                        Text(language.text("시작 패 순위는 승률과 달라요.", "Hand rank isn’t win probability."))
+                    }
+                    if step.facts.toCall > 0 { Text(priceLine(step)) }
+                    if !isExample {
+                        let facts = step.facts
+                        Text(FreeTableWords.chartAdvice(step.strength, recommendation: step.recommendation,
+                            isRefundedCall: facts.netCallCost == 0 && !facts.hasPendingOpponentCall,
+                            language: language))
+                    }
+                    ForEach(step.pressure, id: \.seat) { pressure in
+                        Text(pressureLine(pressure, street: step.street))
+                    }
+                }
+                .font(GT.body(14))
+                .padding(.top, 6)
+                .fixedSize(horizontal: false, vertical: true)
+            }
+            .font(GT.semibold(15))
+            .accessibilityIdentifier("coach-decision-details")
+        }
+    }
+
+    private func replaySeats(_ frame: PracticeTableFrame) -> [TableSeat] {
+        let places: [TableSeat.Place] = switch table.seatCount {
+        case 2: [.bottomTrailing, .topLeading]
+        case 3: [.bottomTrailing, .topLeading, .topTrailing]
+        default: [.bottomTrailing, .bottomLeading, .topLeading, .topTrailing]
+        }
+        return (0..<table.seatCount).map { seat in
+            let out = table.isOut(seat, settled: false)
+            let status: String?
+            if out { status = language.text("탈락", "Out") }
+            else if frame.folded[seat] { status = language.text("폴드", "Folded") }
+            else if let event = frame.lastEvent[seat] {
+                if case .raise(let total) = event.action, event.label == "raise" {
+                    status = language.text("\(total)칩까지 레이즈", "Raise to \(total)")
+                } else {
+                    status = FreeTableWords.event(event, language: language)
+                }
+            } else if frame.stacks[seat] == 0 {
+                status = language.text("올인", "All in")
+            } else { status = nil }
+            return TableSeat(id: "coach-seat-\(seat)", place: places[seat],
+                             name: seatName(seat, in: language), status: status,
+                             tone: seat == 0 ? .action : .neutral, isActive: seat == 0,
+                             isFolded: frame.folded[seat], isDealer: table.dealer == seat,
+                             hand: seat == 0 ? .faceUp(table.learnerHole.highCardFirst.compactMap(Card.init)) : .none,
+                             stack: out ? nil : frame.stacks[seat], committed: frame.streetCommitted[seat],
+                             isHero: seat == 0)
         }
     }
 

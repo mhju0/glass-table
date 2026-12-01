@@ -32,7 +32,7 @@ final class ProgressionGoldenFileTests: XCTestCase {
                                    "schema12-expanded-course", "schema13-elective-drafts",
                                    "schema14-mastery-review-draft", "schema15-spaced-review-draft",
                                    "schema16-journey-review-draft", "schema17-free-play-quest",
-                                   "schema18-card-ownership-draft"]
+                                   "schema18-card-ownership-draft", "schema19-quick-game-knockouts"]
 
     private func fixture(_ name: String) throws -> Data {
         let url = try XCTUnwrap(Bundle.module.url(forResource: name, withExtension: "json",
@@ -51,8 +51,8 @@ final class ProgressionGoldenFileTests: XCTestCase {
             .filter { $0.lastPathComponent.contains(marker) }
     }
 
-    func testCurrentSchemaVersionIsEighteen() {
-        XCTAssertEqual(ProgressState.currentSchemaVersion, 18)
+    func testCurrentSchemaVersionIsNineteen() {
+        XCTAssertEqual(ProgressState.currentSchemaVersion, 19)
     }
 
     func testEveryFixtureLoadsValidatesRoundTripsAndRegrades() throws {
@@ -105,7 +105,7 @@ final class ProgressionGoldenFileTests: XCTestCase {
                                    "schema10-course-review-correction", "schema11-table-course-drafts",
                                    "schema12-expanded-course", "schema13-elective-drafts",
                                    "schema14-mastery-review-draft", "schema15-spaced-review-draft", "schema16-journey-review-draft",
-                                   "schema17-free-play-quest", "schema18-card-ownership-draft"].contains(name) ? 0 : 3
+                                   "schema17-free-play-quest", "schema18-card-ownership-draft", "schema19-quick-game-knockouts"].contains(name) ? 0 : 3
             XCTAssertEqual(regraded, expectedRegrades, name)
 
             // No key the old build wrote is lost when the current build saves it.
@@ -715,7 +715,7 @@ final class ProgressionGoldenFileTests: XCTestCase {
         let bytes = try fixture("schema17-free-play-quest")
         let s = try store(with: bytes)
         guard case let .loaded(state) = s.load() else { return XCTFail("schema 17 must load") }
-        XCTAssertEqual(state.schemaVersion, 18)
+        XCTAssertEqual(state.schemaVersion, 19)
         XCTAssertEqual(try Data(contentsOf: XCTUnwrap(try files(containing: "schema-17-").first)), bytes)
         XCTAssertEqual(state.freePlayQuest?.correct, 1)
         XCTAssertEqual(state.freePlayQuest?.response?.handID, state.tableState?.handID)

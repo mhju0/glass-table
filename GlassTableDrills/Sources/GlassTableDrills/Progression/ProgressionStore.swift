@@ -167,12 +167,15 @@ public struct ProgressionStore {
             }
         }
         // 16 → 17 adds the optional quest for the open Free Play table.
-        if let unit = state.unitA, unit.selection != nil, let activity = unit.activity, activity.pick != nil {
+        if state.schemaVersion < 18, let unit = state.unitA, unit.selection != nil, let activity = unit.activity, activity.pick != nil {
             upgraded.unitACardDraft = CardOwnershipDraft(legacyChoiceActivityID: activity.id)
         }
-        if let review = state.courseReview, review.selection != nil,
+        if state.schemaVersion < 18, let review = state.courseReview, review.selection != nil,
            let activity = review.activity, activity.pick != nil {
             upgraded.courseReviewCardDraft = CardOwnershipDraft(legacyChoiceActivityID: activity.id)
+        }
+        if let table = upgraded.tableState, table.isGameOver {
+            upgraded.finishQuickPlay(table)
         }
         return upgraded
     }
@@ -296,6 +299,8 @@ public struct ProgressionStore {
               Set(state.recentHands.map(\.handID)).count == state.recentHands.count,
               state.recentHands.allSatisfy({ DayKey(raw: $0.day) != nil }),
               (try? state.tableState?.validate()) != nil || state.tableState == nil,
+              state.schemaVersion >= 19 || (state.tableState?.usesKnockouts != true
+                  && !state.quickPlaySessions.contains { $0.hands.contains(where: \.usesKnockouts) }),
               state.freePlayQuest.map({ quest in
                   state.schemaVersion >= 17 && state.tableState.map { quest.isValid(for: $0) } == true
               }) ?? true
