@@ -1676,6 +1676,10 @@ enum FreeTableWords {
         let place = table.learnerPlace
         let chips = table.seats[0].stack
         let ordinal = ["1st", "2nd", "3rd", "4th"][place - 1]
+        if table.learnerSharesPlaceAtCap {
+            return language.text("\(table.seatCount)명 중 공동 \(place)등 · \(chips)칩",
+                                 "Tied \(ordinal) of \(table.seatCount) · \(chips) chips")
+        }
         return language.text("\(table.seatCount)명 중 \(place)등 · \(chips)칩",
                              "\(ordinal) of \(table.seatCount) · \(chips) chips")
     }

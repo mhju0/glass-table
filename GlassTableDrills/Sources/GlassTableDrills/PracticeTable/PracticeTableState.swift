@@ -166,19 +166,26 @@ public struct PracticeTableState: Codable, Equatable, Sendable {
         usesKnockouts && (startingStacks[seat] == 0 || (settled && review?.endingStacks[seat] == 0))
     }
 
+    private var hasReachedHandCap: Bool { handLimit.map { handNumber + 1 >= $0 } ?? false }
+
     /// Quick games end at the cap, at a learner bust, or when the last player wins.
     public var isGameOver: Bool {
-        guard let handLimit, street == .finished else { return false }
-        return handNumber + 1 >= handLimit || seats[0].stack == 0
+        guard handLimit != nil, street == .finished else { return false }
+        return hasReachedHandCap || seats[0].stack == 0
             || (usesKnockouts && seats.filter { $0.stack > 0 }.count == 1)
     }
 
     public var learnerPlace: Int {
-        if usesKnockouts, seats[0].stack == 0, let review {
+        if usesKnockouts, !hasReachedHandCap, seats[0].stack == 0, let review {
             return review.learnerKnockoutPlace
         }
         let scores = seats.indices.map { seats[$0].stack - refills[$0] }
         return 1 + scores.filter { $0 > scores[0] }.count
+    }
+
+    public var learnerSharesPlaceAtCap: Bool {
+        usesKnockouts && hasReachedHandCap && street == .finished
+            && seats.dropFirst().contains { $0.stack == seats[0].stack }
     }
 
     /// Call after decoding an imported snapshot before it replaces live progress.

@@ -265,3 +265,23 @@ private func finishHand(_ table: inout PracticeTableState, tag: String) throws {
     #expect(session.id == state.activeQuickPlaySessionID)
     try session.validate()
 }
+
+@Test func reachingTheHandCapRanksTiedBustedSeatsByTheirFinalStacks() throws {
+    var table = PracticeTableState(seed: 37, styles: [.casual, .station, .lag],
+                                   startingStack: 5, handLimit: 4, knockouts: true)
+    let choices: [[PracticeAction]] = [[.fold], [.call, .fold], [], []]
+    for (hand, actions) in choices.enumerated() {
+        if hand > 0 { try table.nextHand(handID: "hand-\(hand)") }
+        try table.advanceBots()
+        for action in actions {
+            try table.apply(action, actionID: "act-\(table.events.count)")
+            try table.advanceBots()
+        }
+        try #require(table.street == .finished)
+    }
+    #expect(table.review?.startingStacks == [1, 4, 5, 10])
+    #expect(table.seats.map(\.stack) == [0, 2, 0, 18])
+    #expect(table.isGameOver)
+    #expect(table.learnerSharesPlaceAtCap)
+    #expect(table.learnerPlace == 3)
+}
