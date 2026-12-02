@@ -666,6 +666,7 @@ final class ProgressionGoldenFileTests: XCTestCase {
         XCTAssertEqual(review.retryCount, 1)
         XCTAssertEqual(review.setCount, 2)
         expected.courseReview = review
+        expected.reviewOpenAtUpgrade = 104
         XCTAssertEqual(state, expected)
     }
 
@@ -830,6 +831,7 @@ final class ProgressionGoldenFileTests: XCTestCase {
         guard case let .loaded(state) = s.load() else { return XCTFail("schema 16 must load") }
         var expected = try JSONDecoder().decode(ProgressState.self, from: bytes)
         expected.schemaVersion = ProgressState.currentSchemaVersion
+        expected.reviewOpenAtUpgrade = 5
         XCTAssertEqual(state, expected)
         XCTAssertEqual(try files(containing: "schema-16-").map { try Data(contentsOf: $0) }, [bytes])
         XCTAssertNil(state.freePlayQuest)
