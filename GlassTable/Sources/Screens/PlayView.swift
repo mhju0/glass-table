@@ -221,6 +221,10 @@ struct PlayView: View {
     private static var demoTableOpened = false
 
     private func configureQuickReview(stopAtHand: Int? = nil) {
+        // GT_DEMO_BRIDGE=1: the call-price lesson is studied, so replays offer its question.
+        if ProcessInfo.processInfo.environment["GT_DEMO_BRIDGE"] == "1" {
+            _ = model.finishTableUnitDemo(.chips, expectedEpoch: model.epoch)
+        }
         do {
             if model.state.tableState == nil {
                 guard try model.startTable(seed: 97, styles: [.tag, .station, .lag],

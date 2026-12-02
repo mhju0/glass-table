@@ -386,8 +386,12 @@ final class ProgressionModelTests: XCTestCase {
         XCTAssertTrue(model.applyCourseReview(.submit, from: draft, expectedEpoch: epoch))
         XCTAssertEqual(model.state.courseReview?.coveredCount, 1)
         XCTAssertEqual(ProgressionModel(store: store).state, model.state)
+        // The graded answer is kept in schema 20 history; nothing else changes.
+        XCTAssertEqual(model.state.reviewHistory?.count, 1)
+        XCTAssertEqual(model.state.reviewHistory?.first?.firstTry, true)
         var equivalent = model.state
         equivalent.courseReview = nil
+        equivalent.reviewHistory = nil
         equivalent.revision = before.revision
         XCTAssertEqual(equivalent, before)
 

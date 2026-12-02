@@ -494,6 +494,17 @@ final class ProgressionModel {
         return earlier.isEmpty || commit { $0.tableCourse = earlier }
     }
 
+    /// Finishes one unit, so its lessons count as studied (the replay bridge's demo).
+    func finishTableUnitDemo(_ unit: TableCourseUnit, expectedEpoch: UUID) -> Bool {
+        guard expectedEpoch == epoch, state.progress(in: unit)?.phase != .finished,
+              let sample = Self.tableCourseSample(unit, stopAt: nil) else { return false }
+        return commit {
+            var units = $0.tableCourse ?? [:]
+            units[unit.rawValue] = sample
+            $0.tableCourse = units
+        }
+    }
+
     private static func tableCourseSample(_ unit: TableCourseUnit, stopAt lesson: TableCourseLesson?)
         -> TableCourseProgress? {
         var sample = TableCourseProgress(unit: unit)

@@ -384,6 +384,7 @@ private struct BackupRestoreView: View {
                             language.text("진행 기록을 파일로 보관해요", "Save a copy of your local progress."), chevron: true)
                     }
                     .buttonStyle(GTPress())
+                    .accessibilityIdentifier("backup-export")
                     Divider().padding(.leading, 56)
                     // Without this row a backup was write-only: the recovery importer
                     // only appears once the store is *corrupt*, so a healthy reset or
@@ -400,6 +401,7 @@ private struct BackupRestoreView: View {
                     }
                     .buttonStyle(GTPress())
                     .disabled(isReadingImport)
+                    .accessibilityIdentifier("backup-import")
                     .fileImporter(isPresented: $importingBackup,
                                   allowedContentTypes: [.json]) { result in
                         switch result {
@@ -440,6 +442,7 @@ private struct BackupRestoreView: View {
                     }
                     .buttonStyle(GTPress())
                     .disabled(isReadingImport)
+                    .accessibilityIdentifier("backup-reset")
                 }
                 .gtCard()
             }

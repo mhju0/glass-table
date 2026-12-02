@@ -384,14 +384,15 @@ struct RootView: View {
             // Screenshot hooks, same pattern as M1's GT_DEMO_*: synthetic taps never
             // reach Simulator content, so any screen past the first tab is otherwise
             // unverifiable (spec §10.6).
-            //   GT_DEMO_TAB=path|today|records|settings (records opens Learn's Progress page)
+            //   GT_DEMO_TAB=path|today|progress|records|settings (progress opens Learn's Progress page;
+            //   records and activity open the Activity page under it, which holds the old records view)
             //   GT_DEMO_NODE=<node id>   opens that node's session
             //   GT_DEMO_FREEPLAY=1 · GT_DEMO_SETTINGS=1
             let env = ProcessInfo.processInfo.environment
             switch env["GT_DEMO_TAB"] {
             case "path", "today", "learn": tab = .learn
-            case "records", "progress": tab = .learn; learnRoute = [.progress]
-            case "activity": tab = .learn; learnRoute = [.progress, .activity]
+            case "progress": tab = .learn; learnRoute = [.progress]
+            case "records", "activity": tab = .learn; learnRoute = [.progress, .activity]
             case "table", "play": tab = .play
             case "settings": tab = .settings
             default: break
