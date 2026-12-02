@@ -81,7 +81,7 @@ final class ExpandedCourseFlowTests: XCTestCase {
         let close = app.buttons["coach-close"]
         XCTAssertTrue(close.waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["coach-example"].exists)
-        XCTAssertTrue(app.staticTexts["Pot 3 · 2 to call"].exists)
+        XCTAssertTrue(app.staticTexts["Pot 3 · Call 2"].exists)
         XCTAssertFalse(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "Break-even equity")).firstMatch.exists)
         attach(app, "capstone-coach-en-light")
         close.tap()

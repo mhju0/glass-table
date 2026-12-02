@@ -49,14 +49,14 @@ final class PlayListTests: XCTestCase {
         XCTAssertFalse(app.buttons["play-continue"].exists, "No open table, no Continue row")
         XCTAssertFalse(app.staticTexts[ko ? "이어하기" : "Continue"].exists)
         XCTAssertTrue(app.staticTexts[ko ? "새 테이블 시작" : "Start a new table"].exists)
-        XCTAssertEqual(quick.label, ko ? "빠른 게임, 각자 40칩. 최대 10핸드예요."
-                                       : "Quick game, 40 chips each. Up to 10 hands.")
+        XCTAssertEqual(quick.label, ko ? "빠른 게임, 각자 40칩. 최대 10핸드예요. 배운 것을 짧게 써 봐요."
+                                       : "Quick game, 40 chips each. Up to 10 hands. A short game to use what you learned.")
         let long = app.buttons["play-long"]
-        XCTAssertEqual(long.label, ko ? "긴 테이블, 각자 100칩. 그만할 때까지 계속해요."
-                                      : "Long table, 100 chips each. Play until you stop.")
+        XCTAssertEqual(long.label, ko ? "긴 테이블, 각자 100칩. 그만할 때까지 계속해요. 선택은 채점하지 않아요."
+                                      : "Long table, 100 chips each. Play until you stop. Choices aren't graded.")
         let graded = app.buttons["play-graded"]
-        XCTAssertEqual(graded.label, ko ? "1:1 채점 연습, 선택마다 평가를 받아요."
-                                        : "Graded 1:1 practice, Get feedback on each choice.")
+        XCTAssertEqual(graded.label, ko ? "1:1 채점 연습, 선택마다 평가를 받아요. 레슨 기록과는 따로 세요."
+                                        : "Graded 1:1 practice, Get feedback on each choice. Kept apart from lesson progress.")
         XCTAssertLessThan(quick.frame.maxY, long.frame.minY + 1)
         XCTAssertLessThan(long.frame.maxY, graded.frame.minY + 1)
         XCTAssertFalse(app.buttons["play-quick-history"].exists, "Nothing saved, nothing to look back on")

@@ -35,15 +35,40 @@ extension XCUIApplication {
         lesson.tap()
     }
 
-    /// The lesson review lives on the Progress tab.
-    func openCourseReviewFromProgress(file: StaticString = #filePath, line: UInt = #line) {
-        let tab = tabBars.buttons.element(boundBy: 2)
-        XCTAssertTrue(tab.waitForExistence(timeout: 15), "Progress tab", file: file, line: line)
+    /// Scrolls the current screen until `element` can be tapped.
+    func reveal(_ element: XCUIElement, _ name: String, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(element.waitForExistence(timeout: 15), name, file: file, line: line)
+        for _ in 0..<10 where !element.isHittable {
+            if element.frame.minY > frame.midY { swipeUp() } else { swipeDown() }
+        }
+        XCTAssertTrue(element.isHittable, name, file: file, line: line)
+    }
+
+    /// Progress opens from the Learn tab (D68).
+    func openProgress(file: StaticString = #filePath, line: UInt = #line) {
+        let tab = tabBars.buttons.element(boundBy: 0)
+        XCTAssertTrue(tab.waitForExistence(timeout: 15), "Learn tab", file: file, line: line)
         tab.tap()
+        let row = buttons["learn-progress"]
+        reveal(row, "My progress", file: file, line: line)
+        row.tap()
+        XCTAssertTrue(descendants(matching: .any)["progress-page"].waitForExistence(timeout: 10),
+                      "Progress page", file: file, line: line)
+    }
+
+    /// The detailed activity history sits one level under Progress.
+    func openActivity(file: StaticString = #filePath, line: UInt = #line) {
+        openProgress(file: file, line: line)
+        let row = buttons["progress-activity"]
+        reveal(row, "Activity", file: file, line: line)
+        row.tap()
+    }
+
+    /// Browse reviews, reached through Progress.
+    func openCourseReviewFromProgress(file: StaticString = #filePath, line: UInt = #line) {
+        openProgress(file: file, line: line)
         let row = buttons["progress-course-review"]
-        XCTAssertTrue(row.waitForExistence(timeout: 10), "Review lessons", file: file, line: line)
-        for _ in 0..<6 where !row.isHittable { swipeUp() }
-        XCTAssertTrue(row.isHittable, "Review lessons", file: file, line: line)
+        reveal(row, "Review lessons", file: file, line: line)
         row.tap()
     }
 }

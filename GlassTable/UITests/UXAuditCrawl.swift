@@ -311,7 +311,7 @@ final class UXAuditCrawl: XCTestCase {
         rec.flow("learn-returning", section: "배우기 탭", title: "배우기 탭 · 진행 중인 사용자",
                  summary: "몇 레슨을 마치고 복습할 주제가 쌓인 상태(데모 진행 데이터)의 배우기 탭과 복습 한 번이에요.")
         rec.shot("배우기 탭 (진행 중)", after: "앱 실행 (진행 중인 데이터)")
-        let review = app.buttons["learn-review"]
+        let review = app.buttons["learn-browse-reviews"]
         if review.waitForExistence(timeout: 3) {
             let label = review.label
             tap(review, "복습")
@@ -628,7 +628,8 @@ final class UXAuditCrawl: XCTestCase {
             let open = { [self] in
                 launch(pathNode: seeded ? nil : "u1-showdown", seed: seeded)
                 XCTAssertTrue(tabs())
-                tap(app.tabBars.buttons["기록"], "기록 탭")
+                tap(app.tabBars.buttons["배우기"], "배우기 탭")
+                tap(app.buttons["learn-progress"], "내 학습 기록")
                 pause(1)
             }
             open()
@@ -699,7 +700,7 @@ final class UXAuditCrawl: XCTestCase {
     /// tap starts from a fresh launch at the same place, so one control's result never
     /// changes the next. Dialogs that would erase or overwrite progress are cancelled.
     private func exploreButtons(skip: [String], limit: Int, reopen: () -> Void) {
-        let tabLabels: Set<String> = ["배우기", "플레이", "기록", "설정"]
+        let tabLabels: Set<String> = ["배우기", "플레이", "설정"]
         var seen = Set<String>()
         var queue: [(label: String, id: String)] = []
         for _ in 0..<10 {

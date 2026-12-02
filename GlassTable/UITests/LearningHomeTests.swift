@@ -1,0 +1,136 @@
+// Copyright (c) 2026 Michael Ju (github.com/mhju0)
+import XCTest
+
+/// D68 (owner, 2026-12-02): Progress opens from Learn as a flat ledger, Settings keeps
+/// file actions on one Backup and restore page, and a saved game's replay can open a
+/// course question and come back to the same step, even after a relaunch.
+final class LearningHomeTests: XCTestCase {
+    override func setUpWithError() throws { continueAfterFailure = false }
+
+    private func launch(_ code: String, _ environment: [String: String], store: String = UUID().uuidString,
+                        ax: Bool = false) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(\(code))", "-glassTable.language", code == "ko" ? "korean" : "english"]
+        if ax { app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"] }
+        app.launchEnvironment = ["GT_TEST_STORE_ID": store, "GT_TEST_FIRST_LESSON": "0",
+                                 "GT_DEMO_LANGUAGE": code].merging(environment) { _, new in new }
+        app.launch()
+        return app
+    }
+
+    private func capture(_ app: XCUIApplication, _ name: String) {
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = name; shot.lifetime = .keepAlways; add(shot)
+    }
+
+    func testENFreshProgressSaysNotYetAndNeverZeroOfZero() { freshProgress("en", ax: false) }
+    func testKOFreshProgressSaysNotYetAndNeverZeroOfZero() { freshProgress("ko", ax: false) }
+    func testKOAXFreshProgressReachesActivityAndBack() { freshProgress("ko", ax: true) }
+
+    private func freshProgress(_ code: String, ax: Bool) {
+        let ko = code == "ko"
+        let app = launch(code, [:], ax: ax)
+        app.openProgress()
+        let first = app.descendants(matching: .any)["progress-lesson-first"]
+        XCTAssertTrue(first.waitForExistence(timeout: 10))
+        XCTAssertTrue(first.label.contains(ko ? "아직 없어요" : "Not yet"), first.label)
+        let zero = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@ OR label CONTAINS %@",
+                                                        "0 of 0", "0개 중 0"))
+        XCTAssertEqual(zero.count, 0, "A count with no answers never reads 0 of 0")
+        XCTAssertTrue(app.descendants(matching: .any)["progress-next"].exists)
+        capture(app, "\(code)-\(ax ? "ax5" : "large")-progress-fresh")
+        app.openActivity()
+        XCTAssertTrue(app.buttons["records-details"].waitForExistence(timeout: 10))
+        app.buttons["activity-back"].tap()
+        XCTAssertTrue(app.buttons["progress-back"].waitForExistence(timeout: 10))
+        app.buttons["progress-back"].tap()
+        XCTAssertTrue(app.learnDeck.waitForExistence(timeout: 10))
+        XCTAssertEqual(app.tabBars.buttons.count, 3)
+    }
+
+    func testENBackupPageKeepsResetLastAndApart() { backup("en") }
+    func testKOBackupPageKeepsResetLastAndApart() { backup("ko") }
+
+    private func backup(_ code: String) {
+        let app = launch(code, ["GT_DEMO_SETTINGS": "1"])
+        let row = app.buttons["settings-backup"]
+        app.reveal(row, "Backup and restore")
+        row.tap()
+        let export = app.buttons["backup-export"]
+        let restore = app.buttons["backup-import"]
+        let reset = app.buttons["backup-reset"]
+        XCTAssertTrue(export.waitForExistence(timeout: 10))
+        XCTAssertTrue(restore.exists && reset.exists)
+        XCTAssertLessThan(export.frame.maxY, restore.frame.minY + 1)
+        XCTAssertGreaterThan(reset.frame.minY, restore.frame.maxY + 4, "Reset sits apart, after the file actions")
+        capture(app, "\(code)-backup-page")
+        app.buttons["backup-back"].tap()
+        XCTAssertTrue(app.buttons["settings-language"].waitForExistence(timeout: 10))
+    }
+
+    /// The replay offers the call-price question once that lesson is studied; closing it
+    /// lands on the same step, and an interrupted question still finds its way back.
+    func testENReplayBridgeReturnsToTheSameStepAfterARelaunch() throws {
+        let store = UUID().uuidString
+        let app = launch("en", ["GT_DEMO_TAB": "play", "GT_DEMO_PRACTICE": "1", "GT_DEMO_QUICK_REVIEW": "1",
+                                "GT_DEMO_BRIDGE": "1", "GT_DEMO_REDUCE_MOTION": "1"], store: store)
+        let menu = app.buttons["free-game-menu"]
+        XCTAssertTrue(menu.waitForExistence(timeout: 20))
+        menu.tap()
+        app.buttons["Game review"].tap()
+        let scroll = app.scrollViews["quick-game-scroll"]
+        XCTAssertTrue(scroll.waitForExistence(timeout: 10))
+        let bridge = app.buttons["coach-bridge-call-price"]
+        let progress = app.staticTexts["coach-progress"]
+        var step: String?
+        handLoop: for hand in 1...10 {
+            let button = app.buttons["archive-hand-\(hand)"]
+            for _ in 0..<25 where !button.isHittable { scroll.swipeUp() }
+            button.tap()
+            revealHandReviewDetails(in: app).tap()
+            XCTAssertTrue(progress.waitForExistence(timeout: 5))
+            for _ in 0..<8 {
+                if bridge.exists {
+                    let coachScroll = app.scrollViews["coach-scroll"]
+                    for _ in 0..<6 where !bridge.isHittable { coachScroll.swipeUp() }
+                    step = progress.label
+                    break handLoop
+                }
+                guard app.buttons["coach-next"].exists else { break }
+                app.buttons["coach-next"].tap()
+            }
+            app.buttons["coach-close"].tap()
+            let closeRecap = app.buttons["free-progress-close"]
+            XCTAssertTrue(closeRecap.waitForExistence(timeout: 5))
+            closeRecap.tap()
+        }
+        let saved = try XCTUnwrap(step, "No replay step with a price offered the question")
+        XCTAssertTrue(bridge.isHittable)
+        capture(app, "en-bridge-offered")
+        bridge.tap()
+        let close = app.buttons["course-review-close"]
+        XCTAssertTrue(close.waitForExistence(timeout: 10))
+        capture(app, "en-bridge-question")
+        close.tap()
+        XCTAssertTrue(progress.waitForExistence(timeout: 10))
+        XCTAssertEqual(progress.label, saved, "Closing the question returns to the same step")
+
+        // Leave through the question, then relaunch: Play offers the way back.
+        bridge.tap()
+        XCTAssertTrue(close.waitForExistence(timeout: 10))
+        app.terminate()
+        let relaunched = launch("en", ["GT_DEMO_TAB": "play"], store: store)
+        let back = relaunched.buttons["play-replay-return"]
+        XCTAssertTrue(back.waitForExistence(timeout: 15))
+        capture(relaunched, "en-play-replay-return")
+        back.tap()
+        let reopened = relaunched.staticTexts["coach-progress"]
+        XCTAssertTrue(reopened.waitForExistence(timeout: 15))
+        XCTAssertEqual(reopened.label, saved, "The relaunch reopens the saved step")
+        relaunched.buttons["coach-close"].tap()
+        relaunched.terminate()
+        let cleared = launch("en", ["GT_DEMO_TAB": "play"], store: store)
+        XCTAssertTrue(cleared.buttons["play-quick"].waitForExistence(timeout: 15))
+        XCTAssertFalse(cleared.buttons["play-replay-return"].exists, "Closing the replay clears the return point")
+    }
+}

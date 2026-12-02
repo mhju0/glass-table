@@ -46,11 +46,11 @@ final class DeviceFeedbackSettingsTests: XCTestCase {
 
     private struct Words {
         let tabs: [String], settings: String, learn: String
-        static let english = Words(tabs: ["Learn", "Play", "Progress", "Settings"],
-                                   settings: "Play & feedback",
+        static let english = Words(tabs: ["Learn", "Play", "Settings"],
+                                   settings: "Language and display",
                                    learn: "More to try")
-        static let korean = Words(tabs: ["배우기", "플레이", "기록", "설정"],
-                                  settings: "플레이와 피드백",
+        static let korean = Words(tabs: ["배우기", "플레이", "설정"],
+                                  settings: "언어와 화면",
                                   learn: "더 해보기")
     }
 
@@ -81,7 +81,7 @@ final class DeviceFeedbackSettingsTests: XCTestCase {
                           file: file, line: line)
             XCTAssertFalse(tabs[stale].exists, file: file, line: line)
         }
-        tabs.element(boundBy: 3).tap()
+        tabs.element(boundBy: 2).tap()
         XCTAssertTrue(app.staticTexts[now.settings].waitForExistence(timeout: 5), file: file, line: line)
         XCTAssertFalse(app.staticTexts[old.settings].exists, file: file, line: line)
     }

@@ -40,20 +40,18 @@ final class BeginnerReleaseTests: XCTestCase {
         XCTAssertEqual(Set(labels).count, 1, "An old preference must not change the learning language")
     }
 
-    func testFourTabsWithoutExperienceQuestion() {
+    func testThreeTabsWithoutExperienceQuestion() {
         let app = app()
         app.launch()
         let tabs = app.tabBars.buttons
         let learn = tabs["Learn"]
         let play = tabs["Play"]
-        let progress = tabs["Progress"]
         let settings = tabs["Settings"]
         XCTAssertTrue(learn.waitForExistence(timeout: 15))
-        XCTAssertEqual(tabs.count, 4)
-        XCTAssertTrue(play.exists && progress.exists && settings.exists)
+        XCTAssertEqual(tabs.count, 3, "Progress lives inside Learn (D68)")
+        XCTAssertTrue(play.exists && settings.exists)
         XCTAssertLessThan(learn.frame.midX, play.frame.midX)
-        XCTAssertLessThan(play.frame.midX, progress.frame.midX)
-        XCTAssertLessThan(progress.frame.midX, settings.frame.midX)
+        XCTAssertLessThan(play.frame.midX, settings.frame.midX)
         XCTAssertGreaterThanOrEqual(settings.frame.width, 44)
         XCTAssertGreaterThanOrEqual(settings.frame.height, 44)
         XCTAssertFalse(app.buttons["language-menu"].exists)
@@ -66,10 +64,10 @@ final class BeginnerReleaseTests: XCTestCase {
         let recheck = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Recheck your starting point")).firstMatch
         app.swipeUp()
         XCTAssertFalse(recheck.exists)
-        app.tabBars.buttons["Progress"].tap()
+        app.openProgress()
         XCTAssertFalse(app.staticTexts["100%"].exists)
-        app.tabBars.buttons["Learn"].tap()
-        XCTAssertTrue(app.buttons["lesson-u1-showdown"].exists)
+        app.buttons["progress-back"].tap()
+        XCTAssertTrue(app.buttons["lesson-u1-showdown"].waitForExistence(timeout: 10))
     }
 
     func testOpeningGuideResumesWithoutMandatoryPlacement() {
@@ -128,9 +126,10 @@ final class BeginnerReleaseTests: XCTestCase {
     func testTableHabitsShowAProgressLineAndKeepTheEvidenceOneTapDown() {
         let app = app()
         app.launch()
-        XCTAssertTrue(app.tabBars.buttons["Progress"].waitForExistence(timeout: 15))
-        app.tabBars.buttons["Progress"].tap()
-        app.buttons["records-details"].tap()
+        app.openActivity()
+        let details = app.buttons["records-details"]
+        app.reveal(details, "Where to look next")
+        details.tap()
         let headline = app.staticTexts["Not enough hands yet"]
         for _ in 0..<4 where !headline.exists { app.swipeUp() }
         XCTAssertTrue(headline.exists)
@@ -303,9 +302,9 @@ final class BeginnerReleaseTests: XCTestCase {
                                "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         app.launch()
         let tabs = app.tabBars.buttons
-        let titles = code == "ko" ? ["배우기", "플레이", "기록", "설정"] : ["Learn", "Play", "Progress", "Settings"]
-        XCTAssertTrue(tabs[titles[3]].waitForExistence(timeout: 15))
-        tabs[titles[3]].tap()
+        let titles = code == "ko" ? ["배우기", "플레이", "설정"] : ["Learn", "Play", "Settings"]
+        XCTAssertTrue(tabs[titles[2]].waitForExistence(timeout: 15))
+        tabs[titles[2]].tap()
         let version = app.staticTexts[code == "ko" ? "버전" : "Version"]
         XCTAssertTrue(version.waitForExistence(timeout: 10))
         let values = app.staticTexts.matching(NSPredicate(format: "label MATCHES %@", #"[0-9]+(?:\.[0-9]+)* \([0-9]+\)"#))
