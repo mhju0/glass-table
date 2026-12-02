@@ -50,6 +50,14 @@ public enum LearnPathLesson: Hashable, Sendable {
     case unitB(UnitBLesson)
     case table(TableCourseLesson)
 
+    public var unit: LearnPathUnit {
+        switch self {
+        case .unitA: .unitA
+        case .unitB: .unitB
+        case .table(let lesson): .table(lesson.unit)
+        }
+    }
+
     public var id: String {
         switch self {
         case .unitA(let lesson): lesson.rawValue
@@ -298,7 +306,7 @@ public struct LearnPath: Equatable, Sendable {
         case .unitB:
             guard let progress = state.unitB else { return nil }
             let resumes = switch progress.phase {
-            case .lesson: progress.stepNumber > 1 || progress.selection != nil
+            case .lesson: progress.stepNumber > 1 || progress.selection != nil || !progress.selectedCardIndices.isEmpty
             case .pairLesson: state.pairLesson != nil
             case .retry, .results, .finished: true
             }

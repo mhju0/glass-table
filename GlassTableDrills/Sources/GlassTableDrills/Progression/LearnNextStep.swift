@@ -14,6 +14,7 @@ public struct LearnNextStep: Equatable, Sendable {
         /// An unfinished older skill review.
         case resumeSkillReview
         case resumePairLesson
+        case resumeLesson(LearnPathLesson)
         /// A started one-pair follow-up question.
         case resumePairFollowUp(PairLessonFollowUpKind)
         /// Next-day fresh questions are due.
@@ -71,6 +72,8 @@ public struct LearnNextStep: Equatable, Sendable {
             primary = .resumePairFollowUp(pairStarted)
         } else if path.currentUnit.cards.contains(where: { $0.status == .current && $0.resumes }) {
             primary = .lesson
+        } else if let card = path.units.lazy.flatMap(\.cards).first(where: { $0.status == .started }) {
+            primary = .resumeLesson(card.lesson)
         } else if let pairLesson = state.pairLesson, pairLesson.phase != .finished {
             primary = .resumePairLesson
         } else if freshDue > 0 {
@@ -125,7 +128,7 @@ public struct LearningEvidence: Equatable, Sendable {
                                  .fullHouse, .fourOfAKind, .straightFlush, .bestFive, .kickers, .highCardRanks,
                                  .twoPairRanks, .fullHouseRanks, .boardPlays, .journeyShowdown].contains(skill)
             case .callPrice: [.d5, .h2, .h3, .h4, .h5, .h6, .journeyPrice].contains(skill)
-            case .position: [.c1, .c2, .c3, .c7, .c8, .e5, .journeyPosition].contains(skill)
+            case .position: [.c1, .c2, .c3, .c7, .c8, .c9, .e5, .journeyPosition].contains(skill)
             }
         }
     }

@@ -227,7 +227,8 @@ struct RootView: View {
         TabView(selection: $tab) {
             NavigationStack(path: $learnRoute) {
                 LearnView(onOpenNode: { journey.present(.lesson($0)) },
-                          onOpenCourseReview: { openCourseReview($0) },
+                          onOpenCourseReview: openCourseReview,
+                          onStartNewReview: { journey.present(.courseReview($0, newQuestions: true)) },
                           onOpenPractice: { practiceConcept = $0 },
                           onChoosePractice: { showFreePlay = true },
                           onOpenBasics: { journey.present(.basics) },
@@ -289,8 +290,8 @@ struct RootView: View {
             }
         }) {
             NavigationStack {
-                if case let .courseReview(scope)? = journey.presented {
-                    CourseReviewView(initialScope: scope, onStartLesson: startLessonFromCourseReview,
+                if case let .courseReview(scope, newQuestions)? = journey.presented {
+                    CourseReviewView(initialScope: scope, startsNewQuestions: newQuestions, onStartLesson: startLessonFromCourseReview,
                                      onSkillReview: {
                                          opensSkillReviewAfterCourse = true
                                          journey.close()

@@ -34,6 +34,9 @@ struct NextStepCopy {
             return .init(title: language.text("기술 복습 이어서 풀기", "Resume your skill review"),
                          detail: language.text("하던 문제에서 이어가요.", "Pick up at the question you left."),
                          action: language.text("이어서", "Continue"), id: "learn-review")
+        case .resumeLesson(let lesson):
+            return .init(title: lesson.title(in: language), detail: lesson.unit.title(in: language),
+                         action: language.text("이어서", "Continue"), id: "learn-resume-course-lesson")
         case .resumePairLesson:
             return .init(title: language.text("원 페어 비교 이어서 풀기", "Continue comparing one-pair hands"),
                          detail: language.text("하던 패에서 이어가요.", "Resume with your saved hand."),

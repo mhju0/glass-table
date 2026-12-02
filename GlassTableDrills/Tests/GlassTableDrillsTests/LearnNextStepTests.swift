@@ -73,6 +73,15 @@ final class LearnNextStepTests: XCTestCase {
         XCTAssertEqual(behindResults.secondary, [.reviewResults(.unitA)])
     }
 
+    func testOutOfOrderLessonResumesItsOwnCardWithoutMovingTheCourse() throws {
+        var later = TableCourseProgress(unit: .turns)
+        XCTAssertTrue(later.apply(.advance))
+        XCTAssertTrue(later.apply(.select(try XCTUnwrap(later.activity?.correctChoice))))
+        let state = ProgressState(tableCourse: [later.unit.rawValue: later])
+        XCTAssertEqual(LearnPath(state: state).currentUnit.unit, .unitA)
+        XCTAssertEqual(step(state).primary, .resumeLesson(.table(later.lesson)))
+    }
+
     func testPairFollowUpLeadsUntilAnsweredAndCountsAsReviewEvidence() throws {
         var lesson = PairLessonProgress(seed: 17)
         XCTAssertTrue(lesson.apply(.advance))
@@ -351,9 +360,10 @@ final class LearnNextStepTests: XCTestCase {
             ReviewAnswerRecord(day: today, source: .courseReview, skill: .h3, firstTry: true, correct: false),
             ReviewAnswerRecord(day: today, source: .missedTopics, skill: .journeyPosition, firstTry: true, correct: true),
         ]
+        state.reviewHistory?.append(.init(day: today, source: .courseReview, skill: .c9, firstTry: true, correct: false))
         let evidence = LearningEvidence(state: state)
         XCTAssertEqual(evidence.pilot[.callPrice], .init(right: 1, total: 2))
-        XCTAssertEqual(evidence.pilot[.position], .init(right: 1, total: 1))
+        XCTAssertEqual(evidence.pilot[.position], .init(right: 1, total: 2))
         XCTAssertEqual(evidence.pilot[.handRankings], .init())
         XCTAssertEqual(evidence.lessonCount, LearnPath(state: state).lessonCount)
         XCTAssertTrue(evidence.hasCourseHistory)

@@ -524,6 +524,7 @@ final class ProgressionModel {
 
     @discardableResult
     func beginCourseReview(_ scope: CourseReviewScope, expectedEpoch: UUID,
+                           replacingFinished: Bool = false,
                            returnPoint: ReplayReturnPoint? = nil,
                            seed: UInt64 = UInt64.random(in: UInt64.min...UInt64.max)) -> Bool {
         guard expectedEpoch == epoch, unreadable == nil, saveError == nil else { return false }
@@ -539,7 +540,8 @@ final class ProgressionModel {
         var base = state
         let closing = state.courseReview
         if let closing {
-            if closing.scope == scope && (returnPoint == nil || closing.phase != .finished) {
+            let wantsNewQuestions = replacingFinished || returnPoint != nil
+            if closing.scope == scope && (closing.phase != .finished || !wantsNewQuestions) {
                 if let returnPoint { return saveReplayReturn(returnPoint, expectedEpoch: expectedEpoch) }
                 return true
             }
@@ -592,15 +594,6 @@ final class ProgressionModel {
         guard expectedEpoch == epoch else { return false }
         if state[keyPath: path] == draft { return true }
         return commit(startsDetailedTracking: false) { $0[keyPath: path] = draft }
-    }
-
-    /// Starting new questions closes results already kept in history, including results
-    /// of the same scope, which opening that scope would otherwise show again.
-    @discardableResult
-    func closeRecordedCourseReview(expectedEpoch: UUID) -> Bool {
-        guard expectedEpoch == epoch, let review = state.courseReview, review.phase == .finished,
-              review.seed != state.reviewOpenAtUpgrade else { return false }
-        return closeFinishedCourseReview(from: review, expectedEpoch: expectedEpoch)
     }
 
     @discardableResult

@@ -14,6 +14,7 @@ struct LearnView: View {
     let onOpenNode: (CurriculumNode) -> Void
     /// A finished lesson's replay: fresh questions on that lesson or its unit.
     let onOpenCourseReview: (CourseReviewScope?) -> Void
+    let onStartNewReview: (CourseReviewScope) -> Void
     /// Five questions on one skill, the round the practice screen runs.
     let onOpenPractice: (Concept) -> Void
     /// The practice screen's skill picker, the way on once every lesson is passed (D38).
@@ -240,10 +241,9 @@ struct LearnView: View {
         case .resumeCourseReview(let scope): onOpenCourseReview(scope)
         case .resumeSkillReview: onOpenSkillReview()
         case .resumePairLesson: onOpenPairLesson()
+        case .resumeLesson(let lesson): openUnit(lesson.unit)
         case .resumePairFollowUp(let kind), .pairFollowUp(let kind): onOpenPairFollowUp(kind)
-        case .freshQuestions:
-            _ = model.closeRecordedCourseReview(expectedEpoch: model.epoch)
-            onOpenCourseReview(.spacedMastery)
+        case .freshQuestions: onStartNewReview(.spacedMastery)
         case .lesson:
             let path = path
             if let card = path.currentUnit.cards.first(where: { $0.status == .current || $0.status == .started }) {
@@ -351,9 +351,7 @@ struct LearnView: View {
                 switch item {
                 case .reviewResults(let scope): onOpenCourseReview(scope)
                 case .skillReview, .skillReviewResults: onOpenSkillReview()
-                case .missedTopics:
-                    _ = model.closeRecordedCourseReview(expectedEpoch: model.epoch)
-                    onOpenCourseReview(.journeyPractice)
+                case .missedTopics: onStartNewReview(.journeyPractice)
                 }
             } label: {
                 Label(copy.title, systemImage: "arrow.counterclockwise")
