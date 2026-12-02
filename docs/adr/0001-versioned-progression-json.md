@@ -43,7 +43,7 @@ described below for files written by builds 30 and later.
 
 | Version | Field | Accepted values | Checked in |
 |---|---|---|---|
-| File schema | `schemaVersion` | 1…`ProgressState.currentSchemaVersion` (19). Newer files are refused. | `ProgressionStore.decodeAndValidate` (header read before full decode), `validate(_ ProgressState)` and `load`/`upgrade` |
+| File schema | `schemaVersion` | 1…`ProgressState.currentSchemaVersion` (20). Newer files are refused. | `ProgressionStore.decodeAndValidate` (header read before full decode), `validate(_ ProgressState)` and `load`/`upgrade` |
 | Lesson session format | `activeNodeSession.formatVersion` | 1…`Curriculum.sessionFormat` (2); 1 = five questions, 2 = three | `ProgressionStore.validate(_ NodeSessionSnapshot)` via `Curriculum.sessionConcepts(for:seed:format:)` |
 | Pair lesson content | `pairLesson.contentVersion` | Exactly 1 when `pairLesson` is present | `ProgressionStore.validate(_ ProgressState)` via `PairLessonProgress.isValid` |
 | Pair lesson follow-up | `pairLessonFollowUp.contentVersion` | Exactly 1 when `pairLessonFollowUp` is present | `ProgressionStore.validate(_ ProgressState)` via `PairLessonFollowUpProgress.isValid` |
@@ -205,3 +205,14 @@ schema 18 file is backed up byte-for-byte before the upgrade. The upgrade
 closes a legacy terminal game's archive when its saved hands validate,
 including a single terminal snapshot from an older game with a cap above 100.
 Earlier schemas refuse knockout tables, archives and hand observations.
+
+## Schema 20 · Review history and replay return
+
+Reviews used to delete their answers on Done, so Progress could not show review
+evidence. `reviewHistory` keeps each graded review answer (day, source, skill,
+first try or correction, exact or not), written in the same commit as the answer
+and capped at the newest 400. `replayReturn` stores the hand and coach page an
+optional practice question left from, so Play can reopen that frame after a
+relaunch. Reviews closed before the upgrade cannot be rebuilt; Progress labels
+review counts as kept since the first saved day. A schema 19 file is backed up
+byte-for-byte before the upgrade, and earlier schemas refuse both keys.

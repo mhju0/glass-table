@@ -32,7 +32,8 @@ final class ProgressionGoldenFileTests: XCTestCase {
                                    "schema12-expanded-course", "schema13-elective-drafts",
                                    "schema14-mastery-review-draft", "schema15-spaced-review-draft",
                                    "schema16-journey-review-draft", "schema17-free-play-quest",
-                                   "schema18-card-ownership-draft", "schema19-quick-game-knockouts"]
+                                   "schema18-card-ownership-draft", "schema19-quick-game-knockouts",
+                                   "schema20-review-history"]
 
     private func fixture(_ name: String) throws -> Data {
         let url = try XCTUnwrap(Bundle.module.url(forResource: name, withExtension: "json",
@@ -51,8 +52,31 @@ final class ProgressionGoldenFileTests: XCTestCase {
             .filter { $0.lastPathComponent.contains(marker) }
     }
 
-    func testCurrentSchemaVersionIsNineteen() {
-        XCTAssertEqual(ProgressState.currentSchemaVersion, 19)
+    func testCurrentSchemaVersionIsTwenty() {
+        XCTAssertEqual(ProgressState.currentSchemaVersion, 20)
+    }
+
+    func testSchemaTwentyKeepsReviewHistoryAndReplayReturnAndSchemaNineteenIsBackedUp() throws {
+        guard case let .loaded(state) = try store(with: fixture("schema20-review-history")).load() else {
+            return XCTFail("schema 20 must load")
+        }
+        XCTAssertEqual(state.reviewHistory?.count, 3)
+        XCTAssertEqual(state.reviewHistory?.first?.reviewSkill, .privateCards)
+        XCTAssertEqual(state.replayReturn, ReplayReturnPoint(handID: "first-hand", page: 1))
+        XCTAssertTrue(try files(containing: "schema-").isEmpty, "a current file needs no backup")
+
+        try freshDirectory()
+        let previous = try fixture("schema19-quick-game-knockouts")
+        let s = try store(with: previous)
+        guard case let .loaded(upgraded) = s.load() else { return XCTFail("schema 19 must load") }
+        XCTAssertNil(upgraded.reviewHistory)
+        XCTAssertNil(upgraded.replayReturn)
+        XCTAssertEqual(try files(containing: "schema-19-").map { try Data(contentsOf: $0) }, [previous])
+
+        var invalid = state
+        invalid.replayReturn = ReplayReturnPoint(handID: "", page: 1)
+        try freshDirectory()
+        XCTAssertThrowsError(try store(with: Data()).importData(JSONEncoder().encode(invalid)))
     }
 
     func testSchemaEighteenCannotContainKnockoutObservations() throws {
@@ -213,7 +237,8 @@ final class ProgressionGoldenFileTests: XCTestCase {
                                    "schema10-course-review-correction", "schema11-table-course-drafts",
                                    "schema12-expanded-course", "schema13-elective-drafts",
                                    "schema14-mastery-review-draft", "schema15-spaced-review-draft", "schema16-journey-review-draft",
-                                   "schema17-free-play-quest", "schema18-card-ownership-draft", "schema19-quick-game-knockouts"].contains(name) ? 0 : 3
+                                   "schema17-free-play-quest", "schema18-card-ownership-draft", "schema19-quick-game-knockouts",
+                                   "schema20-review-history"].contains(name) ? 0 : 3
             XCTAssertEqual(regraded, expectedRegrades, name)
 
             // No key the old build wrote is lost when the current build saves it.
@@ -823,7 +848,7 @@ final class ProgressionGoldenFileTests: XCTestCase {
         let bytes = try fixture("schema17-free-play-quest")
         let s = try store(with: bytes)
         guard case let .loaded(state) = s.load() else { return XCTFail("schema 17 must load") }
-        XCTAssertEqual(state.schemaVersion, 19)
+        XCTAssertEqual(state.schemaVersion, ProgressState.currentSchemaVersion)
         XCTAssertEqual(try Data(contentsOf: XCTUnwrap(try files(containing: "schema-17-").first)), bytes)
         XCTAssertEqual(state.freePlayQuest?.correct, 1)
         XCTAssertEqual(state.freePlayQuest?.response?.handID, state.tableState?.handID)

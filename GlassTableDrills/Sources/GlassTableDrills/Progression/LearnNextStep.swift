@@ -1,0 +1,173 @@
+// Copyright (c) 2026 Michael Ju (github.com/mhju0)
+import Foundation
+
+/// The app's one answer to "what next?" (owner, 2026-12-02). Learn and Progress both
+/// read it, so they can never disagree. The first matching rule wins. Open-ended
+/// reviews (older skill review, missed topics, results waiting) are offered beside the
+/// lesson rather than blocking it, since they can recur without end.
+public struct LearnNextStep: Equatable, Sendable {
+    public enum Primary: Equatable, Sendable {
+        /// The opening guide was skipped or left partway.
+        case resumeOpening
+        /// An unfinished course review: its saved question.
+        case resumeCourseReview(CourseReviewScope)
+        /// An unfinished older skill review.
+        case resumeSkillReview
+        /// A started one-pair follow-up question.
+        case resumePairFollowUp(PairLessonFollowUpKind)
+        /// Next-day fresh questions are due.
+        case freshQuestions(count: Int)
+        /// A one-pair follow-up is available.
+        case pairFollowUp(PairLessonFollowUpKind)
+        /// The deck's current lesson.
+        case lesson
+        /// Every lesson is done and nothing is due.
+        case courseComplete
+    }
+
+    public enum Secondary: Equatable, Sendable {
+        case reviewResults(CourseReviewScope)
+        case skillReview(count: Int)
+        case missedTopics(count: Int)
+    }
+
+    public let primary: Primary
+    public let secondary: [Secondary]
+    /// When next-day fresh questions open, if some are scheduled and none is due yet.
+    public let freshQuestionsOpen: DayKey?
+
+    /// - Parameters:
+    ///   - courseDay: the local day reviews are scheduled in (`ProgressionModel.courseReviewDay`).
+    ///   - pairDay: the local day the one-pair follow-up uses.
+    ///   - legacyDue: older skills due now (`ReviewQueue.dueConcepts`).
+    public init(state: ProgressState, courseDay: DayKey, pairDay: DayKey, legacyDue: Int) {
+        let review = state.courseReview
+        let freshDue = state.masteryReviewDue(on: courseDay).count
+        let pair = state.pairLessonFollowUp
+        let pairStarted = PairLessonFollowUpKind.allCases.first { kind in
+            pair?.isAvailable(kind, on: pairDay) == true && pair?.attempt(for: kind)?.selection != nil
+        }
+        let pairAvailable = [PairLessonFollowUpKind.fresh, .review].first { pair?.isAvailable($0, on: pairDay) == true }
+        let path = LearnPath(state: state)
+
+        if state.pendingFirstLesson != nil {
+            primary = .resumeOpening
+        } else if let review, review.phase != .finished {
+            primary = .resumeCourseReview(review.scope)
+        } else if state.activeReviewSession != nil {
+            primary = .resumeSkillReview
+        } else if let pairStarted {
+            primary = .resumePairFollowUp(pairStarted)
+        } else if freshDue > 0, review == nil {
+            primary = .freshQuestions(count: freshDue)
+        } else if let pairAvailable {
+            primary = .pairFollowUp(pairAvailable)
+        } else if !path.isComplete {
+            primary = .lesson
+        } else {
+            primary = .courseComplete
+        }
+
+        var secondary: [Secondary] = []
+        if let review, review.phase == .finished { secondary.append(.reviewResults(review.scope)) }
+        if legacyDue > 0, primary != .resumeSkillReview { secondary.append(.skillReview(count: legacyDue)) }
+        let missed = CourseReviewSession.eligibleSkills(in: state, scope: .journeyPractice, today: courseDay).count
+        if missed > 0, primary != .resumeCourseReview(.journeyPractice) { secondary.append(.missedTopics(count: missed)) }
+        self.secondary = secondary
+
+        let upcoming = state.masteryReview?.values.filter { !$0.finished && $0.dueDay > courseDay }.map(\.dueDay)
+        freshQuestionsOpen = freshDue == 0 ? upcoming?.min() : nil
+    }
+}
+
+
+/// What Progress can say from saved data, with every count's denominator. Only exact
+/// answers count as right; answers with help are never counted as right.
+public struct LearningEvidence: Equatable, Sendable {
+    public struct Tally: Equatable, Sendable {
+        public var right: Int
+        public var total: Int
+        public init(right: Int = 0, total: Int = 0) { self.right = right; self.total = total }
+        mutating func add(_ correct: Bool) { total += 1; if correct { right += 1 } }
+        mutating func add(right: Int, of total: Int) { self.right += right; self.total += total }
+    }
+
+    /// Below this many answers, a count reads "so far" (owner, 2026-12-02).
+    public static let sparseBelow = 5
+
+    public enum PilotSkill: String, CaseIterable, Sendable {
+        case handRankings, callPrice, position
+
+        public func contains(_ skill: CourseReviewSkill) -> Bool {
+            switch self {
+            case .handRankings: skill.rawValue.hasPrefix("b") || skill == .journeyShowdown
+            case .callPrice: [.d5, .h2, .h3, .h4, .h5, .h6, .journeyPrice].contains(skill)
+            case .position: [.c1, .c2, .c3, .c7, .c8, .e5, .journeyPosition].contains(skill)
+            }
+        }
+    }
+
+    public let lessonsDone: Int
+    public let lessonCount: Int
+    public let unitNumber: Int
+    public let unit: LearnPathUnit
+    /// First answers inside lessons, alone.
+    public let lessonFirstAnswers: Tally
+    /// Answers to the same question again after a miss (lessons and reviews).
+    public let sameQuestionAgain: Tally
+    /// First answers to review questions on new hands (schema 20 history and the
+    /// one-pair follow-up).
+    public let reviewFirstAnswers: Tally
+    /// Answers given after opening help. Only the one-pair lesson records it.
+    public let pairLessonAnswersWithHelp: Int
+    public let pilot: [PilotSkill: Tally]
+    /// The first review day kept, if any; earlier reviews were not saved.
+    public let historySince: DayKey?
+
+    public var hasCourseHistory: Bool {
+        lessonsDone > 0 || lessonFirstAnswers.total > 0 || reviewFirstAnswers.total > 0
+    }
+
+    public init(state: ProgressState) {
+        let path = LearnPath(state: state)
+        lessonCount = path.lessonCount
+        lessonsDone = path.units.reduce(0) { $0 + $1.doneCount }
+        unitNumber = path.currentUnit.number
+        unit = path.currentUnit.unit
+
+        var first = Tally(), again = Tally(), review = Tally()
+        for r in state.unitA?.completedResults ?? [] {
+            first.add(right: r.firstRight, of: r.questionCount); again.add(right: r.retryRight, of: r.retryCount)
+        }
+        for r in state.unitB?.completedResults ?? [] {
+            first.add(right: r.firstRight, of: r.questionCount); again.add(right: r.retryRight, of: r.retryCount)
+        }
+        for progress in (state.tableCourse ?? [:]).values {
+            for r in progress.completedResults {
+                first.add(right: r.firstRight, of: r.questionCount); again.add(right: r.retryRight, of: r.retryCount)
+            }
+        }
+        var pilot = Dictionary(uniqueKeysWithValues: PilotSkill.allCases.map { ($0, Tally()) })
+        for record in state.reviewHistory ?? [] {
+            guard let skill = record.reviewSkill else { continue }
+            if record.firstTry {
+                review.add(record.correct)
+                for p in PilotSkill.allCases where p.contains(skill) { pilot[p]?.add(record.correct) }
+            } else {
+                again.add(record.correct)
+            }
+        }
+        for kind in PairLessonFollowUpKind.allCases {
+            guard let attempt = state.pairLessonFollowUp?.attempt(for: kind), attempt.finished,
+                  let correct = attempt.correct else { continue }
+            review.add(correct)
+            pilot[.handRankings]?.add(correct)
+        }
+        lessonFirstAnswers = first
+        sameQuestionAgain = again
+        reviewFirstAnswers = review
+        self.pilot = pilot
+        pairLessonAnswersWithHelp = state.pairLesson?.assistedSoloCount ?? 0
+        historySince = state.reviewHistory?.map(\.day).min()
+    }
+}

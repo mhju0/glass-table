@@ -83,7 +83,12 @@ public struct ProgressOverview: Equatable, Sendable {
         let pastDays = Set(answered.map(\.key.day).filter { $0 <= today })
         daysThisWeek = pastDays.filter { $0 >= weekStart }.count
         daysAway = pastDays.max().flatMap { $0.daysBetween(today, calendar: calendar) }
-        hasHistory = decisions > 0 || records.contains { $0 != nil }
+        // Course lessons and reviews are history too; before this, finishing Unit A alone
+        // still showed "no history yet".
+        let courseResults = (state.unitA?.completedResults.count ?? 0) + (state.unitB?.completedResults.count ?? 0)
+            + (state.tableCourse ?? [:]).values.reduce(0) { $0 + $1.completedResults.count }
+        hasHistory = decisions > 0 || records.contains { $0 != nil } || courseResults > 0
+            || state.reviewHistory?.isEmpty == false
 
         let due = ReviewQueue.dueConcepts(in: state, at: now)
         self.due = due.filter(skillSet.contains)

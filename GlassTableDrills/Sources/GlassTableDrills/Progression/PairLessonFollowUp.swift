@@ -2,7 +2,7 @@
 import Foundation
 import GlassTableEngine
 
-public enum PairLessonFollowUpKind: String, Codable, Equatable, Identifiable, Sendable {
+public enum PairLessonFollowUpKind: String, CaseIterable, Codable, Equatable, Identifiable, Sendable {
     case fresh, review
 
     public var id: Self { self }

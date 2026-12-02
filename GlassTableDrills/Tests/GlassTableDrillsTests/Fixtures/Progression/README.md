@@ -94,3 +94,5 @@ fixture to `ProgressionGoldenFileTests.fixtures`.
 - `schema18-card-ownership-draft.json` saves an unchecked partial card pick in Unit A.
 
 Schema 19 adds Quick Game knockout rules. The schema19-quick-game-knockouts fixture captures a game with three starting seats, a busted seat, and a subsequent heads-up hand. Existing fixtures keep their original refill semantics.
+
+Schema 20 keeps graded review answers after a review closes (`reviewHistory`) and the replay frame an optional practice question returns to (`replayReturn`). The schema20-review-history fixture is the schema 19 fixture re-encoded with a missed first review answer, its exact correction, one next-day fresh answer and a return point on the first hand.
