@@ -36,15 +36,21 @@ public struct ReviewAnswerRecord: Codable, Equatable, Sendable {
 /// The saved replay frame an optional practice question left from (schema 20), so the
 /// learner returns to the same hand and decision even after the app is closed.
 public struct ReplayReturnPoint: Codable, Equatable, Sendable {
+    /// `QuickPlaySession.id`.
+    public let sessionID: String
     public let handID: String
     /// The hand coach's page: one per decision, then the summary.
     public let page: Int
 
-    public init(handID: String, page: Int) {
-        self.handID = handID; self.page = page
+    public init(sessionID: String, handID: String, page: Int) {
+        self.sessionID = sessionID; self.handID = handID; self.page = page
     }
 
-    var isValid: Bool { !handID.isEmpty && (0...ReplayReturnPoint.maximumPage).contains(page) }
+    /// The frame may name a game that was since pruned; Play hides and clears such a
+    /// point instead of refusing the file.
+    var isValid: Bool {
+        !sessionID.isEmpty && !handID.isEmpty && (0...ReplayReturnPoint.maximumPage).contains(page)
+    }
     static let maximumPage = 1_000
 }
 

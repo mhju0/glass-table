@@ -58,7 +58,8 @@ public struct LearnNextStep: Equatable, Sendable {
             primary = .resumeSkillReview
         } else if let pairStarted {
             primary = .resumePairFollowUp(pairStarted)
-        } else if freshDue > 0, review == nil {
+        } else if freshDue > 0 {
+            // Starting them closes a finished review; its answers are already in history.
             primary = .freshQuestions(count: freshDue)
         } else if let pairAvailable {
             primary = .pairFollowUp(pairAvailable)
@@ -100,7 +101,9 @@ public struct LearningEvidence: Equatable, Sendable {
 
         public func contains(_ skill: CourseReviewSkill) -> Bool {
             switch self {
-            case .handRankings: skill.rawValue.hasPrefix("b") || skill == .journeyShowdown
+            case .handRankings: [.pairBeatsHighCard, .pairComparison, .twoPair, .threeOfAKind, .straight, .flush,
+                                 .fullHouse, .fourOfAKind, .straightFlush, .bestFive, .kickers, .highCardRanks,
+                                 .twoPairRanks, .fullHouseRanks, .boardPlays, .journeyShowdown].contains(skill)
             case .callPrice: [.d5, .h2, .h3, .h4, .h5, .h6, .journeyPrice].contains(skill)
             case .position: [.c1, .c2, .c3, .c7, .c8, .e5, .journeyPosition].contains(skill)
             }
@@ -116,7 +119,8 @@ public struct LearningEvidence: Equatable, Sendable {
     /// Answers to the same question again after a miss (lessons and reviews).
     public let sameQuestionAgain: Tally
     /// First answers to review questions on new hands (schema 20 history and the
-    /// one-pair follow-up).
+    /// one-pair follow-up). A completed one-pair lesson replaces its finished fresh
+    /// question, so that part counts only the latest one.
     public let reviewFirstAnswers: Tally
     /// Answers given after opening help. Only the one-pair lesson records it.
     public let pairLessonAnswersWithHelp: Int

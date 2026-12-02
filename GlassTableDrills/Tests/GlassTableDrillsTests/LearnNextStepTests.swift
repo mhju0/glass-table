@@ -59,6 +59,66 @@ final class LearnNextStepTests: XCTestCase {
         guard case .freshQuestions(let count) = due.primary else { return XCTFail("\(due.primary)") }
         XCTAssertGreaterThan(count, 0)
         XCTAssertNil(due.freshQuestionsOpen)
+
+        var waiting = state
+        waiting.courseReview = try finishedReview()
+        let behindResults = step(waiting, on: tomorrow)
+        XCTAssertEqual(behindResults.primary, .freshQuestions(count: count),
+                       "results waiting must not hide due fresh questions")
+        XCTAssertEqual(behindResults.secondary, [.reviewResults(.unitA)])
+    }
+
+    func testPairFollowUpLeadsUntilAnsweredAndCountsAsReviewEvidence() throws {
+        var lesson = PairLessonProgress(seed: 17)
+        XCTAssertTrue(lesson.apply(.advance))
+        for index in 0..<10 {
+            let question = try XCTUnwrap(lesson.currentQuestion)
+            if index == 2 { XCTAssertTrue(lesson.apply(.hint)); XCTAssertTrue(lesson.apply(.hint)) }
+            XCTAssertTrue(lesson.apply(.select(question.winner)))
+            XCTAssertTrue(lesson.apply(.submit))
+            XCTAssertTrue(lesson.apply(.advance))
+        }
+        XCTAssertEqual(lesson.phase, .finished)
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "Asia/Seoul"))
+        let now = try XCTUnwrap(ISO8601DateFormatter().date(from: "2026-11-23T03:00:00Z"))
+        let day = PairLessonFollowUpProgress.localDay(at: now, calendar: calendar)
+        let next = try XCTUnwrap(DayKey(raw: "2026-11-24"))
+        var followUp = PairLessonFollowUpProgress.recordingCompletion(of: lesson, previous: nil, at: now,
+                                                                      calendar: calendar)
+        var state = ProgressState()
+        state.pairLesson = lesson
+        state.pairLessonFollowUp = followUp
+        XCTAssertEqual(step(state, on: day).primary, .pairFollowUp(.fresh))
+
+        let attempt = try XCTUnwrap(followUp.attempt(for: .fresh))
+        let wrong: PairLessonSide = attempt.question.winner == .learner ? .opponent : .learner
+        XCTAssertTrue(followUp.apply(.select(wrong), to: .fresh, today: day))
+        state.pairLessonFollowUp = followUp
+        XCTAssertEqual(step(state, on: day).primary, .resumePairFollowUp(.fresh))
+
+        XCTAssertTrue(followUp.apply(.submit, to: .fresh, today: day))
+        XCTAssertTrue(followUp.apply(.advance, to: .fresh, today: day))
+        state.pairLessonFollowUp = followUp
+        XCTAssertEqual(step(state, on: day).primary, .lesson, "a finished question never stays as a resume item")
+        XCTAssertEqual(step(state, on: next).primary, .pairFollowUp(.review))
+
+        let evidence = LearningEvidence(state: state)
+        XCTAssertEqual(evidence.reviewFirstAnswers, .init(right: 0, total: 1))
+        XCTAssertEqual(evidence.pilot[.handRankings], .init(right: 0, total: 1))
+        XCTAssertEqual(evidence.pairLessonAnswersWithHelp, 1)
+    }
+
+    private func finishedReview() throws -> CourseReviewSession {
+        var review = try XCTUnwrap(CourseReviewSession(scope: .unitA, eligibleSkills: [.privateCards], seed: 4))
+        while review.phase != .finished {
+            if !review.revealed, let activity = review.activity, review.phase != .setResults {
+                XCTAssertTrue(review.apply(.select(try XCTUnwrap(activity.correctChoice))))
+                XCTAssertTrue(review.apply(.submit))
+            }
+            XCTAssertTrue(review.apply(.advance))
+        }
+        return review
     }
 
     func testTheOpeningGuideComesFirst() {
@@ -138,7 +198,7 @@ final class LearnNextStepTests: XCTestCase {
         history.reviewHistory = [ReviewAnswerRecord(day: today, source: .courseReview, skill: .d5,
                                                     firstTry: true, correct: true)]
         var replay = ProgressState(schemaVersion: 20)
-        replay.replayReturn = ReplayReturnPoint(handID: "h1", page: 2)
+        replay.replayReturn = ReplayReturnPoint(sessionID: "s1", handID: "h1", page: 2)
         for state in [history, replay] {
             var object = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(state)) as? [String: Any])
             XCTAssertNoThrow(try JSONDecoder().decode(ProgressState.self,

@@ -62,7 +62,7 @@ final class ProgressionGoldenFileTests: XCTestCase {
         }
         XCTAssertEqual(state.reviewHistory?.count, 3)
         XCTAssertEqual(state.reviewHistory?.first?.reviewSkill, .privateCards)
-        XCTAssertEqual(state.replayReturn, ReplayReturnPoint(handID: "first-hand", page: 1))
+        XCTAssertEqual(state.replayReturn, ReplayReturnPoint(sessionID: try XCTUnwrap(state.quickPlaySessions.first?.id), handID: "first-hand", page: 1))
         XCTAssertTrue(try files(containing: "schema-").isEmpty, "a current file needs no backup")
 
         try freshDirectory()
@@ -74,7 +74,7 @@ final class ProgressionGoldenFileTests: XCTestCase {
         XCTAssertEqual(try files(containing: "schema-19-").map { try Data(contentsOf: $0) }, [previous])
 
         var invalid = state
-        invalid.replayReturn = ReplayReturnPoint(handID: "", page: 1)
+        invalid.replayReturn = ReplayReturnPoint(sessionID: "s", handID: "", page: 1)
         try freshDirectory()
         XCTAssertThrowsError(try store(with: Data()).importData(JSONEncoder().encode(invalid)))
     }
