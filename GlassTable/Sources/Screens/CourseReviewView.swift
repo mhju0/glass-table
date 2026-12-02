@@ -19,6 +19,9 @@ struct CourseReviewView: View {
     var onStartLesson: () -> Void = {}
     var onSkillReview: () -> Void = {}
     var onPairReview: () -> Void = {}
+    /// Set when the review was opened for one question (the replay bridge): Done closes
+    /// the whole screen instead of showing the review hub.
+    var closesWhenDone = false
 
     private enum Focus: Hashable { case heading, feedback }
     private enum ScrollTarget: Hashable { case start, feedback }
@@ -593,7 +596,8 @@ struct CourseReviewView: View {
         if session.phase == .finished {
             PrimaryCTAButton(title: language.text("완료", "Done")) {
                 guard let openingEpoch else { return }
-                _ = model.closeFinishedCourseReview(from: session, expectedEpoch: openingEpoch)
+                let closed = model.closeFinishedCourseReview(from: session, expectedEpoch: openingEpoch)
+                if closed, closesWhenDone { dismiss() }
             }
             .disabled(model.saveError != nil)
             .accessibilityIdentifier("course-review-done")

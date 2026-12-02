@@ -527,12 +527,13 @@ final class ProgressionModel {
                            seed: UInt64 = UInt64.random(in: UInt64.min...UInt64.max)) -> Bool {
         guard expectedEpoch == epoch, unreadable == nil, saveError == nil else { return false }
         // Results waiting close when another review starts: their answers are already
-        // in the review history, and only one review is saved at a time.
+        // in the review history, and only one review is saved at a time. Results from
+        // before schema 20 are not in history, so they wait for Done instead.
         var base = state
         let closing = state.courseReview
         if let closing {
             if closing.scope == scope { return true }
-            guard closing.phase == .finished else { return false }
+            guard closing.phase == .finished, closing.seed != state.reviewOpenAtUpgrade else { return false }
             base.finishMasteryReview(closing)
         }
         let eligible = CourseReviewSession.eligibleSkills(in: base, scope: scope, today: courseReviewDay)
@@ -572,6 +573,15 @@ final class ProgressionModel {
         return commit(startsDetailedTracking: false) { $0[keyPath: path] = draft }
     }
 
+    /// Starting new questions closes results already kept in history, including results
+    /// of the same scope, which opening that scope would otherwise show again.
+    @discardableResult
+    func closeRecordedCourseReview(expectedEpoch: UUID) -> Bool {
+        guard expectedEpoch == epoch, let review = state.courseReview, review.phase == .finished,
+              review.seed != state.reviewOpenAtUpgrade else { return false }
+        return closeFinishedCourseReview(from: review, expectedEpoch: expectedEpoch)
+    }
+
     @discardableResult
     func closeFinishedCourseReview(from previous: CourseReviewSession, expectedEpoch: UUID) -> Bool {
         guard expectedEpoch == epoch, state.courseReview == previous,
@@ -580,6 +590,7 @@ final class ProgressionModel {
             $0.finishMasteryReview(previous)
             $0.courseReview = nil
             $0.courseReviewCardDraft = nil
+            if $0.reviewOpenAtUpgrade == previous.seed { $0.reviewOpenAtUpgrade = nil }
         }
     }
 

@@ -92,6 +92,14 @@ public struct PairLessonProgress: Codable, Equatable, Sendable {
         }.count
     }
 
+    /// Solo first answers given without help; `firstRight` counts the right ones.
+    public var independentSoloCount: Int {
+        firstAnswers.indices.filter { $0 + 1 > Self.guidedTotal && !helpUsedAt.contains($0 + 1) }.count
+    }
+
+    /// Retry answers given so far; `retryRight` counts the right ones.
+    public var retryAnsweredCount: Int { retryAnswers.count }
+
     public var assistedSoloCount: Int {
         helpUsedAt.filter { $0 > Self.guidedTotal && $0 <= firstAnswers.count }.count
     }

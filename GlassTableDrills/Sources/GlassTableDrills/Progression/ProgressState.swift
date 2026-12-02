@@ -277,6 +277,9 @@ public struct ProgressState: Codable, Equatable, Sendable {
     public var reviewHistory: [ReviewAnswerRecord]?
     /// The replay frame an optional practice question returns to (schema 20).
     public var replayReturn: ReplayReturnPoint?
+    /// The seed of a course review that was open when this file reached schema 20. Its
+    /// earlier answers are not in `reviewHistory`, so it is never closed silently.
+    public var reviewOpenAtUpgrade: UInt64?
 
     public init(schemaVersion: Int = ProgressState.currentSchemaVersion,
                 concepts: [String: ConceptRecord] = [:],
@@ -340,15 +343,15 @@ public struct ProgressState: Codable, Equatable, Sendable {
         case processedAttemptIDs, basicsLessonCompleted, lessonTrend, openingDismissed, pendingFirstLesson
         case lastNodeID, pairLesson, pairLessonFollowUp, unitA, unitB, courseReview, tableCourse, masteryReview
         case unitACardDraft, courseReviewCardDraft
-        case reviewHistory, replayReturn
+        case reviewHistory, replayReturn, reviewOpenAtUpgrade
     }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         schemaVersion = try c.decode(Int.self, forKey: .schemaVersion)
-        if schemaVersion < 20, c.contains(.reviewHistory) || c.contains(.replayReturn) {
+        if schemaVersion < 20, c.contains(.reviewHistory) || c.contains(.replayReturn) || c.contains(.reviewOpenAtUpgrade) {
             throw DecodingError.dataCorruptedError(
-                forKey: c.contains(.reviewHistory) ? .reviewHistory : .replayReturn, in: c,
+                forKey: c.contains(.reviewHistory) ? .reviewHistory : c.contains(.replayReturn) ? .replayReturn : .reviewOpenAtUpgrade, in: c,
                 debugDescription: "Review history and replay returns require schema 20 or newer")
         }
         if schemaVersion < 18, c.contains(.unitACardDraft) || c.contains(.courseReviewCardDraft) {
@@ -429,6 +432,7 @@ public struct ProgressState: Codable, Equatable, Sendable {
         masteryReview = try c.decodeIfPresent([String: MasteryReviewAppointment].self, forKey: .masteryReview)
         reviewHistory = try c.decodeIfPresent([ReviewAnswerRecord].self, forKey: .reviewHistory)
         replayReturn = try c.decodeIfPresent(ReplayReturnPoint.self, forKey: .replayReturn)
+        reviewOpenAtUpgrade = try c.decodeIfPresent(UInt64.self, forKey: .reviewOpenAtUpgrade)
     }
 
     public func record(for concept: Concept) -> ConceptRecord {

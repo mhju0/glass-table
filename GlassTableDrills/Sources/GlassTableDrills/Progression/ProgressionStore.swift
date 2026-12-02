@@ -172,7 +172,11 @@ public struct ProgressionStore {
         }
         // 16 → 17 adds the optional quest for the open Free Play table.
         // 19 → 20 adds `reviewHistory` and `replayReturn`; older files have neither,
-        // and reviews closed before the upgrade cannot be rebuilt.
+        // and reviews closed before the upgrade cannot be rebuilt. A review still open
+        // is marked, so its unrecorded answers are never closed away without Done.
+        if state.schemaVersion < 20, let review = state.courseReview {
+            upgraded.reviewOpenAtUpgrade = review.seed
+        }
         if state.schemaVersion < 18, let unit = state.unitA, unit.selection != nil, let activity = unit.activity, activity.pick != nil {
             upgraded.unitACardDraft = CardOwnershipDraft(legacyChoiceActivityID: activity.id)
         }
@@ -322,6 +326,7 @@ public struct ProgressionStore {
                   state.schemaVersion >= 20 && $0.count <= ProgressState.reviewHistoryCap && $0.allSatisfy(\.isValid)
               }) ?? true,
               state.replayReturn.map({ state.schemaVersion >= 20 && $0.isValid }) ?? true,
+              state.reviewOpenAtUpgrade.map({ _ in state.schemaVersion >= 20 }) ?? true,
               state.freePlayQuest.map({ quest in
                   state.schemaVersion >= 17 && state.tableState.map { quest.isValid(for: $0) } == true
               }) ?? true

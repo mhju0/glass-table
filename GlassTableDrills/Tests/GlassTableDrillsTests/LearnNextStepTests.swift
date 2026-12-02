@@ -121,6 +121,78 @@ final class LearnNextStepTests: XCTestCase {
         return review
     }
 
+    func testAFinishedSkillReviewIsSecondaryAndBlocksNothing() {
+        var state = ProgressState()
+        var snapshot = ReviewSessionSnapshot(id: "r", seed: 1, scheduledConcepts: ["potOdds"])
+        state.activeReviewSession = snapshot
+        XCTAssertEqual(step(state, legacyDue: 2).primary, .resumeSkillReview)
+        XCTAssertEqual(step(state, legacyDue: 2).secondary, [])
+        snapshot.phase = .finished
+        state.activeReviewSession = snapshot
+        let finished = step(state, legacyDue: 2)
+        XCTAssertEqual(finished.primary, .lesson)
+        XCTAssertEqual(finished.secondary, [.skillReviewResults])
+    }
+
+    func testFinishedNextDayQuestionsAreNotFreshAgain() throws {
+        var unit = TableCourseProgress(unit: .allIns)
+        while unit.phase != .finished {
+            if let activity = unit.activity, !activity.isExample, !unit.revealed {
+                XCTAssertTrue(unit.apply(.select(try XCTUnwrap(activity.correctChoice))))
+                XCTAssertTrue(unit.apply(.submit))
+            } else {
+                XCTAssertTrue(unit.apply(.advance))
+            }
+        }
+        var state = ProgressState(tableCourse: [unit.unit.rawValue: unit])
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .current
+        let noon = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 12, day: 2, hour: 12)))
+        state.scheduleMasteryReview(for: unit, now: noon)
+        let due = state.masteryReviewDue(on: tomorrow)
+        var review = try XCTUnwrap(CourseReviewSession(scope: .spacedMastery, eligibleSkills: due, seed: 3))
+        while review.phase != .finished {
+            if !review.revealed, let activity = review.activity, review.phase != .setResults {
+                XCTAssertTrue(review.apply(.select(try XCTUnwrap(activity.correctChoice))))
+                XCTAssertTrue(review.apply(.submit))
+            }
+            XCTAssertTrue(review.apply(.advance))
+        }
+        state.courseReview = review
+        let next = step(state, on: tomorrow)
+        XCTAssertEqual(next.primary, .lesson, "answered appointments are not fresh questions")
+        XCTAssertEqual(next.secondary, [.reviewResults(.spacedMastery)])
+        XCTAssertNil(next.freshQuestionsOpen)
+    }
+
+    func testResultsAnsweredBeforeSchemaTwentyWaitForDone() throws {
+        var state = ProgressState()
+        let review = try finishedReview()
+        state.courseReview = review
+        state.reviewOpenAtUpgrade = review.seed
+        let next = step(state)
+        XCTAssertEqual(next.primary, .resumeCourseReview(.unitA), "unrecorded results are never closed silently")
+        XCTAssertEqual(next.secondary, [])
+    }
+
+    func testTheOnePairLessonCountsItsOwnAnswersOnce() throws {
+        var lesson = PairLessonProgress(seed: 17)
+        XCTAssertTrue(lesson.apply(.advance))
+        for index in 0..<10 {
+            let question = try XCTUnwrap(lesson.currentQuestion)
+            if index == 2 { XCTAssertTrue(lesson.apply(.hint)) }
+            XCTAssertTrue(lesson.apply(.select(question.winner)))
+            XCTAssertTrue(lesson.apply(.submit))
+            XCTAssertTrue(lesson.apply(.advance))
+        }
+        var state = ProgressState()
+        state.pairLesson = lesson
+        let evidence = LearningEvidence(state: state)
+        XCTAssertEqual(evidence.lessonFirstAnswers, .init(right: 7, total: 7), "help answers are left out")
+        XCTAssertEqual(evidence.pairLessonAnswersWithHelp, 1)
+        XCTAssertEqual(TableCourseLesson.h1.reviewSkill, .d5, "the H1 call price reviews as D5, already in the pilot")
+    }
+
     func testTheOpeningGuideComesFirst() {
         var state = ProgressState()
         state.pendingFirstLesson = FirstLessonSnapshot(variationSeed: 3)

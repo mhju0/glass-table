@@ -71,7 +71,13 @@ final class ProgressionGoldenFileTests: XCTestCase {
         guard case let .loaded(upgraded) = s.load() else { return XCTFail("schema 19 must load") }
         XCTAssertNil(upgraded.reviewHistory)
         XCTAssertNil(upgraded.replayReturn)
+        XCTAssertNil(upgraded.reviewOpenAtUpgrade)
         XCTAssertEqual(try files(containing: "schema-19-").map { try Data(contentsOf: $0) }, [previous])
+
+        try freshDirectory()
+        guard case let .loaded(open) = try store(with: fixture("schema16-journey-review-draft")).load(),
+              let review = open.courseReview else { return XCTFail("schema 16 must load with its review") }
+        XCTAssertEqual(open.reviewOpenAtUpgrade, review.seed, "a review open at the upgrade keeps its results")
 
         var invalid = state
         invalid.replayReturn = ReplayReturnPoint(sessionID: "s", handID: "", page: 1)

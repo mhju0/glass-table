@@ -27,6 +27,8 @@ public struct LearnNextStep: Equatable, Sendable {
 
     public enum Secondary: Equatable, Sendable {
         case reviewResults(CourseReviewScope)
+        /// A finished older skill review whose summary is still open.
+        case skillReviewResults
         case skillReview(count: Int)
         case missedTopics(count: Int)
     }
@@ -42,7 +44,15 @@ public struct LearnNextStep: Equatable, Sendable {
     ///   - legacyDue: older skills due now (`ReviewQueue.dueConcepts`).
     public init(state: ProgressState, courseDay: DayKey, pairDay: DayKey, legacyDue: Int) {
         let review = state.courseReview
-        let freshDue = state.masteryReviewDue(on: courseDay).count
+        let finished = review.map { $0.phase == .finished } ?? false
+        // Results answered before schema 20 are not in history: they wait for Done.
+        let unrecorded = finished && review?.seed == state.reviewOpenAtUpgrade
+        // A finished next-day review's appointments are answered, not fresh.
+        var due = state.masteryReviewDue(on: courseDay)
+        if let review, finished, review.scope == .spacedMastery { due.removeAll(where: review.skills.contains) }
+        let freshDue = due.count
+        let skillReview = state.activeReviewSession
+        let skillReviewOpen = skillReview.map { $0.phase != .finished } ?? false
         let pair = state.pairLessonFollowUp
         let pairStarted = PairLessonFollowUpKind.allCases.first { kind in
             pair?.isAvailable(kind, on: pairDay) == true && pair?.attempt(for: kind)?.selection != nil
@@ -52,9 +62,9 @@ public struct LearnNextStep: Equatable, Sendable {
 
         if state.pendingFirstLesson != nil {
             primary = .resumeOpening
-        } else if let review, review.phase != .finished {
+        } else if let review, !finished || unrecorded {
             primary = .resumeCourseReview(review.scope)
-        } else if state.activeReviewSession != nil {
+        } else if skillReviewOpen {
             primary = .resumeSkillReview
         } else if let pairStarted {
             primary = .resumePairFollowUp(pairStarted)
@@ -70,13 +80,18 @@ public struct LearnNextStep: Equatable, Sendable {
         }
 
         var secondary: [Secondary] = []
-        if let review, review.phase == .finished { secondary.append(.reviewResults(review.scope)) }
-        if legacyDue > 0, primary != .resumeSkillReview { secondary.append(.skillReview(count: legacyDue)) }
+        if let review, finished, !unrecorded { secondary.append(.reviewResults(review.scope)) }
+        if skillReview != nil, !skillReviewOpen { secondary.append(.skillReviewResults) }
+        else if legacyDue > 0, !skillReviewOpen { secondary.append(.skillReview(count: legacyDue)) }
+        // Missed topics open only when no other review holds the one saved slot.
         let missed = CourseReviewSession.eligibleSkills(in: state, scope: .journeyPractice, today: courseDay).count
-        if missed > 0, primary != .resumeCourseReview(.journeyPractice) { secondary.append(.missedTopics(count: missed)) }
+        if missed > 0, review == nil || (finished && !unrecorded) { secondary.append(.missedTopics(count: missed)) }
         self.secondary = secondary
 
-        let upcoming = state.masteryReview?.values.filter { !$0.finished && $0.dueDay > courseDay }.map(\.dueDay)
+        let upcoming = state.masteryReview?.filter { id, appointment in
+            !appointment.finished && appointment.dueDay > courseDay
+                && !(finished && review?.scope == .spacedMastery && review?.skills.contains { $0.id == id } == true)
+        }.map(\.value.dueDay)
         freshQuestionsOpen = freshDue == 0 ? upcoming?.min() : nil
     }
 }
@@ -145,6 +160,12 @@ public struct LearningEvidence: Equatable, Sendable {
         }
         for r in state.unitB?.completedResults ?? [] {
             first.add(right: r.firstRight, of: r.questionCount); again.add(right: r.retryRight, of: r.retryCount)
+        }
+        // The one-pair lesson's own answers, unless Unit B already holds its B2 result.
+        if let pair = state.pairLesson,
+           state.unitB?.completedResults.contains(where: { $0.lesson == .pairComparison }) != true {
+            first.add(right: pair.firstRight, of: pair.independentSoloCount)
+            again.add(right: pair.retryRight, of: pair.retryAnsweredCount)
         }
         for progress in (state.tableCourse ?? [:]).values {
             for r in progress.completedResults {

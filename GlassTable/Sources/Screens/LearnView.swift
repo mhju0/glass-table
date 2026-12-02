@@ -248,7 +248,9 @@ struct LearnView: View {
         case .resumeCourseReview(let scope): onOpenCourseReview(scope)
         case .resumeSkillReview: onOpenSkillReview()
         case .resumePairFollowUp(let kind), .pairFollowUp(let kind): onOpenPairFollowUp(kind)
-        case .freshQuestions: onOpenCourseReview(.spacedMastery)
+        case .freshQuestions:
+            _ = model.closeRecordedCourseReview(expectedEpoch: model.epoch)
+            onOpenCourseReview(.spacedMastery)
         case .lesson:
             let path = path
             if let card = path.currentUnit.cards.first(where: { $0.status == .current || $0.status == .started }) {
@@ -355,8 +357,10 @@ struct LearnView: View {
             Button {
                 switch item {
                 case .reviewResults(let scope): onOpenCourseReview(scope)
-                case .skillReview: onOpenSkillReview()
-                case .missedTopics: onOpenCourseReview(.journeyPractice)
+                case .skillReview, .skillReviewResults: onOpenSkillReview()
+                case .missedTopics:
+                    _ = model.closeRecordedCourseReview(expectedEpoch: model.epoch)
+                    onOpenCourseReview(.journeyPractice)
                 }
             } label: {
                 Label(copy.title, systemImage: "arrow.counterclockwise")

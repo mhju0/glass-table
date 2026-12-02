@@ -126,18 +126,24 @@ struct FreeTableHandCoachView: View {
         .accessibilityIdentifier("hand-coach")
         .onAppear { page = min(max(0, startPage), steps.count) }
         // The question opens over the replay, so closing it lands on the same frame.
-        .fullScreenCover(item: $bridge, onDismiss: {
-            _ = model.saveReplayReturn(nil, expectedEpoch: model.epoch)
-        }) { bridge in
+        .fullScreenCover(item: $bridge, onDismiss: clearOwnReturn) { bridge in
             NavigationStack {
-                CourseReviewView(initialScope: bridge.scope).modifier(ProgressSaveNotice())
+                CourseReviewView(initialScope: bridge.scope, closesWhenDone: true).modifier(ProgressSaveNotice())
             }.environment(model)
         }
     }
 
     private func close() {
-        _ = model.saveReplayReturn(nil, expectedEpoch: model.epoch)
+        clearOwnReturn()
         onClose()
+    }
+
+    /// Clears the saved return point only if it names this replay; another game's
+    /// point stays for Play to offer.
+    private func clearOwnReturn() {
+        guard let point = model.state.replayReturn, let sessionID,
+              point.sessionID == sessionID, point.handID == table.handID else { return }
+        _ = model.saveReplayReturn(nil, expectedEpoch: model.epoch)
     }
 
     /// An optional course question on the skill this frame uses (owner, 2026-12-02 pilot:

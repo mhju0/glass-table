@@ -66,6 +66,8 @@ struct NextStepCopy {
         switch item {
         case .reviewResults:
             (language.text("복습 결과 보기", "View review results"), "learn-review-results")
+        case .skillReviewResults:
+            (language.text("기술 복습 결과 보기", "View skill review results"), "learn-skill-review-results")
         case .skillReview(let count):
             (language.text("기술 복습 \(count)개", count == 1 ? "1 skill to review" : "\(count) skills to review"),
              "learn-skill-review")
@@ -121,6 +123,7 @@ struct LearningProgressView: View {
             ChromeButton.back(language.text("배우기로", "Back to Learn")) { dismiss() }
                 .accessibilityIdentifier("progress-back")
         })
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("progress-page")
     }
 
