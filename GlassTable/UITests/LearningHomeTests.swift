@@ -51,6 +51,21 @@ final class LearningHomeTests: XCTestCase {
     func testENBackupPageKeepsResetLastAndApart() { backup("en") }
     func testKOBackupPageKeepsResetLastAndApart() { backup("ko") }
 
+    func testKOShowdownPracticeReturnsToTheFinalFrameAtAX5() {
+        let app = launch("ko", ["GT_DEMO_TAB": "play", "GT_DEMO_BRIDGE": "1",
+                                "GT_DEMO_REPLAY_BRIDGE": "showdown"], ax: true)
+        let progress = app.staticTexts["coach-progress"]
+        XCTAssertTrue(progress.waitForExistence(timeout: 15))
+        let finalStep = progress.label
+        let practice = app.buttons["coach-bridge-showdown"]
+        app.reveal(practice, "Best-five practice")
+        practice.tap()
+        XCTAssertTrue(app.buttons["course-review-submit"].waitForExistence(timeout: 10))
+        app.buttons["course-review-close"].tap()
+        XCTAssertTrue(progress.waitForExistence(timeout: 10))
+        XCTAssertEqual(progress.label, finalStep)
+    }
+
     private func backup(_ code: String) {
         let app = launch(code, ["GT_DEMO_SETTINGS": "1"])
         let row = app.buttons["settings-backup"]
@@ -130,7 +145,7 @@ final class LearningHomeTests: XCTestCase {
         relaunched.buttons["coach-close"].tap()
         relaunched.terminate()
         let cleared = launch("en", ["GT_DEMO_TAB": "play"], store: store)
-        XCTAssertTrue(cleared.buttons["play-quick"].waitForExistence(timeout: 15))
+        XCTAssertTrue(cleared.buttons["play-finished-new-game"].waitForExistence(timeout: 15))
         XCTAssertFalse(cleared.buttons["play-replay-return"].exists, "Closing the replay clears the return point")
     }
 }

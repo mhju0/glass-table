@@ -81,6 +81,7 @@ struct FreeTableHandCoachView: View {
     let onClose: () -> Void
     @State private var page = 0
     @State private var bridge: Bridge?
+    @State private var placedStartPage = false
 
     private struct Bridge: Identifiable {
         let scope: CourseReviewScope
@@ -124,7 +125,12 @@ struct FreeTableHandCoachView: View {
         .gtChrome(leading: { ChromeButton.close(close).accessibilityIdentifier("coach-close") })
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("hand-coach")
-        .onAppear { page = min(max(0, startPage), steps.count) }
+        // Once per presentation: the coach appears again when the question closes.
+        .onAppear {
+            guard !placedStartPage else { return }
+            placedStartPage = true
+            page = min(max(0, startPage), steps.count)
+        }
         // The question opens over the replay, so closing it lands on the same frame.
         .fullScreenCover(item: $bridge, onDismiss: clearOwnReturn) { bridge in
             NavigationStack {
@@ -151,12 +157,20 @@ struct FreeTableHandCoachView: View {
     @ViewBuilder
     private func bridgeButton(_ skill: CourseReviewSkill, title: String, id: String) -> some View {
         let scope = CourseReviewScope.lesson(skill)
-        let blocked = model.state.courseReview.map { $0.phase != .finished && $0.scope != scope } ?? false
+        // The same rules as starting: an unfinished question of this scope resumes, recorded
+        // results close first, and anything else holds the one saved review.
+        let blocked = model.state.courseReview.map { review in
+            review.phase == .finished ? review.seed == model.state.reviewOpenAtUpgrade : review.scope != scope
+        } ?? false
         if let sessionID, !isExample, !blocked,
            !CourseReviewSession.eligibleSkills(in: model.state, scope: scope, today: model.courseReviewDay).isEmpty {
             Button {
                 let point = ReplayReturnPoint(sessionID: sessionID, handID: table.handID, page: page)
-                if model.saveReplayReturn(point, expectedEpoch: model.epoch) { bridge = Bridge(scope: scope) }
+                guard model.saveReplayReturn(point, expectedEpoch: model.epoch) else { return }
+                if model.state.courseReview?.phase == .finished {
+                    guard model.closeRecordedCourseReview(expectedEpoch: model.epoch) else { return }
+                }
+                bridge = Bridge(scope: scope)
             } label: {
                 Label(title, systemImage: "arrow.turn.down.right")
                     .gtOutlinedLabel(fills: true)

@@ -9,8 +9,6 @@ struct QuickPlayArchiveView: View {
     @Environment(\.scenePhase) private var scenePhase
     let sessions: [QuickPlaySession]
     let epoch: UUID
-    /// A saved replay frame to reopen straight away (schema 20).
-    var resume: ReplayReturnPoint? = nil
     let onClose: () -> Void
     @State private var selectedHand: ArchivedHandSelection?
     @State private var showsCoach = false
@@ -55,8 +53,7 @@ struct QuickPlayArchiveView: View {
                                     onDetail: { showsCoach = true }, returnsToArchive: true,
                                     onClose: { selectedHand = nil })
                     .fullScreenCover(isPresented: $showsCoach) {
-                        FreeTableHandCoachView(table: hand.table, sessionID: hand.sessionID,
-                                               startPage: hand.startPage) { showsCoach = false }
+                        FreeTableHandCoachView(table: hand.table, sessionID: hand.sessionID) { showsCoach = false }
                     }
             }
             .onChange(of: model.saveError != nil) { _, failed in
@@ -73,16 +70,6 @@ struct QuickPlayArchiveView: View {
                 onClose()
             }
             .onDisappear { pendingHand = nil }
-            .task {
-                guard let resume, selectedHand == nil,
-                      let hand = sessions.first(where: { $0.id == resume.sessionID })?
-                          .hands.first(where: { $0.handID == resume.handID }) else { return }
-                openHand(hand, startPage: resume.page)
-                guard selectedHand != nil else { return }
-                // The coach opens over the hand's review once that cover is up.
-                try? await Task.sleep(for: .milliseconds(450))
-                showsCoach = true
-            }
         }
         .accessibilityIdentifier("quick-game-review")
     }
@@ -133,15 +120,18 @@ struct QuickPlayArchiveView: View {
         .gtInset(GT.Space.card, firstText: .title(22)).gtPanel()
     }
 
-    private func openHand(_ hand: PracticeTableState, startPage: Int = 0) {
+    private func openHand(_ hand: PracticeTableState) {
         guard scenePhase == .active, epoch == model.epoch, let review = hand.review else { return }
         let awaiting = model.freePlayQuestAwaitsAnswer(handID: hand.handID)
         if awaiting && model.saveError != nil { return }
         pendingHand = nil
         if model.prepareFreePlayReview(handID: hand.handID, expectedEpoch: epoch) {
-            let sessionID = sessions.first { $0.hands.contains { $0.handID == hand.handID } }?.id
-            selectedHand = ArchivedHandSelection(table: hand, review: review, sessionID: sessionID,
-                                                 startPage: startPage)
+            // Only a saved game can be found again after a relaunch; a temporary session
+            // for an unarchived hand offers no practice bridge.
+            let sessionID = model.state.quickPlaySessions.first { session in
+                session.hands.contains { $0.handID == hand.handID } && sessions.contains { $0.id == session.id }
+            }?.id
+            selectedHand = ArchivedHandSelection(table: hand, review: review, sessionID: sessionID)
         } else if awaiting && model.saveError != nil {
             pendingHand = hand
         }
@@ -171,7 +161,6 @@ private struct ArchivedHandSelection: Identifiable {
     let table: PracticeTableState
     let review: PracticeTableReview
     let sessionID: String?
-    let startPage: Int
     var id: String { table.handID }
 }
 

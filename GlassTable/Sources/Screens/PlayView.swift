@@ -25,13 +25,13 @@ struct PlayView: View {
     private enum ArchiveDestination: Identifiable {
         case history
         case finished(QuickPlaySession)
-        case resume(ReplayReturnPoint)
+        case resume(ReplayReturnPoint, PracticeTableState)
 
         var id: String {
             switch self {
             case .history: "history"
             case .finished(let session): session.id
-            case .resume(let point): "resume-\(point.handID)"
+            case .resume(let point, _): "resume-\(point.sessionID)-\(point.handID)"
             }
         }
     }
@@ -51,12 +51,8 @@ struct PlayView: View {
     }
 
     private var stacks: Bool { dynamicTypeSize.isAccessibilitySize }
-    /// A saved return point whose game is still kept; a pruned one is cleared on appear.
-    private var replayReturn: ReplayReturnPoint? {
-        guard let point = model.state.replayReturn,
-              savedGames.contains(where: { $0.id == point.sessionID && $0.hands.contains { $0.handID == point.handID } })
-        else { return nil }
-        return point
+    private func savedHand(at point: ReplayReturnPoint) -> PracticeTableState? {
+        savedGames.first { $0.id == point.sessionID }?.hands.first { $0.handID == point.handID }
     }
     private var savedGames: [QuickPlaySession] { model.state.quickPlaySessions.filter { !$0.hands.isEmpty } }
 
@@ -67,12 +63,16 @@ struct PlayView: View {
             VStack(alignment: .leading, spacing: 0) {
                 Text(language.text("플레이", "Play")).font(GT.title(30))
                     .padding(.bottom, GT.Space.related)
-                if let point = replayReturn {
+                if let point = model.state.replayReturn, let hand = savedHand(at: point) {
                     sectionHeader(language.text("이어하기", "Continue"))
                     row(title: language.text("리플레이로 돌아가기", "Return to the replay"),
                         detail: language.text("연습 문제를 풀기 전에 보던 장면이에요.",
                                               "The step you left for a practice question."),
-                        id: "play-replay-return", open: { archiveDestination = .resume(point) }) {
+                        id: "play-replay-return", open: {
+                            guard model.prepareFreePlayReview(handID: hand.handID, expectedEpoch: epoch ?? model.epoch)
+                            else { return }
+                            archiveDestination = .resume(point, hand)
+                        }) {
                         PlayGlyph(kind: .review)
                     }
                 }
@@ -160,23 +160,31 @@ struct PlayView: View {
             }
         }
         .fullScreenCover(item: $archiveDestination) { destination in
-            let sessions = switch destination {
-            case .history, .resume: savedGames
-            case .finished(let session): [session]
-            }
-            let resume: ReplayReturnPoint? = if case .resume(let point) = destination { point } else { nil }
-            QuickPlayArchiveView(sessions: sessions, epoch: epoch ?? model.epoch, resume: resume) {
-                archiveDestination = nil
+            switch destination {
+            case .resume(let point, let hand):
+                FreeTableHandCoachView(table: hand, sessionID: point.sessionID, startPage: point.page) {
+                    archiveDestination = nil
+                }
+            case .history:
+                QuickPlayArchiveView(sessions: savedGames, epoch: epoch ?? model.epoch) { archiveDestination = nil }
+            case .finished(let session):
+                QuickPlayArchiveView(sessions: [session], epoch: epoch ?? model.epoch) { archiveDestination = nil }
             }
         }
         .sheet(isPresented: $showStyles) { StyleGuideView { showStyles = false } }
         .modifier(ProgressSaveNotice())
         .onAppear {
             if epoch == nil { epoch = model.epoch }
-            if model.state.replayReturn != nil, replayReturn == nil {
+            if let point = model.state.replayReturn, savedHand(at: point) == nil {
                 _ = model.saveReplayReturn(nil, expectedEpoch: model.epoch)
             }
             #if DEBUG
+            let demo = ProcessInfo.processInfo.environment
+            if let route = demo["GT_DEMO_REPLAY_BRIDGE"],
+               demo["GT_TEST_STORE_ID"].flatMap(UUID.init(uuidString:)) != nil, !Self.demoTableOpened {
+                Self.demoTableOpened = true
+                openReplayDemo(route)
+            }
             // A quick game left open, after this many hands, at the next one that waits on the learner.
             if let hands = ProcessInfo.processInfo.environment["GT_DEMO_PLAY_OPEN"].flatMap(Int.init),
                ProcessInfo.processInfo.environment["GT_TEST_STORE_ID"].flatMap(UUID.init(uuidString:)) != nil,
@@ -210,7 +218,10 @@ struct PlayView: View {
             }
             #endif
         }
-        .onChange(of: model.epoch) { _, value in epoch = value }
+        .onChange(of: model.epoch) { _, value in
+            archiveDestination = nil
+            epoch = value
+        }
         .alert(language.text("테이블을 시작하지 못했어요", "Couldn't start the table"), isPresented: $failure) {
             Button(language.text("확인", "OK"), role: .cancel) {}
         }
@@ -219,6 +230,26 @@ struct PlayView: View {
     #if DEBUG
     /// Once per launch, so a table the test ends is not dealt again when Play reappears.
     private static var demoTableOpened = false
+
+    private func openReplayDemo(_ route: String) {
+        configureQuickReview()
+        guard let session = savedGames.last else { return }
+        if route == "showdown" { _ = model.beginUnitBDemo(at: nil, expectedEpoch: model.epoch) }
+        for hand in session.hands {
+            let steps = PracticeHandCoach.steps(for: hand)
+            let page: Int?
+            if route == "showdown" {
+                page = hand.review?.bestFiveShowdownPair == nil ? nil : steps.count
+            } else {
+                page = steps.indices.first { $0 > 0 && steps[$0].facts.toCall > 0 }
+            }
+            guard let page else { continue }
+            let point = ReplayReturnPoint(sessionID: session.id, handID: hand.handID, page: page)
+            guard model.saveReplayReturn(point, expectedEpoch: model.epoch) else { return }
+            if route != "return" { archiveDestination = .resume(point, hand) }
+            return
+        }
+    }
 
     private func configureQuickReview(stopAtHand: Int? = nil) {
         // GT_DEMO_BRIDGE=1: the call-price lesson is studied, so replays offer its question.
