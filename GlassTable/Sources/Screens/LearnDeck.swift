@@ -86,6 +86,8 @@ struct LearnDeck: View {
     let row: LearnPathUnitRow
     @Binding var focusedID: String?
     let onOpen: (LearnPathCard) -> Void
+    /// Amber marks only the next action: off while a separate next-step card leads.
+    var leadsNextAction = true
     @State private var width: CGFloat = 0
 
     private var cardWidth: CGFloat {
@@ -98,7 +100,7 @@ struct LearnDeck: View {
             HStack(alignment: .top, spacing: GT.Space.related) {
                 ForEach(row.cards) { card in
                     LessonDeckCard(card: card, count: row.cards.count, unitNumber: row.number,
-                                   focused: card.id == focusedID) { onOpen(card) }
+                                   focused: card.id == focusedID, leadsNextAction: leadsNextAction) { onOpen(card) }
                         .frame(width: cardWidth)
                         .frame(maxHeight: dynamicTypeSize.isAccessibilitySize ? nil : .infinity, alignment: .top)
                         .id(card.id)
@@ -155,6 +157,7 @@ private struct LessonDeckCard: View {
     let count: Int
     let unitNumber: Int
     let focused: Bool
+    let leadsNextAction: Bool
     let open: () -> Void
 
     private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: GT.Radius.panel, style: .continuous) }
@@ -234,7 +237,7 @@ private struct LessonDeckCard: View {
     @ViewBuilder private var actionFace: some View {
         let control = RoundedRectangle(cornerRadius: GT.Radius.control, style: .continuous)
         if let action = LearnPathCopy.action(card, language) {
-            let filled = leads
+            let filled = leads && leadsNextAction
             Text(action)
                 .font(GT.title(GT.Typography.buttonSize))
                 .foregroundStyle(filled ? GT.actionInk : GT.ink)

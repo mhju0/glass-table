@@ -2,13 +2,15 @@
 import SwiftUI
 import GlassTableDrills
 
-enum Tab: Hashable { case learn, play, progress, settings }
+/// Learn holds Progress as a pushed page (owner, 2026-12-02, structure S2).
+enum Tab: Hashable { case learn, play, settings }
 
 struct RootView: View {
     @State private var languageSettings = LanguageSettings()
     @State private var model = ProgressionModel()
     @AppStorage(AppAppearance.storageKey) private var appearance = AppAppearance.system
     @State private var tab: Tab = .learn
+    @State private var learnRoute: [LearnRoute] = []
     @State private var showFreePlay = false
     @State private var showReview = false
     @State private var opensSkillReviewAfterCourse = false
@@ -223,7 +225,7 @@ struct RootView: View {
 
     private var tabs: some View {
         TabView(selection: $tab) {
-            NavigationStack {
+            NavigationStack(path: $learnRoute) {
                 LearnView(onOpenNode: { journey.present(.lesson($0)) },
                           onOpenCourseReview: { openCourseReview($0) },
                           onOpenPractice: { practiceConcept = $0 },
@@ -235,7 +237,10 @@ struct RootView: View {
                           onOpenPairLesson: openPairLesson,
                           onOpenPairFollowUp: openPairFollowUp,
                           onOpenGuidedHand: { journey.present(.guidedHand) },
-                          onResumeOpening: { journey.present(.opening) })
+                          onResumeOpening: { journey.present(.opening) },
+                          onOpenSkillReview: { showReview = true },
+                          onOpenPlay: { tab = .play },
+                          onReturnToLearn: { learnRoute = [] })
                     .modifier(ProgressSaveNotice())
                     .toolbar(.hidden, for: .navigationBar)
             }
@@ -249,15 +254,6 @@ struct RootView: View {
             }
             .tabItem { Label(language.text("플레이", "Play"), systemImage: "suit.spade.fill") }
             .tag(Tab.play)
-
-            NavigationStack {
-                RecordsView(onContinue: { tab = .learn }, onOpenReview: { openCourseReview(nil) },
-                            onOpenCourseReview: { openCourseReview(nil) })
-                    .modifier(ProgressSaveNotice())
-                    .toolbar(.hidden, for: .navigationBar)
-            }
-            .tabItem { Label(language.text("기록", "Progress"), systemImage: "chart.bar.fill") }
-            .tag(Tab.progress)
 
             NavigationStack {
                 SettingsView()
@@ -388,19 +384,20 @@ struct RootView: View {
             // Screenshot hooks, same pattern as M1's GT_DEMO_*: synthetic taps never
             // reach Simulator content, so any screen past the first tab is otherwise
             // unverifiable (spec §10.6).
-            //   GT_DEMO_TAB=path|today|records|settings
+            //   GT_DEMO_TAB=path|today|records|settings (records opens Learn's Progress page)
             //   GT_DEMO_NODE=<node id>   opens that node's session
             //   GT_DEMO_FREEPLAY=1 · GT_DEMO_SETTINGS=1
             let env = ProcessInfo.processInfo.environment
             switch env["GT_DEMO_TAB"] {
             case "path", "today", "learn": tab = .learn
-            case "records", "progress": tab = .progress
+            case "records", "progress": tab = .learn; learnRoute = [.progress]
+            case "activity": tab = .learn; learnRoute = [.progress, .activity]
             case "table", "play": tab = .play
             case "settings": tab = .settings
             default: break
             }
             if env["GT_DEMO_TABLE"] != nil { tab = .play }
-            if env["GT_DEMO_REPLAY"] != nil { tab = .progress }
+            if env["GT_DEMO_REPLAY"] != nil { tab = .learn; learnRoute = [.progress, .activity] }
             if let id = env["GT_DEMO_NODE"], let node = Curriculum.node(id: id) { journey.present(.lesson(node)) }
             if env["GT_TEST_STORE_ID"].flatMap(UUID.init(uuidString:)) != nil,
                let start = env["GT_DEMO_UNIT_A"],

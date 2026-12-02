@@ -515,12 +515,26 @@ final class ProgressionModel {
     func beginCourseReview(_ scope: CourseReviewScope, expectedEpoch: UUID,
                            seed: UInt64 = UInt64.random(in: UInt64.min...UInt64.max)) -> Bool {
         guard expectedEpoch == epoch, unreadable == nil, saveError == nil else { return false }
-        if let current = state.courseReview { return current.scope == scope }
-        let eligible = CourseReviewSession.eligibleSkills(in: state, scope: scope, today: courseReviewDay)
+        // Results waiting close when another review starts: their answers are already
+        // in the review history, and only one review is saved at a time.
+        var base = state
+        let closing = state.courseReview
+        if let closing {
+            if closing.scope == scope { return true }
+            guard closing.phase == .finished else { return false }
+            base.finishMasteryReview(closing)
+        }
+        let eligible = CourseReviewSession.eligibleSkills(in: base, scope: scope, today: courseReviewDay)
         guard let review = CourseReviewSession(scope: scope, eligibleSkills: eligible, seed: seed) else {
             return false
         }
-        return commit(startsDetailedTracking: false) { $0.courseReview = review }
+        return commit(startsDetailedTracking: false) {
+            if let closing {
+                $0.finishMasteryReview(closing)
+                $0.courseReviewCardDraft = nil
+            }
+            $0.courseReview = review
+        }
     }
 
     @discardableResult
@@ -530,8 +544,10 @@ final class ProgressionModel {
         var updated = previous
         if let choice, updated.selection != choice, !updated.apply(.select(choice)) { return false }
         guard updated.apply(action) else { return false }
+        let day = courseReviewDay
         return commit(startsDetailedTracking: false) {
             $0.courseReview = updated
+            $0.recordReviewAnswer(from: previous, to: updated, day: day)
             if action == .advance { $0.courseReviewCardDraft = nil }
         }
     }
@@ -562,6 +578,21 @@ final class ProgressionModel {
 
     /// The one row Learn marks.
     var markedLesson: MarkedLesson? { Curriculum.markedLesson(in: state) }
+
+    /// The app's single answer to "what next?". Learn and Progress both read this.
+    var nextStep: LearnNextStep {
+        LearnNextStep(state: state, courseDay: courseReviewDay,
+                      pairDay: PairLessonFollowUpProgress.localDay(at: pairLessonNow),
+                      legacyDue: dueConcepts().count)
+    }
+
+    /// Saves the replay frame an optional practice question leaves from.
+    @discardableResult
+    func saveReplayReturn(_ point: ReplayReturnPoint?, expectedEpoch: UUID) -> Bool {
+        guard expectedEpoch == epoch else { return false }
+        if state.replayReturn == point { return true }
+        return commit(startsDetailedTracking: false) { $0.replayReturn = point }
+    }
 
     /// Like the first lesson, the basics lesson is practice: finishing it writes only
     /// its marker.

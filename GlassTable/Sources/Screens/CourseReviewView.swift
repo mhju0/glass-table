@@ -635,11 +635,7 @@ struct CourseReviewView: View {
 
     private func open(_ scope: CourseReviewScope) {
         guard let openingEpoch else { return }
-        if let existing = model.state.courseReview {
-            showsSession = existing.scope == scope
-        } else if model.beginCourseReview(scope, expectedEpoch: openingEpoch) {
-            showsSession = true
-        }
+        showsSession = model.beginCourseReview(scope, expectedEpoch: openingEpoch)
     }
 
     private func apply(_ action: CourseReviewAction, to session: CourseReviewSession) {
