@@ -13,6 +13,7 @@ public struct LearnNextStep: Equatable, Sendable {
         case resumeCourseReview(CourseReviewScope)
         /// An unfinished older skill review.
         case resumeSkillReview
+        case resumePairLesson
         /// A started one-pair follow-up question.
         case resumePairFollowUp(PairLessonFollowUpKind)
         /// Next-day fresh questions are due.
@@ -70,6 +71,8 @@ public struct LearnNextStep: Equatable, Sendable {
             primary = .resumePairFollowUp(pairStarted)
         } else if path.currentUnit.cards.contains(where: { $0.status == .current && $0.resumes }) {
             primary = .lesson
+        } else if let pairLesson = state.pairLesson, pairLesson.phase != .finished {
+            primary = .resumePairLesson
         } else if freshDue > 0 {
             // Starting them closes a finished review; its answers are already in history.
             primary = .freshQuestions(count: freshDue)

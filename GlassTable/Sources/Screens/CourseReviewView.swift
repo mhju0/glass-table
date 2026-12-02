@@ -57,6 +57,7 @@ struct CourseReviewView: View {
         .onChange(of: model.epoch) { _, _ in dismiss() }
         .onChange(of: model.state.courseReview == nil) { _, cleared in
             if cleared {
+                if closesWhenDone { dismiss() }
                 showsSession = false
             }
         }
@@ -596,8 +597,7 @@ struct CourseReviewView: View {
         if session.phase == .finished {
             PrimaryCTAButton(title: language.text("완료", "Done")) {
                 guard let openingEpoch else { return }
-                let closed = model.closeFinishedCourseReview(from: session, expectedEpoch: openingEpoch)
-                if closed, closesWhenDone { dismiss() }
+                _ = model.closeFinishedCourseReview(from: session, expectedEpoch: openingEpoch)
             }
             .disabled(model.saveError != nil)
             .accessibilityIdentifier("course-review-done")

@@ -268,6 +268,26 @@ final class LearnNextStepTests: XCTestCase {
         XCTAssertTrue(sawResult && sawBranch)
     }
 
+    func testStandalonePairAndElectiveResultsOutsideThePath() throws {
+        var state = ProgressState()
+        var pair = PairLessonProgress(seed: 41)
+        XCTAssertTrue(pair.apply(.advance))
+        state.pairLesson = pair
+        XCTAssertEqual(step(state).primary, .resumePairLesson)
+        var elective = TableCourseProgress(unit: .combinations)
+        while elective.completedResults.isEmpty {
+            if let activity = elective.activity, !activity.isExample, !elective.revealed {
+                XCTAssertTrue(elective.apply(.select(try XCTUnwrap(activity.correctChoice))))
+                XCTAssertTrue(elective.apply(.submit))
+            } else {
+                XCTAssertTrue(elective.apply(.advance))
+            }
+        }
+        state.tableCourse = [elective.unit.rawValue: elective]
+        XCTAssertEqual(LearnPathUnit.table(.combinations).savedResults(in: state).count, 1)
+        XCTAssertEqual(LearnPath(state: state).scoredLessonCount, 0)
+    }
+
     func testTheOpeningGuideComesFirst() {
         var state = ProgressState()
         state.pendingFirstLesson = FirstLessonSnapshot(variationSeed: 3)

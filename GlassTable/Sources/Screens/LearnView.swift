@@ -125,7 +125,7 @@ struct LearnView: View {
                     perform(primary)
                 }, onBrowseReviews: { onOpenCourseReview(nil) })
             case .lessonResults:
-                LessonResultsView(path: path)
+                LessonResultsView()
             case .activity:
                 RecordsView(onContinue: onReturnToLearn, onOpenReview: onOpenSkillReview)
             }
@@ -239,6 +239,7 @@ struct LearnView: View {
         case .resumeOpening: onResumeOpening()
         case .resumeCourseReview(let scope): onOpenCourseReview(scope)
         case .resumeSkillReview: onOpenSkillReview()
+        case .resumePairLesson: onOpenPairLesson()
         case .resumePairFollowUp(let kind), .pairFollowUp(let kind): onOpenPairFollowUp(kind)
         case .freshQuestions:
             _ = model.closeRecordedCourseReview(expectedEpoch: model.epoch)

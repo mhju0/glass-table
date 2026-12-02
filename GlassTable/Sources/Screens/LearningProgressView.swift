@@ -34,6 +34,10 @@ struct NextStepCopy {
             return .init(title: language.text("기술 복습 이어서 풀기", "Resume your skill review"),
                          detail: language.text("하던 문제에서 이어가요.", "Pick up at the question you left."),
                          action: language.text("이어서", "Continue"), id: "learn-review")
+        case .resumePairLesson:
+            return .init(title: language.text("원 페어 비교 이어서 풀기", "Continue comparing one-pair hands"),
+                         detail: language.text("하던 패에서 이어가요.", "Resume with your saved hand."),
+                         action: language.text("이어서", "Continue"), id: "learn-resume-pair-lesson")
         case .resumePairFollowUp(let kind), .pairFollowUp(let kind):
             let resumed = if case .resumePairFollowUp = primary { true } else { false }
             let fresh = kind == .fresh
@@ -45,8 +49,8 @@ struct NextStepCopy {
                          id: fresh ? "learn-pair-fresh" : "learn-pair-review")
         case .freshQuestions(let count):
             return .init(title: language.text("새 문제 \(count)개", count == 1 ? "1 fresh question" : "\(count) fresh questions"),
-                         detail: language.text("어제 마친 레슨을 처음 보는 패로 확인해요.",
-                                               "Check yesterday's lessons on hands you haven't seen."),
+                         detail: language.text("전에 배운 내용을 새 패로 확인해요.",
+                                               "Revisit earlier lessons on new hands."),
                          action: language.text("풀기", "Start"), id: "learn-fresh-questions")
         case .lesson:
             let card = path.currentUnit.cards.first { $0.status == .current || $0.status == .started }
@@ -305,23 +309,28 @@ struct LearningProgressView: View {
 struct LessonResultsView: View {
     @Environment(\.learningLanguage) private var language
     @Environment(\.dismiss) private var dismiss
-    @State private var selected: LearnPathCard?
-    let path: LearnPath
+    @Environment(ProgressionModel.self) private var model
+    @State private var selected: LearnSavedResult?
+    private let units = [LearnPathUnit.unitA, .unitB] + TableCourseUnit.allCases.map(LearnPathUnit.table)
 
     var body: some View {
+        let groups = units.compactMap { unit -> (unit: LearnPathUnit, results: [LearnSavedResult])? in
+            let results = unit.savedResults(in: model.state, includeStandalonePair: true)
+            return results.isEmpty ? nil : (unit, results)
+        }
         ScrollView {
             VStack(alignment: .leading, spacing: GT.Space.section) {
                 Text(language.text("레슨 결과", "Lesson results"))
                     .font(GT.title(30)).foregroundStyle(GT.onFelt)
                     .accessibilityAddTraits(.isHeader)
-                if path.scoredLessonCount == 0 {
+                if groups.isEmpty {
                     Text(language.text("레슨을 마치면 여기에 결과가 보여요.", "Finish a lesson to see your score here."))
                         .font(GT.body(16)).foregroundStyle(GT.onFeltSecondary)
                 }
-                ForEach(path.units.filter { $0.scoredCount > 0 }) { unit in
+                ForEach(groups, id: \.unit) { group in
                     VStack(alignment: .leading, spacing: GT.Space.related) {
-                        SectionLabel(text: unit.unit.title(in: language), onDark: true)
-                        ForEach(unit.cards.filter { $0.savedScore != nil }) { card in
+                        SectionLabel(text: group.unit.title(in: language), onDark: true)
+                        ForEach(group.results) { card in
                             Button { selected = card } label: {
                                 HStack {
                                     Text(card.lesson.title(in: language)).font(GT.semibold(16))
@@ -347,7 +356,7 @@ struct LessonResultsView: View {
                 .accessibilityIdentifier("lesson-results-back")
         })
         .sheet(item: $selected) { card in
-            if let score = card.savedScore { LearnLessonResult(lesson: card.lesson, result: score) }
+            LearnLessonResult(lesson: card.lesson, result: card.score)
         }
     }
 }

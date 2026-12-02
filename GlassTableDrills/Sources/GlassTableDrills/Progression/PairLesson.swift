@@ -61,7 +61,7 @@ public extension ProgressState {
 
 public struct PairLessonProgress: Codable, Equatable, Sendable {
     private static let guidedTotal = 2
-    private static let soloTotal = 8
+    static let soloTotal = 8
     static let answerTotal = guidedTotal + soloTotal
     private static let activityTotal = 1 + answerTotal
 
