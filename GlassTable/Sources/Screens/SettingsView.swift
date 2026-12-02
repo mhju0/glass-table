@@ -19,16 +19,6 @@ struct SettingsView: View {
     @State private var showResponsible = false
     @State private var showRatingInfo = false
     private let isKorea = KoreanRating.isKorea()
-    @State private var backup: BackupDocument?
-    @State private var exportingBackup = false
-    @State private var importingBackup = false
-    @State private var pendingImport: PreparedProgressImport?
-    @State private var importTask: Task<Void, Never>?
-    @State private var importRequestID: UUID?
-    @State private var isReadingImport = false
-    @State private var confirmingImport = false
-    @State private var fileFailure: ProgressFileFailure?
-    @State private var confirmingReset = false
     @State private var reminder = DailyReminder.shared
     @AppStorage(DailyReminder.minutesKey) private var reminderMinutes = DailyReminder.defaultMinutes
     private static let privacyURL =
@@ -63,6 +53,13 @@ struct SettingsView: View {
         .contentShape(Rectangle())
     }
 
+    private func sectionHeader(_ title: String) -> some View {
+        Text(title).font(GT.semibold(13)).tracking(0.3).foregroundStyle(GT.onFeltMuted)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityAddTraits(.isHeader)
+            .padding(.top, GT.Space.related)
+    }
+
     private var version: String {
         let short = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
         let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "?"
@@ -75,117 +72,7 @@ struct SettingsView: View {
                 Text(language.text("설정", "Settings")).font(GT.title(30)).foregroundStyle(GT.onFelt)
                     .accessibilityAddTraits(.isHeader)
                     .padding(.top, GT.Space.edge)
-                VStack(alignment: .leading, spacing: 12) {
-                    Text(language.text("플레이와 피드백", "Play & feedback"))
-                        .font(GT.semibold(15)).foregroundStyle(GT.ink)
-                    Toggle(language.text("효과음", "Sound effects"), isOn: $soundOn)
-                        .accessibilityIdentifier("settings-sound")
-                    Divider()
-                    Toggle(language.text("진동 피드백", "Haptic feedback"), isOn: $hapticsOn)
-                        .accessibilityIdentifier("settings-haptics")
-                }
-                .font(GT.body(15)).tint(GT.cta)
-                .gtInset(GT.Space.card).gtCard()
-                reminderCard
-                VStack(spacing: 0) {
-                    Button { showFirstLesson = true } label: {
-                        row("suit.spade.fill", language.text("첫 포커 결정 다시 보기", "Replay the first decision"),
-                            language.text("두 패를 비교하며 기본 규칙을 익혀요", "Compare two hands, learn the rule"), chevron: true)
-                    }
-                    .buttonStyle(GTPress())
-                    Divider().padding(.leading, 56)
-                    Button { showGuide = true } label: {
-                        row("rectangle.stack", language.text("공부 방법", "How learning works"),
-                            language.text("레슨과 복습이 이어지는 방식을 알아봐요", "See how lessons and reviews fit together."), chevron: true)
-                    }
-                    .buttonStyle(GTPress())
-                    Divider().padding(.leading, 56)
-                    // A sheet, not a push — the same way the 용어 chip in a reveal opens
-                    // it. Pushing gave the glossary a system back button, the one piece
-                    // of chrome the app cannot draw itself.
-                    Button {
-                        glossaryButtonFocused = false
-                        showGlossary = true
-                    } label: {
-                        row("book.fill", language.text("용어집", "Glossary"),
-                            language.text("포커 용어 한국어·영어 정리", "Korean and English poker terms."), chevron: true)
-                    }
-                    .buttonStyle(GTPress())
-                    .accessibilityFocused($glossaryButtonFocused)
-                    // 통계 and 첫 핸드 are gone. StatsView read the M1 per-drill stores
-                    // that nothing writes any more, and 첫 핸드 is superseded by first
-                    // run — 천천히 replays any concept's walkthrough on demand instead.
-                }
-                .gtCard()
-                VStack(spacing: 0) {
-                    // The store file *is* the export format (spec §8.1). Without this
-                    // row the recovery screen's 백업 불러오기 asks for a file the user
-                    // never had a way to create.
-                    Button {
-                        do {
-                            backup = BackupDocument(try model.exportData())
-                            exportingBackup = true
-                        } catch { fileFailure = .export }
-                    } label: {
-                        row("square.and.arrow.up", language.text("백업 만들기", "Export progress"),
-                            language.text("진행 기록을 파일로 보관해요", "Save a copy of your local progress."), chevron: true)
-                    }
-                    .buttonStyle(GTPress())
-                    Divider().padding(.leading, 56)
-                    // Without this row a backup was write-only: the recovery importer
-                    // only appears once the store is *corrupt*, so a healthy reset or
-                    // a new phone had no way back in — review finding on e059ec6.
-                    Button {
-                        pendingImport = nil
-                        importingBackup = true
-                    } label: {
-                        row("square.and.arrow.down", language.text("백업 불러오기", "Import progress"),
-                            isReadingImport
-                                ? language.text("파일을 확인하고 있어요", "Checking the file…")
-                                : language.text("저장한 파일에서 기록을 가져와요", "Restore progress from a saved file."),
-                            chevron: true)
-                    }
-                    .buttonStyle(GTPress())
-                    .disabled(isReadingImport)
-                    .fileImporter(isPresented: $importingBackup,
-                                  allowedContentTypes: [.json]) { result in
-                        switch result {
-                        case let .success(url):
-                            readImport(url)
-                        case let .failure(error):
-                            if !ProgressFileFailure.isCancellation(error) {
-                                fileFailure = .read
-                            }
-                        }
-                    }
-                    .confirmationDialog(language.text("지금 기록을 백업 내용으로 바꿀까요?",
-                                                      "Replace current progress with this backup?"),
-                                        isPresented: $confirmingImport,
-                                        titleVisibility: .visible) {
-                        Button(language.text("백업으로 바꾸기", "Replace with backup"), role: .destructive) {
-                            // Replacement is atomic; an unsuccessful write lands
-                            // in the alert, never in a half-replaced store.
-                            if let prepared = pendingImport {
-                                do { try model.importPrepared(prepared) }
-                                catch { fileFailure = .importing(error) }
-                            }
-                            pendingImport = nil
-                        }
-                        Button(language.text("취소", "Cancel"), role: .cancel) { pendingImport = nil }
-                    } message: {
-                        Text(language.text("지금까지의 진행이 백업 시점의 기록으로 돌아가요.",
-                                           "Your current progress will return to the state saved in that backup."))
-                    }
-                    Divider().padding(.leading, 56)
-                    Button { confirmingReset = true } label: {
-                        row("arrow.counterclockwise", language.text("진행 초기화", "Reset progress"),
-                            language.text("모든 기록을 지우고 처음부터", "Clear local progress and start again."),
-                            chevron: true, destructive: true)
-                    }
-                    .buttonStyle(GTPress())
-                    .disabled(isReadingImport)
-                }
-                .gtCard()
+                sectionHeader(language.text("언어와 화면", "Language and display"))
                 VStack(spacing: 0) {
                     Menu {
                         ForEach(AppLanguage.allCases) { option in
@@ -213,9 +100,63 @@ struct SettingsView: View {
                 }
                 .font(GT.body(15)).foregroundStyle(GT.ink).tint(GT.ink)
                 .gtInset(GT.Space.card).gtCard()
+                sectionHeader(language.text("소리·진동·알림", "Sound, haptics and reminder"))
+                VStack(alignment: .leading, spacing: 12) {
+                    Toggle(language.text("효과음", "Sound effects"), isOn: $soundOn)
+                        .accessibilityIdentifier("settings-sound")
+                    Divider()
+                    Toggle(language.text("진동 피드백", "Haptic feedback"), isOn: $hapticsOn)
+                        .accessibilityIdentifier("settings-haptics")
+                }
+                .font(GT.body(15)).tint(GT.cta)
+                .gtInset(GT.Space.card).gtCard()
+                reminderCard
+                sectionHeader(language.text("학습 도움", "Learning help"))
+                VStack(spacing: 0) {
+                    Button { showFirstLesson = true } label: {
+                        settingsRow("suit.spade.fill", language.text("첫 포커 결정 다시 보기", "Replay the first decision"),
+                            language.text("두 패를 비교하며 기본 규칙을 익혀요", "Compare two hands, learn the rule"), chevron: true)
+                    }
+                    .buttonStyle(GTPress())
+                    Divider().padding(.leading, 56)
+                    Button { showGuide = true } label: {
+                        settingsRow("rectangle.stack", language.text("공부 방법", "How learning works"),
+                            language.text("레슨과 복습이 이어지는 방식을 알아봐요", "See how lessons and reviews fit together."), chevron: true)
+                    }
+                    .buttonStyle(GTPress())
+                    Divider().padding(.leading, 56)
+                    // A sheet, not a push — the same way the 용어 chip in a reveal opens
+                    // it. Pushing gave the glossary a system back button, the one piece
+                    // of chrome the app cannot draw itself.
+                    Button {
+                        glossaryButtonFocused = false
+                        showGlossary = true
+                    } label: {
+                        settingsRow("book.fill", language.text("용어집", "Glossary"),
+                            language.text("포커 용어 한국어·영어 정리", "Korean and English poker terms."), chevron: true)
+                    }
+                    .buttonStyle(GTPress())
+                    .accessibilityFocused($glossaryButtonFocused)
+                    // 통계 and 첫 핸드 are gone. StatsView read the M1 per-drill stores
+                    // that nothing writes any more, and 첫 핸드 is superseded by first
+                    // run — 천천히 replays any concept's walkthrough on demand instead.
+                }
+                .gtCard()
+                sectionHeader(language.text("진행 기록", "Progress data"))
+                NavigationLink {
+                    BackupRestoreView()
+                } label: {
+                    settingsRow("externaldrive", language.text("백업과 복원", "Backup and restore"),
+                                language.text("파일로 보관하고, 불러오고, 초기화해요", "Export, import or reset your local progress."),
+                                chevron: true)
+                }
+                .buttonStyle(GTPress())
+                .gtCard()
+                .accessibilityIdentifier("settings-backup")
+                sectionHeader(language.text("정보", "About"))
                 VStack(spacing: 0) {
                     Button { showResponsible = true } label: {
-                        row("heart.text.square", language.text("책임감 있게 이용하기", "Play responsibly"),
+                        settingsRow("heart.text.square", language.text("책임감 있게 이용하기", "Play responsibly"),
                             language.text("도박 문제 상담 번호", "Problem-gambling helplines"), chevron: true)
                     }
                     .buttonStyle(GTPress())
@@ -223,7 +164,7 @@ struct SettingsView: View {
                     Divider().padding(.leading, 56)
                     if isKorea {
                         Button { showRatingInfo = true } label: {
-                            row("info.square", language.text("등급 정보", "Rating information"),
+                            settingsRow("info.square", language.text("등급 정보", "Rating information"),
                                 language.text("청소년이용불가 · ", "Rated 19 · ") + KoreanRating.classificationNumber,
                                 chevron: true)
                         }
@@ -232,7 +173,7 @@ struct SettingsView: View {
                         Divider().padding(.leading, 56)
                     }
                     Link(destination: Self.feedbackURL) {
-                        row("envelope.fill", language.text("피드백 보내기", "Send feedback"),
+                        settingsRow("envelope.fill", language.text("피드백 보내기", "Send feedback"),
                             language.text("버그·아이디어를 메일로", "Email a bug or idea."),
                             chevron: false, external: true)
                     }
@@ -240,13 +181,13 @@ struct SettingsView: View {
                     Divider().padding(.leading, 56)
                     Link(destination: Self.privacyURL) {
                         // arrow.up.right = leaves the app (Safari), unlike chevron rows.
-                        row("doc.text", language.text("개인정보 처리방침", "Privacy policy"),
+                        settingsRow("doc.text", language.text("개인정보 처리방침", "Privacy policy"),
                             nil, chevron: false, external: true)
                     }
                     .buttonStyle(GTPress())
                     Divider().padding(.leading, 56)
                     Button { showLicense = true } label: {
-                        row("doc.plaintext", language.text("오픈소스 라이선스", "Open-source licenses"),
+                        settingsRow("doc.plaintext", language.text("오픈소스 라이선스", "Open-source licenses"),
                             "Pretendard · FSRS", chevron: true)
                     }
                     .buttonStyle(GTPress())
@@ -280,39 +221,6 @@ struct SettingsView: View {
                             onFinish: { showFirstLesson = false },
                             onSkip: { showFirstLesson = false })
         }
-        .fileExporter(isPresented: $exportingBackup, document: backup,
-                      contentType: .json,
-                      defaultFilename: "glass-table-backup") { result in
-            backup = nil
-            if case let .failure(error) = result,
-               (error as NSError).code != NSUserCancelledError {
-                fileFailure = .export
-            }
-        }
-        // 백업 만들기 + 백업 불러오기 make the advice real: a backup taken before this
-        // genuinely restores from Settings, not only via the corrupt-store screen.
-        .confirmationDialog(language.text("모든 진행 기록을 지울까요?", "Delete all local progress?"),
-                            isPresented: $confirmingReset,
-                            titleVisibility: .visible) {
-            Button(language.text("전부 지우고 처음부터", "Delete progress and start over"), role: .destructive) {
-                do { try model.resetProgress() }
-                catch { fileFailure = .reset }
-            }
-            Button(language.text("취소", "Cancel"), role: .cancel) {}
-        } message: {
-            Text(language.text("되돌릴 수 없어요. 남겨두고 싶으면 먼저 백업을 만들어 두세요.",
-                               "This cannot be undone. Export a backup first if you want to keep a copy."))
-        }
-        .alert(item: $fileFailure) { failure in
-            Alert(title: Text(language.text("기록 파일을 처리하지 못했어요", "Could not process the progress file")),
-                  message: Text(failure.message(in: language)),
-                  dismissButton: .default(Text(language.text("확인", "OK"))))
-        }
-        .onDisappear {
-            importRequestID = nil
-            importTask?.cancel()
-            importTask = nil
-        }
         .onAppear {
             #if DEBUG
             // GT_DEMO_SETTINGS=1 GT_DEMO_GLOSSARY=1 — same reason as every other hook:
@@ -335,31 +243,6 @@ struct SettingsView: View {
             default: break
             }
             #endif
-        }
-    }
-
-    private func readImport(_ url: URL) {
-        importTask?.cancel()
-        let requestID = UUID()
-        importRequestID = requestID
-        isReadingImport = true
-        let expectedEpoch = model.epoch
-        let expectedRevision = model.state.revision
-        importTask = Task {
-            do {
-                let prepared = try await ProgressFileReader.readAndValidate(
-                    url, expectedEpoch: expectedEpoch, expectedRevision: expectedRevision)
-                guard importRequestID == requestID else { return }
-                pendingImport = prepared
-                confirmingImport = true
-            } catch {
-                guard importRequestID == requestID,
-                      !ProgressFileFailure.isCancellation(error) else { return }
-                fileFailure = error is StoreError ? .importing(error) : .read
-            }
-            guard importRequestID == requestID else { return }
-            isReadingImport = false
-            importTask = nil
         }
     }
 
@@ -432,30 +315,200 @@ struct SettingsView: View {
         reminder.enable(minutes: reminderMinutes, language: language)
     }
 
-    private func row(_ icon: String, _ title: String, _ sub: String?,
-                     chevron: Bool, external: Bool = false,
-                     destructive: Bool = false) -> some View {
-        HStack(spacing: 14) {
-            Image(systemName: icon).font(.system(size: 16, weight: .semibold))
-                .foregroundStyle(destructive ? GT.suitRed : GT.green).frame(width: 28)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(GT.semibold(15)).foregroundStyle(GT.ink)
+}
+
+fileprivate func settingsRow(_ icon: String, _ title: String, _ sub: String?,
+                 chevron: Bool, external: Bool = false,
+                 destructive: Bool = false) -> some View {
+    HStack(spacing: 14) {
+        Image(systemName: icon).font(.system(size: 16, weight: .semibold))
+            .foregroundStyle(destructive ? GT.suitRed : GT.green).frame(width: 28)
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title).font(GT.semibold(15)).foregroundStyle(GT.ink)
+                .fixedSize(horizontal: false, vertical: true)
+            if let sub {
+                Text(sub).font(GT.body(12)).foregroundStyle(GT.inkMuted)
+                    .lineSpacing(GT.Typography.bodyLineSpacing)
                     .fixedSize(horizontal: false, vertical: true)
-                if let sub {
-                    Text(sub).font(GT.body(12)).foregroundStyle(GT.inkMuted)
-                        .lineSpacing(GT.Typography.bodyLineSpacing)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            Spacer(minLength: 0)
-            if chevron || external {
-                Image(systemName: external ? "arrow.up.right" : "chevron.right")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(GT.inkMuted)
             }
         }
-        .padding(GT.Space.card)
-        .contentShape(Rectangle())
+        Spacer(minLength: 0)
+        if chevron || external {
+            Image(systemName: external ? "arrow.up.right" : "chevron.right")
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(GT.inkMuted)
+        }
+    }
+    .padding(GT.Space.card)
+    .contentShape(Rectangle())
+}
+
+/// Backup and restore (owner, 2026-12-02, Settings option A): the three file actions on
+/// one page, with reset last and separate. The confirmations are unchanged.
+private struct BackupRestoreView: View {
+    @Environment(\.learningLanguage) private var language
+    @Environment(ProgressionModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    @State private var backup: BackupDocument?
+    @State private var exportingBackup = false
+    @State private var importingBackup = false
+    @State private var pendingImport: PreparedProgressImport?
+    @State private var importTask: Task<Void, Never>?
+    @State private var importRequestID: UUID?
+    @State private var isReadingImport = false
+    @State private var confirmingImport = false
+    @State private var fileFailure: ProgressFileFailure?
+    @State private var confirmingReset = false
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                Text(language.text("백업과 복원", "Backup and restore")).font(GT.title(30)).foregroundStyle(GT.onFelt)
+                    .accessibilityAddTraits(.isHeader)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(language.text("기록은 이 기기에만 저장돼요. 기기를 바꾸기 전에 백업 파일을 만들어 두세요.",
+                                   "Progress is saved only on this device. Export a backup before you change phones."))
+                    .font(GT.body(14)).foregroundStyle(GT.onFeltSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                VStack(spacing: 0) {
+                    // The store file *is* the export format (spec §8.1). Without this
+                    // row the recovery screen's 백업 불러오기 asks for a file the user
+                    // never had a way to create.
+                    Button {
+                        do {
+                            backup = BackupDocument(try model.exportData())
+                            exportingBackup = true
+                        } catch { fileFailure = .export }
+                    } label: {
+                        settingsRow("square.and.arrow.up", language.text("백업 만들기", "Export progress"),
+                            language.text("진행 기록을 파일로 보관해요", "Save a copy of your local progress."), chevron: true)
+                    }
+                    .buttonStyle(GTPress())
+                    Divider().padding(.leading, 56)
+                    // Without this row a backup was write-only: the recovery importer
+                    // only appears once the store is *corrupt*, so a healthy reset or
+                    // a new phone had no way back in — review finding on e059ec6.
+                    Button {
+                        pendingImport = nil
+                        importingBackup = true
+                    } label: {
+                        settingsRow("square.and.arrow.down", language.text("백업 불러오기", "Import progress"),
+                            isReadingImport
+                                ? language.text("파일을 확인하고 있어요", "Checking the file…")
+                                : language.text("저장한 파일에서 기록을 가져와요", "Restore progress from a saved file."),
+                            chevron: true)
+                    }
+                    .buttonStyle(GTPress())
+                    .disabled(isReadingImport)
+                    .fileImporter(isPresented: $importingBackup,
+                                  allowedContentTypes: [.json]) { result in
+                        switch result {
+                        case let .success(url):
+                            readImport(url)
+                        case let .failure(error):
+                            if !ProgressFileFailure.isCancellation(error) {
+                                fileFailure = .read
+                            }
+                        }
+                    }
+                    .confirmationDialog(language.text("지금 기록을 백업 내용으로 바꿀까요?",
+                                                      "Replace current progress with this backup?"),
+                                        isPresented: $confirmingImport,
+                                        titleVisibility: .visible) {
+                        Button(language.text("백업으로 바꾸기", "Replace with backup"), role: .destructive) {
+                            // Replacement is atomic; an unsuccessful write lands
+                            // in the alert, never in a half-replaced store.
+                            if let prepared = pendingImport {
+                                do { try model.importPrepared(prepared) }
+                                catch { fileFailure = .importing(error) }
+                            }
+                            pendingImport = nil
+                        }
+                        Button(language.text("취소", "Cancel"), role: .cancel) { pendingImport = nil }
+                    } message: {
+                        Text(language.text("지금까지의 진행이 백업 시점의 기록으로 돌아가요.",
+                                           "Your current progress will return to the state saved in that backup."))
+                    }
+                }
+                .gtCard()
+                // Reset stays last and apart from the file actions.
+                VStack(spacing: 0) {
+                    Button { confirmingReset = true } label: {
+                        settingsRow("arrow.counterclockwise", language.text("진행 초기화", "Reset progress"),
+                            language.text("모든 기록을 지우고 처음부터", "Clear local progress and start again."),
+                            chevron: true, destructive: true)
+                    }
+                    .buttonStyle(GTPress())
+                    .disabled(isReadingImport)
+                }
+                .gtCard()
+            }
+            .padding(.horizontal, GT.Space.edge)
+        }
+        .gtTabBarClearance()
+        .background(FeltBackground())
+        .gtChrome(leading: {
+            ChromeButton.back(language.text("설정으로", "Back to Settings")) { dismiss() }
+                .accessibilityIdentifier("backup-back")
+        })
+        .fileExporter(isPresented: $exportingBackup, document: backup,
+                      contentType: .json,
+                      defaultFilename: "glass-table-backup") { result in
+            backup = nil
+            if case let .failure(error) = result,
+               (error as NSError).code != NSUserCancelledError {
+                fileFailure = .export
+            }
+        }
+        // 백업 만들기 + 백업 불러오기 make the advice real: a backup taken before this
+        // genuinely restores from Settings, not only via the corrupt-store screen.
+        .confirmationDialog(language.text("모든 진행 기록을 지울까요?", "Delete all local progress?"),
+                            isPresented: $confirmingReset,
+                            titleVisibility: .visible) {
+            Button(language.text("전부 지우고 처음부터", "Delete progress and start over"), role: .destructive) {
+                do { try model.resetProgress() }
+                catch { fileFailure = .reset }
+            }
+            Button(language.text("취소", "Cancel"), role: .cancel) {}
+        } message: {
+            Text(language.text("되돌릴 수 없어요. 남겨두고 싶으면 먼저 백업을 만들어 두세요.",
+                               "This cannot be undone. Export a backup first if you want to keep a copy."))
+        }
+        .alert(item: $fileFailure) { failure in
+            Alert(title: Text(language.text("기록 파일을 처리하지 못했어요", "Could not process the progress file")),
+                  message: Text(failure.message(in: language)),
+                  dismissButton: .default(Text(language.text("확인", "OK"))))
+        }
+        .onDisappear {
+            importRequestID = nil
+            importTask?.cancel()
+            importTask = nil
+        }
+    }
+
+    private func readImport(_ url: URL) {
+        importTask?.cancel()
+        let requestID = UUID()
+        importRequestID = requestID
+        isReadingImport = true
+        let expectedEpoch = model.epoch
+        let expectedRevision = model.state.revision
+        importTask = Task {
+            do {
+                let prepared = try await ProgressFileReader.readAndValidate(
+                    url, expectedEpoch: expectedEpoch, expectedRevision: expectedRevision)
+                guard importRequestID == requestID else { return }
+                pendingImport = prepared
+                confirmingImport = true
+            } catch {
+                guard importRequestID == requestID,
+                      !ProgressFileFailure.isCancellation(error) else { return }
+                fileFailure = error is StoreError ? .importing(error) : .read
+            }
+            guard importRequestID == requestID else { return }
+            isReadingImport = false
+            importTask = nil
+        }
     }
 }
 
