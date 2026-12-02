@@ -81,6 +81,7 @@ struct FreeTableHandCoachView: View {
     let onClose: () -> Void
     @State private var page = 0
     @State private var bridge: Bridge?
+    @State private var pendingBridge: (scope: CourseReviewScope, point: ReplayReturnPoint, epoch: UUID)?
     @State private var placedStartPage = false
 
     private struct Bridge: Identifiable {
@@ -132,6 +133,14 @@ struct FreeTableHandCoachView: View {
             placedStartPage = true
             page = min(max(0, startPage), steps.count)
         }
+        .onChange(of: model.saveError) { _, error in
+            guard error == nil, let pendingBridge else { return }
+            self.pendingBridge = nil
+            if model.epoch == pendingBridge.epoch, page == pendingBridge.point.page,
+               model.state.replayReturn == pendingBridge.point, model.state.courseReview?.scope == pendingBridge.scope {
+                bridge = Bridge(scope: pendingBridge.scope)
+            }
+        }
         // The question opens over the replay, so closing it lands on the same frame.
         .fullScreenCover(item: $bridge, onDismiss: clearOwnReturn) { bridge in
             NavigationStack {
@@ -161,20 +170,25 @@ struct FreeTableHandCoachView: View {
         if let sessionID, !isExample, model.canStartReplayQuestion(skill) {
             Button {
                 let point = ReplayReturnPoint(sessionID: sessionID, handID: table.handID, page: page)
-                if model.beginCourseReview(scope, expectedEpoch: model.epoch, returnPoint: point) {
+                let epoch = model.epoch
+                if model.beginCourseReview(scope, expectedEpoch: epoch, returnPoint: point) {
                     bridge = Bridge(scope: scope)
+                } else if model.saveError != nil {
+                    pendingBridge = (scope, point, epoch)
                 }
             } label: {
                 Label(title, systemImage: "arrow.turn.down.right")
                     .gtOutlinedLabel(fills: true)
             }
             .buttonStyle(GTPress())
+            .disabled(model.saveError != nil)
             .accessibilityHint(language.text("풀고 나면 이 화면으로 돌아와요.", "You come back to this step afterwards."))
             .accessibilityIdentifier(id)
         }
     }
 
     private func move(_ delta: Int) {
+        pendingBridge = nil
         withAnimation(reduceMotion ? nil : GT.Motion.fade) { page += delta }
     }
 

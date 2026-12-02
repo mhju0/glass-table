@@ -1314,7 +1314,11 @@ final class ProgressionModel {
         let questSkip = environment["GT_TEST_FREE_PLAY_REVIEW_SAVE_FAILURE"] == "1"
             && state.freePlayQuest?.response == nil
             && candidate.freePlayQuest?.response.map { $0.category == nil } == true
-        guard gradedDecision || questSkip else { return }
+        let replayStart = environment["GT_TEST_REPLAY_SAVE_FAILURE"] == "start"
+            && state.courseReview == nil && candidate.courseReview != nil && candidate.replayReturn != nil
+        let replayDone = environment["GT_TEST_REPLAY_SAVE_FAILURE"] == "done"
+            && state.courseReview?.phase == .finished && state.replayReturn != nil && candidate.courseReview == nil
+        guard gradedDecision || questSkip || replayStart || replayDone else { return }
         tableSaveFailureConsumed = true
         throw CocoaError(.fileWriteUnknown)
     }

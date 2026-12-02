@@ -60,7 +60,7 @@ struct NextStepCopy {
                          action: started ? language.text("이어서", "Continue") : language.text("시작", "Start"),
                          id: "learn-next-lesson")
         case .courseComplete:
-            return .init(title: language.text("빠른 게임 해 보기", "Play a quick game"),
+            return .init(title: language.text("플레이로 이동", "Go to Play"),
                          detail: language.text("추천 과정을 마쳤어요. 배운 것을 테이블에서 써 봐요.",
                                                "You finished the course. Use it at the table."),
                          action: language.text("플레이", "Play"), id: "learn-next-play")
@@ -199,7 +199,10 @@ struct LearningProgressView: View {
                       note: reviewHistoryNote(evidence),
                       id: "progress-review-first")
             ledgerRow(language.text("같은 문제 다시", "Same question again"),
-                      value: tally(evidence.sameQuestionAgain), id: "progress-same-again")
+                      value: tally(evidence.sameQuestionAgain),
+                      note: language.text("레슨 정정과 최근 복습 답 \(ProgressState.reviewHistoryCap)개 안의 정정을 세요.",
+                                          "Includes lesson corrections and corrections among the latest \(ProgressState.reviewHistoryCap) review answers."),
+                      id: "progress-same-again")
             if model.state.pairLesson != nil {
                 ledgerRow(language.text("도움을 본 답 (원 페어 레슨)", "Answers with help (one-pair lesson)"),
                           value: tally(.init(right: evidence.pairLessonAnswersWithHelp, total: evidence.pairSoloAnswers)),

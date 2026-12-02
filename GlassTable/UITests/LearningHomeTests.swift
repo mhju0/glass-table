@@ -81,6 +81,49 @@ final class LearningHomeTests: XCTestCase {
         XCTAssertEqual(progress.label, finalStep)
     }
 
+    func testRetryingAReplayWriteOpensItsQuestionAndReturnsToItsStep() throws {
+        for failure in ["start", "done"] {
+            let app = launch("en", ["GT_DEMO_TAB": "play", "GT_DEMO_BRIDGE": "1",
+                                    "GT_DEMO_REPLAY_BRIDGE": "call-price", "GT_TEST_REPLAY_SAVE_FAILURE": failure])
+            let frame = app.staticTexts["coach-progress"]
+            XCTAssertTrue(frame.waitForExistence(timeout: 15))
+            let step = frame.label
+            let practice = app.buttons["coach-bridge-call-price"]
+            app.reveal(practice, "Practice call price")
+            practice.tap()
+            let retry = app.buttons["Retry save"]
+            if failure == "start" {
+                XCTAssertTrue(retry.waitForExistence(timeout: 8))
+                retry.tap()
+            }
+            let submit = app.buttons["course-review-submit"]
+            XCTAssertTrue(submit.waitForExistence(timeout: 12))
+            if failure == "start" {
+                app.buttons["course-review-close"].tap()
+            } else {
+                let done = app.buttons["course-review-done"]
+                for _ in 0..<8 where !done.exists {
+                    if submit.exists {
+                        let choice = app.buttons["course-review-choice-0"]
+                        app.reveal(choice, "Answer choice")
+                        choice.tap()
+                        submit.tap()
+                    }
+                    let next = app.buttons["course-review-next"]
+                    XCTAssertTrue(next.waitForExistence(timeout: 5))
+                    next.tap()
+                }
+                XCTAssertTrue(done.waitForExistence(timeout: 5))
+                done.tap()
+                XCTAssertTrue(retry.waitForExistence(timeout: 8))
+                retry.tap()
+            }
+            XCTAssertTrue(frame.waitForExistence(timeout: 12))
+            XCTAssertEqual(frame.label, step)
+            app.terminate()
+        }
+    }
+
     private func backup(_ code: String) {
         let app = launch(code, ["GT_DEMO_SETTINGS": "1"])
         let row = app.buttons["settings-backup"]
