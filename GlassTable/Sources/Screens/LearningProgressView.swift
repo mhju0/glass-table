@@ -91,20 +91,26 @@ struct LearningProgressView: View {
     @Environment(\.learningLanguage) private var language
     @Environment(\.dynamicTypeSize) private var textSize
     @Environment(\.dismiss) private var dismiss
-    let onNext: () -> Void
+    @Environment(\.scenePhase) private var scenePhase
+    /// Bumped at midnight and on return to the app, when reviews can become due.
+    @State private var clock = 0
+    /// Opens the step the row shows, so the row and its action never disagree.
+    let onNext: (LearnNextStep.Primary) -> Void
     let onOpenCourse: () -> Void
     let onBrowseReviews: () -> Void
 
     var body: some View {
+        let _ = clock
         let evidence = LearningEvidence(state: model.state)
         let path = LearnPath(state: model.state)
-        let next = NextStepCopy.primary(model.nextStep.primary, path: path, state: model.state, language: language)
+        let primary = model.nextStep.primary
+        let next = NextStepCopy.primary(primary, path: path, state: model.state, language: language)
         ScrollView {
             VStack(alignment: .leading, spacing: GT.Space.section) {
                 Text(language.text("학습 기록", "Progress"))
                     .font(GT.title(30)).foregroundStyle(GT.onFelt)
                     .accessibilityAddTraits(.isHeader)
-                nextRow(next)
+                nextRow(next) { onNext(primary) }
                 position(evidence)
                 ledger(evidence)
                 pilot(evidence)
@@ -125,10 +131,14 @@ struct LearningProgressView: View {
         })
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("progress-page")
+        .onChange(of: scenePhase) { _, phase in if phase == .active { clock &+= 1 } }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
+            clock &+= 1
+        }
     }
 
-    private func nextRow(_ next: NextStepCopy) -> some View {
-        Button(action: onNext) {
+    private func nextRow(_ next: NextStepCopy, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
             HStack(alignment: .center, spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(language.text("다음", "Next")).font(GT.semibold(12)).foregroundStyle(GT.inkSecondary)

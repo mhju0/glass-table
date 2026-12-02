@@ -121,9 +121,9 @@ struct LearnView: View {
         .navigationDestination(for: LearnRoute.self) { route in
             switch route {
             case .progress:
-                LearningProgressView(onNext: {
+                LearningProgressView(onNext: { primary in
                     onReturnToLearn()
-                    perform(model.nextStep.primary)
+                    perform(primary)
                 }, onOpenCourse: { showsCourseFromProgress = true }, onBrowseReviews: { onOpenCourseReview(nil) })
                 .sheet(isPresented: $showsCourseFromProgress, onDismiss: openPendingCourseChoice) {
                     CourseSheet(path: LearnPath(state: model.state), onOpen: { card in

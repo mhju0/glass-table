@@ -155,15 +155,22 @@ public struct LearningEvidence: Equatable, Sendable {
         unit = path.currentUnit.unit
 
         var first = Tally(), again = Tally(), review = Tally()
+        func addOpen(_ open: (firstRight: Int, first: Int, retryRight: Int, retries: Int)?) {
+            guard let open else { return }
+            first.add(right: open.firstRight, of: open.first); again.add(right: open.retryRight, of: open.retries)
+        }
         for r in state.unitA?.completedResults ?? [] {
             first.add(right: r.firstRight, of: r.questionCount); again.add(right: r.retryRight, of: r.retryCount)
         }
-        for r in state.unitB?.completedResults ?? [] {
+        addOpen(state.unitA?.openLessonTally)
+        // The one-pair lesson keeps each answer, its help and its retries; Unit B's B2
+        // summary stands in only when no detailed attempt is saved.
+        let pair = state.pairLesson
+        for r in state.unitB?.completedResults ?? [] where !(r.lesson == .pairComparison && pair != nil) {
             first.add(right: r.firstRight, of: r.questionCount); again.add(right: r.retryRight, of: r.retryCount)
         }
-        // The one-pair lesson's own answers, unless Unit B already holds its B2 result.
-        if let pair = state.pairLesson,
-           state.unitB?.completedResults.contains(where: { $0.lesson == .pairComparison }) != true {
+        addOpen(state.unitB?.openLessonTally)
+        if let pair {
             first.add(right: pair.firstRight, of: pair.independentSoloCount)
             again.add(right: pair.retryRight, of: pair.retryAnsweredCount)
         }
@@ -171,6 +178,7 @@ public struct LearningEvidence: Equatable, Sendable {
             for r in progress.completedResults {
                 first.add(right: r.firstRight, of: r.questionCount); again.add(right: r.retryRight, of: r.retryCount)
             }
+            addOpen(progress.openLessonTally)
         }
         var pilot = Dictionary(uniqueKeysWithValues: PilotSkill.allCases.map { ($0, Tally()) })
         for record in state.reviewHistory ?? [] {

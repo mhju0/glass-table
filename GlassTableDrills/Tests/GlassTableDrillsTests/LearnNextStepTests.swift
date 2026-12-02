@@ -193,6 +193,19 @@ final class LearnNextStepTests: XCTestCase {
         XCTAssertEqual(TableCourseLesson.h1.reviewSkill, .d5, "the H1 call price reviews as D5, already in the pilot")
     }
 
+    func testASubmittedAnswerInAnOpenLessonCountsButASelectionDoesNot() throws {
+        var unit = UnitAProgress()
+        XCTAssertTrue(unit.apply(.advance))
+        let activity = try XCTUnwrap(unit.activity)
+        XCTAssertTrue(unit.apply(.select(try XCTUnwrap(activity.rightIndex))))
+        var state = ProgressState()
+        state.unitA = unit
+        XCTAssertEqual(LearningEvidence(state: state).lessonFirstAnswers, .init(), "a selection is not an answer")
+        XCTAssertTrue(unit.apply(.submit))
+        state.unitA = unit
+        XCTAssertEqual(LearningEvidence(state: state).lessonFirstAnswers, .init(right: 1, total: 1))
+    }
+
     func testTheOpeningGuideComesFirst() {
         var state = ProgressState()
         state.pendingFirstLesson = FirstLessonSnapshot(variationSeed: 3)
