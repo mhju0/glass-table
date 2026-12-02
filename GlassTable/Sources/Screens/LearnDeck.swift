@@ -376,7 +376,7 @@ struct LessonHand: View {
     }
 
     private var summary: String {
-        let done = row.doneCount
+        let done = row.scoredCount
         var parts = [language.text("\(row.cards.count)개 중 \(done)개 완료", "\(done) of \(row.cards.count) done")]
         if let current = row.cards.first(where: { $0.status == .current }) {
             parts.append(language.text("지금 레슨 \(current.number)", "current lesson \(current.number)"))
@@ -440,7 +440,7 @@ struct CourseSheet: View {
 
     private var summary: String {
         let units = path.units.count
-        let lessons = "\(path.doneLessonCount)/\(path.lessonCount)"
+        let lessons = "\(path.scoredLessonCount)/\(path.lessonCount)"
         if path.isComplete {
             return language.text("\(units)단원 모두 완료 · 레슨 \(lessons)", "All \(units) units done · \(lessons) lessons")
         }
@@ -466,15 +466,15 @@ struct CourseSheet: View {
                     Image(systemName: "lock.fill").font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(GT.inkSecondary)
                 } else {
-                    Text(verbatim: "\(row.doneCount) / \(row.cards.count)")
+                    Text(verbatim: "\(row.scoredCount) / \(row.cards.count)")
                         .font(GT.semibold(14).monospacedDigit()).foregroundStyle(GT.inkSecondary)
                 }
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(LearnPathCopy.unitLine(row, language))
             .accessibilityValue(row.isLocked ? LearnPathCopy.status(.locked, language)
-                                : language.text("\(row.cards.count)개 중 \(row.doneCount)개 완료",
-                                                "\(row.doneCount) of \(row.cards.count) done"))
+                                : language.text("\(row.cards.count)개 중 \(row.scoredCount)개 완료",
+                                                "\(row.scoredCount) of \(row.cards.count) done"))
             .accessibilityAddTraits(.isHeader)
             FlowRow(spacing: GT.Space.compact) {
                 ForEach(row.cards) { lesson($0, count: row.cards.count) }

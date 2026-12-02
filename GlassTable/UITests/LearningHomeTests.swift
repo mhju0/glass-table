@@ -48,6 +48,21 @@ final class LearningHomeTests: XCTestCase {
         XCTAssertEqual(app.tabBars.buttons.count, 3)
     }
 
+    func testSavedLessonResultsOpenBeforeFinishingTheUnit() {
+        let app = launch("en", ["GT_DEMO_TAB": "progress", "GT_DEMO_LEARN_AT": "a2"], ax: true)
+        let results = app.buttons["progress-lesson-results"]
+        app.reveal(results, "Lesson results")
+        results.tap()
+        let first = app.buttons["lesson-results-a1"]
+        XCTAssertTrue(first.waitForExistence(timeout: 10))
+        first.tap()
+        XCTAssertTrue(app.staticTexts["learn-lesson-result-title"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["course-review-submit"].exists)
+        app.buttons["learn-lesson-result-close"].tap()
+        app.buttons["lesson-results-back"].tap()
+        XCTAssertTrue(app.buttons["progress-back"].waitForExistence(timeout: 10))
+    }
+
     func testENBackupPageKeepsResetLastAndApart() { backup("en") }
     func testKOBackupPageKeepsResetLastAndApart() { backup("ko") }
 
@@ -105,7 +120,7 @@ final class LearningHomeTests: XCTestCase {
             revealHandReviewDetails(in: app).tap()
             XCTAssertTrue(progress.waitForExistence(timeout: 5))
             for _ in 0..<8 {
-                if bridge.exists {
+                if bridge.exists && app.buttons["coach-back"].exists {
                     let coachScroll = app.scrollViews["coach-scroll"]
                     for _ in 0..<6 where !bridge.isHittable { coachScroll.swipeUp() }
                     step = progress.label
@@ -120,6 +135,7 @@ final class LearningHomeTests: XCTestCase {
             closeRecap.tap()
         }
         let saved = try XCTUnwrap(step, "No replay step with a price offered the question")
+        XCTAssertFalse(saved.hasPrefix("Step 1 of "), saved)
         XCTAssertTrue(bridge.isHittable)
         capture(app, "en-bridge-offered")
         bridge.tap()

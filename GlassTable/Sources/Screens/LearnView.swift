@@ -39,7 +39,6 @@ struct LearnView: View {
     /// The lesson the deck shows; it returns to the current lesson whenever Learn appears.
     @State private var focusedLessonID: String?
     @State private var showsCourse = false
-    @State private var showsCourseFromProgress = false
     /// A lesson picked in the course sheet opens once the sheet has gone.
     @State private var pendingCourseCard: LearnPathCard?
     @State private var pendingResultUnit: LearnPathUnit?
@@ -52,7 +51,7 @@ struct LearnView: View {
 
     var body: some View {
         let path = path
-        let next = model.nextStep
+        let next = model.nextStep(for: path)
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 Text(language.text("배우기", "Learn")).font(GT.title(30))
@@ -94,7 +93,7 @@ struct LearnView: View {
                     .padding(.top, GT.Space.section)
                     .padding(.bottom, GT.Space.section)
                 pairFollowUps
-                progressLinks
+                progressLinks(path)
                 sectionHeader(language.text("기존 연습", "Other practice"), count: nil)
                 recommendationForMarkedLesson
                 if marked == nil { allDoneLine }
@@ -124,18 +123,11 @@ struct LearnView: View {
                 LearningProgressView(onNext: { primary in
                     onReturnToLearn()
                     perform(primary)
-                }, onOpenCourse: { showsCourseFromProgress = true }, onBrowseReviews: { onOpenCourseReview(nil) })
-                .sheet(isPresented: $showsCourseFromProgress, onDismiss: openPendingCourseChoice) {
-                    CourseSheet(path: LearnPath(state: model.state), onOpen: { card in
-                        pendingCourseCard = card
-                        showsCourseFromProgress = false
-                    }, onOpenResults: { unit in
-                        pendingResultUnit = unit
-                        showsCourseFromProgress = false
-                    })
-                }
+                }, onBrowseReviews: { onOpenCourseReview(nil) })
+            case .lessonResults:
+                LessonResultsView(path: path)
             case .activity:
-                RecordsView(onContinue: onReturnToLearn, onOpenReview: { onOpenCourseReview(nil) })
+                RecordsView(onContinue: onReturnToLearn, onOpenReview: onOpenSkillReview)
             }
         }
         .onAppear {
@@ -198,7 +190,7 @@ struct LearnView: View {
             Image(systemName: LearnPathCopy.suitSymbol(unit: row.number))
                 .foregroundStyle(LearnPathCopy.suitInk(unit: row.number))
         }
-        let count = Text(verbatim: "\(row.doneCount) / \(row.cards.count)")
+        let count = Text(verbatim: "\(row.scoredCount) / \(row.cards.count)")
             .font(GT.semibold(15).monospacedDigit()).foregroundStyle(GT.onFelt)
         return layoutStack(spacing: 4) {
             text
@@ -208,8 +200,8 @@ struct LearnView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(LearnPathCopy.unitLine(row, language))
-        .accessibilityValue(language.text("\(row.cards.count)개 중 \(row.doneCount)개 완료",
-                                          "\(row.doneCount) of \(row.cards.count) lessons done"))
+        .accessibilityValue(language.text("\(row.cards.count)개 중 \(row.scoredCount)개 완료",
+                                          "\(row.scoredCount) of \(row.cards.count) lessons done"))
         .accessibilityIdentifier("learn-unit-line")
     }
 
@@ -385,15 +377,14 @@ struct LearnView: View {
     }
 
     /// Progress lives inside Learn (owner, 2026-12-02).
-    private var progressLinks: some View {
+    private func progressLinks(_ path: LearnPath) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             NavigationLink(value: LearnRoute.progress) {
                 HStack(spacing: 12) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(language.text("내 학습 기록", "Your progress")).font(GT.semibold(16)).foregroundStyle(GT.onFelt)
-                        let evidence = LearningEvidence(state: model.state)
-                        Text(language.text("레슨 \(evidence.lessonCount)개 중 \(evidence.lessonsDone)개 완료",
-                                           "\(evidence.lessonsDone) of \(evidence.lessonCount) lessons done"))
+                        Text(language.text("레슨 \(path.lessonCount)개 중 \(path.scoredLessonCount)개 완료",
+                                           "\(path.scoredLessonCount) of \(path.lessonCount) lessons done"))
                             .font(GT.body(13)).foregroundStyle(GT.onFeltSecondary)
                     }
                     .fixedSize(horizontal: false, vertical: true)

@@ -230,7 +230,8 @@ struct FreeTableView: View {
         }
         .fullScreenCover(isPresented: $showCoach) {
             if let table = presentationTable {
-                FreeTableHandCoachView(table: table) { showCoach = false }
+                let session = model.state.quickPlaySessions.first { $0.hands.contains(table) }
+                FreeTableHandCoachView(table: table, sessionID: session?.id) { showCoach = false }
             }
         }
         .fullScreenCover(isPresented: $showGameReview) {

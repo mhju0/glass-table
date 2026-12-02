@@ -125,6 +125,7 @@ struct FreeTableHandCoachView: View {
         .gtChrome(leading: { ChromeButton.close(close).accessibilityIdentifier("coach-close") })
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("hand-coach")
+        .modifier(ProgressSaveNotice())
         // Once per presentation: the coach appears again when the question closes.
         .onAppear {
             guard !placedStartPage else { return }
@@ -156,21 +157,13 @@ struct FreeTableHandCoachView: View {
     /// call price and showdown ranks). Offered only once that lesson has been studied.
     @ViewBuilder
     private func bridgeButton(_ skill: CourseReviewSkill, title: String, id: String) -> some View {
-        let scope = CourseReviewScope.lesson(skill)
-        // The same rules as starting: an unfinished question of this scope resumes, recorded
-        // results close first, and anything else holds the one saved review.
-        let blocked = model.state.courseReview.map { review in
-            review.phase == .finished ? review.seed == model.state.reviewOpenAtUpgrade : review.scope != scope
-        } ?? false
-        if let sessionID, !isExample, !blocked,
-           !CourseReviewSession.eligibleSkills(in: model.state, scope: scope, today: model.courseReviewDay).isEmpty {
+        let scope = CourseReviewScope.replay(skill)
+        if let sessionID, !isExample, model.canStartReplayQuestion(skill) {
             Button {
                 let point = ReplayReturnPoint(sessionID: sessionID, handID: table.handID, page: page)
-                guard model.saveReplayReturn(point, expectedEpoch: model.epoch) else { return }
-                if model.state.courseReview?.phase == .finished {
-                    guard model.closeRecordedCourseReview(expectedEpoch: model.epoch) else { return }
+                if model.beginCourseReview(scope, expectedEpoch: model.epoch, returnPoint: point) {
+                    bridge = Bridge(scope: scope)
                 }
-                bridge = Bridge(scope: scope)
             } label: {
                 Label(title, systemImage: "arrow.turn.down.right")
                     .gtOutlinedLabel(fills: true)

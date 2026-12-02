@@ -1329,7 +1329,9 @@ remaining retries separately so the scheduled progress bar stays full during ret
   lesson). Chips are never counted.
 - Schema 20 keeps graded review answers (newest 400) after a review closes,
   so review evidence counts only "since this update". Pilot skill rows
-  cover hand rankings, call price and position.
+  cover hand rankings, call price and position. Schema 21 keeps submitted one-pair
+  follow-ups and counts from a replaced pair set. Lesson results opens the saved
+  scores, including the current lesson when its results are on screen.
 - Settings is a grouped list. Export, import and reset move together to
   one Backup and restore page, with reset last and set apart.
 - Pilot Play bridge: a saved game's replay offers an optional course question

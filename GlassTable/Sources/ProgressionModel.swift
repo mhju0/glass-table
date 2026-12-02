@@ -623,10 +623,10 @@ final class ProgressionModel {
     var markedLesson: MarkedLesson? { Curriculum.markedLesson(in: state) }
 
     /// The app's single answer to "what next?". Learn and Progress both read this.
-    var nextStep: LearnNextStep {
+    func nextStep(for path: LearnPath) -> LearnNextStep {
         LearnNextStep(state: state, courseDay: courseReviewDay,
                       pairDay: PairLessonFollowUpProgress.localDay(at: pairLessonNow),
-                      legacyDue: dueConcepts().count)
+                      legacyDue: dueConcepts().count, path: path)
     }
 
     /// Saves the replay frame an optional practice question leaves from.

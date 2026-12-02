@@ -392,6 +392,7 @@ struct RootView: View {
             switch env["GT_DEMO_TAB"] {
             case "path", "today", "learn": tab = .learn
             case "progress": tab = .learn; learnRoute = [.progress]
+            case "lesson-results": tab = .learn; learnRoute = [.progress, .lessonResults]
             case "records", "activity": tab = .learn; learnRoute = [.progress, .activity]
             case "table", "play": tab = .play
             case "settings": tab = .settings

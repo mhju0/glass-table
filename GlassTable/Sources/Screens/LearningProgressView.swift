@@ -6,6 +6,7 @@ import GlassTableDrills
 enum LearnRoute: Hashable {
     case progress
     case activity
+    case lessonResults
 }
 
 /// The words for `LearnNextStep`, shared by Learn and Progress so both name the same
@@ -49,7 +50,7 @@ struct NextStepCopy {
                          action: language.text("풀기", "Start"), id: "learn-fresh-questions")
         case .lesson:
             let card = path.currentUnit.cards.first { $0.status == .current || $0.status == .started }
-            let started = card?.status == .started
+            let started = card?.resumes == true
             return .init(title: card?.lesson.title(in: language) ?? path.currentUnit.unit.title(in: language),
                          detail: LearnPathCopy.unitLine(path.currentUnit, language),
                          action: started ? language.text("이어서", "Continue") : language.text("시작", "Start"),
@@ -96,14 +97,13 @@ struct LearningProgressView: View {
     @State private var clock = 0
     /// Opens the step the row shows, so the row and its action never disagree.
     let onNext: (LearnNextStep.Primary) -> Void
-    let onOpenCourse: () -> Void
     let onBrowseReviews: () -> Void
 
     var body: some View {
         let _ = clock
-        let evidence = LearningEvidence(state: model.state)
         let path = LearnPath(state: model.state)
-        let primary = model.nextStep.primary
+        let evidence = LearningEvidence(state: model.state, path: path)
+        let primary = model.nextStep(for: path).primary
         let next = NextStepCopy.primary(primary, path: path, state: model.state, language: language)
         ScrollView {
             VStack(alignment: .leading, spacing: GT.Space.section) {
@@ -192,19 +192,27 @@ struct LearningProgressView: View {
                       value: tally(evidence.lessonFirstAnswers), id: "progress-lesson-first")
             ledgerRow(language.text("새 패 복습 첫 답", "Review on new hands"),
                       value: tally(evidence.reviewFirstAnswers),
-                      note: evidence.historySince.map {
-                          language.text("\($0.raw)부터 저장했어요.", "Kept since \($0.raw).")
-                      } ?? language.text("이번 업데이트부터 저장해요.", "Saved from this update on."),
+                      note: reviewHistoryNote(evidence),
                       id: "progress-review-first")
             ledgerRow(language.text("같은 문제 다시", "Same question again"),
                       value: tally(evidence.sameQuestionAgain), id: "progress-same-again")
             if model.state.pairLesson != nil {
                 ledgerRow(language.text("도움을 본 답 (원 페어 레슨)", "Answers with help (one-pair lesson)"),
-                          value: language.text("\(evidence.pairLessonAnswersWithHelp)개", "\(evidence.pairLessonAnswersWithHelp)"),
+                          value: tally(.init(right: evidence.pairLessonAnswersWithHelp, total: evidence.pairSoloAnswers)),
                           note: language.text("맞은 답으로 세지 않아요.", "Not counted as right."),
                           id: "progress-with-help")
             }
         }
+    }
+
+    private func reviewHistoryNote(_ evidence: LearningEvidence) -> String {
+        if evidence.includesUndatedReviews {
+            return language.text("날짜가 없는 이전 원 페어 복습도 포함해요.", "Includes earlier one-pair answers without a saved date.")
+        }
+        if let day = evidence.historySince {
+            return language.text("\(day.raw)부터 저장한 최근 복습 답이에요.", "Recent review answers kept since \(day.raw).")
+        }
+        return language.text("이번 업데이트부터 저장해요.", "Saved from this update on.")
     }
 
     private func pilot(_ evidence: LearningEvidence) -> some View {
@@ -220,7 +228,11 @@ struct LearningProgressView: View {
 
     private var links: some View {
         VStack(alignment: .leading, spacing: 0) {
-            linkRow(language.text("레슨 결과", "Lesson results"), id: "progress-lesson-results", action: onOpenCourse)
+            NavigationLink(value: LearnRoute.lessonResults) {
+                linkLabel(language.text("레슨 결과", "Lesson results"))
+            }
+            .buttonStyle(GTPress())
+            .accessibilityIdentifier("progress-lesson-results")
             linkRow(language.text("복습 둘러보기", "Browse reviews"), id: "progress-course-review", action: onBrowseReviews)
             NavigationLink(value: LearnRoute.activity) {
                 linkLabel(language.text("활동과 자세한 기록", "Activity and details"))
@@ -286,6 +298,56 @@ struct LearningProgressView: View {
         case .handRankings: language.text("족보", "Hand rankings")
         case .callPrice: language.text("콜 가격", "Call price")
         case .position: language.text("포지션과 차례", "Position and turn order")
+        }
+    }
+}
+
+struct LessonResultsView: View {
+    @Environment(\.learningLanguage) private var language
+    @Environment(\.dismiss) private var dismiss
+    @State private var selected: LearnPathCard?
+    let path: LearnPath
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: GT.Space.section) {
+                Text(language.text("레슨 결과", "Lesson results"))
+                    .font(GT.title(30)).foregroundStyle(GT.onFelt)
+                    .accessibilityAddTraits(.isHeader)
+                if path.scoredLessonCount == 0 {
+                    Text(language.text("레슨을 마치면 여기에 결과가 보여요.", "Finish a lesson to see your score here."))
+                        .font(GT.body(16)).foregroundStyle(GT.onFeltSecondary)
+                }
+                ForEach(path.units.filter { $0.scoredCount > 0 }) { unit in
+                    VStack(alignment: .leading, spacing: GT.Space.related) {
+                        SectionLabel(text: unit.unit.title(in: language), onDark: true)
+                        ForEach(unit.cards.filter { $0.savedScore != nil }) { card in
+                            Button { selected = card } label: {
+                                HStack {
+                                    Text(card.lesson.title(in: language)).font(GT.semibold(16))
+                                        .fixedSize(horizontal: false, vertical: true)
+                                    Spacer(minLength: GT.Space.compact)
+                                    Image(systemName: "chevron.right").accessibilityHidden(true)
+                                }
+                                .foregroundStyle(GT.onFelt).frame(minHeight: 44).contentShape(Rectangle())
+                            }
+                            .buttonStyle(GTPress())
+                            .accessibilityIdentifier("lesson-results-\(card.id)")
+                        }
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(GT.Space.edge)
+        }
+        .gtTabBarClearance()
+        .background(FeltBackground())
+        .gtChrome(leading: {
+            ChromeButton.back(language.text("학습 기록으로", "Back to Progress")) { dismiss() }
+                .accessibilityIdentifier("lesson-results-back")
+        })
+        .sheet(item: $selected) { card in
+            if let score = card.savedScore { LearnLessonResult(lesson: card.lesson, result: score) }
         }
     }
 }
