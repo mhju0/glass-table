@@ -70,10 +70,22 @@ struct FreeHandReviewHighlight: View {
 struct FreeTableHandCoachView: View {
     @Environment(\.learningLanguage) private var language
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(ProgressionModel.self) private var model
     let table: PracticeTableState
     var isExample = false
+    /// The saved game this hand belongs to. Only a saved game's replay offers practice
+    /// questions, since only it can be reopened at the same frame (schema 20).
+    var sessionID: String? = nil
+    /// The page a saved return point reopens.
+    var startPage = 0
     let onClose: () -> Void
     @State private var page = 0
+    @State private var bridge: Bridge?
+
+    private struct Bridge: Identifiable {
+        let scope: CourseReviewScope
+        var id: String { "\(scope)" }
+    }
 
     private var steps: [PracticeCoachStep] { PracticeHandCoach.steps(for: table) }
 
@@ -101,7 +113,7 @@ struct FreeTableHandCoachView: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             GTStepRow(previous: page > 0 ? { move(-1) } : nil, previousID: "coach-back") {
                 PrimaryCTAButton(title: last ? language.text("완료", "Done") : language.text("다음", "Next")) {
-                    if last { onClose() } else { move(1) }
+                    if last { close() } else { move(1) }
                 }
                 .accessibilityIdentifier(last ? "coach-done" : "coach-next")
             }
@@ -109,9 +121,44 @@ struct FreeTableHandCoachView: View {
             .background(GT.felt)
         }
         .background(FeltBackground())
-        .gtChrome(leading: { ChromeButton.close(onClose).accessibilityIdentifier("coach-close") })
+        .gtChrome(leading: { ChromeButton.close(close).accessibilityIdentifier("coach-close") })
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("hand-coach")
+        .onAppear { page = min(max(0, startPage), steps.count) }
+        // The question opens over the replay, so closing it lands on the same frame.
+        .fullScreenCover(item: $bridge, onDismiss: {
+            _ = model.saveReplayReturn(nil, expectedEpoch: model.epoch)
+        }) { bridge in
+            NavigationStack {
+                CourseReviewView(initialScope: bridge.scope).modifier(ProgressSaveNotice())
+            }.environment(model)
+        }
+    }
+
+    private func close() {
+        _ = model.saveReplayReturn(nil, expectedEpoch: model.epoch)
+        onClose()
+    }
+
+    /// An optional course question on the skill this frame uses (owner, 2026-12-02 pilot:
+    /// call price and showdown ranks). Offered only once that lesson has been studied.
+    @ViewBuilder
+    private func bridgeButton(_ skill: CourseReviewSkill, title: String, id: String) -> some View {
+        let scope = CourseReviewScope.lesson(skill)
+        let blocked = model.state.courseReview.map { $0.phase != .finished && $0.scope != scope } ?? false
+        if let sessionID, !isExample, !blocked,
+           !CourseReviewSession.eligibleSkills(in: model.state, scope: scope, today: model.courseReviewDay).isEmpty {
+            Button {
+                let point = ReplayReturnPoint(sessionID: sessionID, handID: table.handID, page: page)
+                if model.saveReplayReturn(point, expectedEpoch: model.epoch) { bridge = Bridge(scope: scope) }
+            } label: {
+                Label(title, systemImage: "arrow.turn.down.right")
+                    .gtOutlinedLabel(fills: true)
+            }
+            .buttonStyle(GTPress())
+            .accessibilityHint(language.text("풀고 나면 이 화면으로 돌아와요.", "You come back to this step afterwards."))
+            .accessibilityIdentifier(id)
+        }
     }
 
     private func move(_ delta: Int) {
@@ -148,6 +195,10 @@ struct FreeTableHandCoachView: View {
                     .foregroundStyle(step.verdict == .risky ? GT.cta : GT.ink)
                     .accessibilityIdentifier("coach-verdict")
             }
+        }
+        if step.facts.toCall > 0 {
+            bridgeButton(.d5, title: language.text("콜 가격 문제 풀어 보기", "Practice finding the call price"),
+                         id: "coach-bridge-call-price")
         }
         section(language.text("선택 자세히 보기", "Decision details")) {
             DisclosureGroup(language.text("판단 근거", "Why this choice?")) {
@@ -316,6 +367,8 @@ struct FreeTableHandCoachView: View {
                 section(language.text("가장 좋은 5장", "Best five of seven")) {
                     BestFiveComparison(pair: pair)
                 }
+                bridgeButton(.bestFive, title: language.text("가장 좋은 5장 문제 풀어 보기", "Practice picking the best five"),
+                             id: "coach-bridge-showdown")
             }
             let shown = (1..<table.seatCount).filter { seat in
                 review.pots.contains { $0.eligibleSeats.count > 1 && $0.eligibleSeats.contains(seat) }

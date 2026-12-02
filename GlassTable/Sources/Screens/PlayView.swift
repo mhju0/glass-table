@@ -25,11 +25,13 @@ struct PlayView: View {
     private enum ArchiveDestination: Identifiable {
         case history
         case finished(QuickPlaySession)
+        case resume(ReplayReturnPoint)
 
         var id: String {
             switch self {
             case .history: "history"
             case .finished(let session): session.id
+            case .resume(let point): "resume-\(point.handID)"
             }
         }
     }
@@ -49,6 +51,13 @@ struct PlayView: View {
     }
 
     private var stacks: Bool { dynamicTypeSize.isAccessibilitySize }
+    /// A saved return point whose game is still kept; a pruned one is cleared on appear.
+    private var replayReturn: ReplayReturnPoint? {
+        guard let point = model.state.replayReturn,
+              savedGames.contains(where: { $0.id == point.sessionID && $0.hands.contains { $0.handID == point.handID } })
+        else { return nil }
+        return point
+    }
     private var savedGames: [QuickPlaySession] { model.state.quickPlaySessions.filter { !$0.hands.isEmpty } }
 
     /// The list in Learn's style (owner, 2026-10-18, P2·A): the open table alone under
@@ -58,6 +67,15 @@ struct PlayView: View {
             VStack(alignment: .leading, spacing: 0) {
                 Text(language.text("플레이", "Play")).font(GT.title(30))
                     .padding(.bottom, GT.Space.related)
+                if let point = replayReturn {
+                    sectionHeader(language.text("이어하기", "Continue"))
+                    row(title: language.text("리플레이로 돌아가기", "Return to the replay"),
+                        detail: language.text("연습 문제를 풀기 전에 보던 장면이에요.",
+                                              "The step you left for a practice question."),
+                        id: "play-replay-return", open: { archiveDestination = .resume(point) }) {
+                        PlayGlyph(kind: .review)
+                    }
+                }
                 if let table = model.state.tableState {
                     if table.isGameOver { finishedCard(table) }
                     else {
@@ -78,20 +96,21 @@ struct PlayView: View {
                     VStack(spacing: 0) {
                         if model.state.tableState?.isGameOver != true {
                             row(title: language.text("빠른 게임", "Quick game"),
-                                detail: language.text("각자 \(TableSetupView.quickStack)칩. 최대 \(TableSetupView.quickHands)핸드예요.",
-                                                      "\(TableSetupView.quickStack) chips each. Up to \(TableSetupView.quickHands) hands."),
+                                detail: language.text("각자 \(TableSetupView.quickStack)칩. 최대 \(TableSetupView.quickHands)핸드예요. 배운 것을 짧게 써 봐요.",
+                                                      "\(TableSetupView.quickStack) chips each. Up to \(TableSetupView.quickHands) hands. A short game to use what you learned."),
                                 id: "play-quick", featured: true, open: { startNewTable(quick: true) }) { PlayGlyph(kind: .quick) }
                                 .disabled(model.saveError != nil)
                         }
                         row(title: language.text("긴 테이블", "Long table"),
-                            detail: language.text("각자 100칩. 그만할 때까지 계속해요.", "100 chips each. Play until you stop."),
+                            detail: language.text("각자 100칩. 그만할 때까지 계속해요. 선택은 채점하지 않아요.",
+                                                  "100 chips each. Play until you stop. Choices aren't graded."),
                             id: "play-long", open: { startNewTable(quick: false) }) { PlayGlyph(kind: .long) }
                             .disabled(model.saveError != nil)
                     }
                 }
                 row(title: language.text("1:1 채점 연습", "Graded 1:1 practice"),
-                    detail: language.text("선택마다 평가를 받아요.",
-                                          "Get feedback on each choice."),
+                    detail: language.text("선택마다 평가를 받아요. 레슨 기록과는 따로 세요.",
+                                          "Get feedback on each choice. Kept apart from lesson progress."),
                     id: "play-graded", open: { showGraded = true }) { PlayGlyph(kind: .graded) }
                 if !savedGames.isEmpty {
                     sectionHeader(language.text("돌아보기", "Look back"))
@@ -142,15 +161,21 @@ struct PlayView: View {
         }
         .fullScreenCover(item: $archiveDestination) { destination in
             let sessions = switch destination {
-            case .history: savedGames
+            case .history, .resume: savedGames
             case .finished(let session): [session]
             }
-            QuickPlayArchiveView(sessions: sessions, epoch: epoch ?? model.epoch) { archiveDestination = nil }
+            let resume: ReplayReturnPoint? = if case .resume(let point) = destination { point } else { nil }
+            QuickPlayArchiveView(sessions: sessions, epoch: epoch ?? model.epoch, resume: resume) {
+                archiveDestination = nil
+            }
         }
         .sheet(isPresented: $showStyles) { StyleGuideView { showStyles = false } }
         .modifier(ProgressSaveNotice())
         .onAppear {
             if epoch == nil { epoch = model.epoch }
+            if model.state.replayReturn != nil, replayReturn == nil {
+                _ = model.saveReplayReturn(nil, expectedEpoch: model.epoch)
+            }
             #if DEBUG
             // A quick game left open, after this many hands, at the next one that waits on the learner.
             if let hands = ProcessInfo.processInfo.environment["GT_DEMO_PLAY_OPEN"].flatMap(Int.init),
