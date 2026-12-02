@@ -388,7 +388,7 @@ if [ -n "${GT_REDUCE_MOTION:-}" ]; then
   esac
   xcrun simctl spawn "$DEV" defaults write com.apple.Accessibility ReduceMotionEnabled -bool "$reduce"
   xcrun --sdk iphonesimulator clang -arch "$(uname -m)" -mios-simulator-version-min=17.0 \
-    -isysroot "$(xcrun --sdk iphonesimulator --show-sdk-path)" -framework UIKit \
+    -isysroot "$(xcrun --sdk iphonesimulator --show-sdk-path)" -framework UIKit -lobjc \
     -x objective-c - -o "$OUT/read-motion" <<'OBJC'
 #import <UIKit/UIKit.h>
 #include <stdio.h>
