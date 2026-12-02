@@ -12,6 +12,7 @@ struct SettingsView: View {
     @AppStorage(AppFeedback.soundKey) private var soundOn = false
     @AppStorage(AppFeedback.hapticsKey) private var hapticsOn = true
     @State private var showGlossary = false
+    @State private var showBackup = false
     @AccessibilityFocusState(for: .voiceOver) private var glossaryButtonFocused: Bool
     @State private var showGuide = false
     @State private var showFirstLesson = false
@@ -143,9 +144,7 @@ struct SettingsView: View {
                 }
                 .gtCard()
                 sectionHeader(language.text("진행 기록", "Progress data"))
-                NavigationLink {
-                    BackupRestoreView()
-                } label: {
+                Button { showBackup = true } label: {
                     settingsRow("externaldrive", language.text("백업과 복원", "Backup and restore"),
                                 language.text("파일로 보관하고, 불러오고, 초기화해요", "Export, import or reset your local progress."),
                                 chevron: true)
@@ -211,6 +210,7 @@ struct SettingsView: View {
         .background(FeltBackground())
         // Apply the saved choice to Settings and its presented detail sheets.
         .preferredColorScheme(appearance.colorScheme)
+        .navigationDestination(isPresented: $showBackup) { BackupRestoreView() }
         .sheet(isPresented: $showGlossary, onDismiss: { glossaryButtonFocused = true }) { GlossaryView() }
         .sheet(isPresented: $showGuide) { NavigationStack { LearningGuideView() } }
         .sheet(isPresented: $showLicense) { NavigationStack { OpenSourceLicenseView() } }
@@ -223,6 +223,9 @@ struct SettingsView: View {
         }
         .onAppear {
             #if DEBUG
+            if ProcessInfo.processInfo.environment["GT_DEMO_BACKUP"] == "1" {
+                showBackup = true
+            }
             // GT_DEMO_SETTINGS=1 GT_DEMO_GLOSSARY=1 — same reason as every other hook:
             // synthetic taps never reach Simulator content.
             if ProcessInfo.processInfo.environment["GT_DEMO_GLOSSARY"] != nil {

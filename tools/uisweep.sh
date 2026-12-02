@@ -53,6 +53,9 @@ SCREENS=(
   "placement:GT_DEMO_PLACEMENT=1"
   "play:GT_DEMO_TAB=play"
   "play-open:GT_DEMO_TAB=play GT_DEMO_PLAY_OPEN=6"
+  "play-replay-return:GT_DEMO_TAB=play GT_DEMO_BRIDGE=1 GT_DEMO_REPLAY_BRIDGE=return"
+  "play-replay-call-price:GT_DEMO_TAB=play GT_DEMO_BRIDGE=1 GT_DEMO_REPLAY_BRIDGE=call-price"
+  "play-replay-showdown:GT_DEMO_TAB=play GT_DEMO_BRIDGE=1 GT_DEMO_REPLAY_BRIDGE=showdown"
   "play-setup:GT_DEMO_TAB=play GT_DEMO_PLAY_SETUP=1"
   "opponent-details:GT_DEMO_TAB=play GT_DEMO_PLAY_SETUP=1 GT_DEMO_OPPONENT=tag"
   "play-hand:GT_DEMO_TAB=play GT_DEMO_PRACTICE=1"
@@ -132,6 +135,7 @@ SCREENS=(
   "progress-empty:GT_DEMO_TAB=progress"
   "progress-completed:GT_DEMO_TAB=progress GT_DEMO_ACTIVITY=completed"
   "settings:GT_DEMO_SEED=1 GT_DEMO_SETTINGS=1"
+  "settings-backup:GT_DEMO_SETTINGS=1 GT_DEMO_BACKUP=1"
   "settings-responsible:GT_DEMO_SEED=1 GT_DEMO_SETTINGS=1 GT_DEMO_RESPONSIBLE=1"
   "settings-reminder:GT_DEMO_SEED=1 GT_DEMO_SETTINGS=1 GT_DEMO_REMINDER=on"
   "settings-reminder-refused:GT_DEMO_SEED=1 GT_DEMO_SETTINGS=1 GT_DEMO_REMINDER=refused"
@@ -360,7 +364,7 @@ print('No available simulator named ' + sys.argv[2], file=sys.stderr)
 sys.exit(1)
 PYDEVICE
 )
-DEV=$(xcrun simctl create "GlassTable sweep $(basename "$OUT")" "$TYPE" "$RUNTIME")
+DEV=$(xcrun simctl create "Audit Glass Table sweep $(basename "$OUT")" "$TYPE" "$RUNTIME")
 echo "Starting disposable simulator; logs and captures: $OUT"
 printf 'device=%s\nruntime=%s\nsource=%s\n' "$DEV" "$RUNTIME" "$fingerprint" >"$OUT/run.txt"
 printf 'content_size=%s\n' "${CONTENT_SIZES[@]}" >>"$OUT/run.txt"
