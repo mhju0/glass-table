@@ -42,7 +42,7 @@ public struct LearnNextStep: Equatable, Sendable {
     ///   - courseDay: the local day reviews are scheduled in (`ProgressionModel.courseReviewDay`).
     ///   - pairDay: the local day the one-pair follow-up uses.
     ///   - legacyDue: older skills due now (`ReviewQueue.dueConcepts`).
-    public init(state: ProgressState, courseDay: DayKey, pairDay: DayKey, legacyDue: Int) {
+    public init(state: ProgressState, courseDay: DayKey, pairDay: DayKey, legacyDue: Int, path suppliedPath: LearnPath? = nil) {
         let review = state.courseReview
         let finished = review.map { $0.phase == .finished } ?? false
         // Results answered before schema 20 are not in history: they wait for Done.
@@ -58,7 +58,7 @@ public struct LearnNextStep: Equatable, Sendable {
             pair?.isAvailable(kind, on: pairDay) == true && pair?.attempt(for: kind)?.selection != nil
         }
         let pairAvailable = [PairLessonFollowUpKind.fresh, .review].first { pair?.isAvailable($0, on: pairDay) == true }
-        let path = LearnPath(state: state)
+        let path = suppliedPath ?? LearnPath(state: state)
 
         if state.pendingFirstLesson != nil {
             primary = .resumeOpening
@@ -68,6 +68,8 @@ public struct LearnNextStep: Equatable, Sendable {
             primary = .resumeSkillReview
         } else if let pairStarted {
             primary = .resumePairFollowUp(pairStarted)
+        } else if path.currentUnit.cards.contains(where: { $0.status == .current && $0.resumes }) {
+            primary = .lesson
         } else if freshDue > 0 {
             // Starting them closes a finished review; its answers are already in history.
             primary = .freshQuestions(count: freshDue)
@@ -133,12 +135,12 @@ public struct LearningEvidence: Equatable, Sendable {
     public let lessonFirstAnswers: Tally
     /// Answers to the same question again after a miss (lessons and reviews).
     public let sameQuestionAgain: Tally
-    /// First answers to review questions on new hands (schema 20 history and the
-    /// one-pair follow-up). A completed one-pair lesson replaces its finished fresh
-    /// question, so that part counts only the latest one.
+    /// First answers to new hands in the most recent saved review history.
     public let reviewFirstAnswers: Tally
     /// Answers given after opening help. Only the one-pair lesson records it.
     public let pairLessonAnswersWithHelp: Int
+    public let pairSoloAnswers: Int
+    public let includesUndatedReviews: Bool
     public let pilot: [PilotSkill: Tally]
     /// The first review day kept, if any; earlier reviews were not saved.
     public let historySince: DayKey?
@@ -147,10 +149,10 @@ public struct LearningEvidence: Equatable, Sendable {
         lessonsDone > 0 || lessonFirstAnswers.total > 0 || reviewFirstAnswers.total > 0
     }
 
-    public init(state: ProgressState) {
-        let path = LearnPath(state: state)
+    public init(state: ProgressState, path suppliedPath: LearnPath? = nil) {
+        let path = suppliedPath ?? LearnPath(state: state)
         lessonCount = path.lessonCount
-        lessonsDone = path.units.reduce(0) { $0 + $1.doneCount }
+        lessonsDone = path.scoredLessonCount
         unitNumber = path.currentUnit.number
         unit = path.currentUnit.unit
 
@@ -170,6 +172,11 @@ public struct LearningEvidence: Equatable, Sendable {
             first.add(right: r.firstRight, of: r.questionCount); again.add(right: r.retryRight, of: r.retryCount)
         }
         addOpen(state.unitB?.openLessonTally)
+        let prior = state.priorPairLessonAnswers
+        if let prior {
+            first.add(right: prior.firstRight, of: prior.independent)
+            again.add(right: prior.retryRight, of: prior.retries)
+        }
         if let pair {
             first.add(right: pair.firstRight, of: pair.independentSoloCount)
             again.add(right: pair.retryRight, of: pair.retryAnsweredCount)
@@ -190,17 +197,13 @@ public struct LearningEvidence: Equatable, Sendable {
                 again.add(record.correct)
             }
         }
-        for kind in PairLessonFollowUpKind.allCases {
-            guard let attempt = state.pairLessonFollowUp?.attempt(for: kind), attempt.finished,
-                  let correct = attempt.correct else { continue }
-            review.add(correct)
-            pilot[.handRankings]?.add(correct)
-        }
         lessonFirstAnswers = first
         sameQuestionAgain = again
         reviewFirstAnswers = review
         self.pilot = pilot
-        pairLessonAnswersWithHelp = state.pairLesson?.assistedSoloCount ?? 0
-        historySince = state.reviewHistory?.map(\.day).min()
+        pairLessonAnswersWithHelp = (pair?.assistedSoloCount ?? 0) + (prior?.assisted ?? 0)
+        pairSoloAnswers = pairLessonAnswersWithHelp + (pair?.independentSoloCount ?? 0) + (prior?.independent ?? 0)
+        historySince = state.reviewHistory?.compactMap(\.day).min()
+        includesUndatedReviews = state.reviewHistory?.contains { $0.day == nil } == true
     }
 }

@@ -216,3 +216,14 @@ optional practice question left from, so Play can reopen that frame after a
 relaunch. Reviews closed before the upgrade cannot be rebuilt; Progress labels
 review counts as kept since the first saved day. A schema 19 file is backed up
 byte-for-byte before the upgrade, and earlier schemas refuse both keys.
+
+## Schema 21 · One-pair answers and replay questions
+
+One-pair follow-ups append to the bounded review history in the same write as submission.
+An upgrade recovers each grade still present in a follow-up snapshot, including a revealed
+answer awaiting Done. The record omits the submission day when the old snapshot never
+stored it. Existing dated records take priority at the cap. A one-pair restart folds the
+finished set's independent, assisted and retry counts into `priorPairLessonAnswers`
+before replacing it. Older attempts already overwritten have only their saved best
+score. An optional replay now persists its own single-question scope. The loader
+preserves the original bytes before upgrading and rejects these meanings in older files.

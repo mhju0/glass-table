@@ -2,8 +2,7 @@
 import Foundation
 
 /// One graded review answer, kept after the review closes (schema 20). Before schema 20,
-/// Done deleted a review's results, so nothing earlier can be rebuilt: Progress counts
-/// these "since this update".
+/// Done deleted closed course reviews. A saved one-pair follow-up may still have its grade.
 public struct ReviewAnswerRecord: Codable, Equatable, Sendable {
     public enum Source: String, Codable, Sendable {
         /// Fresh questions on a lesson, a unit or every finished topic.
@@ -12,9 +11,11 @@ public struct ReviewAnswerRecord: Codable, Equatable, Sendable {
         case freshQuestions
         /// Missed topics from the completion practice, on new hands.
         case missedTopics
+        case pairFollowUp
     }
 
-    public let day: DayKey
+    /// Older one-pair follow-ups kept their grade without the day of submission.
+    public let day: DayKey?
     public let source: Source
     /// `CourseReviewSkill.rawValue`.
     public let skill: String
@@ -23,14 +24,18 @@ public struct ReviewAnswerRecord: Codable, Equatable, Sendable {
     /// Only an exact answer is correct.
     public let correct: Bool
 
-    public init(day: DayKey, source: Source, skill: CourseReviewSkill, firstTry: Bool, correct: Bool) {
+    public init(day: DayKey?, source: Source, skill: CourseReviewSkill, firstTry: Bool, correct: Bool) {
         self.day = day; self.source = source; self.skill = skill.rawValue
         self.firstTry = firstTry; self.correct = correct
     }
 
     public var reviewSkill: CourseReviewSkill? { CourseReviewSkill(rawValue: skill) }
 
-    var isValid: Bool { DayKey(raw: day.raw) != nil && reviewSkill != nil }
+    func isValid(schema: Int) -> Bool {
+        guard reviewSkill != nil, day.map({ DayKey(raw: $0.raw) != nil }) ?? true else { return false }
+        if source == .pairFollowUp { return schema >= 21 && reviewSkill == .pairComparison && firstTry }
+        return day != nil
+    }
 }
 
 /// The saved replay frame an optional practice question left from (schema 20), so the
@@ -70,9 +75,19 @@ public extension ProgressState {
         case .journeyPractice: .missedTopics
         default: .courseReview
         }
+        appendReviewAnswer(.init(day: day, source: source, skill: skill,
+                                 firstTry: previous.phase == .question, correct: correct))
+    }
+
+    mutating func recordPairFollowUp(_ kind: PairLessonFollowUpKind, from previous: PairLessonFollowUpProgress,
+                                     to updated: PairLessonFollowUpProgress, day: DayKey) {
+        guard previous.attempt(for: kind)?.correct == nil, let correct = updated.attempt(for: kind)?.correct else { return }
+        appendReviewAnswer(.init(day: day, source: .pairFollowUp, skill: .pairComparison, firstTry: true, correct: correct))
+    }
+
+    private mutating func appendReviewAnswer(_ record: ReviewAnswerRecord) {
         var history = reviewHistory ?? []
-        history.append(ReviewAnswerRecord(day: day, source: source, skill: skill,
-                                          firstTry: previous.phase == .question, correct: correct))
+        history.append(record)
         if history.count > Self.reviewHistoryCap { history.removeFirst(history.count - Self.reviewHistoryCap) }
         reviewHistory = history
     }

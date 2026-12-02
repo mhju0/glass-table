@@ -524,15 +524,25 @@ final class ProgressionModel {
 
     @discardableResult
     func beginCourseReview(_ scope: CourseReviewScope, expectedEpoch: UUID,
+                           returnPoint: ReplayReturnPoint? = nil,
                            seed: UInt64 = UInt64.random(in: UInt64.min...UInt64.max)) -> Bool {
         guard expectedEpoch == epoch, unreadable == nil, saveError == nil else { return false }
+        if let returnPoint {
+            guard case .replay(let skill) = scope, canStartReplayQuestion(skill),
+                  state.quickPlaySessions.contains(where: {
+                      $0.id == returnPoint.sessionID && $0.hands.contains { $0.handID == returnPoint.handID }
+                  }) else { return false }
+        }
         // Results waiting close when another review starts: their answers are already
         // in the review history, and only one review is saved at a time. Results from
         // before schema 20 are not in history, so they wait for Done instead.
         var base = state
         let closing = state.courseReview
         if let closing {
-            if closing.scope == scope { return true }
+            if closing.scope == scope && (returnPoint == nil || closing.phase != .finished) {
+                if let returnPoint { return saveReplayReturn(returnPoint, expectedEpoch: expectedEpoch) }
+                return true
+            }
             guard closing.phase == .finished, closing.seed != state.reviewOpenAtUpgrade else { return false }
             base.finishMasteryReview(closing)
         }
@@ -546,7 +556,18 @@ final class ProgressionModel {
                 $0.courseReviewCardDraft = nil
             }
             $0.courseReview = review
+            if let returnPoint { $0.replayReturn = returnPoint }
         }
+    }
+
+    func canStartReplayQuestion(_ skill: CourseReviewSkill) -> Bool {
+        if let other = state.activeReviewSession, other.phase != .finished { return false }
+        let scope = CourseReviewScope.replay(skill)
+        if let review = state.courseReview {
+            if review.phase != .finished { return review.scope == scope }
+            if review.seed == state.reviewOpenAtUpgrade { return false }
+        }
+        return !CourseReviewSession.eligibleSkills(in: state, scope: scope, today: courseReviewDay).isEmpty
     }
 
     @discardableResult
@@ -693,7 +714,10 @@ final class ProgressionModel {
         var updated = previous
         let today = PairLessonFollowUpProgress.localDay(at: now ?? pairLessonNow)
         guard updated.apply(action, to: kind, today: today) else { return false }
-        return commit { $0.pairLessonFollowUp = updated }
+        return commit {
+            $0.recordPairFollowUp(kind, from: previous, to: updated, day: today)
+            $0.pairLessonFollowUp = updated
+        }
     }
 
     @discardableResult
@@ -703,7 +727,10 @@ final class ProgressionModel {
         guard expectedEpoch == epoch, state.pairLesson == previous else { return false }
         var updated = previous
         guard updated.restart(seed: seed) else { return false }
-        return commit { $0.pairLesson = updated }
+        return commit {
+            $0.keepCompletedPairAnswers(previous)
+            $0.pairLesson = updated
+        }
     }
 
     // MARK: - beginner sessions and durable summaries

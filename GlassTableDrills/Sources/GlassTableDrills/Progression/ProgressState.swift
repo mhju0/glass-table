@@ -221,7 +221,7 @@ public struct FirstLessonSnapshot: Codable, Equatable, Sendable {
 /// `pairLesson`. Schema 7 adds `pairLessonFollowUp`. Schema 8 adds `unitA` and schema 9 adds `unitB`.
 /// Any new key or new meaning bumps the schema (ADR 0001).
 public struct ProgressState: Codable, Equatable, Sendable {
-    public static let currentSchemaVersion = 20
+    public static let currentSchemaVersion = 21
     /// Ring-buffer cap for the answer log. Bounded on purpose — an unbounded history
     /// is the one thing that would make a single-file store the wrong choice.
     public static let answerLogCap = 500
@@ -265,6 +265,7 @@ public struct ProgressState: Codable, Equatable, Sendable {
     /// no record: Learn then marks the suggested lesson as before.
     public var lastNodeID: String?
     public var pairLesson: PairLessonProgress?
+    public var priorPairLessonAnswers: PriorPairLessonAnswers?
     public var pairLessonFollowUp: PairLessonFollowUpProgress?
     public var unitA: UnitAProgress?
     public var unitACardDraft: CardOwnershipDraft?
@@ -343,12 +344,16 @@ public struct ProgressState: Codable, Equatable, Sendable {
         case processedAttemptIDs, basicsLessonCompleted, lessonTrend, openingDismissed, pendingFirstLesson
         case lastNodeID, pairLesson, pairLessonFollowUp, unitA, unitB, courseReview, tableCourse, masteryReview
         case unitACardDraft, courseReviewCardDraft
-        case reviewHistory, replayReturn, reviewOpenAtUpgrade
+        case reviewHistory, replayReturn, reviewOpenAtUpgrade, priorPairLessonAnswers
     }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         schemaVersion = try c.decode(Int.self, forKey: .schemaVersion)
+        if schemaVersion < 21, c.contains(.priorPairLessonAnswers) {
+            throw DecodingError.dataCorruptedError(forKey: .priorPairLessonAnswers, in: c,
+                debugDescription: "Earlier one-pair answer totals require schema 21 or newer")
+        }
         if schemaVersion < 20, c.contains(.reviewHistory) || c.contains(.replayReturn) || c.contains(.reviewOpenAtUpgrade) {
             throw DecodingError.dataCorruptedError(
                 forKey: c.contains(.reviewHistory) ? .reviewHistory : c.contains(.replayReturn) ? .replayReturn : .reviewOpenAtUpgrade, in: c,
@@ -420,6 +425,7 @@ public struct ProgressState: Codable, Equatable, Sendable {
         basicsLessonCompleted = try c.decodeIfPresent(Bool.self, forKey: .basicsLessonCompleted)
         lessonTrend = try c.decodeIfPresent(Int.self, forKey: .lessonTrend)
         lastNodeID = try c.decodeIfPresent(String.self, forKey: .lastNodeID)
+        priorPairLessonAnswers = try c.decodeIfPresent(PriorPairLessonAnswers.self, forKey: .priorPairLessonAnswers)
         pairLesson = try c.decodeIfPresent(PairLessonProgress.self, forKey: .pairLesson)
         pairLessonFollowUp = try c.decodeIfPresent(PairLessonFollowUpProgress.self,
                                                    forKey: .pairLessonFollowUp)

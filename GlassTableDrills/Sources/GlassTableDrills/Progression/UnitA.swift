@@ -178,7 +178,8 @@ public struct UnitAProgress: Codable, Equatable, Sendable {
     /// finished lessons. A selection is not an answer until it is submitted.
     var openLessonTally: (firstRight: Int, first: Int, retryRight: Int, retries: Int)? {
         guard phase == .lesson || phase == .retry else { return nil }
-        return (firstRight, firstAnswers.count, retryRight, retryAnswers.count)
+        let graded = choiceActivities.prefix(firstAnswers.count).filter { $0.kind == .question }.count
+        return (firstRight, graded, retryRight, retryAnswers.count)
     }
 
     public var completedLessons: Int {

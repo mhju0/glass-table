@@ -60,6 +60,11 @@ final class LearnNextStepTests: XCTestCase {
         XCTAssertGreaterThan(count, 0)
         XCTAssertNil(due.freshQuestionsOpen)
 
+        var started = UnitAProgress()
+        XCTAssertTrue(started.apply(.advance))
+        var paused = state
+        paused.unitA = started
+        XCTAssertEqual(step(paused, on: tomorrow).primary, .lesson)
         var waiting = state
         waiting.courseReview = try finishedReview()
         let behindResults = step(waiting, on: tomorrow)
@@ -97,8 +102,14 @@ final class LearnNextStepTests: XCTestCase {
         state.pairLessonFollowUp = followUp
         XCTAssertEqual(step(state, on: day).primary, .resumePairFollowUp(.fresh))
 
+        let selected = followUp
         XCTAssertTrue(followUp.apply(.submit, to: .fresh, today: day))
+        state.recordPairFollowUp(.fresh, from: selected, to: followUp, day: day)
+        state.pairLessonFollowUp = followUp
+        XCTAssertEqual(LearningEvidence(state: state).reviewFirstAnswers.total, 1)
+        let revealed = followUp
         XCTAssertTrue(followUp.apply(.advance, to: .fresh, today: day))
+        state.recordPairFollowUp(.fresh, from: revealed, to: followUp, day: day)
         state.pairLessonFollowUp = followUp
         XCTAssertEqual(step(state, on: day).primary, .lesson, "a finished question never stays as a resume item")
         XCTAssertEqual(step(state, on: next).primary, .pairFollowUp(.review))
@@ -107,6 +118,26 @@ final class LearnNextStepTests: XCTestCase {
         XCTAssertEqual(evidence.reviewFirstAnswers, .init(right: 0, total: 1))
         XCTAssertEqual(evidence.pilot[.handRankings], .init(right: 0, total: 1))
         XCTAssertEqual(evidence.pairLessonAnswersWithHelp, 1)
+        XCTAssertEqual(evidence.pairSoloAnswers, 8)
+        state.keepCompletedPairAnswers(lesson)
+        XCTAssertTrue(lesson.restart(seed: 91))
+        state.pairLesson = lesson
+        state.pairLessonFollowUp = nil
+        let restarted = LearningEvidence(state: state)
+        XCTAssertEqual(restarted.lessonFirstAnswers, evidence.lessonFirstAnswers)
+        XCTAssertEqual(restarted.pairSoloAnswers, evidence.pairSoloAnswers)
+        XCTAssertEqual(restarted.pairLessonAnswersWithHelp, 1)
+        XCTAssertEqual(restarted.reviewFirstAnswers, evidence.reviewFirstAnswers)
+    }
+
+    func testReplayHasOneQuestionAndOrdinaryLessonReviewStillHasThree() throws {
+        for skill in [CourseReviewSkill.d5, .bestFive] {
+            let replay = try XCTUnwrap(CourseReviewSession(scope: .replay(skill), eligibleSkills: [skill], seed: 9))
+            XCTAssertEqual(replay.itemCount, 1)
+            XCTAssertEqual(CourseReviewSession(scope: .lesson(skill), eligibleSkills: [skill], seed: 9)?.itemCount, 3)
+            XCTAssertFalse(replay.isValid(in: ProgressState(schemaVersion: 20)))
+        }
+        XCTAssertNil(CourseReviewSession(scope: .replay(.privateCards), eligibleSkills: [.privateCards], seed: 9))
     }
 
     private func finishedReview() throws -> CourseReviewSession {
@@ -204,6 +235,37 @@ final class LearnNextStepTests: XCTestCase {
         XCTAssertTrue(unit.apply(.submit))
         state.unitA = unit
         XCTAssertEqual(LearningEvidence(state: state).lessonFirstAnswers, .init(right: 1, total: 1))
+    }
+
+    func testOpenResultCountsAsCompletedAndEndingsExplorationNeverAddsAMiss() throws {
+        var state = ProgressState()
+        var unit = UnitAProgress()
+        var sawResult = false
+        var sawBranch = false
+        while unit.phase != .finished {
+            if unit.phase == .results, unit.lesson == .privateCards {
+                state.unitA = unit
+                let path = LearnPath(state: state)
+                XCTAssertEqual(path.currentUnit.cards.first?.status, .current)
+                XCTAssertNotNil(path.currentUnit.cards.first?.savedScore)
+                XCTAssertEqual(LearningEvidence(state: state, path: path).lessonsDone, 1)
+                sawResult = true
+            }
+            if let activity = unit.activity, activity.kind != .example, !unit.revealed {
+                XCTAssertTrue(unit.apply(.select(activity.rightIndex ?? 0)))
+                state.unitA = unit
+                let before = LearningEvidence(state: state).lessonFirstAnswers
+                XCTAssertTrue(unit.apply(.submit))
+                if activity.kind == .branch {
+                    state.unitA = unit
+                    XCTAssertEqual(LearningEvidence(state: state).lessonFirstAnswers, before)
+                    sawBranch = true
+                }
+            } else {
+                XCTAssertTrue(unit.apply(.advance))
+            }
+        }
+        XCTAssertTrue(sawResult && sawBranch)
     }
 
     func testTheOpeningGuideComesFirst() {
