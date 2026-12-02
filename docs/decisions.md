@@ -1310,3 +1310,31 @@ remaining retries separately so the scheduled progress bar stays full during ret
   Next hand. Review explains that it reveals the answer before consuming the
   pending question. Hand review leads with one decision and keeps the full
   chronological coach behind View all decisions.
+
+### D68 · Learn holds Progress and leads with one next step; Settings groups by task
+
+**Status: ACTIVE · owner approved on 2026-12-02.**
+
+- Navigation has three tabs: Learn, Play and Settings. Progress opens from
+  Learn. Its detailed history moves to an Activity page under Progress.
+- Learn and Progress read one `LearnNextStep`. Unfinished work comes first,
+  then due next-day fresh questions, then the one-pair follow-up, then the
+  current lesson. Open-ended reviews (older skill review, missed topics and
+  results waiting) sit beside the lesson and never block it.
+- Progress is a flat ledger. Each count shows its denominator. Below 5
+  answers it reads "so far"; with none it reads "Not yet", never "0 of 0".
+  Lesson first answers, review first answers, answers to the same question
+  again, and answers with help are counted separately. Answers with help
+  are shown only where saved data already records them (the one-pair
+  lesson). Chips are never counted.
+- Schema 20 keeps graded review answers (newest 400) after a review closes,
+  so review evidence counts only "since this update". Pilot skill rows
+  cover hand rankings, call price and position.
+- Settings is a grouped list. Export, import and reset move together to
+  one Backup and restore page, with reset last and set apart.
+- Pilot Play bridge: a saved game's replay offers an optional course question
+  on call price (decision steps with a price) and on the best five
+  (showdowns). It is offered only after that lesson has been studied, and
+  never while a different review is unfinished. Closing it returns to the
+  same frame. Schema 20 saves the return point, so Play can offer
+  "Return to the replay" after a relaunch.
