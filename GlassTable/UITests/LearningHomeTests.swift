@@ -91,10 +91,8 @@ final class LearningHomeTests: XCTestCase {
             let practice = app.buttons["coach-bridge-call-price"]
             app.reveal(practice, "Practice call price")
             practice.tap()
-            let retry = app.buttons["Retry save"]
             if failure == "start" {
-                XCTAssertTrue(retry.waitForExistence(timeout: 8))
-                retry.tap()
+                try retryReplaySave(in: app, phase: failure)
             }
             let submit = app.buttons["course-review-submit"]
             XCTAssertTrue(submit.waitForExistence(timeout: 12))
@@ -115,13 +113,22 @@ final class LearningHomeTests: XCTestCase {
                 }
                 XCTAssertTrue(done.waitForExistence(timeout: 5))
                 done.tap()
-                XCTAssertTrue(retry.waitForExistence(timeout: 8))
-                retry.tap()
+                try retryReplaySave(in: app, phase: failure)
             }
             XCTAssertTrue(frame.waitForExistence(timeout: 12))
             XCTAssertEqual(frame.label, step)
             app.terminate()
         }
+    }
+
+    private func retryReplaySave(in app: XCUIApplication, phase: String) throws {
+        let buttons = app.buttons.matching(identifier: "Retry save")
+        XCTAssertTrue(buttons.firstMatch.waitForExistence(timeout: 8))
+        // XCTest also lists save notices in the views covered by the replay.
+        let visible = buttons.allElementsBoundByIndex.filter(\.isHittable)
+        capture(app, "replay-\(phase)-save-failure")
+        XCTAssertEqual(visible.count, 1)
+        try XCTUnwrap(visible.first).tap()
     }
 
     private func backup(_ code: String) {
