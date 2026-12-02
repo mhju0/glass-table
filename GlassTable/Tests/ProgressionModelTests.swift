@@ -313,7 +313,8 @@ final class ProgressionModelTests: XCTestCase {
         let scope = CourseReviewScope.lesson(.privateCards)
         var state = ProgressState()
         state.unitA = unit
-        var finished = try XCTUnwrap(CourseReviewSession(scope: scope, eligibleSkills: [.privateCards], seed: 1))
+        let skills = CourseReviewSession.eligibleSkills(in: state, scope: scope)
+        var finished = try XCTUnwrap(CourseReviewSession(scope: scope, eligibleSkills: skills, seed: 1))
         while finished.phase != .finished {
             if let activity = finished.activity, !finished.revealed {
                 XCTAssertTrue(finished.apply(.select(try XCTUnwrap(activity.correctChoice))))

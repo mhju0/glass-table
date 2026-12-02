@@ -242,9 +242,9 @@ struct RootView: View {
                           onOpenSkillReview: { showReview = true },
                           onOpenPlay: { tab = .play },
                           onReturnToLearn: { learnRoute = [] })
-                    .modifier(ProgressSaveNotice())
                     .toolbar(.hidden, for: .navigationBar)
             }
+            .modifier(ProgressSaveNotice())
             .tabItem { Label(language.text("배우기", "Learn"), systemImage: "point.topleft.down.to.point.bottomright.curvepath") }
             .tag(Tab.learn)
 

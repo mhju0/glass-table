@@ -121,7 +121,8 @@ final class ProgressTabTests: XCTestCase {
             assertNoZeroOrStreak(in: app, code)
             capture(app, "progress-caught-up-\(code)")
             app.buttons["records-continue"].tap()
-            XCTAssertTrue(app.tabBars.buttons[code == "ko" ? "배우기" : "Learn"].isSelected)
+            XCTAssertTrue(app.buttons["learn-view-course"].waitForExistence(timeout: 5))
+            XCTAssertFalse(caughtUp.exists)
             app.terminate()
         }
     }

@@ -464,6 +464,10 @@ public struct ProgressState: Codable, Equatable, Sendable {
 
 
 public extension ProgressState {
+    var availableOptionalTableUnits: [TableCourseUnit] {
+        (progress(in: .chips)?.phase == .finished ? [.milestone] : []) + TableCourseUnit.electives
+    }
+
     func progress(in unit: TableCourseUnit) -> TableCourseProgress? {
         tableCourse?[unit.rawValue]
     }

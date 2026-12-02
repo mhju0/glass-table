@@ -82,6 +82,18 @@ final class LearnNextStepTests: XCTestCase {
         XCTAssertEqual(step(state).primary, .resumeLesson(.table(later.lesson)))
     }
 
+    func testOptionalTableLessonsResumeOutsideTheRecommendedCourse() {
+        for unit in TableCourseUnit.electives {
+            var progress = TableCourseProgress(unit: unit)
+            XCTAssertTrue(progress.apply(.advance))
+            let state = ProgressState(tableCourse: [unit.rawValue: progress])
+            XCTAssertEqual(step(state).primary, .resumeLesson(.table(progress.lesson)))
+            XCTAssertEqual(LearnPath(state: state).currentUnit.unit, .unitA)
+        }
+        let lockedHand = ProgressState(tableCourse: ["milestone": TableCourseProgress(unit: .milestone)])
+        XCTAssertEqual(step(lockedHand).primary, .lesson)
+    }
+
     func testPairFollowUpLeadsUntilAnsweredAndCountsAsReviewEvidence() throws {
         var lesson = PairLessonProgress(seed: 17)
         XCTAssertTrue(lesson.apply(.advance))

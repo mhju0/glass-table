@@ -104,10 +104,7 @@ struct LearnView: View {
                 }
                 ForEach(Curriculum.tracks.filter { !$0.isOptional }) { trackSection($0) }
                 sectionHeader(language.text("더 해보기", "More to try"), count: nil)
-                if model.state.progress(in: .chips)?.phase == .finished {
-                    tableCourseRow(.milestone)
-                }
-                ForEach(TableCourseUnit.electives) { unit in
+                ForEach(model.state.availableOptionalTableUnits) { unit in
                     tableCourseRow(unit)
                 }
                 if marked != .basics { basicsRow }

@@ -76,6 +76,9 @@ public struct LearnNextStep: Equatable, Sendable {
             primary = .resumeLesson(card.lesson)
         } else if let pairLesson = state.pairLesson, pairLesson.phase != .finished {
             primary = .resumePairLesson
+        } else if let optional = state.availableOptionalTableUnits
+            .lazy.compactMap({ state.progress(in: $0) }).first(where: { $0.phase != .finished }) {
+            primary = .resumeLesson(.table(optional.lesson))
         } else if freshDue > 0 {
             // Starting them closes a finished review; its answers are already in history.
             primary = .freshQuestions(count: freshDue)
