@@ -189,7 +189,7 @@ struct FreeTableHandCoachView: View {
 
     private func move(_ delta: Int) {
         pendingBridge = nil
-        withAnimation(reduceMotion ? nil : GT.Motion.fade) { page += delta }
+        withAnimation(reduceMotion ? nil : GT.Motion.replayStep) { page += delta }
     }
 
     // MARK: One decision
