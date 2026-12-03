@@ -51,6 +51,8 @@ struct LearnView: View {
     var body: some View {
         let path = path
         let next = model.nextStep(for: path)
+        let card = path.currentUnit.cards[path.deckStartIndex]
+        let resumesCurrentLesson = card.opens && next.primary == .resumeLesson(card.lesson)
         let resumesMilestone: Bool = if case .resumeLesson(.table(let lesson)) = next.primary {
             lesson.unit == .milestone
         } else {
@@ -65,7 +67,7 @@ struct LearnView: View {
                     unitLine(path)
                         .padding(.bottom, GT.Space.related)
                     if stacks { courseLink.padding(.bottom, GT.Space.related) }
-                    if next.primary != .lesson {
+                    if next.primary != .lesson && !resumesCurrentLesson {
                         let copy = NextStepCopy.primary(next.primary, path: path, state: model.state, language: language)
                         recommendation(title: copy.title, detail: copy.detail,
                                        status: language.text("다음", "Next"), action: copy.action,
@@ -80,10 +82,10 @@ struct LearnView: View {
                             .padding(.vertical, GT.Space.compact)
                             .accessibilityIdentifier("learn-journey-complete")
                     }
-                    let card = path.currentUnit.cards[path.deckStartIndex]
                     if card.opens {
                         CurrentLessonCard(card: card, count: path.currentUnit.cards.count,
-                                          unitNumber: path.currentUnit.number, leadsNextAction: next.primary == .lesson) {
+                                          unitNumber: path.currentUnit.number,
+                                          leadsNextAction: next.primary == .lesson || resumesCurrentLesson) {
                             open(card)
                         }
                     }
