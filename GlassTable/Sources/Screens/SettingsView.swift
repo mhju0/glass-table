@@ -396,6 +396,7 @@ private struct BackupRestoreView: View {
                             language.text("진행 기록을 파일로 보관해요", "Save a copy of your local progress."), chevron: true)
                     }
                     .buttonStyle(GTPress())
+                    .disabled(isReadingImport)
                     .accessibilityIdentifier("backup-export")
                     Divider().padding(.leading, 56)
                     // Without this row a backup was write-only: the recovery importer
@@ -476,6 +477,7 @@ private struct BackupRestoreView: View {
             importRequestID = nil
             importTask?.cancel()
             importTask = nil
+            isReadingImport = false
         }
     }
 
@@ -522,6 +524,12 @@ private struct BackupRestoreView: View {
         let expectedEpoch = model.epoch
         let expectedRevision = model.state.revision
         importTask = Task {
+            defer {
+                if importRequestID == requestID {
+                    isReadingImport = false
+                    importTask = nil
+                }
+            }
             do {
                 let prepared = try await ProgressFileReader.readAndValidate(
                     url, expectedEpoch: expectedEpoch, expectedRevision: expectedRevision)
@@ -534,9 +542,6 @@ private struct BackupRestoreView: View {
                       !ProgressFileFailure.isCancellation(error) else { return }
                 fileFailure = error is StoreError ? .importing(error) : .read
             }
-            guard importRequestID == requestID else { return }
-            isReadingImport = false
-            importTask = nil
         }
     }
 }
