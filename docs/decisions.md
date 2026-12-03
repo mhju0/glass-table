@@ -1340,3 +1340,20 @@ remaining retries separately so the scheduled progress bar stays full during ret
   never while a different review is unfinished. Closing it returns to the
   same frame. Schema 20 saves the return point, so Play can offer
   "Return to the replay" after a relaunch.
+
+### D69 · Center learning on one decision and one fresh attempt
+
+**Status: DEFERRED · owner, 2026-12-03.** Direction approved at Gate 1.
+Implementation awaits layout and lesson-spec approval.
+
+- Approve the Stage 1 screen audit. Give Learn one current lesson and retain an
+  optional exercise from a completed replay. Return to the exact saved hand
+  and step. Consolidate duplicate entrances to course browsing, pair practice,
+  and guide explanations. Keep results, reviews, and recovery reachable.
+- Use one primary action and two or three visible groups at Large on landing
+  screens, with at least 20 points between groups. Use occupied height as a
+  review signal. Check AX5 reachability with actual scrolling and taps.
+- First lesson priority is strengthening call-price transfer. Show a worked
+  decision, then change the price on a fresh deal and ask for the new threshold.
+  Preserve exact grading and a reveal tied to the committed spot. Approve the
+  lesson spec before building it.
