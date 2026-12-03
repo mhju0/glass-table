@@ -92,7 +92,7 @@ final class ExpandedCourseFlowTests: XCTestCase {
         XCTAssertFalse(app.staticTexts["learn-course-complete"].exists)
 
         tap("close", app)
-        let hand = app.buttons["learn-hand"]
+        let hand = app.buttons["learn-view-course"]
         XCTAssertTrue(hand.waitForExistence(timeout: 10))
         for _ in 0..<4 where !hand.isHittable { app.swipeUp() }
         hand.tap()

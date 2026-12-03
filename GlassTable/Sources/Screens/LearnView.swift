@@ -10,7 +10,6 @@ struct LearnView: View {
     @Environment(\.learningLanguage) private var language
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let onOpenNode: (CurriculumNode) -> Void
     /// A finished lesson's replay: fresh questions on that lesson or its unit.
     let onOpenCourseReview: (CourseReviewScope?) -> Void
@@ -37,8 +36,6 @@ struct LearnView: View {
     @State private var early: CurriculumNode?
     @State private var pairReviewDay: DayKey?
     @State private var courseReviewDay: DayKey?
-    /// The lesson the deck shows; it returns to the current lesson whenever Learn appears.
-    @State private var focusedLessonID: String?
     @State private var showsCourse = false
     /// A lesson picked in the course sheet opens once the sheet has gone.
     @State private var pendingCourseCard: LearnPathCard?
@@ -59,17 +56,7 @@ struct LearnView: View {
                     .foregroundStyle(GT.onFelt)
                     .accessibilityAddTraits(.isHeader)
                 unitLine(path)
-                Button { showsCourse = true } label: {
-                    Label(language.text("전체 과정 보기", "View course"), systemImage: "square.grid.2x2")
-                        .font(GT.semibold(15))
-                        .foregroundStyle(GT.onFelt)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(minHeight: 44)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(GTPress())
-                .accessibilityIdentifier("learn-view-course")
-                .padding(.bottom, GT.Space.related)
+                    .padding(.bottom, GT.Space.related)
                 if next.primary != .lesson {
                     let copy = NextStepCopy.primary(next.primary, path: path, state: model.state, language: language)
                     recommendation(title: copy.title, detail: copy.detail,
@@ -85,14 +72,25 @@ struct LearnView: View {
                         .padding(.vertical, GT.Space.compact)
                         .accessibilityIdentifier("learn-journey-complete")
                 }
-                LearnDeck(row: path.currentUnit, focusedID: $focusedLessonID, onOpen: open,
-                          leadsNextAction: next.primary == .lesson)
-                    // The deck runs to the screen edges so the next cards can peek in.
-                    .padding(.horizontal, -GT.Space.edge)
+                let card = path.currentUnit.cards[path.deckStartIndex]
+                if card.opens {
+                    CurrentLessonCard(card: card, count: path.currentUnit.cards.count,
+                                      unitNumber: path.currentUnit.number, leadsNextAction: next.primary == .lesson) {
+                        open(card)
+                    }
+                }
+                Button { showsCourse = true } label: {
+                    Label(language.text("전체 과정 보기", "View course"), systemImage: "square.grid.2x2")
+                        .font(GT.semibold(15))
+                        .foregroundStyle(GT.onFelt)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(GTPress())
+                .accessibilityIdentifier("learn-view-course")
+                .padding(.top, GT.Space.section)
                 secondaryLinks(next)
-                LessonHand(row: path.currentUnit, focusedID: focusedLessonID) { showsCourse = true }
-                    .padding(.top, GT.Space.section)
-                    .padding(.bottom, GT.Space.section)
                 pairFollowUps
                 progressLinks(path)
                 sectionHeader(language.text("기존 연습", "Other practice"), count: nil)
@@ -130,13 +128,9 @@ struct LearnView: View {
         }
         .onAppear {
             refreshPairReviewDay()
-            showCurrentLesson(path, animated: false)
             #if DEBUG
             if ProcessInfo.processInfo.environment["GT_DEMO_COURSE_SHEET"] != nil { showsCourse = true }
             #endif
-        }
-        .onChange(of: path.currentUnit.cards.first { $0.status == .current }?.id) { _, _ in
-            showCurrentLesson(path, animated: true)
         }
         .sheet(isPresented: $showsCourse, onDismiss: openPendingCourseChoice) {
             CourseSheet(path: path, onOpen: { card in
@@ -201,13 +195,6 @@ struct LearnView: View {
         .accessibilityValue(language.text("\(row.cards.count)개 중 \(row.scoredCount)개 완료",
                                           "\(row.scoredCount) of \(row.cards.count) lessons done"))
         .accessibilityIdentifier("learn-unit-line")
-    }
-
-    /// The deck shows the current lesson, or the last one once the path is complete.
-    private func showCurrentLesson(_ path: LearnPath, animated: Bool) {
-        let id = path.currentUnit.cards[path.deckStartIndex].id
-        guard focusedLessonID != id else { return }
-        withAnimation(animated && !reduceMotion ? GT.Motion.change : nil) { focusedLessonID = id }
     }
 
     private func open(_ card: LearnPathCard) {

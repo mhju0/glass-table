@@ -46,13 +46,14 @@ final class LearnListTests: XCTestCase {
         XCTAssertTrue(ko || review.label.contains("to review"), review.label)
         let browse = app.buttons["learn-browse-reviews"]
         let viewCourse = app.buttons["learn-view-course"]
-        XCTAssertTrue(viewCourse.isHittable)
+        XCTAssertTrue(viewCourse.exists)
         if ax {
             let deck = app.learnDeck
             deck.waitForStableFrame()
             XCTAssertTrue(deck.isHittable, "The recommended lesson is reachable from the initial frame")
         }
         attach(app, "\(language)-\(ax ? "AX5" : "large")-learn-review-entry")
+        reach(viewCourse, app: app)
         viewCourse.tap()
         XCTAssertTrue(app.staticTexts["course-sheet-title"].waitForExistence(timeout: 5))
         app.buttons["course-sheet-close"].tap()

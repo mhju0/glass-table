@@ -7,7 +7,7 @@ extension XCUIElement {
 }
 
 extension XCUIApplication {
-    /// Learn's lesson deck: one element whose value names the lesson it shows.
+    /// Learn's current lesson card.
     var learnDeck: XCUIElement { descendants(matching: .any)["learn-deck"] }
 
     /// Opens the lesson the deck shows, which is the current lesson on arrival.
@@ -19,12 +19,11 @@ extension XCUIApplication {
         deck.tap()
     }
 
-    /// Opens a lesson from the course sheet, which the hand under the deck opens.
+    /// Opens a lesson from the course sheet.
     func openCourseLesson(_ id: String, file: StaticString = #filePath, line: UInt = #line) {
-        let hand = buttons["learn-hand"]
-        XCTAssertTrue(hand.waitForExistence(timeout: 15), "Learn hand", file: file, line: line)
-        for _ in 0..<6 where !hand.isHittable { swipeUp() }
-        hand.tap()
+        let course = buttons["learn-view-course"]
+        reveal(course, "View course", file: file, line: line)
+        course.tap()
         let lesson = buttons["course-lesson-\(id)"]
         XCTAssertTrue(lesson.waitForExistence(timeout: 10), id, file: file, line: line)
         let sheet = scrollViews["course-sheet"]

@@ -75,66 +75,19 @@ enum LearnPathCopy {
     }
 }
 
-// MARK: - Deck
+// MARK: - Current lesson
 
-/// The current unit's lessons as a row of large cards. It opens on the current lesson;
-/// finished lessons sit to the left and locked ones peek in from the right.
-struct LearnDeck: View {
+struct CurrentLessonCard: View {
     @Environment(\.learningLanguage) private var language
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    let row: LearnPathUnitRow
-    @Binding var focusedID: String?
-    let onOpen: (LearnPathCard) -> Void
-    /// Amber marks only the next action: off while a separate next-step card leads.
-    var leadsNextAction = true
-    @State private var width: CGFloat = 0
+    let card: LearnPathCard
+    let count: Int
+    let unitNumber: Int
+    let leadsNextAction: Bool
+    let open: () -> Void
 
-    private var cardWidth: CGFloat {
-        max(0, min(width * (dynamicTypeSize.isAccessibilitySize ? 0.83 : 0.76), 360))
-    }
-    private var focused: LearnPathCard? { row.cards.first { $0.id == focusedID } }
-
-    var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(alignment: .top, spacing: GT.Space.related) {
-                ForEach(row.cards) { card in
-                    LessonDeckCard(card: card, count: row.cards.count, unitNumber: row.number,
-                                   focused: card.id == focusedID, leadsNextAction: leadsNextAction) { onOpen(card) }
-                        .frame(width: cardWidth)
-                        .frame(maxHeight: dynamicTypeSize.isAccessibilitySize ? nil : .infinity, alignment: .top)
-                        .id(card.id)
-                }
-            }
-            .fixedSize(horizontal: false, vertical: true)
-            // Room for the raised edge under each card.
-            .padding(.bottom, 6)
-            .scrollTargetLayout()
-        }
-        .contentMargins(.horizontal, max(0, (width - cardWidth) / 2), for: .scrollContent)
-        .scrollTargetBehavior(.viewAligned)
-        .scrollPosition(id: $focusedID, anchor: .center)
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-        // One element for VoiceOver: swipe up or down to move, double-tap to open.
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(language.text("이 단원의 레슨", "Lessons in this unit"))
-        .accessibilityValue(focused.map(spoken) ?? "")
-        .accessibilityHint(hint)
-        .accessibilityAddTraits(focused?.opens == true ? .isButton : [])
-        .accessibilityAdjustableAction { direction in
-            guard let index = row.cards.firstIndex(where: { $0.id == focusedID }) else { return }
-            let next = direction == .increment ? index + 1 : index - 1
-            guard row.cards.indices.contains(next) else { return }
-            withAnimation(reduceMotion ? nil : GT.Motion.change) { focusedID = row.cards[next].id }
-        }
-        .accessibilityAction {
-            if let focused, focused.opens { onOpen(focused) }
-        }
-        .accessibilityIdentifier("learn-deck")
-    }
-
-    private func spoken(_ card: LearnPathCard) -> String {
-        var parts = [LearnPathCopy.lessonPosition(card, of: row.cards.count, language),
+    private var spoken: String {
+        var parts = [LearnPathCopy.lessonPosition(card, of: count, language),
                      card.lesson.title(in: language),
                      LearnPathCopy.status(card.status, language)]
         if card.lesson.isUnitCheck { parts.append(LearnPathCopy.unitCheck(language)) }
@@ -142,37 +95,15 @@ struct LearnDeck: View {
         return parts.joined(separator: ", ")
     }
 
-    private var hint: String {
-        let move = language.text("위아래로 쓸면 다른 레슨이 보여요.", "Swipe up or down for other lessons.")
-        guard let focused, let action = LearnPathCopy.action(focused, language) else { return move }
-        return language.text("두 번 탭: \(action). ", "Double-tap: \(action). ") + move
-    }
-}
-
-private struct LessonDeckCard: View {
-    @Environment(\.learningLanguage) private var language
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    let card: LearnPathCard
-    let count: Int
-    let unitNumber: Int
-    let focused: Bool
-    let leadsNextAction: Bool
-    let open: () -> Void
-
     private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: GT.Radius.panel, style: .continuous) }
     private var leads: Bool { card.status == .current || card.status == .started }
 
     var body: some View {
-        Group {
-            if card.opens {
-                Button(action: open) { face }.buttonStyle(GTPress())
-            } else {
-                face
-            }
-        }
-        .scaleEffect(focused ? 1 : 0.94)
-        .animation(reduceMotion ? nil : GT.Motion.change, value: focused)
+        Button(action: open) { face }
+            .buttonStyle(GTPress())
+            .accessibilityLabel(LearnPathCopy.action(card, language) ?? card.lesson.title(in: language))
+            .accessibilityValue(spoken)
+            .accessibilityIdentifier("learn-deck")
     }
 
     private var face: some View {
@@ -194,15 +125,11 @@ private struct LessonDeckCard: View {
             Text(LearnPathCopy.questions(card.lesson.questionCount, language))
                 .font(GT.body(14))
                 .foregroundStyle(GT.inkSecondary)
-            if !dynamicTypeSize.isAccessibilitySize {
-                Spacer(minLength: 0)
-            }
             actionFace
         }
         .multilineTextAlignment(.leading)
         .padding(GT.Space.card)
-        .frame(maxWidth: .infinity, maxHeight: dynamicTypeSize.isAccessibilitySize ? nil : .infinity,
-               alignment: .topLeading)
+        .frame(maxWidth: .infinity, alignment: .topLeading)
         .background(card.status == .locked ? GT.felt : GT.glass, in: shape)
         .overlay(shape.strokeBorder(leads ? GT.actionEdge : GT.borderStrong, lineWidth: leads ? 1.5 : 1))
         .background(shape.fill(leads ? GT.actionEdge : GT.border).offset(y: 5))
@@ -308,80 +235,6 @@ struct LessonMiniCard: View {
         } else {
             Text(verbatim: "\(card.number)").font(GT.fixed(width * 0.4)).foregroundStyle(ink)
         }
-    }
-}
-
-/// The unit's lessons fanned out like a hand of cards. The card the deck shows rises out
-/// of the fan. Tapping the hand opens the whole course.
-struct LessonHand: View {
-    @Environment(\.learningLanguage) private var language
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    let row: LearnPathUnitRow
-    let focusedID: String?
-    let onOpenCourse: () -> Void
-
-    private static let cardWidth: CGFloat = 34
-    private static let fanWidth: CGFloat = 280
-
-    var body: some View {
-        Button(action: onOpenCourse) {
-            VStack(spacing: GT.Space.compact) {
-                fan
-                Text(language.text("이번 단원의 핸드 · 눌러서 전체 보기", "Your hand for this unit · tap to see all"))
-                    .font(GT.body(13))
-                    .foregroundStyle(GT.onFeltSecondary)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .frame(maxWidth: .infinity, minHeight: 44)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(GTPress())
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(language.text("이번 단원의 핸드", "Your hand for this unit"))
-        .accessibilityValue(summary)
-        .accessibilityHint(language.text("전체 과정을 열어요.", "Opens your whole course."))
-        .accessibilityAddTraits(.isButton)
-        .accessibilityIdentifier("learn-hand")
-    }
-
-    private var fan: some View {
-        let count = row.cards.count
-        let middle = Double(count - 1) / 2
-        let step = count > 1 ? min(7, 50 / Double(count - 1)) : 0
-        let spacing = count > 1
-            ? min(-6, (Self.fanWidth - Self.cardWidth * CGFloat(count)) / CGFloat(count - 1)) : 0
-        return HStack(spacing: spacing) {
-            ForEach(Array(row.cards.enumerated()), id: \.element.id) { index, card in
-                let offset = Double(index) - middle
-                let raised = card.id == focusedID
-                LessonMiniCard(card: card, width: Self.cardWidth)
-                    .overlay {
-                        if raised {
-                            RoundedRectangle(cornerRadius: 5, style: .continuous)
-                                .strokeBorder(GT.ink, lineWidth: 2)
-                                .padding(-3)
-                        }
-                    }
-                    .rotationEffect(.degrees(offset * step), anchor: .bottom)
-                    .offset(y: abs(offset) * abs(offset) * 0.5 + (raised ? -12 : 0))
-                    .zIndex(raised ? 1 : 0)
-            }
-        }
-        .padding(.top, 16)
-        // The outer cards sit lower on the arc and their rotated corners dip further.
-        .padding(.bottom, 4 + CGFloat(middle * middle * 0.5)
-                 + Self.cardWidth * 1.36 * CGFloat(sin(step * middle * .pi / 180)) / 2)
-        .animation(reduceMotion ? nil : GT.Motion.change, value: focusedID)
-    }
-
-    private var summary: String {
-        let done = row.scoredCount
-        var parts = [language.text("\(row.cards.count)개 중 \(done)개 완료", "\(done) of \(row.cards.count) done")]
-        if let current = row.cards.first(where: { $0.status == .current }) {
-            parts.append(language.text("지금 레슨 \(current.number)", "current lesson \(current.number)"))
-        }
-        return parts.joined(separator: ", ")
     }
 }
 

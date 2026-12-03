@@ -217,15 +217,14 @@ struct FreeTableHandCoachView: View {
                                    "Pot \(step.facts.pot) · Call \(step.facts.toCall)"))
                     .font(GT.body(14).monospacedDigit())
             }
+            if step.facts.toCall > 0 {
+                Text(priceLine(step)).font(GT.body(14))
+            }
             if !isExample {
                 Text(verdictLine(step.verdict)).font(GT.semibold(15))
                     .foregroundStyle(step.verdict == .risky ? GT.cta : GT.ink)
                     .accessibilityIdentifier("coach-verdict")
             }
-        }
-        if step.facts.toCall > 0 {
-            bridgeButton(.d5, title: language.text("콜 가격 문제 풀어 보기", "Practice finding the call price"),
-                         id: "coach-bridge-call-price")
         }
         section(language.text("선택 자세히 보기", "Decision details")) {
             DisclosureGroup(language.text("판단 근거", "Why this choice?")) {
@@ -234,7 +233,6 @@ struct FreeTableHandCoachView: View {
                     if step.facts.startingHandTopPercent != nil {
                         Text(language.text("시작 패 순위는 승률과 달라요.", "Hand rank isn’t win probability."))
                     }
-                    if step.facts.toCall > 0 { Text(priceLine(step)) }
                     if !isExample {
                         let facts = step.facts
                         Text(FreeTableWords.chartAdvice(step.strength, recommendation: step.recommendation,
@@ -251,6 +249,10 @@ struct FreeTableHandCoachView: View {
             }
             .font(GT.semibold(15))
             .accessibilityIdentifier("coach-decision-details")
+        }
+        if step.facts.toCall > 0 {
+            bridgeButton(.d5, title: language.text("콜 가격 문제 풀어 보기", "Practice finding the call price"),
+                         id: "coach-bridge-call-price")
         }
     }
 

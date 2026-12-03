@@ -1,8 +1,7 @@
 // Copyright (c) 2026 Michael Ju (github.com/mhju0)
 import XCTest
 
-/// Learn's swipe deck (E3) and course sheet (E4): the deck opens on the current lesson,
-/// later lessons stay locked, finished ones replay, and review moved to Progress.
+/// Learn's current lesson and the course sheet's finished and locked lessons.
 final class LearnDeckFlowTests: XCTestCase {
     override func setUpWithError() throws { continueAfterFailure = false }
 
@@ -10,22 +9,21 @@ final class LearnDeckFlowTests: XCTestCase {
         let app = launch()
         let deck = app.learnDeck
         XCTAssertTrue(deck.waitForExistence(timeout: 15))
-        XCTAssertEqual(deck.label, "Lessons in this unit")
+        XCTAssertEqual(deck.label, "Start")
         XCTAssertEqual(deck.deckValue, "Lesson 1 of 5, Your cards and shared cards, Current lesson, 4 questions")
         let unit = app.descendants(matching: .any)["learn-unit-line"]
         XCTAssertEqual(unit.label, "Unit 1 · Follow a hand")
         XCTAssertEqual(unit.value as? String, "0 of 5 lessons done")
-        let hand = app.buttons["learn-hand"]
+        let hand = app.buttons["learn-view-course"]
         XCTAssertTrue(hand.exists)
-        XCTAssertEqual(hand.value as? String, "0 of 5 done, current lesson 1")
         XCTAssertFalse(app.buttons["learn-course-review"].exists, "Review lessons left Learn")
         attach(app, "deck-fresh-en-light")
 
-        deck.swipeLeft()
-        XCTAssertTrue(waitForValue(deck, prefix: "Lesson 2 of 5, Rank and suit, Locked"), deck.deckValue)
-        attach(app, "deck-fresh-locked-peek-en-light")
-        deck.tap()
-        XCTAssertFalse(app.buttons["unit-a-close"].waitForExistence(timeout: 2), "A locked lesson does not open")
+        app.reveal(hand, "View course")
+        hand.tap()
+        XCTAssertFalse(app.buttons["course-lesson-a2"].exists, "A locked lesson is not actionable")
+        XCTAssertTrue(app.descendants(matching: .any)["course-lesson-a2"].exists)
+        app.buttons["course-sheet-close"].tap()
 
         // Learn always comes back to the current lesson.
         app.tabBars.buttons.element(boundBy: 1).tap()
@@ -40,19 +38,13 @@ final class LearnDeckFlowTests: XCTestCase {
         let deck = app.learnDeck
         XCTAssertTrue(deck.waitForExistence(timeout: 15))
         XCTAssertEqual(deck.deckValue, "Lesson 3 of 5, Find a pair, Current lesson, 4 questions")
-        XCTAssertEqual(app.buttons["learn-hand"].value as? String, "2 of 5 done, current lesson 3")
         attach(app, "deck-mid-unit-en-light")
 
-        deck.swipeRight()
-        XCTAssertTrue(waitForValue(deck, prefix: "Lesson 2 of 5, Rank and suit, Done"), deck.deckValue)
-        attach(app, "deck-mid-unit-done-en-light")
-        deck.tap()
+        app.openCourseLesson("a2")
         XCTAssertTrue(app.buttons["course-review-close"].waitForExistence(timeout: 10), "A finished lesson replays")
         XCTAssertEqual(app.staticTexts["course-review-scope"].label, "Rank and suit")
         app.buttons["course-review-close"].tap()
-        // Back from a replay the deck stays put; it returns to the current lesson when
-        // Learn appears again.
-        XCTAssertTrue(waitForValue(deck, prefix: "Lesson 2 of 5"), deck.deckValue)
+        XCTAssertTrue(waitForValue(deck, prefix: "Lesson 3 of 5"), deck.deckValue)
         app.tabBars.buttons.element(boundBy: 1).tap()
         app.tabBars.buttons.element(boundBy: 0).tap()
         XCTAssertTrue(waitForValue(deck, prefix: "Lesson 3 of 5"), deck.deckValue)
@@ -60,7 +52,7 @@ final class LearnDeckFlowTests: XCTestCase {
 
     func testCourseSheetOpensDoneAndCurrentLessonsOnly() {
         let app = launch(at: "a3")
-        let hand = app.buttons["learn-hand"]
+        let hand = app.buttons["learn-view-course"]
         XCTAssertTrue(hand.waitForExistence(timeout: 15))
         hand.tap()
         XCTAssertTrue(app.staticTexts["course-sheet-title"].waitForExistence(timeout: 10))
@@ -84,9 +76,9 @@ final class LearnDeckFlowTests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["learn-journey-complete"].waitForExistence(timeout: 15))
         let deck = app.learnDeck
         XCTAssertTrue(deck.deckValue.contains(", Done, "), deck.deckValue)
-        XCTAssertTrue((app.buttons["learn-hand"].value as? String ?? "").hasPrefix("11 of 11 done"))
+        XCTAssertEqual(app.descendants(matching: .any)["learn-unit-line"].value as? String, "11 of 11 lessons done")
         attach(app, "deck-complete-en-light")
-        app.buttons["learn-hand"].tap()
+        app.buttons["learn-view-course"].tap()
         XCTAssertTrue(app.staticTexts["course-sheet-title"].waitForExistence(timeout: 10))
         attach(app, "course-sheet-complete-en-light")
     }
@@ -112,22 +104,14 @@ final class LearnDeckFlowTests: XCTestCase {
         XCTAssertTrue(deck.waitForExistence(timeout: 15))
         XCTAssertEqual(deck.deckValue, "레슨 3 / 5, 페어 찾기, 지금 할 레슨, 문제 4개")
         attach(app, "deck-mid-unit-ko-dark-ax5")
-        let tabBar = app.tabBars.firstMatch
-        XCTAssertTrue(tabBar.exists)
-        XCTAssertGreaterThan(tabBar.frame.minY - deck.frame.minY, 100, "The lesson card is visible")
-        deck.swipeLeft()
-        XCTAssertTrue(waitForValue(deck, prefix: "레슨 4 / 5"), deck.deckValue)
-        deck.swipeRight()
-        XCTAssertTrue(waitForValue(deck, prefix: "레슨 3 / 5"), deck.deckValue)
-        // The card's button fills its face, so open it from the portion above the tab bar.
-        let visibleHeight = min(deck.frame.height, tabBar.frame.minY - deck.frame.minY)
-        deck.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: visibleHeight / deck.frame.height / 2)).tap()
+        app.reveal(deck, "Current lesson")
+        deck.tap()
         let close = app.buttons["unit-a-close"]
         XCTAssertTrue(close.waitForExistence(timeout: 10))
         close.tap()
         app.swipeUp()
         attach(app, "deck-mid-unit-ko-dark-ax5-hand")
-        let hand = app.buttons["learn-hand"]
+        let hand = app.buttons["learn-view-course"]
         for _ in 0..<4 where !hand.isHittable { app.swipeUp() }
         XCTAssertTrue(hand.isHittable)
         hand.tap()
