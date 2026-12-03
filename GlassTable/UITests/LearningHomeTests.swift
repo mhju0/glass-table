@@ -93,6 +93,28 @@ final class LearningHomeTests: XCTestCase {
     func testENBackupPageKeepsResetLastAndApart() { backup("en") }
     func testKOBackupPageKeepsResetLastAndApart() { backup("ko") }
 
+    private func revealReplayPractice(_ button: XCUIElement, in app: XCUIApplication) {
+        let scroll = app.scrollViews["coach-scroll"]
+        let next = app.buttons["coach-next"]
+        let footer = next.exists ? next : app.buttons["coach-done"]
+        XCTAssertTrue(footer.waitForExistence(timeout: 5))
+        XCTAssertTrue(button.waitForExistence(timeout: 5))
+        let top = max(scroll.frame.minY, app.buttons["coach-close"].frame.maxY)
+        let bottom = min(scroll.frame.maxY, footer.frame.minY - 8)
+        for _ in 0..<12 {
+            button.waitForStableFrame()
+            let frame = button.frame
+            if button.isHittable, frame.minY >= top, frame.maxY <= bottom { return }
+            let below = frame.maxY > bottom
+            let startY = below ? min(frame.minY - 24, bottom - 40) : max(frame.maxY + 24, top + 40)
+            let endY = below ? max(top + 12, startY - 135) : min(bottom - 12, startY + 135)
+            let point = app.coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: scroll.frame.midX, dy: startY))
+            point.slowDrag(by: CGVector(dx: 0, dy: endY - startY))
+        }
+        XCTFail("Replay practice is outside the scrollable area")
+    }
+
     func testKOShowdownPracticeReturnsToTheFinalFrameAtAX5() {
         let app = launch("ko", ["GT_DEMO_TAB": "play", "GT_DEMO_BRIDGE": "1",
                                 "GT_DEMO_REPLAY_BRIDGE": "showdown"], ax: true)
@@ -100,7 +122,7 @@ final class LearningHomeTests: XCTestCase {
         XCTAssertTrue(progress.waitForExistence(timeout: 15))
         let finalStep = progress.label
         let practice = app.buttons["coach-bridge-showdown"]
-        app.reveal(practice, "Best-five practice")
+        revealReplayPractice(practice, in: app)
         practice.tap()
         XCTAssertTrue(app.buttons["course-review-submit"].waitForExistence(timeout: 10))
         app.buttons["course-review-close"].tap()
@@ -116,7 +138,7 @@ final class LearningHomeTests: XCTestCase {
             XCTAssertTrue(frame.waitForExistence(timeout: 15))
             let step = frame.label
             let practice = app.buttons["coach-bridge-call-price"]
-            app.reveal(practice, "Practice call price")
+            revealReplayPractice(practice, in: app)
             practice.tap()
             if failure == "start" {
                 try retryReplaySave(in: app, phase: failure)
@@ -201,8 +223,6 @@ final class LearningHomeTests: XCTestCase {
             XCTAssertTrue(progress.waitForExistence(timeout: 5))
             for _ in 0..<8 {
                 if bridge.exists && app.buttons["coach-back"].exists {
-                    let coachScroll = app.scrollViews["coach-scroll"]
-                    for _ in 0..<6 where !bridge.isHittable { coachScroll.swipeUp() }
                     step = progress.label
                     break handLoop
                 }
@@ -216,7 +236,7 @@ final class LearningHomeTests: XCTestCase {
         }
         let saved = try XCTUnwrap(step, "No replay step with a price offered the question")
         XCTAssertFalse(saved.hasPrefix("Step 1 of "), saved)
-        XCTAssertTrue(bridge.isHittable)
+        revealReplayPractice(bridge, in: app)
         capture(app, "en-bridge-offered")
         bridge.tap()
         let close = app.buttons["course-review-close"]
@@ -227,6 +247,7 @@ final class LearningHomeTests: XCTestCase {
         XCTAssertEqual(progress.label, saved, "Closing the question returns to the same step")
 
         // Leave through the question, then relaunch: Play offers the way back.
+        revealReplayPractice(bridge, in: app)
         bridge.tap()
         XCTAssertTrue(close.waitForExistence(timeout: 10))
         app.terminate()
