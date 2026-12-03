@@ -122,7 +122,7 @@ final class LearningHomeTests: XCTestCase {
         XCTAssertTrue(progress.waitForExistence(timeout: 15))
         let finalStep = progress.label
         let practice = app.buttons["coach-bridge-showdown"]
-        revealReplayPractice(practice, in: app)
+        app.reveal(practice, "Best-five practice")
         practice.tap()
         XCTAssertTrue(app.buttons["course-review-submit"].waitForExistence(timeout: 10))
         app.buttons["course-review-close"].tap()
