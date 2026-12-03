@@ -43,9 +43,15 @@ final class LearningHomeTests: XCTestCase {
         XCTAssertEqual(zero.count, 0, "A count with no answers never reads 0 of 0")
         XCTAssertTrue(app.descendants(matching: .any)["progress-next"].exists)
         capture(app, "\(code)-\(ax ? "ax5" : "large")-progress-fresh")
+        let lastSkill = app.descendants(matching: .any)["progress-skill-position"]
+        app.reveal(lastSkill, "Last skill in answer history")
         app.reveal(history, "Hide answer history")
         history.tap()
-        app.openActivity()
+        XCTAssertFalse(first.exists)
+        XCTAssertFalse(lastSkill.exists)
+        let activity = app.buttons["progress-activity"]
+        app.reveal(activity, "Activity")
+        activity.tap()
         XCTAssertTrue(app.buttons["records-details"].waitForExistence(timeout: 10))
         app.buttons["activity-back"].tap()
         XCTAssertTrue(app.buttons["progress-back"].waitForExistence(timeout: 10))

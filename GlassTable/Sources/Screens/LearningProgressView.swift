@@ -202,8 +202,11 @@ struct LearningProgressView: View {
                     ledgerRow(language.text("레슨 첫 답", "First answers in lessons"),
                               value: tally(evidence.lessonFirstAnswers), id: "progress-lesson-first")
                 } else {
-                    Text(language.text("첫 답을 내면 여기에서 볼 수 있어요.",
-                                       "Your first lesson answer will appear here."))
+                    let hasSavedAnswers = evidence.pairLessonAnswersWithHelp > 0
+                        || evidence.sameQuestionAgain.total > 0 || evidence.reviewFirstAnswers.total > 0
+                    Text(hasSavedAnswers
+                         ? language.text("저장한 답은 답변 기록에서 볼 수 있어요.", "Open answer history to see your saved answers.")
+                         : language.text("첫 답을 내면 여기에서 볼 수 있어요.", "Your first lesson answer will appear here."))
                         .font(GT.body(15))
                         .foregroundStyle(GT.onFeltSecondary)
                         .fixedSize(horizontal: false, vertical: true)
