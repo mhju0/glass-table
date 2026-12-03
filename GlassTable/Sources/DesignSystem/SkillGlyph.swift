@@ -100,7 +100,7 @@ struct SkillGlyph: View {
         case .rangeNotation:
             Text("AKs").font(GT.fixed(13)).foregroundStyle(palette.ink)
                 .padding(.horizontal, 7).padding(.vertical, 3)
-                .overlay(Capsule().stroke(palette.ink, lineWidth: 1)))
+                .overlay(Capsule().stroke(palette.ink, lineWidth: 1))
         case .evCall, .evLoss:
             HStack(spacing: 4) {
                 chips(2)
