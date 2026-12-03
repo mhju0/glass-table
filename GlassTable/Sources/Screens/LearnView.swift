@@ -86,6 +86,9 @@ struct LearnView: View {
                     secondaryLinks(next)
                     pairFollowUps
                     progressLinks(path)
+                    if model.state.availableOptionalTableUnits.contains(.milestone) {
+                        tableCourseRow(.milestone)
+                    }
                     electives
                     sectionHeader(language.text("기존 연습", "Other practice"), count: nil)
                     recommendationForMarkedLesson
@@ -292,7 +295,7 @@ struct LearnView: View {
         .id("learn-elective-lessons")
         .padding(.top, GT.Space.section)
         if showsElectives {
-            ForEach(model.state.availableOptionalTableUnits) { unit in
+            ForEach(model.state.availableOptionalTableUnits.filter { $0 != .milestone }) { unit in
                 tableCourseRow(unit)
             }
             ForEach(Curriculum.tracks.filter(\.isOptional)) { trackSection($0) }
