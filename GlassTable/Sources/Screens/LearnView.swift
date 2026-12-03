@@ -57,6 +57,7 @@ struct LearnView: View {
                     .accessibilityAddTraits(.isHeader)
                 unitLine(path)
                     .padding(.bottom, GT.Space.related)
+                if stacks { courseLink.padding(.bottom, GT.Space.related) }
                 if next.primary != .lesson {
                     let copy = NextStepCopy.primary(next.primary, path: path, state: model.state, language: language)
                     recommendation(title: copy.title, detail: copy.detail,
@@ -79,17 +80,7 @@ struct LearnView: View {
                         open(card)
                     }
                 }
-                Button { showsCourse = true } label: {
-                    Label(language.text("전체 과정 보기", "View course"), systemImage: "square.grid.2x2")
-                        .font(GT.semibold(15))
-                        .foregroundStyle(GT.onFelt)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(minHeight: 44)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(GTPress())
-                .accessibilityIdentifier("learn-view-course")
-                .padding(.top, GT.Space.section)
+                if !stacks { courseLink.padding(.top, GT.Space.section) }
                 secondaryLinks(next)
                 pairFollowUps
                 progressLinks(path)
@@ -169,6 +160,19 @@ struct LearnView: View {
     }
 
     // MARK: Top
+
+    private var courseLink: some View {
+        Button { showsCourse = true } label: {
+            Label(language.text("전체 과정 보기", "View course"), systemImage: "square.grid.2x2")
+                .font(GT.semibold(15))
+                .foregroundStyle(GT.onFelt)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(GTPress())
+        .accessibilityIdentifier("learn-view-course")
+    }
 
     /// "♠ Unit 1 · Follow a hand" with the unit's done count on the right.
     private func unitLine(_ path: LearnPath) -> some View {
