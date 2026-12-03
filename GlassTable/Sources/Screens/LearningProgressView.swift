@@ -113,7 +113,7 @@ struct LearningProgressView: View {
         let primary = model.nextStep(for: path).primary
         let next = NextStepCopy.primary(primary, path: path, state: model.state, language: language)
         ScrollView {
-            VStack(alignment: .leading, spacing: GT.Space.section) {
+            GTLandingStack {
                 Text(language.text("학습 기록", "Progress"))
                     .font(GT.title(30)).foregroundStyle(GT.onFelt)
                     .accessibilityAddTraits(.isHeader)
@@ -127,7 +127,6 @@ struct LearningProgressView: View {
                     .font(GT.body(12)).foregroundStyle(GT.onFeltMuted)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            .padding(.horizontal, GT.Space.edge)
             .padding(.bottom, GT.Space.section)
         }
         .gtTabBarClearance()

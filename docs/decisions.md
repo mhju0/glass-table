@@ -1344,7 +1344,7 @@ remaining retries separately so the scheduled progress bar stays full during ret
 ### D69 · Center learning on one decision and one fresh attempt
 
 **Status: DEFERRED · owner, 2026-12-03.** Direction approved at Gate 1.
-Implementation awaits layout and lesson-spec approval.
+See D70 for the selected layouts and D71 for motion.
 
 - Approve the Stage 1 screen audit. Give Learn one current lesson and retain an
   optional exercise from a completed replay. Return to the exact saved hand
@@ -1357,3 +1357,40 @@ Implementation awaits layout and lesson-spec approval.
   decision, then change the price on a fresh deal and ask for the new threshold.
   Preserve exact grading and a reveal tied to the committed spot. Approve the
   lesson spec before building it.
+
+### D70 · Show the next action and keep its evidence nearby
+
+**Status: DEFERRED · owner, 2026-12-04.** The owner delegated layout choices
+and authorized implementation and review in batches.
+
+- Learn uses one lesson card. Course and Progress are available from the
+  landing. Put optional study behind one named entrance.
+- Progress groups course position with the next action. Show saved evidence
+  as it accumulates. Keep first answers, corrections, and fresh reviews distinct.
+- Replay keeps the original decision and explanation together. Place the
+  related question after the explanation and restore the same replay step.
+- Backup uses a full-width import confirmation, with the consequence and file
+  name ahead of explicit Cancel and Replace actions. Adapt reset and file-error
+  layouts with the same reading order. Preserve the current file operation and
+  recovery behavior.
+
+### D71 · Use native motion to explain changes and ship without a mascot
+
+**Status: DEFERRED · owner, 2026-12-04.** The owner delegated the character and
+motion choices.
+
+- Keep card and chip movement where it explains a change in table state. Use a
+  220 ms native transition for travel. Keep progress and reveal changes brief
+  and within the current screen, using a 200 ms fade or change of emphasis.
+  Retain the existing 220 ms press spring and 340 ms layout spring only where
+  their role is clear. Reduce Motion uses a fade or an immediate update.
+- Retire decorative movement from the Learn deck when the single card replaces
+  it. Keep grading and haptics anchored to learning events and the existing
+  sound and haptic preferences. Save, recovery, and Settings remain quiet.
+- Considered a glass chip (warm, attentive, restrained), a table light (calm,
+  observant, steady), and a suit creature (curious, playful, patient). SwiftUI
+  shapes or Canvas could build each offline. Their idle, nudge, correction, and
+  celebration states add work in every locale and accessibility mode. A chip
+  risks drawing attention to winnings, the table light overlaps existing
+  callouts, and the creature risks shifting the tone toward a game reward.
+  Use typography, evidence highlights, and native feedback first.
