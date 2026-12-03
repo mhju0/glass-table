@@ -199,9 +199,13 @@ enum PriceChanceUnitContent {
         let options = [price.breakEvenShare, percent(wrongPotPercent * 10), percent(complement)]
             .map { Copy($0, $0) }
         let largerBet = Price(price.earlier, price.paid, price.facing * 2)
+        let walkthrough = worked ? Copy(
+            "벳 전 팟은 \(price.earlier)칩이에요. 상대가 \(price.facing)칩을 벳해서 지금 팟은 \(price.now)칩이에요. ",
+            "The pot starts at \(price.earlier) chips. The opponent bets \(price.facing), making the current pot \(price.now) chips. "
+        ) : Copy("", "")
         let comparison = worked ? Copy(
-            " 같은 카드에서 상대가 \(largerBet.facing)칩을 벳하면 콜 금액도 \(largerBet.cost)칩이에요. 콜한 뒤 팟은 \(largerBet.final)칩이라 본전에 필요한 몫이 더 커져요. \(largerBet.equation).",
-            " On the same cards, a \(largerBet.facing)-chip bet makes the call \(largerBet.cost) chips. The final pot is \(largerBet.final) chips, so the required share goes up. \(largerBet.equation)."
+            " 같은 카드에서 상대가 처음부터 \(largerBet.facing)칩을 벳하면 지금 팟은 \(largerBet.now)칩이에요. \(largerBet.cost)칩을 콜하면 팟이 \(largerBet.final)칩이 돼요. 본전에 필요한 몫이 더 커져요. \(largerBet.equation).",
+            " On the same cards, suppose the opponent bets \(largerBet.facing) instead. The current pot is \(largerBet.now) chips. Call \(largerBet.cost) and the final pot is \(largerBet.final) chips. You need a larger share. \(largerBet.equation)."
         ) : Copy("", "")
         return question(
             id, title: Copy("손익분기점 구하기", "Find the break-even share"),
@@ -210,8 +214,8 @@ enum PriceChanceUnitContent {
             rows: [price.potRow, price.callRow], cards: Card.parse(hand)!, board: Card.parse(board)!,
             choices: options, answer: 0,
             explanation: Copy(
-                "콜하면 팟은 칩 \(price.final)개가 돼요. 콜에 쓴 칩을 돌려받으려면 팟에서 \(price.breakEvenShare)를 가져와야 해요. \(price.equation).\(comparison.text(in: .korean))",
-                "Calling makes the pot \(price.final) chips. Divide the cost by the final pot to get the break-even share. \(price.equation).\(comparison.text(in: .english))"
+                "\(walkthrough.text(in: .korean))콜하면 팟은 \(price.final)칩이 돼요. 콜에 쓴 칩을 돌려받으려면 팟의 \(price.breakEvenShare)에 해당하는 몫이 필요해요. \(price.equation).\(comparison.text(in: .korean))",
+                "\(walkthrough.text(in: .english))Calling makes the pot \(price.final) chips. Divide the cost by the final pot to get the break-even share. \(price.equation).\(comparison.text(in: .english))"
             ),
             worked: worked
         )
