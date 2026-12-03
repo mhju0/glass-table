@@ -96,8 +96,7 @@ model. Remaining Table depth (hero-seat-sensitive defense, blind play, slowplay
 rows) is tracked in the R4/R5 specs' scope-out sections.
 
 The current local gates pass 316 `GlassTableDrills` tests and 92 release-mode
-`GlassTableEngine` tests. Store submission remains paused for dogfood; rating,
-signed-device, and final storefront verification are separate release gates.
+`GlassTableEngine` tests. Version 1.0 has been on the App Store since 2026-11-19.
 
 Sit In Their Seat, Run It 1000 Times, and Lab remain post-v1, built on the same spine.
 
