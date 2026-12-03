@@ -78,7 +78,9 @@ final class LearnDeckFlowTests: XCTestCase {
         XCTAssertTrue(deck.deckValue.contains(", Done, "), deck.deckValue)
         XCTAssertEqual(app.descendants(matching: .any)["learn-unit-line"].value as? String, "11 of 11 lessons done")
         attach(app, "deck-complete-en-light")
-        app.buttons["learn-view-course"].tap()
+        let course = app.buttons["learn-view-course"]
+        app.reveal(course, "View course")
+        course.tap()
         XCTAssertTrue(app.staticTexts["course-sheet-title"].waitForExistence(timeout: 10))
         attach(app, "course-sheet-complete-en-light")
     }
@@ -109,12 +111,9 @@ final class LearnDeckFlowTests: XCTestCase {
         let close = app.buttons["unit-a-close"]
         XCTAssertTrue(close.waitForExistence(timeout: 10))
         close.tap()
-        app.swipeUp()
-        attach(app, "deck-mid-unit-ko-dark-ax5-hand")
-        let hand = app.buttons["learn-view-course"]
-        for _ in 0..<4 where !hand.isHittable { app.swipeUp() }
-        XCTAssertTrue(hand.isHittable)
-        hand.tap()
+        let course = app.buttons["learn-view-course"]
+        app.reveal(course, "View course")
+        course.tap()
         XCTAssertTrue(app.staticTexts["course-sheet-title"].waitForExistence(timeout: 10))
         attach(app, "course-sheet-ko-dark-ax5")
     }
