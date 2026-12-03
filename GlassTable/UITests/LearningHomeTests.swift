@@ -60,10 +60,13 @@ final class LearningHomeTests: XCTestCase {
         app.reveal(reset, "Reset progress")
         reset.tap()
         XCTAssertTrue(app.staticTexts["Delete all local progress?"].waitForExistence(timeout: 10))
+        let destructive = app.buttons["backup-decision-confirm"]
+        app.reveal(destructive, "Delete progress and start over")
         let cancel = app.buttons["backup-decision-cancel"]
         app.reveal(cancel, "Cancel")
         cancel.tap()
-        XCTAssertTrue(reset.waitForExistence(timeout: 10))
+        XCTAssertTrue(cancel.waitForNonExistence(timeout: 10))
+        app.reveal(reset, "Reset progress")
     }
 
     func testSavedLessonResultsOpenBeforeFinishingTheUnit() {
