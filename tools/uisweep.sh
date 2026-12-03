@@ -47,6 +47,7 @@ done
 
 SCREENS=(
   "learn:GT_DEMO_TAB=learn"
+  "learn-elective-lessons:GT_DEMO_TAB=learn GT_DEMO_LEARN_ELECTIVES=1"
   "learn-mid-unit:GT_DEMO_LEARN_AT=a3"
   "learn-next-unit:GT_DEMO_LEARN_AT=b1"
   "learn-complete:GT_DEMO_LEARN_AT=complete"

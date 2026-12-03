@@ -63,10 +63,18 @@ final class ExpandedCourseFlowTests: XCTestCase {
         XCTAssertTrue(proposed.isHittable)
         XCTAssertTrue(proposed.deckValue.contains(TableCourseLesson.i1.title(in: .english)))
         let elective = landing.buttons["learn-table-combinations"]
+        XCTAssertFalse(elective.exists)
+        let browse = landing.buttons["learn-elective-lessons"]
+        landing.reveal(browse, "Browse elective lessons")
+        browse.tap()
         XCTAssertTrue(elective.exists)
         XCTAssertGreaterThan(elective.frame.minY, proposed.frame.minY)
         XCTAssertFalse(landing.buttons["learn-table-turns"].exists, "Finished path units leave the list")
         attach(landing, "core-recommendation-en-light")
+        landing.reveal(browse, "Hide elective lessons")
+        browse.tap()
+        XCTAssertFalse(elective.exists)
+        landing.reveal(proposed, "Recommended lesson")
         landing.openDeckLesson()
         XCTAssertTrue(element("activity-I1-example", landing).waitForExistence(timeout: 12))
         landing.terminate()

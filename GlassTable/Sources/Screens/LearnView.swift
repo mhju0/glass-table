@@ -37,6 +37,7 @@ struct LearnView: View {
     @State private var pairReviewDay: DayKey?
     @State private var courseReviewDay: DayKey?
     @State private var showsCourse = false
+    @State private var showsElectives = false
     /// A lesson picked in the course sheet opens once the sheet has gone.
     @State private var pendingCourseCard: LearnPathCard?
     @State private var pendingResultUnit: LearnPathUnit?
@@ -92,13 +93,9 @@ struct LearnView: View {
                     lessonRow(node)
                 }
                 ForEach(Curriculum.tracks.filter { !$0.isOptional }) { trackSection($0) }
-                sectionHeader(language.text("더 해보기", "More to try"), count: nil)
-                ForEach(model.state.availableOptionalTableUnits) { unit in
-                    tableCourseRow(unit)
-                }
                 if marked != .basics { basicsRow }
                 guidedHandRow
-                ForEach(Curriculum.tracks.filter(\.isOptional)) { trackSection($0) }
+                electives
             }
             .padding(GT.Space.edge)
         }
@@ -120,7 +117,9 @@ struct LearnView: View {
         .onAppear {
             refreshPairReviewDay()
             #if DEBUG
-            if ProcessInfo.processInfo.environment["GT_DEMO_COURSE_SHEET"] != nil { showsCourse = true }
+            let demo = ProcessInfo.processInfo.environment
+            if demo["GT_DEMO_COURSE_SHEET"] != nil { showsCourse = true }
+            if demo["GT_DEMO_LEARN_ELECTIVES"] == "1" { showsElectives = true }
             #endif
         }
         .sheet(isPresented: $showsCourse, onDismiss: openPendingCourseChoice) {
@@ -260,6 +259,34 @@ struct LearnView: View {
             .foregroundStyle(GT.onFelt)
             .padding(.vertical, GT.Space.compact)
             .accessibilityIdentifier("learn-course-complete")
+    }
+
+    @ViewBuilder private var electives: some View {
+        Button {
+            showsElectives.toggle()
+        } label: {
+            HStack(spacing: GT.Space.related) {
+                Text(showsElectives ? language.text("선택 레슨 접기", "Hide elective lessons")
+                                    : language.text("선택 레슨 보기", "Browse elective lessons"))
+                    .font(GT.semibold(16))
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: GT.Space.compact)
+                Image(systemName: showsElectives ? "chevron.up" : "chevron.down")
+                    .accessibilityHidden(true)
+            }
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(GTPress())
+        .foregroundStyle(GT.onFelt)
+        .accessibilityIdentifier("learn-elective-lessons")
+        .padding(.top, GT.Space.section)
+        if showsElectives {
+            ForEach(model.state.availableOptionalTableUnits) { unit in
+                tableCourseRow(unit)
+            }
+            ForEach(Curriculum.tracks.filter(\.isOptional)) { trackSection($0) }
+        }
     }
 
     /// An optional unit outside the path: the practice hand and the electives.
