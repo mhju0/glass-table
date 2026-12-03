@@ -2,7 +2,8 @@
 
 Notable changes to the Glass Table app. Format follows
 [Keep a Changelog](https://keepachangelog.com/); versions are tagged
-`vMAJOR.MINOR.PATCH` (TestFlight-only builds as `-beta.N`).
+`vMAJOR.MINOR.PATCH` (TestFlight-only builds as `-beta.N`). Version 1.0 has been
+on the App Store since 2026-11-19; dated entries below describe the app as it was then.
 
 ## [Unreleased]
 
