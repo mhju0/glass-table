@@ -14,7 +14,6 @@ struct SkillGlyph: View {
             .background(palette.fill, in: tile)
             .overlay(tile.strokeBorder(palette.edge, lineWidth: 1))
             .accessibilityHidden(true)
-
     }
 
     private var palette: (fill: Color, ink: Color, edge: Color) {
@@ -99,7 +98,7 @@ struct SkillGlyph: View {
                 Text("×16").font(GT.fixed(11)).foregroundStyle(palette.ink)
             }
         case .rangeNotation:
-            Text("AKs").font(GT.fixed(13)).foregroundStyle(palette.ink
+            Text("AKs").font(GT.fixed(13)).foregroundStyle(palette.ink)
                 .padding(.horizontal, 7).padding(.vertical, 3)
                 .overlay(Capsule().stroke(palette.ink, lineWidth: 1)))
         case .evCall, .evLoss:
