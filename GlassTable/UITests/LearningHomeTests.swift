@@ -123,8 +123,11 @@ final class LearningHomeTests: XCTestCase {
 
     private func retryReplaySave(in app: XCUIApplication, phase: String) throws {
         let buttons = app.buttons.matching(identifier: "Retry save")
-        XCTAssertTrue(buttons.firstMatch.waitForExistence(timeout: 8))
         // XCTest also lists save notices in the views covered by the replay.
+        let ready = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            buttons.allElementsBoundByIndex.contains(where: \.isHittable)
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 8), .completed)
         let visible = buttons.allElementsBoundByIndex.filter(\.isHittable)
         capture(app, "replay-\(phase)-save-failure")
         XCTAssertEqual(visible.count, 1)
