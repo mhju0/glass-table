@@ -7,6 +7,9 @@ final class AdvancedElectiveFlowTests: XCTestCase {
 
     func testBothElectivesOpenFromLearn() {
         let app = launch(nil, language: .english)
+        let browse = app.buttons["learn-elective-lessons"]
+        app.reveal(browse, "Browse elective lessons")
+        browse.tap()
         for (unit, firstLesson) in [(TableCourseUnit.expectedValue, TableCourseLesson.k1), (.boardPatterns, .l1)] {
             let entry = app.buttons["learn-table-\(unit.rawValue)"]
             XCTAssertTrue(entry.exists)

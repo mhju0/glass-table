@@ -51,53 +51,63 @@ struct LearnView: View {
     var body: some View {
         let path = path
         let next = model.nextStep(for: path)
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                Text(language.text("배우기", "Learn")).font(GT.title(30))
-                    .foregroundStyle(GT.onFelt)
-                    .accessibilityAddTraits(.isHeader)
-                unitLine(path)
-                    .padding(.bottom, GT.Space.related)
-                if stacks { courseLink.padding(.bottom, GT.Space.related) }
-                if next.primary != .lesson {
-                    let copy = NextStepCopy.primary(next.primary, path: path, state: model.state, language: language)
-                    recommendation(title: copy.title, detail: copy.detail,
-                                   status: language.text("다음", "Next"), action: copy.action,
-                                   id: copy.id, emphasized: true) { perform(next.primary) }
-                }
-                // Once the whole path is done, one line says so.
-                if coreComplete && !path.isComplete { coreCompleteLine }
-                if path.isComplete {
-                    Label(language.text("추천 과정 완료", "Recommended course complete"), systemImage: "checkmark.circle.fill")
-                        .font(GT.semibold(16))
+        ScrollViewReader { scrollProxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(language.text("배우기", "Learn")).font(GT.title(30))
                         .foregroundStyle(GT.onFelt)
-                        .padding(.vertical, GT.Space.compact)
-                        .accessibilityIdentifier("learn-journey-complete")
-                }
-                let card = path.currentUnit.cards[path.deckStartIndex]
-                if card.opens {
-                    CurrentLessonCard(card: card, count: path.currentUnit.cards.count,
-                                      unitNumber: path.currentUnit.number, leadsNextAction: next.primary == .lesson) {
-                        open(card)
+                        .accessibilityAddTraits(.isHeader)
+                    unitLine(path)
+                        .padding(.bottom, GT.Space.related)
+                    if stacks { courseLink.padding(.bottom, GT.Space.related) }
+                    if next.primary != .lesson {
+                        let copy = NextStepCopy.primary(next.primary, path: path, state: model.state, language: language)
+                        recommendation(title: copy.title, detail: copy.detail,
+                                       status: language.text("다음", "Next"), action: copy.action,
+                                       id: copy.id, emphasized: true) { perform(next.primary) }
                     }
+                    // Once the whole path is done, one line says so.
+                    if coreComplete && !path.isComplete { coreCompleteLine }
+                    if path.isComplete {
+                        Label(language.text("추천 과정 완료", "Recommended course complete"), systemImage: "checkmark.circle.fill")
+                            .font(GT.semibold(16))
+                            .foregroundStyle(GT.onFelt)
+                            .padding(.vertical, GT.Space.compact)
+                            .accessibilityIdentifier("learn-journey-complete")
+                    }
+                    let card = path.currentUnit.cards[path.deckStartIndex]
+                    if card.opens {
+                        CurrentLessonCard(card: card, count: path.currentUnit.cards.count,
+                                          unitNumber: path.currentUnit.number, leadsNextAction: next.primary == .lesson) {
+                            open(card)
+                        }
+                    }
+                    if !stacks { courseLink.padding(.top, GT.Space.section) }
+                    secondaryLinks(next)
+                    pairFollowUps
+                    progressLinks(path)
+                    electives
+                    sectionHeader(language.text("기존 연습", "Other practice"), count: nil)
+                    recommendationForMarkedLesson
+                    if marked == nil { allDoneLine }
+                    // A lesson kept from an older path has no track row.
+                    if case .inProgress(let node)? = marked, Curriculum.track(containing: node) == nil {
+                        lessonRow(node)
+                    }
+                    ForEach(Curriculum.tracks.filter { !$0.isOptional }) { trackSection($0) }
+                    if marked != .basics { basicsRow }
+                    guidedHandRow
                 }
-                if !stacks { courseLink.padding(.top, GT.Space.section) }
-                secondaryLinks(next)
-                pairFollowUps
-                progressLinks(path)
-                sectionHeader(language.text("기존 연습", "Other practice"), count: nil)
-                recommendationForMarkedLesson
-                if marked == nil { allDoneLine }
-                // A lesson kept from an older path has no track row.
-                if case .inProgress(let node)? = marked, Curriculum.track(containing: node) == nil {
-                    lessonRow(node)
-                }
-                ForEach(Curriculum.tracks.filter { !$0.isOptional }) { trackSection($0) }
-                if marked != .basics { basicsRow }
-                guidedHandRow
-                electives
+                .padding(GT.Space.edge)
             }
-            .padding(GT.Space.edge)
+            #if DEBUG
+            .task {
+                guard ProcessInfo.processInfo.environment["GT_DEMO_LEARN_ELECTIVES"] == "1" else { return }
+                showsElectives = true
+                await Task.yield()
+                scrollProxy.scrollTo("learn-elective-lessons", anchor: .top)
+            }
+            #endif
         }
         .gtTabBarClearance()
         .background(FeltBackground())
@@ -119,7 +129,6 @@ struct LearnView: View {
             #if DEBUG
             let demo = ProcessInfo.processInfo.environment
             if demo["GT_DEMO_COURSE_SHEET"] != nil { showsCourse = true }
-            if demo["GT_DEMO_LEARN_ELECTIVES"] == "1" { showsElectives = true }
             #endif
         }
         .sheet(isPresented: $showsCourse, onDismiss: openPendingCourseChoice) {
@@ -280,6 +289,7 @@ struct LearnView: View {
         .buttonStyle(GTPress())
         .foregroundStyle(GT.onFelt)
         .accessibilityIdentifier("learn-elective-lessons")
+        .id("learn-elective-lessons")
         .padding(.top, GT.Space.section)
         if showsElectives {
             ForEach(model.state.availableOptionalTableUnits) { unit in

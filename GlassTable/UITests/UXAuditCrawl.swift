@@ -787,6 +787,9 @@ final class UXAuditCrawl: XCTestCase {
                             : "같은 레슨을 같은 문제로 다시 풀어요. 첫 풀이에서 맞힌 문제는 일부러 틀리고, 틀린 문제는 정답을 골라요.",
                          group: id, pass: pass == .first ? "a" : "b")
                 if pass == .first { rec.shot("배우기 탭", after: "앱 실행", scroll: false) }
+                if unit == "t5" {
+                    tap(app.buttons["learn-elective-lessons"], "선택 레슨 보기")
+                }
                 let row = app.buttons["lesson-\(id)"]
                 if pass == .first {
                     // Scroll Learn until the row is on screen, so the shot shows where it sits.
