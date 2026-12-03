@@ -347,7 +347,7 @@ fileprivate func settingsRow(_ icon: String, _ title: String, _ sub: String?,
 }
 
 /// Backup and restore (owner, 2026-12-02, Settings option A): the three file actions on
-/// one page, with reset last and separate. The confirmations are unchanged.
+/// one page, with reset last and separate.
 private struct BackupRestoreView: View {
     @Environment(\.learningLanguage) private var language
     @Environment(ProgressionModel.self) private var model
@@ -355,13 +355,20 @@ private struct BackupRestoreView: View {
     @State private var backup: BackupDocument?
     @State private var exportingBackup = false
     @State private var importingBackup = false
-    @State private var pendingImport: PreparedProgressImport?
     @State private var importTask: Task<Void, Never>?
     @State private var importRequestID: UUID?
     @State private var isReadingImport = false
-    @State private var confirmingImport = false
+    @State private var confirmation: Confirmation?
     @State private var fileFailure: ProgressFileFailure?
-    @State private var confirmingReset = false
+    @State private var failureAfterConfirmation: ProgressFileFailure?
+
+    private enum Confirmation: String, Identifiable {
+        case replace, reset
+        var id: String { rawValue }
+    }
+
+    @State private var pendingImport: PreparedProgressImport?
+    @State private var selectedFilename = ""
 
     var body: some View {
         ScrollView {
@@ -418,29 +425,12 @@ private struct BackupRestoreView: View {
                             }
                         }
                     }
-                    .confirmationDialog(language.text("지금 기록을 백업 내용으로 바꿀까요?",
-                                                      "Replace current progress with this backup?"),
-                                        isPresented: $confirmingImport,
-                                        titleVisibility: .visible) {
-                        Button(language.text("백업으로 바꾸기", "Replace with backup"), role: .destructive) {
-                            // Replacement is atomic; an unsuccessful write lands
-                            // in the alert, never in a half-replaced store.
-                            if let prepared = pendingImport {
-                                do { try model.importPrepared(prepared) }
-                                catch { fileFailure = .importing(error) }
-                            }
-                            pendingImport = nil
-                        }
-                        Button(language.text("취소", "Cancel"), role: .cancel) { pendingImport = nil }
-                    } message: {
-                        Text(language.text("지금까지의 진행이 백업 시점의 기록으로 돌아가요.",
-                                           "Your current progress will return to the state saved in that backup."))
-                    }
+
                 }
                 .gtCard()
                 // Reset stays last and apart from the file actions.
                 VStack(spacing: 0) {
-                    Button { confirmingReset = true } label: {
+                    Button { confirmation = .reset } label: {
                         settingsRow("arrow.counterclockwise", language.text("진행 초기화", "Reset progress"),
                             language.text("모든 기록을 지우고 처음부터", "Clear local progress and start again."),
                             chevron: true, destructive: true)
@@ -467,29 +457,60 @@ private struct BackupRestoreView: View {
                 fileFailure = .export
             }
         }
-        // 백업 만들기 + 백업 불러오기 make the advice real: a backup taken before this
-        // genuinely restores from Settings, not only via the corrupt-store screen.
-        .confirmationDialog(language.text("모든 진행 기록을 지울까요?", "Delete all local progress?"),
-                            isPresented: $confirmingReset,
-                            titleVisibility: .visible) {
-            Button(language.text("전부 지우고 처음부터", "Delete progress and start over"), role: .destructive) {
-                do { try model.resetProgress() }
-                catch { fileFailure = .reset }
-            }
-            Button(language.text("취소", "Cancel"), role: .cancel) {}
-        } message: {
-            Text(language.text("되돌릴 수 없어요. 남겨두고 싶으면 먼저 백업을 만들어 두세요.",
-                               "This cannot be undone. Export a backup first if you want to keep a copy."))
+        .fullScreenCover(item: $confirmation, onDismiss: {
+            pendingImport = nil
+            selectedFilename = ""
+            fileFailure = failureAfterConfirmation
+            failureAfterConfirmation = nil
+        }) { kind in
+            confirmationPage(kind)
         }
-        .alert(item: $fileFailure) { failure in
-            Alert(title: Text(language.text("기록 파일을 처리하지 못했어요", "Could not process the progress file")),
-                  message: Text(failure.message(in: language)),
-                  dismissButton: .default(Text(language.text("확인", "OK"))))
+        .fullScreenCover(item: $fileFailure) { failure in
+            BackupDecisionPage(
+                title: language.text("기록 파일을 처리하지 못했어요", "Could not process the progress file"),
+                detail: failure.message(in: language),
+                dismissTitle: language.text("확인", "OK"), onDismiss: { fileFailure = nil }
+            )
         }
         .onDisappear {
             importRequestID = nil
             importTask?.cancel()
             importTask = nil
+        }
+    }
+
+    private func confirmationPage(_ kind: Confirmation) -> some View {
+        let replacing = kind == .replace
+        return BackupDecisionPage(
+            title: replacing
+                ? language.text("지금 기록을 백업 내용으로 바꿀까요?", "Replace current progress with this backup?")
+                : language.text("모든 진행 기록을 지울까요?", "Delete all local progress?"),
+            detail: replacing
+                ? language.text("지금까지의 진행이 백업 시점의 기록으로 돌아가요.",
+                                "Your current progress will return to the state saved in that backup.")
+                : language.text("되돌릴 수 없어요. 남겨두고 싶으면 먼저 백업을 만들어 두세요.",
+                                "This cannot be undone. Export a backup first if you want to keep a copy."),
+            fileName: replacing ? selectedFilename : nil,
+            dismissTitle: language.text("취소", "Cancel"),
+            destructiveTitle: replacing
+                ? language.text("백업으로 바꾸기", "Replace with backup")
+                : language.text("전부 지우고 처음부터", "Delete progress and start over"),
+            onDismiss: { confirmation = nil },
+            onConfirm: { confirm(kind) }
+        )
+    }
+
+    private func confirm(_ kind: Confirmation) {
+        guard confirmation == kind else { return }
+        defer { confirmation = nil }
+        switch kind {
+        case .replace:
+            guard let prepared = pendingImport else { return }
+            do { try model.importPrepared(prepared) }
+            catch { failureAfterConfirmation = .importing(error) }
+        case .reset:
+            do { try model.resetProgress() }
+            catch { failureAfterConfirmation = .reset }
         }
     }
 
@@ -506,7 +527,8 @@ private struct BackupRestoreView: View {
                     url, expectedEpoch: expectedEpoch, expectedRevision: expectedRevision)
                 guard importRequestID == requestID else { return }
                 pendingImport = prepared
-                confirmingImport = true
+                selectedFilename = url.lastPathComponent
+                confirmation = .replace
             } catch {
                 guard importRequestID == requestID,
                       !ProgressFileFailure.isCancellation(error) else { return }
@@ -516,6 +538,56 @@ private struct BackupRestoreView: View {
             isReadingImport = false
             importTask = nil
         }
+    }
+}
+
+private struct BackupDecisionPage: View {
+    let title: String
+    let detail: String
+    var fileName: String?
+    let dismissTitle: String
+    var destructiveTitle: String?
+    let onDismiss: () -> Void
+    var onConfirm: (() -> Void)?
+
+    var body: some View {
+        ScrollView {
+            GTLandingStack {
+                VStack(alignment: .leading, spacing: GT.Space.related) {
+                    Text(title).font(GT.title(30)).accessibilityAddTraits(.isHeader)
+                    Text(detail).font(GT.body(17)).foregroundStyle(GT.inkSecondary)
+                    if let fileName, !fileName.isEmpty {
+                        Text(fileName).font(GT.semibold(15)).foregroundStyle(GT.inkSecondary)
+                    }
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                VStack(spacing: GT.Space.related) {
+                    action(dismissTitle, id: "backup-decision-cancel", action: onDismiss)
+                    if let destructiveTitle, let onConfirm {
+                        action(destructiveTitle, id: "backup-decision-confirm", role: .destructive, action: onConfirm)
+                    }
+                }
+            }
+            .padding(.vertical, GT.Space.screen)
+        }
+        .foregroundStyle(GT.ink)
+        .background(FeltBackground())
+        .accessibilityAction(.escape) { onDismiss() }
+    }
+
+    private func action(_ title: String, id: String, role: ButtonRole? = nil,
+                        action: @escaping () -> Void) -> some View {
+        Button(role: role, action: action) {
+            Text(title).font(GT.semibold(17))
+                .foregroundStyle(role == .destructive ? GT.suitRed : GT.ink)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(GT.Space.related)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .gtCard()
+        }
+        .buttonStyle(GTPress())
+        .accessibilityIdentifier(id)
     }
 }
 

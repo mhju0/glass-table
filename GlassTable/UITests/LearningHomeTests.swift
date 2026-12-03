@@ -54,6 +54,18 @@ final class LearningHomeTests: XCTestCase {
         XCTAssertEqual(app.tabBars.buttons.count, 3)
     }
 
+    func testAXBackupResetConfirmationCanBeCancelled() {
+        let app = launch("en", ["GT_DEMO_SETTINGS": "1", "GT_DEMO_BACKUP": "1"], ax: true)
+        let reset = app.buttons["backup-reset"]
+        app.reveal(reset, "Reset progress")
+        reset.tap()
+        XCTAssertTrue(app.staticTexts["Delete all local progress?"].waitForExistence(timeout: 10))
+        let cancel = app.buttons["backup-decision-cancel"]
+        app.reveal(cancel, "Cancel")
+        cancel.tap()
+        XCTAssertTrue(reset.waitForExistence(timeout: 10))
+    }
+
     func testSavedLessonResultsOpenBeforeFinishingTheUnit() {
         let app = launch("en", ["GT_DEMO_TAB": "progress", "GT_DEMO_LEARN_AT": "a2"], ax: true)
         let results = app.buttons["progress-lesson-results"]
