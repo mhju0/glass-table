@@ -134,6 +134,7 @@ SCREENS=(
   "records:GT_DEMO_SEED=1 GT_DEMO_TAB=records"
   "progress:GT_DEMO_SEED=1 GT_DEMO_TAB=progress"
   "progress-empty:GT_DEMO_TAB=progress"
+  "progress-answer-history:GT_DEMO_TAB=progress GT_DEMO_PROGRESS_ANSWERS=1"
   "progress-completed:GT_DEMO_TAB=progress GT_DEMO_LEARN_AT=complete"
   "lesson-results:GT_DEMO_TAB=lesson-results GT_DEMO_LEARN_AT=a3"
   "settings:GT_DEMO_SEED=1 GT_DEMO_SETTINGS=1"

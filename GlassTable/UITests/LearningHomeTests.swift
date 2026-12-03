@@ -32,6 +32,10 @@ final class LearningHomeTests: XCTestCase {
         let app = launch(code, [:], ax: ax)
         app.openProgress()
         let first = app.descendants(matching: .any)["progress-lesson-first"]
+        XCTAssertFalse(first.exists)
+        let history = app.buttons["progress-answer-history"]
+        app.reveal(history, "Answer history")
+        history.tap()
         XCTAssertTrue(first.waitForExistence(timeout: 10))
         XCTAssertTrue(first.label.contains(ko ? "아직 없어요" : "Not yet"), first.label)
         let zero = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@ OR label CONTAINS %@",
@@ -39,6 +43,8 @@ final class LearningHomeTests: XCTestCase {
         XCTAssertEqual(zero.count, 0, "A count with no answers never reads 0 of 0")
         XCTAssertTrue(app.descendants(matching: .any)["progress-next"].exists)
         capture(app, "\(code)-\(ax ? "ax5" : "large")-progress-fresh")
+        app.reveal(history, "Hide answer history")
+        history.tap()
         app.openActivity()
         XCTAssertTrue(app.buttons["records-details"].waitForExistence(timeout: 10))
         app.buttons["activity-back"].tap()

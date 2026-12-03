@@ -92,8 +92,7 @@ struct NextStepCopy {
     }
 }
 
-/// Progress, option A (owner, 2026-12-02): one flat ledger of what the saved data can
-/// say, every count with its denominator. Chips and model grades are not here.
+/// Progress, D70: join course position with the next action and keep the full answer ledger available.
 struct LearningProgressView: View {
     @Environment(ProgressionModel.self) private var model
     @Environment(\.learningLanguage) private var language
@@ -102,6 +101,7 @@ struct LearningProgressView: View {
     @Environment(\.scenePhase) private var scenePhase
     /// Bumped at midnight and on return to the app, when reviews can become due.
     @State private var clock = 0
+    @State private var showsAnswers = false
     /// Opens the step the row shows, so the row and its action never disagree.
     let onNext: (LearnNextStep.Primary) -> Void
     let onBrowseReviews: () -> Void
@@ -117,15 +117,12 @@ struct LearningProgressView: View {
                 Text(language.text("학습 기록", "Progress"))
                     .font(GT.title(30)).foregroundStyle(GT.onFelt)
                     .accessibilityAddTraits(.isHeader)
-                nextRow(next) { onNext(primary) }
-                position(evidence)
-                ledger(evidence)
-                pilot(evidence)
+                VStack(alignment: .leading, spacing: GT.Space.related) {
+                    position(evidence)
+                    nextRow(next) { onNext(primary) }
+                }
+                answers(evidence)
                 links
-                Text(language.text("칩과 테이블 결과는 여기에 세지 않아요. 정확한 답만 맞은 답으로 세요.",
-                                   "Chips and table results are not counted here. Only exact answers count as right."))
-                    .font(GT.body(12)).foregroundStyle(GT.onFeltMuted)
-                    .fixedSize(horizontal: false, vertical: true)
             }
             .padding(.bottom, GT.Space.section)
         }
@@ -137,6 +134,13 @@ struct LearningProgressView: View {
         })
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("progress-page")
+        #if DEBUG
+        .onAppear {
+            if ProcessInfo.processInfo.environment["GT_DEMO_PROGRESS_ANSWERS"] == "1" {
+                showsAnswers = true
+            }
+        }
+        #endif
         .onChange(of: scenePhase) { _, phase in if phase == .active { clock &+= 1 } }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
             clock &+= 1
@@ -190,9 +194,44 @@ struct LearningProgressView: View {
         .accessibilityIdentifier("progress-position")
     }
 
+    private func answers(_ evidence: LearningEvidence) -> some View {
+        VStack(alignment: .leading, spacing: GT.Space.related) {
+            SectionLabel(text: language.text("답한 기록", "Your answers"), onDark: true)
+            if !showsAnswers {
+                if evidence.lessonFirstAnswers.total > 0 {
+                    ledgerRow(language.text("레슨 첫 답", "First answers in lessons"),
+                              value: tally(evidence.lessonFirstAnswers), id: "progress-lesson-first")
+                } else {
+                    Text(language.text("첫 답을 내면 여기에서 볼 수 있어요.",
+                                       "Your first lesson answer will appear here."))
+                        .font(GT.body(15))
+                        .foregroundStyle(GT.onFeltSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            Button {
+                showsAnswers.toggle()
+            } label: {
+                linkLabel(showsAnswers
+                    ? language.text("답변 기록 접기", "Hide answer history")
+                    : language.text("답변 기록 보기", "Open answer history"))
+            }
+            .buttonStyle(GTPress())
+            .accessibilityIdentifier("progress-answer-history")
+            if showsAnswers {
+                ledger(evidence)
+                pilot(evidence)
+                Text(language.text("칩과 테이블 결과는 여기에 세지 않아요. 정확한 답만 맞은 답으로 세요.",
+                                   "Chips and table results are not counted here. Only exact answers count as right."))
+                    .font(GT.body(12)).foregroundStyle(GT.onFeltMuted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
     private func ledger(_ evidence: LearningEvidence) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            SectionLabel(text: language.text("답한 기록", "Your answers"), onDark: true)
+            SectionLabel(text: language.text("답변 종류별 기록", "Answers by type"), onDark: true)
                 .padding(.bottom, 4)
             ledgerRow(language.text("레슨 첫 답", "First answers in lessons"),
                       value: tally(evidence.lessonFirstAnswers), id: "progress-lesson-first")
