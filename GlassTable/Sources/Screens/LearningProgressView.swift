@@ -199,7 +199,7 @@ struct LearningProgressView: View {
             SectionLabel(text: language.text("답한 기록", "Your answers"), onDark: true)
             if !showsAnswers {
                 if evidence.lessonFirstAnswers.total > 0 {
-                    ledgerRow(language.text("첫 답 정답 수", "Correct on the first lesson attempt"),
+                    ledgerRow(language.text("첫 답 정답 수", "Correct first answers in lessons"),
                               value: tally(evidence.lessonFirstAnswers), id: "progress-lesson-first")
                 } else {
                     let hasSavedAnswers = evidence.pairLessonAnswersWithHelp > 0
