@@ -217,8 +217,8 @@ struct FreeTableHandCoachView: View {
                                    "Pot \(step.facts.pot) · Call \(step.facts.toCall)"))
                     .font(GT.body(14).monospacedDigit())
             }
-            if step.facts.toCall > 0 {
-                Text(priceLine(step)).font(GT.body(14))
+            if step.facts.toCall > 0, let explanation = priceExplanation(step) {
+                Text(explanation).font(GT.body(14))
             }
             if !isExample {
                 Text(verdictLine(step.verdict)).font(GT.semibold(15))
@@ -337,23 +337,21 @@ struct FreeTableHandCoachView: View {
         }
     }
 
-    private func priceLine(_ step: PracticeCoachStep) -> String {
+    private func priceExplanation(_ step: PracticeCoachStep) -> String? {
         let facts = step.facts
-        let upfront = language.text("팟 \(facts.pot)칩 · 콜 \(facts.toCall)칩",
-                                    "Pot \(facts.pot) · \(facts.toCall) to call")
-        guard !isExample, facts.requiredEquityPercent != nil else { return upfront }
+        guard !isExample, facts.requiredEquityPercent != nil else { return nil }
         let share = FreeTableWords.potShare(callCost: facts.netCallCost, pot: facts.potAfterCall, in: language)
         let threshold = facts.hasPendingOpponentCall
             ? language.text("다른 상대가 콜하지 않으면 본전에 필요한 비율은 \(share)예요.",
                             "If no other player calls, break-even equity is \(share).")
             : language.text("본전에 필요한 비율은 \(share)예요.", "Break-even equity is \(share).")
-        guard facts.netCallCost < facts.toCall else { return upfront + ". " + threshold }
+        guard facts.netCallCost < facts.toCall else { return threshold }
         let afterRefund = facts.hasPendingOpponentCall
             ? language.text("그 경우 반환 후 \(facts.netCallCost)칩이 들어요.",
                             "In that case, the cost after refunds is \(facts.netCallCost) chips.")
             : language.text("반환 후 \(facts.netCallCost)칩이 들어요.",
                             "The cost after refunds is \(facts.netCallCost) chips.")
-        return upfront + ". " + threshold + " " + afterRefund
+        return threshold + " " + afterRefund
     }
 
     private func actionLine(_ step: PracticeCoachStep) -> String {
