@@ -51,6 +51,11 @@ struct LearnView: View {
     var body: some View {
         let path = path
         let next = model.nextStep(for: path)
+        let resumesMilestone: Bool = if case .resumeLesson(.table(let lesson)) = next.primary {
+            lesson.unit == .milestone
+        } else {
+            false
+        }
         ScrollViewReader { scrollProxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
@@ -86,7 +91,7 @@ struct LearnView: View {
                     secondaryLinks(next)
                     pairFollowUps
                     progressLinks(path)
-                    if model.state.availableOptionalTableUnits.contains(.milestone) {
+                    if !resumesMilestone, model.state.availableOptionalTableUnits.contains(.milestone) {
                         tableCourseRow(.milestone)
                     }
                     electives

@@ -64,6 +64,7 @@ final class ExpandedCourseFlowTests: XCTestCase {
         XCTAssertTrue(proposed.deckValue.contains(TableCourseLesson.i1.title(in: .english)))
         let elective = landing.buttons["learn-table-combinations"]
         XCTAssertFalse(elective.exists)
+        XCTAssertTrue(landing.buttons["learn-table-milestone"].exists, "Guided practice stays outside electives")
         let browse = landing.buttons["learn-elective-lessons"]
         landing.reveal(browse, "Browse elective lessons")
         browse.tap()
