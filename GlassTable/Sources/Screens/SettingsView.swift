@@ -369,6 +369,9 @@ private struct BackupRestoreView: View {
 
     @State private var pendingImport: PreparedProgressImport?
     @State private var selectedFilename = ""
+    #if DEBUG
+    @State private var openedDemoDecision = false
+    #endif
 
     var body: some View {
         ScrollView {
@@ -458,6 +461,27 @@ private struct BackupRestoreView: View {
                 fileFailure = .export
             }
         }
+        #if DEBUG
+        .onAppear {
+            let env = ProcessInfo.processInfo.environment
+            guard !openedDemoDecision, env["GT_TEST_STORE_ID"].flatMap(UUID.init(uuidString:)) != nil,
+                  let decision = env["GT_DEMO_BACKUP_DECISION"] else { return }
+            openedDemoDecision = true
+            switch decision {
+            case "import":
+                pendingImport = PreparedProgressImport(state: model.state, expectedEpoch: model.epoch,
+                                                       expectedRevision: model.state.revision)
+                selectedFilename = "glass-table-backup.json"
+                confirmation = .replace
+            case "reset":
+                confirmation = .reset
+            case "invalid-file":
+                fileFailure = .importing(StoreError.notDecodable)
+            default:
+                break
+            }
+        }
+        #endif
         .fullScreenCover(item: $confirmation, onDismiss: {
             pendingImport = nil
             selectedFilename = ""
