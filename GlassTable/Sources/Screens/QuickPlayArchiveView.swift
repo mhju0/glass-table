@@ -23,8 +23,8 @@ struct QuickPlayArchiveView: View {
                     Text(language.text("한 핸드씩 선택을 돌아보며 감을 익혀요.",
                                        "Build a feel for the game by reviewing one hand at a time."))
                         .font(GT.body(16)).foregroundStyle(GT.inkSecondary)
-                    Text(language.text("최근에 마친 20게임과 현재 게임의 기록을 보관해요. 새 기록이 쌓이면 가장 오래된 완료 게임부터 삭제돼요.",
-                                       "History keeps the latest 20 ended games plus the current game. Older ended games are removed as new games are saved."))
+                    Text(language.text("마친 게임은 최대 20개까지, 진행 중인 게임은 따로 보관해요. 새 기록이 쌓이면 풀던 연습 문제가 없는 게임 중 가장 오래된 기록부터 지워요.",
+                                       "History keeps up to 20 ended games plus the current game. New records replace the oldest ended game without an unfinished practice question."))
                         .font(GT.body(14)).foregroundStyle(GT.inkSecondary)
                         .accessibilityIdentifier("quick-game-retention")
                     ForEach(sessions.reversed()) { session in

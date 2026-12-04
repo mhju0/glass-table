@@ -57,6 +57,17 @@ struct PlayView: View {
     }
     private var savedGames: [QuickPlaySession] { model.state.quickPlaySessions.filter { !$0.hands.isEmpty } }
 
+    private func replayReturnDetail(at point: ReplayReturnPoint) -> String {
+        let endedGames = savedGames.filter { $0.endReason != nil }
+        if model.state.unfinishedReplayReview != nil,
+           endedGames.count == ProgressState.quickPlayCompletedSessionCap,
+           endedGames.first?.id == point.sessionID {
+            return language.text("문제를 마칠 때까지 이 게임을 20개 기록 중 하나로 보관해요.",
+                                 "This game takes one of the 20 history slots until you finish the question.")
+        }
+        return language.text("연습 문제를 풀기 전에 보던 장면이에요.", "The step you left for a practice question.")
+    }
+
     /// The list in Learn's style (owner, 2026-10-18, P2·A): the open table alone under
     /// "Continue", then the ways to start one, then what can be looked back on.
     private var playContent: some View {
@@ -67,8 +78,7 @@ struct PlayView: View {
                 if let point = model.state.replayReturn, let hand = savedHand(at: point) {
                     sectionHeader(language.text("이어하기", "Continue"))
                     row(title: language.text("리플레이로 돌아가기", "Return to the replay"),
-                        detail: language.text("연습 문제를 풀기 전에 보던 장면이에요.",
-                                              "The step you left for a practice question."),
+                        detail: replayReturnDetail(at: point),
                         id: "play-replay-return", open: {
                             guard model.prepareFreePlayReview(handID: hand.handID, expectedEpoch: epoch ?? model.epoch)
                             else { return }
