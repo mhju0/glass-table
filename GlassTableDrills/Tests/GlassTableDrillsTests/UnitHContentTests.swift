@@ -62,6 +62,29 @@ final class UnitHContentTests: XCTestCase {
         }
     }
 
+    func testCallPriceTransferUsesFreshDealsAndAnExactSecondPrice() throws {
+        let lesson = TableCourseUnit.priceChance.activities(for: .h3)
+        let example = try XCTUnwrap(lesson.first)
+        let english = try XCTUnwrap(example.explanation(in: .english))
+        XCTAssertTrue(english.contains("starts at 20 chips"))
+        XCTAssertTrue(english.contains("current pot 30 chips"))
+        XCTAssertTrue(english.contains("current pot is 40 chips"))
+        XCTAssertTrue(english.contains("final pot is 60 chips"))
+        XCTAssertTrue(english.contains("10 ÷ 40 = 25%"))
+        XCTAssertTrue(english.contains("20 ÷ 60 = 20/60"))
+        let review = PriceChanceUnitContent.reviewActivities(for: .h3)
+        var deals = Set<[Card]>()
+        for activity in lesson + review {
+            let cards = activity.evidence.cards
+            let board = activity.evidence.board
+            XCTAssertEqual(cards.count, 2, activity.id)
+            XCTAssertEqual(board.count, 4, activity.id)
+            XCTAssertEqual(Set(cards + board).count, 6, activity.id)
+            XCTAssertTrue(deals.insert(cards + board).inserted, activity.id)
+            XCTAssertTrue(activity.prompt(in: .english)?.contains("Calling ends the betting") == true)
+        }
+    }
+
     func testFinalDecisionModelGradesGainsLossesAndExactBreakEven() throws {
         for lesson in [TableCourseLesson.h4, .h7] {
             var outcomes: Set<String> = []

@@ -96,14 +96,18 @@ public struct ProgressionStore {
     /// Encode in-memory progress too, including answers awaiting a successful save.
     public func exportData(_ state: ProgressState) throws -> Data {
         try Self.validate(state)
+        return try Self.encodeWithinSizeLimit(state)
+    }
+
+    private static func encodeWithinSizeLimit(_ state: ProgressState) throws -> Data {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
         if #available(macOS 10.15, iOS 13, *) {
             encoder.outputFormatting.insert(.withoutEscapingSlashes)
         }
         let data = try encoder.encode(state)
-        guard data.count <= Self.maximumFileBytes else {
-            throw StoreError.fileTooLarge(maximumBytes: Self.maximumFileBytes)
+        guard data.count <= maximumFileBytes else {
+            throw StoreError.fileTooLarge(maximumBytes: maximumFileBytes)
         }
         return data
     }
@@ -167,12 +171,38 @@ public struct ProgressionStore {
             }
         }
         // 16 → 17 adds the optional quest for the open Free Play table.
-        if let unit = state.unitA, unit.selection != nil, let activity = unit.activity, activity.pick != nil {
+        // 19 → 20 adds `reviewHistory` and `replayReturn`; older files have neither,
+        // and reviews closed before the upgrade cannot be rebuilt. A review still open
+        // is marked, so its unrecorded answers are never closed away without Done.
+        if state.schemaVersion < 21, let followUp = state.pairLessonFollowUp {
+            let recovered = PairLessonFollowUpKind.allCases.compactMap { kind -> ReviewAnswerRecord? in
+                guard let grade = followUp.attempt(for: kind)?.correct else { return nil }
+                return .init(day: nil, source: .pairFollowUp, skill: .pairComparison, firstTry: true, correct: grade)
+            }
+            if !recovered.isEmpty {
+                upgraded.reviewHistory = Array((recovered + (state.reviewHistory ?? [])).suffix(ProgressState.reviewHistoryCap))
+            }
+        }
+        if state.schemaVersion < 20, let review = state.courseReview {
+            upgraded.reviewOpenAtUpgrade = review.seed
+        }
+        if state.schemaVersion < 18, let unit = state.unitA, unit.selection != nil, let activity = unit.activity, activity.pick != nil {
             upgraded.unitACardDraft = CardOwnershipDraft(legacyChoiceActivityID: activity.id)
         }
-        if let review = state.courseReview, review.selection != nil,
+        if state.schemaVersion < 18, let review = state.courseReview, review.selection != nil,
            let activity = review.activity, activity.pick != nil {
             upgraded.courseReviewCardDraft = CardOwnershipDraft(legacyChoiceActivityID: activity.id)
+        }
+        if let table = upgraded.tableState, table.isGameOver {
+            var archived = upgraded
+            archived.finishQuickPlay(table)
+            let previousIDs = Set(upgraded.quickPlaySessions.map(\.id))
+            let archivedIDs = Set(archived.quickPlaySessions.map(\.id))
+            if previousIDs.isSubset(of: archivedIDs),
+               (try? archived.validateQuickPlayArchive()) != nil,
+               (try? encodeWithinSizeLimit(archived)) != nil {
+                upgraded = archived
+            }
         }
         return upgraded
     }
@@ -263,6 +293,7 @@ public struct ProgressionStore {
               ProgressState.lessonTrendRange.contains(state.lessonTrend ?? 0),
               state.lastNodeID.map({ !$0.isEmpty }) ?? true,
               state.pairLesson.map({ state.schemaVersion >= 6 && $0.isValid }) ?? true,
+              state.priorPairLessonAnswers.map({ state.schemaVersion >= 21 && state.pairLesson?.bestFirstRight != nil && $0.isValid }) ?? true,
               state.pairLessonFollowUp.map({
                   state.schemaVersion >= 7 && state.pairLesson?.bestFirstRight != nil && $0.isValid
               }) ?? true,
@@ -296,6 +327,16 @@ public struct ProgressionStore {
               Set(state.recentHands.map(\.handID)).count == state.recentHands.count,
               state.recentHands.allSatisfy({ DayKey(raw: $0.day) != nil }),
               (try? state.tableState?.validate()) != nil || state.tableState == nil,
+              state.schemaVersion >= 19 || (state.tableState?.usesKnockouts != true
+                  && !state.quickPlaySessions.contains {
+                      $0.handLimit > QuickPlaySession.maximumHandLimit || $0.hands.contains(where: \.usesKnockouts)
+                  }
+                  && !state.recentHands.contains { $0.rulesVersion == PracticeTableState.knockoutRulesVersion }),
+              state.reviewHistory.map({
+                  state.schemaVersion >= 20 && $0.count <= ProgressState.reviewHistoryCap && $0.allSatisfy { $0.isValid(schema: state.schemaVersion) }
+              }) ?? true,
+              state.replayReturn.map({ state.schemaVersion >= 20 && $0.isValid }) ?? true,
+              state.reviewOpenAtUpgrade.map({ _ in state.schemaVersion >= 20 }) ?? true,
               state.freePlayQuest.map({ quest in
                   state.schemaVersion >= 17 && state.tableState.map { quest.isValid(for: $0) } == true
               }) ?? true

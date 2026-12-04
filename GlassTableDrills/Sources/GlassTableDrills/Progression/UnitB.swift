@@ -192,6 +192,13 @@ public struct UnitBProgress: Codable, Equatable, Sendable {
 
     public var retryCount: Int { missedActivities.count }
 
+    /// Answers already submitted in the lesson still open; `completedResults` holds
+    /// finished lessons. A selection is not an answer until it is submitted.
+    var openLessonTally: (firstRight: Int, first: Int, retryRight: Int, retries: Int)? {
+        guard phase == .lesson || phase == .retry else { return nil }
+        return (firstRight, firstAnswers.count, retryRight, retryAnswers.count)
+    }
+
     public var completedLessons: Int {
         phase == .results || phase == .finished ? lesson.index + 1 : lesson.index
     }

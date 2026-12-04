@@ -22,7 +22,7 @@ struct FreeHandReviewHighlight: View {
                 .font(GT.title(20)).accessibilityAddTraits(.isHeader)
             CardRow(cards: table.learnerHole.compactMap(Card.init))
             if !board.isEmpty { CardRow(cards: board) }
-            Text(language.text("내 선택 · \(action)", "You chose · \(action)"))
+            Text(language.text("내 선택 · \(action)", "Choice · \(action)"))
                 .font(GT.semibold(16)).fixedSize(horizontal: false, vertical: true)
             Text(reason)
                 .font(GT.body(15)).foregroundStyle(GT.inkSecondary)
@@ -70,10 +70,24 @@ struct FreeHandReviewHighlight: View {
 struct FreeTableHandCoachView: View {
     @Environment(\.learningLanguage) private var language
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(ProgressionModel.self) private var model
     let table: PracticeTableState
     var isExample = false
+    /// The saved game this hand belongs to. Only a saved game's replay offers practice
+    /// questions, since only it can be reopened at the same frame (schema 20).
+    var sessionID: String? = nil
+    /// The page a saved return point reopens.
+    var startPage = 0
     let onClose: () -> Void
     @State private var page = 0
+    @State private var bridge: Bridge?
+    @State private var pendingBridge: (scope: CourseReviewScope, point: ReplayReturnPoint, epoch: UUID)?
+    @State private var placedStartPage = false
+
+    private struct Bridge: Identifiable {
+        let scope: CourseReviewScope
+        var id: String { "\(scope)" }
+    }
 
     private var steps: [PracticeCoachStep] { PracticeHandCoach.steps(for: table) }
 
@@ -101,7 +115,7 @@ struct FreeTableHandCoachView: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             GTStepRow(previous: page > 0 ? { move(-1) } : nil, previousID: "coach-back") {
                 PrimaryCTAButton(title: last ? language.text("완료", "Done") : language.text("다음", "Next")) {
-                    if last { onClose() } else { move(1) }
+                    if last { close() } else { move(1) }
                 }
                 .accessibilityIdentifier(last ? "coach-done" : "coach-next")
             }
@@ -109,20 +123,83 @@ struct FreeTableHandCoachView: View {
             .background(GT.felt)
         }
         .background(FeltBackground())
-        .gtChrome(leading: { ChromeButton.close(onClose).accessibilityIdentifier("coach-close") })
+        .gtChrome(leading: { ChromeButton.close(close).accessibilityIdentifier("coach-close") })
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("hand-coach")
+        .modifier(ProgressSaveNotice())
+        // Once per presentation: the coach appears again when the question closes.
+        .onAppear {
+            guard !placedStartPage else { return }
+            placedStartPage = true
+            page = min(max(0, startPage), steps.count)
+        }
+        .onChange(of: model.saveError) { _, error in
+            guard error == nil, let pendingBridge else { return }
+            self.pendingBridge = nil
+            if model.epoch == pendingBridge.epoch, page == pendingBridge.point.page,
+               model.state.replayReturn == pendingBridge.point, model.state.courseReview?.scope == pendingBridge.scope {
+                bridge = Bridge(scope: pendingBridge.scope)
+            }
+        }
+        // The question opens over the replay, so closing it lands on the same frame.
+        .fullScreenCover(item: $bridge, onDismiss: clearOwnReturn) { bridge in
+            NavigationStack {
+                CourseReviewView(initialScope: bridge.scope, closesWhenDone: true).modifier(ProgressSaveNotice())
+            }.environment(model)
+        }
+    }
+
+    private func close() {
+        clearOwnReturn()
+        onClose()
+    }
+
+    /// The original frame stays available in Play until its question is finished.
+    private func clearOwnReturn() {
+        guard model.state.unfinishedReplayReview == nil,
+              let point = model.state.replayReturn, let sessionID,
+              point.sessionID == sessionID, point.handID == table.handID else { return }
+        _ = model.saveReplayReturn(nil, expectedEpoch: model.epoch)
+    }
+
+    /// An optional course question on the skill this frame uses (owner, 2026-12-02 pilot:
+    /// call price and showdown ranks). Offered only once that lesson has been studied.
+    @ViewBuilder
+    private func bridgeButton(_ skill: CourseReviewSkill, title: String, id: String) -> some View {
+        let scope = CourseReviewScope.replay(skill)
+        if let sessionID, !isExample {
+            let point = ReplayReturnPoint(sessionID: sessionID, handID: table.handID, page: page)
+            if model.canStartReplayQuestion(skill, at: point) {
+                Button {
+                    let epoch = model.epoch
+                    if model.beginCourseReview(scope, expectedEpoch: epoch, returnPoint: point) {
+                        bridge = Bridge(scope: scope)
+                    } else if model.saveError != nil {
+                        pendingBridge = (scope, point, epoch)
+                    }
+                } label: {
+                    Label(title, systemImage: "arrow.turn.down.right")
+                        .gtOutlinedLabel(fills: true)
+                }
+                .buttonStyle(GTPress())
+                .disabled(model.saveError != nil)
+                .accessibilityHint(language.text("풀고 나면 이 화면으로 돌아와요.", "You come back to this step afterwards."))
+                .accessibilityIdentifier(id)
+            }
+        }
     }
 
     private func move(_ delta: Int) {
-        withAnimation(reduceMotion ? nil : GT.Motion.fade) { page += delta }
+        pendingBridge = nil
+        withAnimation(reduceMotion ? nil : GT.Motion.replayStep) { page += delta }
     }
 
     // MARK: One decision
 
     @ViewBuilder
     private func decision(_ step: PracticeCoachStep) -> some View {
-        let board = Array((table.review?.board ?? []).prefix(table.frame(after: step.stepIndex).boardCount))
+        let frame = table.frame(after: step.stepIndex)
+        let board = Array((table.review?.board ?? []).prefix(frame.boardCount)).compactMap(Card.init)
         Text(FreeTableWords.street(step.street, language: language)).font(GT.title(28))
         if isExample {
             Text(language.text("A 자리로 다시 보는 연습 핸드", "Example hand from seat A"))
@@ -130,51 +207,84 @@ struct FreeTableHandCoachView: View {
                 .foregroundStyle(GT.inkSecondary)
                 .accessibilityIdentifier("coach-example")
         }
-        section(isExample ? language.text("A의 카드", "Seat A’s cards")
-                          : language.text("선택 당시 카드", "What you had"), onTable: true) {
-            cards(table.learnerHole.highCardFirst, size: 54)
-            if !board.isEmpty {
-                cards(board, size: 40)
-                    .accessibilityLabel(language.text("공용 카드 \(board.count)장", "\(board.count) shared cards"))
-            }
-            Text(strengthLine(step)).font(GT.body(15))
-            if step.facts.startingHandTopPercent != nil {
-                Text(language.text("시작 패 순위는 승률과 달라요.", "Hand rank isn’t win probability."))
-                    .font(GT.body(14)).foregroundStyle(GT.onTableSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        if !step.pressure.isEmpty {
-            section(isExample ? language.text("A의 차례 전", "Before seat A acts")
-                              : language.text("차례 전에", "Before your turn")) {
-                ForEach(step.pressure, id: \.seat) { pressure in
-                    Text(pressureLine(pressure, street: step.street)).font(GT.body(15))
-                }
-            }
-        }
-        if step.facts.toCall > 0 {
-            section(language.text("가격", "The price")) {
-                Text(priceLine(step)).font(GT.body(15)).monospacedDigit()
-            }
-        }
-        if !isExample {
-            section(language.text("초보자 차트", "The beginner chart says")) {
-                let facts = step.facts
-                let advice = FreeTableWords.chartAdvice(
-                    step.strength, recommendation: step.recommendation,
-                    isRefundedCall: facts.netCallCost == 0 && !facts.hasPendingOpponentCall,
-                    language: language)
-                Text(advice).font(GT.body(15))
-            }
-        }
+        let pot = language.text("팟 \(frame.pot)칩", "Pot \(frame.pot)")
+        TableSurface(seats: replaySeats(frame), center: TableCenter(board: board, reservesBoard: true,
+            potTotal: pot, potSpoken: pot))
+            .accessibilityIdentifier("coach-table")
         section(isExample ? language.text("A의 행동", "Seat A’s move")
-                          : language.text("선택한 행동", "You chose")) {
+                          : language.text("선택한 행동", "Choice")) {
             Text(actionLine(step)).font(GT.semibold(17))
+            if step.facts.toCall > 0 {
+                Text(language.text("팟 \(step.facts.pot)칩 · 콜 \(step.facts.toCall)칩",
+                                   "Pot \(step.facts.pot) · Call \(step.facts.toCall)"))
+                    .font(GT.body(14).monospacedDigit())
+            }
+            if step.facts.toCall > 0, let explanation = priceExplanation(step) {
+                Text(explanation).font(GT.body(14))
+            }
             if !isExample {
                 Text(verdictLine(step.verdict)).font(GT.semibold(15))
                     .foregroundStyle(step.verdict == .risky ? GT.cta : GT.ink)
                     .accessibilityIdentifier("coach-verdict")
             }
+        }
+        section(language.text("선택 자세히 보기", "Decision details")) {
+            DisclosureGroup(language.text("판단 근거", "Why this choice?")) {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(strengthLine(step))
+                    if step.facts.startingHandTopPercent != nil {
+                        Text(language.text("시작 패 순위는 승률과 달라요.", "Hand rank isn’t win probability."))
+                    }
+                    if !isExample {
+                        let facts = step.facts
+                        Text(FreeTableWords.chartAdvice(step.strength, recommendation: step.recommendation,
+                            isRefundedCall: facts.netCallCost == 0 && !facts.hasPendingOpponentCall,
+                            language: language))
+                    }
+                    ForEach(step.pressure, id: \.seat) { pressure in
+                        Text(pressureLine(pressure, street: step.street))
+                    }
+                }
+                .font(GT.body(14))
+                .padding(.top, 6)
+                .fixedSize(horizontal: false, vertical: true)
+            }
+            .font(GT.semibold(15))
+            .accessibilityIdentifier("coach-decision-details")
+        }
+        if step.facts.toCall > 0 {
+            bridgeButton(.d5, title: language.text("콜 가격 문제 풀어 보기", "Practice finding the call price"),
+                         id: "coach-bridge-call-price")
+        }
+    }
+
+    private func replaySeats(_ frame: PracticeTableFrame) -> [TableSeat] {
+        let places: [TableSeat.Place] = switch table.seatCount {
+        case 2: [.bottomTrailing, .topLeading]
+        case 3: [.bottomTrailing, .topLeading, .topTrailing]
+        default: [.bottomTrailing, .bottomLeading, .topLeading, .topTrailing]
+        }
+        return (0..<table.seatCount).map { seat in
+            let out = table.isOut(seat, settled: false)
+            let status: String?
+            if out { status = language.text("탈락", "Out") }
+            else if frame.folded[seat] { status = language.text("폴드", "Folded") }
+            else if let event = frame.lastEvent[seat] {
+                if case .raise(let total) = event.action, event.label == "raise" {
+                    status = language.text("\(total)칩까지 레이즈", "Raise to \(total)")
+                } else {
+                    status = FreeTableWords.event(event, language: language)
+                }
+            } else if frame.stacks[seat] == 0 {
+                status = language.text("올인", "All in")
+            } else { status = nil }
+            return TableSeat(id: "coach-seat-\(seat)", place: places[seat],
+                             name: seatName(seat, in: language), status: status,
+                             tone: seat == 0 ? .action : .neutral, isActive: seat == 0,
+                             isFolded: frame.folded[seat], isDealer: table.dealer == seat,
+                             hand: seat == 0 ? .faceUp(table.learnerHole.highCardFirst.compactMap(Card.init)) : .none,
+                             stack: out ? nil : frame.stacks[seat], committed: frame.streetCommitted[seat],
+                             isHero: seat == 0)
         }
     }
 
@@ -229,23 +339,21 @@ struct FreeTableHandCoachView: View {
         }
     }
 
-    private func priceLine(_ step: PracticeCoachStep) -> String {
+    private func priceExplanation(_ step: PracticeCoachStep) -> String? {
         let facts = step.facts
-        let upfront = language.text("팟 \(facts.pot)칩 · 콜 \(facts.toCall)칩",
-                                    "Pot \(facts.pot) · \(facts.toCall) to call")
-        guard !isExample, facts.requiredEquityPercent != nil else { return upfront }
+        guard !isExample, facts.requiredEquityPercent != nil else { return nil }
         let share = FreeTableWords.potShare(callCost: facts.netCallCost, pot: facts.potAfterCall, in: language)
         let threshold = facts.hasPendingOpponentCall
             ? language.text("다른 상대가 콜하지 않으면 본전에 필요한 비율은 \(share)예요.",
                             "If no other player calls, break-even equity is \(share).")
             : language.text("본전에 필요한 비율은 \(share)예요.", "Break-even equity is \(share).")
-        guard facts.netCallCost < facts.toCall else { return upfront + ". " + threshold }
+        guard facts.netCallCost < facts.toCall else { return threshold }
         let afterRefund = facts.hasPendingOpponentCall
             ? language.text("그 경우 반환 후 \(facts.netCallCost)칩이 들어요.",
                             "In that case, the cost after refunds is \(facts.netCallCost) chips.")
             : language.text("반환 후 \(facts.netCallCost)칩이 들어요.",
                             "The cost after refunds is \(facts.netCallCost) chips.")
-        return upfront + ". " + threshold + " " + afterRefund
+        return threshold + " " + afterRefund
     }
 
     private func actionLine(_ step: PracticeCoachStep) -> String {
@@ -288,6 +396,8 @@ struct FreeTableHandCoachView: View {
                 section(language.text("가장 좋은 5장", "Best five of seven")) {
                     BestFiveComparison(pair: pair)
                 }
+                bridgeButton(.bestFive, title: language.text("가장 좋은 5장 문제 풀어 보기", "Practice picking the best five"),
+                             id: "coach-bridge-showdown")
             }
             let shown = (1..<table.seatCount).filter { seat in
                 review.pots.contains { $0.eligibleSeats.count > 1 && $0.eligibleSeats.contains(seat) }

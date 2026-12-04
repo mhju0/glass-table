@@ -1212,6 +1212,20 @@ extension View {
     }
 }
 
+/// Landing groups own their headings and row gaps. The stack adds the shared
+/// space between groups and keeps their edges aligned in a vertical scroll.
+struct GTLandingStack<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: GT.Space.section) {
+            content
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, GT.Space.edge)
+    }
+}
+
 /// What class of action a table button commits to — never *which one is better*.
 ///
 /// `GTChoiceButton` deliberately renders every drill answer identically so the sheet

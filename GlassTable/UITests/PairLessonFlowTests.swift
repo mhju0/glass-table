@@ -137,7 +137,8 @@ final class PairLessonFlowTests: XCTestCase {
         app.terminate()
         app.launchEnvironment["GT_TEST_PAIR_DAY_OFFSET"] = "1"
         app.launch()
-        let ready = app.buttons["learn-review"]
+        // The due review is Learn's one next step (D68).
+        let ready = app.buttons["learn-pair-review"]
         reachLearn(ready, in: app, towardsTop: true)
         XCTAssertFalse(upcoming.exists)
         attach(app, "pair-lesson-en-review-ready")
@@ -242,14 +243,7 @@ final class PairLessonFlowTests: XCTestCase {
     }
 
     private func openPairReviewFromLearn(_ app: XCUIApplication) {
-        let hub = app.buttons["learn-review"]
-        reachLearn(hub, in: app, towardsTop: true)
-        hub.tap()
-        let review = app.buttons["learn-pair-review"]
-        for _ in 0..<5 where !review.isHittable { app.swipeUp() }
-        XCTAssertTrue(review.isHittable)
-        review.tap()
-        XCTAssertTrue(button("close", app).waitForExistence(timeout: 10))
+        openFromLearn("learn-pair-review", app, towardsTop: true)
     }
 
     private func reachLearn(_ row: XCUIElement, in app: XCUIApplication, towardsTop: Bool) {

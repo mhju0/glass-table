@@ -49,6 +49,7 @@ public struct ProgressOverview: Equatable, Sendable {
     public let daysThisWeek: Int
     /// Days since the latest day with an answer; nil before the first one.
     public let daysAway: Int?
+    public let hasSkillPractice: Bool
     public let hasHistory: Bool
     /// Strongest first, then in path order.
     public let skills: [Skill]
@@ -83,7 +84,16 @@ public struct ProgressOverview: Equatable, Sendable {
         let pastDays = Set(answered.map(\.key.day).filter { $0 <= today })
         daysThisWeek = pastDays.filter { $0 >= weekStart }.count
         daysAway = pastDays.max().flatMap { $0.daysBetween(today, calendar: calendar) }
-        hasHistory = decisions > 0 || records.contains { $0 != nil }
+        // Course lessons and reviews are history too; before this, finishing Unit A alone
+        // still showed "no history yet".
+        let courseResults = (state.unitA?.completedResults.count ?? 0) + (state.unitB?.completedResults.count ?? 0)
+            + (state.tableCourse ?? [:]).values.reduce(0) { $0 + $1.completedResults.count }
+        hasSkillPractice = decisions > 0 || records.contains { $0 != nil } || state.activeReviewSession != nil
+        hasHistory = hasSkillPractice || courseResults > 0 || state.reviewHistory?.isEmpty == false
+            || (state.unitA?.openLessonTally?.first ?? 0) > 0 || (state.unitB?.openLessonTally?.first ?? 0) > 0
+            || state.tableCourse?.values.contains { ($0.openLessonTally?.first ?? 0) > 0 } == true
+            || (state.pairLesson?.independentSoloCount ?? 0) + (state.pairLesson?.assistedSoloCount ?? 0) > 0
+            || state.priorPairLessonAnswers != nil
 
         let due = ReviewQueue.dueConcepts(in: state, at: now)
         self.due = due.filter(skillSet.contains)

@@ -34,10 +34,16 @@ public struct QuickPlaySession: Codable, Equatable, Sendable, Identifiable {
             ? (table.seats[0].stack == 0 ? .learnerBusted : .completed) : .endedEarly
     }
 
+    static let maximumHandLimit = 100
+
     public func validate() throws {
+        // Legacy table snapshots could have a larger cap before archives existed.
+        let legacyTerminalSnapshot = hands.count == 1 && hands[0].isGameOver
+            && !hands[0].usesKnockouts && endReason != nil
         guard UUID(uuidString: id) != nil, (1...3).contains(styles.count),
               styles.allSatisfy({ Archetype(rawValue: $0) != nil }),
-              (2...Int.max / 64).contains(startingStack), (1...100).contains(handLimit),
+              (2...Int.max / 64).contains(startingStack), handLimit > 0,
+              handLimit <= Self.maximumHandLimit || legacyTerminalSnapshot,
               (0..<handLimit).contains(coverageStartHandNumber),
               hands.count <= handLimit - coverageStartHandNumber,
               endReason == nil || !hands.isEmpty else { throw PracticeTableError.invalidState }
@@ -63,7 +69,7 @@ public struct QuickPlaySession: Codable, Equatable, Sendable, Identifiable {
         func matches(startingStack: Int?) throws -> Bool {
             var replay = PracticeTableState(seed: table.seed,
                 styles: table.styles.compactMap(Archetype.init(rawValue:)), handID: table.handID,
-                startingStack: startingStack, handLimit: table.handLimit)
+                startingStack: startingStack, handLimit: table.handLimit, knockouts: table.usesKnockouts)
             guard replay.events == Array(table.events.prefix(2)) else { return false }
             for event in table.events.dropFirst(2) {
                 guard replay.currentSeat == event.seat, let action = event.action else { return false }
@@ -130,6 +136,21 @@ public struct QuickPlayMetrics: Equatable, Sendable {
 extension ProgressState {
     public static let quickPlayCompletedSessionCap = 20
 
+    /// A finished snapshot remains reviewable if an imported save omitted its archive.
+    public var finishedQuickPlaySession: QuickPlaySession? {
+        guard let table = tableState, table.isGameOver else { return nil }
+        if let completed = quickPlaySessions.first(where: {
+            $0.endReason != nil && $0.hands.last?.handID == table.handID
+        }) {
+            return completed
+        }
+        var session = quickPlaySessions.first { $0.id == activeQuickPlaySessionID }
+            ?? QuickPlaySession(table: table)
+        session.capture(table)
+        session.finish(table: table)
+        return session
+    }
+
     /// Called inside the same transaction as tableState and recentHands.
     public mutating func captureQuickPlay(_ table: PracticeTableState) {
         guard table.handLimit != nil else { return }
@@ -141,17 +162,32 @@ extension ProgressState {
         quickPlaySessions[index].capture(table)
     }
 
+    public mutating func saveQuickPlaySnapshot(_ table: PracticeTableState) {
+        if table.isGameOver { finishQuickPlay(table) }
+        else { captureQuickPlay(table) }
+    }
+
     public mutating func finishQuickPlay(_ table: PracticeTableState) {
-        captureQuickPlay(table)
+        guard table.handLimit != nil,
+              !quickPlaySessions.contains(where: { $0.endReason != nil && $0.hands.last?.handID == table.handID })
+        else { return }
         if let index = quickPlaySessions.firstIndex(where: { $0.id == activeQuickPlaySessionID }) {
+            quickPlaySessions[index].capture(table)
             if quickPlaySessions[index].hands.isEmpty { quickPlaySessions.remove(at: index) }
             else { quickPlaySessions[index].finish(table: table) }
+        } else if table.review != nil {
+            var session = QuickPlaySession(table: table)
+            session.capture(table)
+            session.finish(table: table)
+            // A legacy table may satisfy its original rules without meeting archive limits.
+            guard (try? session.validate()) != nil else { return }
+            quickPlaySessions.append(session)
         }
         activeQuickPlaySessionID = nil
-        while quickPlaySessions.filter({ $0.endReason != nil }).count > Self.quickPlayCompletedSessionCap {
-            if let oldest = quickPlaySessions.firstIndex(where: { $0.endReason != nil }) {
-                quickPlaySessions.remove(at: oldest)
-            }
+        let retainedReplay = unfinishedReplayReview == nil ? nil : replayReturn?.sessionID
+        while quickPlaySessions.filter({ $0.endReason != nil }).count > Self.quickPlayCompletedSessionCap,
+              let oldest = quickPlaySessions.firstIndex(where: { $0.endReason != nil && $0.id != retainedReplay }) {
+            quickPlaySessions.remove(at: oldest)
         }
     }
 

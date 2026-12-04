@@ -66,6 +66,22 @@ final class UnitAFlowTests: XCTestCase {
             XCTAssertTrue(app.staticTexts[suit].exists)
         }
         attach(app, "unit-a-rank-and-suit-en-light")
+
+        button("close", app).tap()
+        assertRankAndSuitDeck(app)
+        app.tabBars.buttons.element(boundBy: 1).tap()
+        app.tabBars.buttons.element(boundBy: 0).tap()
+        assertRankAndSuitDeck(app)
+        app.terminate()
+        app.launch()
+        assertRankAndSuitDeck(app)
+    }
+
+    private func assertRankAndSuitDeck(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        let selected = NSPredicate(format: "value BEGINSWITH %@", "Lesson 2 of 5, Rank and suit")
+        let deck = app.learnDeck
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: selected, object: deck)],
+                                       timeout: 8), .completed, deck.deckValue, file: file, line: line)
     }
 
     func testStageControlsRevealSharedCardsInOrder() {

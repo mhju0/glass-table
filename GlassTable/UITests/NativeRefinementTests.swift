@@ -42,7 +42,8 @@ final class NativeRefinementTests: XCTestCase {
         let button = app.buttons["records-continue"]
         XCTAssertTrue(button.waitForExistence(timeout: 15))
         button.tap()
-        XCTAssertTrue(app.tabBars.buttons["Learn"].isSelected)
+        XCTAssertTrue(app.buttons["learn-view-course"].waitForExistence(timeout: 5))
+        XCTAssertFalse(button.exists)
     }
 
     func testLessonSummaryNamesTheTopicWithoutPublicHelpCounts() {
@@ -149,7 +150,8 @@ final class NativeRefinementTests: XCTestCase {
             XCTAssertTrue(button.isHittable)
             XCTAssertLessThan(button.frame.maxY, tabs.frame.minY)
             button.tap()
-            XCTAssertTrue(app.tabBars.buttons[code == "ko" ? "배우기" : "Learn"].isSelected)
+            XCTAssertTrue(app.buttons["learn-view-course"].waitForExistence(timeout: 5))
+            XCTAssertFalse(button.exists)
             app.terminate()
         }
     }

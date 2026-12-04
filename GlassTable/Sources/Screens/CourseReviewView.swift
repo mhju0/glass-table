@@ -12,13 +12,18 @@ struct CourseReviewView: View {
     @AccessibilityFocusState(for: .voiceOver) private var focus: Focus?
     @State private var openingEpoch: UUID?
     @State private var showsSession = false
+    @State private var pendingStart: (scope: CourseReviewScope, seed: UInt64)?
     @State private var reviewDay: DayKey?
     /// On-screen tapping for a card-pick question. Saved progress keeps only the first check.
 
     var initialScope: CourseReviewScope? = nil
+    var startsNewQuestions = false
     var onStartLesson: () -> Void = {}
     var onSkillReview: () -> Void = {}
     var onPairReview: () -> Void = {}
+    /// Set when the review was opened for one question (the replay bridge): Done closes
+    /// the whole screen instead of showing the review hub.
+    var closesWhenDone = false
 
     private enum Focus: Hashable { case heading, feedback }
     private enum ScrollTarget: Hashable { case start, feedback }
@@ -46,14 +51,23 @@ struct CourseReviewView: View {
             reviewDay = model.courseReviewDay
             guard openingEpoch == nil else { return }
             openingEpoch = model.epoch
-            if let initialScope { open(initialScope) }
+            if let initialScope { open(initialScope, replacingFinished: startsNewQuestions) }
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
             reviewDay = model.courseReviewDay
         }
         .onChange(of: model.epoch) { _, _ in dismiss() }
+        .onChange(of: model.saveError) { _, error in
+            guard error == nil, let pendingStart else { return }
+            self.pendingStart = nil
+            if openingEpoch == model.epoch, let review = model.state.courseReview,
+               review.scope == pendingStart.scope, review.seed == pendingStart.seed {
+                showsSession = true
+            }
+        }
         .onChange(of: model.state.courseReview == nil) { _, cleared in
             if cleared {
+                if closesWhenDone { dismiss() }
                 showsSession = false
             }
         }
@@ -353,13 +367,12 @@ struct CourseReviewView: View {
     }
 
     private func checkPick(_ activity: CourseReviewActivity, session: CourseReviewSession) {
-        guard let openingEpoch, model.state.courseReview == session,
-              var attempt = attempt(for: activity, session: session), let correct = attempt.check() else { return }
+        guard let openingEpoch, model.state.courseReview == session else { return }
         if session.revealed {
-            let draft = CardOwnershipDraft(activityID: activity.id, correction: attempt)
-            guard model.saveCardOwnershipDraft(draft, at: \.courseReviewCardDraft, expectedEpoch: openingEpoch) else { return }
+            guard model.checkCourseReviewCorrection(from: session, expectedEpoch: openingEpoch) else { return }
         } else {
-            guard let choice = activity.pickChoice(correct: correct),
+            guard var attempt = attempt(for: activity, session: session), let correct = attempt.check(),
+                  let choice = activity.pickChoice(correct: correct),
                   model.applyCourseReview(.submit, from: session, expectedEpoch: openingEpoch,
                                         selecting: choice) else { return }
         }
@@ -633,13 +646,12 @@ struct CourseReviewView: View {
         return language.text("다음", "Next")
     }
 
-    private func open(_ scope: CourseReviewScope) {
-        guard let openingEpoch else { return }
-        if let existing = model.state.courseReview {
-            showsSession = existing.scope == scope
-        } else if model.beginCourseReview(scope, expectedEpoch: openingEpoch) {
-            showsSession = true
-        }
+    private func open(_ scope: CourseReviewScope, replacingFinished: Bool = false) {
+        guard let openingEpoch, model.saveError == nil else { return }
+        let seed = UInt64.random(in: UInt64.min...UInt64.max)
+        showsSession = model.beginCourseReview(scope, expectedEpoch: openingEpoch,
+                                               replacingFinished: replacingFinished, seed: seed)
+        if !showsSession, model.saveError != nil { pendingStart = (scope, seed) }
     }
 
     private func apply(_ action: CourseReviewAction, to session: CourseReviewSession) {

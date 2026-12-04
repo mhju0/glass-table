@@ -141,6 +141,36 @@ struct QuickPlayArchiveTests {
         guard case .unreadable = store.load() else { Issue.record("Malformed archive must be unreadable"); return }
         #expect(try store.exportData() == malformed)
     }
+    @Test func archiveRetentionKeepsTheUnfinishedReplaySource() throws {
+        var state = ProgressState()
+        let cap = ProgressState.quickPlayCompletedSessionCap
+        for _ in 0..<cap {
+            let game = try archivedGame(limit: 1)
+            let table = try #require(game.tableState)
+            state.finishQuickPlay(table)
+        }
+        let source = try #require(state.quickPlaySessions.first)
+        let nextOldest = try #require(state.quickPlaySessions.dropFirst().first)
+        let hand = try #require(source.hands.first)
+        state.replayReturn = ReplayReturnPoint(sessionID: source.id, handID: hand.handID, page: 1)
+        state.courseReview = CourseReviewSession(scope: .replay(.d5), eligibleSkills: [.d5], seed: 41)
+        #expect(state.unfinishedReplayReview != nil)
+
+        let newGame = try archivedGame(limit: 1)
+        state.finishQuickPlay(try #require(newGame.tableState))
+        #expect(state.quickPlaySessions.count == cap)
+        #expect(state.quickPlaySessions.contains { $0.id == source.id })
+        #expect(!state.quickPlaySessions.contains { $0.id == nextOldest.id })
+        try state.validateQuickPlayArchive()
+
+        state.courseReview = nil
+        let laterGame = try archivedGame(limit: 1)
+        state.finishQuickPlay(try #require(laterGame.tableState))
+        #expect(state.quickPlaySessions.count == cap)
+        #expect(!state.quickPlaySessions.contains { $0.id == source.id })
+        try state.validateQuickPlayArchive()
+    }
+
     @Test func maximumRetentionReadSavePerformance() throws {
         var state = ProgressState()
         for _ in 0..<ProgressState.quickPlayCompletedSessionCap {

@@ -81,9 +81,6 @@ final class ProgressTabTests: XCTestCase {
         let start = app.buttons["progress-refresh-start"]
         reveal(start, in: app)
         start.tap()
-        let reviewSkills = app.buttons["review-hub-skill"]
-        XCTAssertTrue(reviewSkills.waitForExistence(timeout: 10))
-        reviewSkills.tap()
         // The review opens on the due skill's short intro, then its first question.
         let tryQuestion = app.buttons["Try a question"]
         XCTAssertTrue(tryQuestion.waitForExistence(timeout: 10))
@@ -124,7 +121,8 @@ final class ProgressTabTests: XCTestCase {
             assertNoZeroOrStreak(in: app, code)
             capture(app, "progress-caught-up-\(code)")
             app.buttons["records-continue"].tap()
-            XCTAssertTrue(app.tabBars.buttons[code == "ko" ? "배우기" : "Learn"].isSelected)
+            XCTAssertTrue(app.buttons["learn-view-course"].waitForExistence(timeout: 5))
+            XCTAssertFalse(caughtUp.exists)
             app.terminate()
         }
     }

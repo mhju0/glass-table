@@ -55,8 +55,10 @@ in SwiftUI; it is not an App Store submission.
 Schema 2 adds default-empty QuickPlay archives and an optional active session ID.
 Each session has a distinct UUID; snapshots replay-validate independently and
 across consecutive hands. Capture and table mutation share one atomic commit.
-Retention is 20 ended sessions plus all hands of the active session. Legacy games
-honestly declare partial coverage. Import rejects malformed present archives;
+Retention is 20 ended sessions plus all hands of the active session. An ended
+game with an unfinished replay question occupies one of the 20 slots until the
+question finishes. New games replace the oldest other ended session. Legacy
+games declare partial coverage. Import rejects malformed present archives;
 failed writes preserve published state and recovery/export/retry paths.
 
 ## Verification record

@@ -49,8 +49,8 @@ System by default, with Light/Dark overrides. For behavior, evidence and remaini
 limits, read [the delivery record](docs/specs/2026-09-23-pot-appearance.md).
 
 The older orientation below describes the pre-revival baseline where it
-conflicts with the current implementation. Store submission remains after
-user testing and final distribution checks.
+conflicts with the current implementation. Version 1.0 has been on the App Store
+since 2026-11-19.
 
 One page of orientation for anyone (human or agent) about to work in this repo.
 Deeper reasoning lives in `docs/decisions.md` (§A–§H) and one spec per shipped
@@ -140,8 +140,7 @@ UI or learning model. The current branch also documents the Xcode 26 requirement
 and XcodeGen installation step because `sharedBackgroundVisibility` is compiled
 against the newer SDK.
 
-Store submission is paused for dogfood; the age-rating answers need
-reassessment before resuming (`docs/submission.md` banner). Store screenshots in
+Version 1.0 has been on the App Store since 2026-11-19. Store screenshots in
 `docs/store-assets/` were retaken on 2026-10-12 (Korean and English, five
 screens each); `docs/readme-assets/` is from the 2026-09-23 release and does
 not show the later table and lesson changes. On this audit of

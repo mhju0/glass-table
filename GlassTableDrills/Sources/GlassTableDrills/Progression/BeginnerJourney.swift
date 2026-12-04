@@ -19,7 +19,7 @@ public struct BeginnerJourney: Equatable, Sendable {
         case unitA
         case unitB
         case tableCourse(TableCourseUnit)
-        case courseReview(CourseReviewScope?)
+        case courseReview(CourseReviewScope?, newQuestions: Bool = false)
         case unitBPairLesson
         case pairLesson
         case pairLessonFollowUp(PairLessonFollowUpKind)

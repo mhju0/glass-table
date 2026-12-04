@@ -92,3 +92,9 @@ fixture to `ProgressionGoldenFileTests.fixtures`.
 - `schema17-free-play-quest.json` combines that course draft, the completed all-in unit and appointments from schema 15, and the settled Long Table hand from the schema 2 build 16 fixture. The learner answered “one pair” once. The golden test checks the combined fixture against the store encoder.
 
 - `schema18-card-ownership-draft.json` saves an unchecked partial card pick in Unit A.
+
+Schema 19 adds Quick Game knockout rules. The schema19-quick-game-knockouts fixture captures a game with three starting seats, a busted seat, and a subsequent heads-up hand. Existing fixtures keep their original refill semantics.
+
+Schema 20 keeps graded review answers after a review closes (`reviewHistory`) and the replay frame an optional practice question returns to (`replayReturn`). The schema20-review-history fixture is the schema 19 fixture re-encoded with a missed first review answer, its exact correction, one next-day fresh answer and a return point on the first hand. An upgrade also records `reviewOpenAtUpgrade`, the seed of a course review open at the time: its earlier answers are not in history, so those results close only through Done. The schema16-journey-review-draft upgrade test covers it.
+
+The schema 21 fixture keeps the revealed miss and unsubmitted selection from the schema 7 fixture. It models an earlier finished set with seven independent answers and one assisted answer. The recovered follow-up has no submission date. The schema 7 and 20 migration tests check their original bytes, and the schema 21 test checks reload, import and rejection of new records in older schemas.

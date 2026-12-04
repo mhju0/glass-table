@@ -26,7 +26,11 @@ struct FreeTableReplayTests {
         #expect(final.shownSteps == table.replaySteps.count)
         let awards = FreeTableReplayPlan.awards(review: review, dealer: table.dealer)
         for seat in 0..<table.seatCount { #expect(awards.reduce(0) { $0 + $1.amounts[seat] } == review.payouts[seat]) }
-        #expect(awards.filter { !$0.odd }.map(\.pot) == Array(review.pots.indices.reversed()))
+        let groups = review.displayedPotGroups
+        let expected = groups.indices.reversed().flatMap { index in
+            Array(repeating: index, count: groups[index].count)
+        }
+        #expect(awards.filter { !$0.odd }.map(\.pot) == expected)
     }
 
     @Test func cardsArrivingAreSeparateFromPublicFacesAndHistory() throws {
@@ -176,7 +180,7 @@ struct FreeTableReplayTests {
         let phase = try #require(plan.phases.first { if case .award = $0.work { true } else { false } })
         let p = plan.projection(at: phase.start)
         let index = try #require(p.potIndex)
-        #expect(p.remainingPots[index] == table.review!.pots[index].amount)
+        #expect(p.remainingPots[index] == table.review!.displayedPots[index].amount)
         #expect(p.remainingPots[index] < p.pot)
         let middle = plan.projection(at: phase.start + phase.duration * 0.5)
         #expect(middle.remainingPots[index] < p.remainingPots[index])

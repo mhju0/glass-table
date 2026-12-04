@@ -158,7 +158,7 @@ final class LearningFlowTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["비교 1/5"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.staticTexts["firstLesson.welcome"].exists)
         app.buttons["firstLesson.skip"].tap()
-        app.tabBars.buttons["기록"].tap()
+        app.openActivity()
         app.buttons["records-details"].tap()
         let empty = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "아직 기록이 없어요")).firstMatch
         for _ in 0..<12 where !empty.exists { app.swipeUp() }
@@ -627,8 +627,8 @@ final class LearningFlowTests: XCTestCase {
         app.launchEnvironment = ["GT_TEST_STORE_ID": storeID, "GT_TEST_FIRST_LESSON": "0"]
         app.launch()
         let tabs = app.tabBars.buttons
-        XCTAssertTrue(tabs.element(boundBy: 3).waitForExistence(timeout: 15))
-        tabs.element(boundBy: 3).tap()
+        XCTAssertTrue(tabs.element(boundBy: 2).waitForExistence(timeout: 15))
+        tabs.element(boundBy: 2).tap()
         let wasKorean = tabs["설정"].exists
         let languagePicker = app.buttons["settings-language"]
         for _ in 0..<12 where !languagePicker.isHittable { app.swipeUp() }
@@ -645,7 +645,7 @@ final class LearningFlowTests: XCTestCase {
         // Leave the shared preference in English, where other suites expect it.
         if !wasKorean {
             button("닫기", "Close").tap()
-            tabs.element(boundBy: 3).tap()
+            tabs.element(boundBy: 2).tap()
             for _ in 0..<12 where !languagePicker.isHittable { app.swipeUp() }
             languagePicker.tap()
             app.buttons["language-english"].tap()

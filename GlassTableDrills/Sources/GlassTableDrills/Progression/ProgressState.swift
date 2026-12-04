@@ -221,7 +221,7 @@ public struct FirstLessonSnapshot: Codable, Equatable, Sendable {
 /// `pairLesson`. Schema 7 adds `pairLessonFollowUp`. Schema 8 adds `unitA` and schema 9 adds `unitB`.
 /// Any new key or new meaning bumps the schema (ADR 0001).
 public struct ProgressState: Codable, Equatable, Sendable {
-    public static let currentSchemaVersion = 18
+    public static let currentSchemaVersion = 21
     /// Ring-buffer cap for the answer log. Bounded on purpose — an unbounded history
     /// is the one thing that would make a single-file store the wrong choice.
     public static let answerLogCap = 500
@@ -265,6 +265,7 @@ public struct ProgressState: Codable, Equatable, Sendable {
     /// no record: Learn then marks the suggested lesson as before.
     public var lastNodeID: String?
     public var pairLesson: PairLessonProgress?
+    public var priorPairLessonAnswers: PriorPairLessonAnswers?
     public var pairLessonFollowUp: PairLessonFollowUpProgress?
     public var unitA: UnitAProgress?
     public var unitACardDraft: CardOwnershipDraft?
@@ -273,6 +274,13 @@ public struct ProgressState: Codable, Equatable, Sendable {
     public var courseReviewCardDraft: CardOwnershipDraft?
     public var tableCourse: [String: TableCourseProgress]?
     public internal(set) var masteryReview: [String: MasteryReviewAppointment]?
+    /// Graded review answers kept after Done (schema 20). `nil` before the first one.
+    public var reviewHistory: [ReviewAnswerRecord]?
+    /// The replay frame an optional practice question returns to (schema 20).
+    public var replayReturn: ReplayReturnPoint?
+    /// The seed of a course review that was open when this file reached schema 20. Its
+    /// earlier answers are not in `reviewHistory`, so it is never closed silently.
+    public var reviewOpenAtUpgrade: UInt64?
 
     public init(schemaVersion: Int = ProgressState.currentSchemaVersion,
                 concepts: [String: ConceptRecord] = [:],
@@ -336,11 +344,21 @@ public struct ProgressState: Codable, Equatable, Sendable {
         case processedAttemptIDs, basicsLessonCompleted, lessonTrend, openingDismissed, pendingFirstLesson
         case lastNodeID, pairLesson, pairLessonFollowUp, unitA, unitB, courseReview, tableCourse, masteryReview
         case unitACardDraft, courseReviewCardDraft
+        case reviewHistory, replayReturn, reviewOpenAtUpgrade, priorPairLessonAnswers
     }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         schemaVersion = try c.decode(Int.self, forKey: .schemaVersion)
+        if schemaVersion < 21, c.contains(.priorPairLessonAnswers) {
+            throw DecodingError.dataCorruptedError(forKey: .priorPairLessonAnswers, in: c,
+                debugDescription: "Earlier one-pair answer totals require schema 21 or newer")
+        }
+        if schemaVersion < 20, c.contains(.reviewHistory) || c.contains(.replayReturn) || c.contains(.reviewOpenAtUpgrade) {
+            throw DecodingError.dataCorruptedError(
+                forKey: c.contains(.reviewHistory) ? .reviewHistory : c.contains(.replayReturn) ? .replayReturn : .reviewOpenAtUpgrade, in: c,
+                debugDescription: "Review history and replay returns require schema 20 or newer")
+        }
         if schemaVersion < 18, c.contains(.unitACardDraft) || c.contains(.courseReviewCardDraft) {
             throw DecodingError.dataCorruptedError(
                 forKey: c.contains(.unitACardDraft) ? .unitACardDraft : .courseReviewCardDraft, in: c,
@@ -407,6 +425,7 @@ public struct ProgressState: Codable, Equatable, Sendable {
         basicsLessonCompleted = try c.decodeIfPresent(Bool.self, forKey: .basicsLessonCompleted)
         lessonTrend = try c.decodeIfPresent(Int.self, forKey: .lessonTrend)
         lastNodeID = try c.decodeIfPresent(String.self, forKey: .lastNodeID)
+        priorPairLessonAnswers = try c.decodeIfPresent(PriorPairLessonAnswers.self, forKey: .priorPairLessonAnswers)
         pairLesson = try c.decodeIfPresent(PairLessonProgress.self, forKey: .pairLesson)
         pairLessonFollowUp = try c.decodeIfPresent(PairLessonFollowUpProgress.self,
                                                    forKey: .pairLessonFollowUp)
@@ -417,6 +436,9 @@ public struct ProgressState: Codable, Equatable, Sendable {
         courseReviewCardDraft = try c.decodeIfPresent(CardOwnershipDraft.self, forKey: .courseReviewCardDraft)
         tableCourse = try c.decodeIfPresent([String: TableCourseProgress].self, forKey: .tableCourse)
         masteryReview = try c.decodeIfPresent([String: MasteryReviewAppointment].self, forKey: .masteryReview)
+        reviewHistory = try c.decodeIfPresent([ReviewAnswerRecord].self, forKey: .reviewHistory)
+        replayReturn = try c.decodeIfPresent(ReplayReturnPoint.self, forKey: .replayReturn)
+        reviewOpenAtUpgrade = try c.decodeIfPresent(UInt64.self, forKey: .reviewOpenAtUpgrade)
     }
 
     public func record(for concept: Concept) -> ConceptRecord {
@@ -442,6 +464,10 @@ public struct ProgressState: Codable, Equatable, Sendable {
 
 
 public extension ProgressState {
+    var availableOptionalTableUnits: [TableCourseUnit] {
+        (progress(in: .chips)?.phase == .finished ? [.milestone] : []) + TableCourseUnit.electives
+    }
+
     func progress(in unit: TableCourseUnit) -> TableCourseProgress? {
         tableCourse?[unit.rawValue]
     }

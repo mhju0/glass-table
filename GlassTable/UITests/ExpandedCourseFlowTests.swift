@@ -63,10 +63,19 @@ final class ExpandedCourseFlowTests: XCTestCase {
         XCTAssertTrue(proposed.isHittable)
         XCTAssertTrue(proposed.deckValue.contains(TableCourseLesson.i1.title(in: .english)))
         let elective = landing.buttons["learn-table-combinations"]
+        XCTAssertFalse(elective.exists)
+        XCTAssertTrue(landing.buttons["learn-table-milestone"].exists, "Guided practice stays outside electives")
+        let browse = landing.buttons["learn-elective-lessons"]
+        landing.reveal(browse, "Browse elective lessons")
+        browse.tap()
         XCTAssertTrue(elective.exists)
         XCTAssertGreaterThan(elective.frame.minY, proposed.frame.minY)
         XCTAssertFalse(landing.buttons["learn-table-turns"].exists, "Finished path units leave the list")
         attach(landing, "core-recommendation-en-light")
+        landing.reveal(browse, "Hide elective lessons")
+        browse.tap()
+        XCTAssertFalse(elective.exists)
+        landing.reveal(proposed, "Recommended lesson")
         landing.openDeckLesson()
         XCTAssertTrue(element("activity-I1-example", landing).waitForExistence(timeout: 12))
         landing.terminate()
@@ -81,7 +90,7 @@ final class ExpandedCourseFlowTests: XCTestCase {
         let close = app.buttons["coach-close"]
         XCTAssertTrue(close.waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["coach-example"].exists)
-        XCTAssertTrue(app.staticTexts["Pot 3 · 2 to call"].exists)
+        XCTAssertTrue(app.staticTexts["Pot 3 · Call 2"].exists)
         XCTAssertFalse(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "Break-even equity")).firstMatch.exists)
         attach(app, "capstone-coach-en-light")
         close.tap()
@@ -92,7 +101,7 @@ final class ExpandedCourseFlowTests: XCTestCase {
         XCTAssertFalse(app.staticTexts["learn-course-complete"].exists)
 
         tap("close", app)
-        let hand = app.buttons["learn-hand"]
+        let hand = app.buttons["learn-view-course"]
         XCTAssertTrue(hand.waitForExistence(timeout: 10))
         for _ in 0..<4 where !hand.isHittable { app.swipeUp() }
         hand.tap()

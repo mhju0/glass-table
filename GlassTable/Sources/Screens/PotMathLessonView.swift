@@ -60,14 +60,14 @@ struct PotMathReplayView: View {
             }
             let seatID = steps[next].actor.rawValue
             movingChip = (seatID, false)
-            withAnimation(GT.Motion.move) {
+            withAnimation(GT.Motion.chipTravel) {
                 movingChip = (seatID, true)
             }
         }
         .task(id: stepIndex) {
             guard movingChip != nil else { return }
             do {
-                try await Task.sleep(for: .milliseconds(220))
+                try await Task.sleep(for: .milliseconds(GT.Motion.chipTravelMilliseconds))
             } catch {
                 return
             }

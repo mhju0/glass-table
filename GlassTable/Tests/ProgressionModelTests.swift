@@ -300,6 +300,50 @@ final class ProgressionModelTests: XCTestCase {
         XCTAssertEqual(ProgressionModel(store: store).state.unitB?.lesson, .twoPair)
     }
 
+    func testReplacingFinishedQuestionsRetriesTheWholeSetWithoutLosingThePreviousResult() throws {
+        var unit = UnitAProgress()
+        for _ in 0..<20 where unit.lesson == .privateCards {
+            if let activity = unit.activity, activity.kind != .example, !unit.revealed {
+                XCTAssertTrue(unit.apply(.select(0)))
+                XCTAssertTrue(unit.apply(.submit))
+            } else {
+                XCTAssertTrue(unit.apply(.advance))
+            }
+        }
+        let scope = CourseReviewScope.lesson(.privateCards)
+        var state = ProgressState()
+        state.unitA = unit
+        let skills = CourseReviewSession.eligibleSkills(in: state, scope: scope)
+        var finished = try XCTUnwrap(CourseReviewSession(scope: scope, eligibleSkills: skills, seed: 1))
+        while finished.phase != .finished {
+            if let activity = finished.activity, !finished.revealed {
+                XCTAssertTrue(finished.apply(.select(try XCTUnwrap(activity.correctChoice))))
+                XCTAssertTrue(finished.apply(.submit))
+            }
+            XCTAssertTrue(finished.apply(.advance))
+        }
+        state.courseReview = finished
+        try store.save(state)
+        let model = ProgressionModel(store: store)
+        XCTAssertTrue(model.beginCourseReview(scope, expectedEpoch: model.epoch))
+        XCTAssertEqual(model.state.courseReview, finished)
+
+        try FileManager.default.setAttributes([.immutable: true], ofItemAtPath: store.url.path)
+        defer { try? FileManager.default.setAttributes([.immutable: false], ofItemAtPath: store.url.path) }
+        XCTAssertFalse(model.beginCourseReview(scope, expectedEpoch: model.epoch,
+                                               replacingFinished: true, seed: 2))
+        XCTAssertNotNil(model.saveError)
+        XCTAssertEqual(model.state.courseReview, finished)
+        try FileManager.default.setAttributes([.immutable: false], ofItemAtPath: store.url.path)
+        model.retrySave()
+        let replacement = try XCTUnwrap(model.state.courseReview)
+        XCTAssertNil(model.saveError)
+        XCTAssertEqual(replacement.scope, scope)
+        XCTAssertEqual(replacement.seed, 2)
+        XCTAssertEqual(replacement.phase, .question)
+        XCTAssertEqual(ProgressionModel(store: store).state.courseReview, replacement)
+    }
+
     func testSchemaFourteenReviewCorrectionResumesThroughTheAppModel() throws {
         var progress = TableCourseProgress(unit: .allIns)
         while progress.phase != .finished {
@@ -386,14 +430,66 @@ final class ProgressionModelTests: XCTestCase {
         XCTAssertTrue(model.applyCourseReview(.submit, from: draft, expectedEpoch: epoch))
         XCTAssertEqual(model.state.courseReview?.coveredCount, 1)
         XCTAssertEqual(ProgressionModel(store: store).state, model.state)
+        // The graded answer is kept in schema 20 history; nothing else changes.
+        XCTAssertEqual(model.state.reviewHistory?.count, 1)
+        XCTAssertEqual(model.state.reviewHistory?.first?.firstTry, true)
         var equivalent = model.state
         equivalent.courseReview = nil
+        equivalent.reviewHistory = nil
         equivalent.revision = before.revision
         XCTAssertEqual(equivalent, before)
 
         try model.resetProgress()
         XCTAssertFalse(model.applyCourseReview(.submit, from: draft, expectedEpoch: epoch))
         XCTAssertNil(model.state.courseReview)
+    }
+
+    func testCheckedReviewCardCorrectionSavesWithDraftWithoutChangingFirstGrade() throws {
+        var unit = UnitAProgress()
+        while unit.lesson == .privateCards {
+            let action: UnitAAction
+            if let activity = unit.activity, activity.kind != .example, !unit.revealed {
+                action = unit.selection == nil ? .select(activity.pickChoice(correct: true) ?? 1) : .submit
+            } else {
+                action = .advance
+            }
+            guard unit.apply(action) else { return XCTFail("Could not complete the private-card lesson") }
+        }
+        XCTAssertEqual(unit.lesson, .rankAndSuit)
+
+        let initial = try XCTUnwrap(CourseReviewSession(scope: .unitA, eligibleSkills: [.privateCards], seed: 41))
+        let activity = try XCTUnwrap(initial.activity)
+        let pick = try XCTUnwrap(activity.pick)
+        var review = initial
+        XCTAssertTrue(review.apply(.select(try XCTUnwrap(activity.pickChoice(correct: false)))))
+        XCTAssertTrue(review.apply(.submit))
+        var correction = CardOwnershipAttempt(pick: pick)
+        for card in pick.answer { XCTAssertTrue(correction.toggle(card)) }
+
+        var state = ProgressState(unitA: unit, courseReview: review)
+        state.courseReviewCardDraft = CardOwnershipDraft(activityID: activity.id, correction: correction)
+        state.recordReviewAnswer(from: initial, to: review, day: DayKey(Date()))
+        try store.save(state)
+        let model = ProgressionModel(store: store)
+        let pending = model.state
+        let source = try Data(contentsOf: store.url)
+        try FileManager.default.removeItem(at: store.url)
+        try FileManager.default.createDirectory(at: store.url, withIntermediateDirectories: false)
+        XCTAssertFalse(model.checkCourseReviewCorrection(from: review, expectedEpoch: model.epoch))
+        XCTAssertNotNil(model.saveError)
+        XCTAssertEqual(model.state, pending)
+        try FileManager.default.removeItem(at: store.url)
+        try source.write(to: store.url)
+        model.retrySave()
+
+        XCTAssertEqual(model.state.courseReview, review)
+        XCTAssertEqual(model.state.courseReviewCardDraft?.correctionPhase, .correct)
+        let history = try XCTUnwrap(model.state.reviewHistory)
+        XCTAssertEqual(history.map(\.firstTry), [true, false])
+        XCTAssertEqual(history.map(\.correct), [false, true])
+        XCTAssertEqual(history.map(\.reviewSkill), [.privateCards, .privateCards])
+        XCTAssertFalse(model.checkCourseReviewCorrection(from: review, expectedEpoch: model.epoch))
+        XCTAssertEqual(ProgressionModel(store: store).state, model.state)
     }
 
     private func prepareFinishedOpening(_ model: ProgressionModel) {

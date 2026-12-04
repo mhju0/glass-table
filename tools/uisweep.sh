@@ -5,6 +5,7 @@
 # Default: capture large and AX5. GT_CONTENT_SIZE selects a single category instead.
 # GT_APPEARANCE selects light or dark (default: dark).
 # GT_LANGUAGE selects ko or en (default: ko).
+# GT_REDUCE_MOTION=0|1 sets the system preference and checks what UIKit reports.
 # GT_BOLD_TEXT=1 turns on the system Bold Text setting before the app launches.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -46,6 +47,7 @@ done
 
 SCREENS=(
   "learn:GT_DEMO_TAB=learn"
+  "learn-elective-lessons:GT_DEMO_TAB=learn GT_DEMO_LEARN_ELECTIVES=1"
   "learn-mid-unit:GT_DEMO_LEARN_AT=a3"
   "learn-next-unit:GT_DEMO_LEARN_AT=b1"
   "learn-complete:GT_DEMO_LEARN_AT=complete"
@@ -53,6 +55,10 @@ SCREENS=(
   "placement:GT_DEMO_PLACEMENT=1"
   "play:GT_DEMO_TAB=play"
   "play-open:GT_DEMO_TAB=play GT_DEMO_PLAY_OPEN=6"
+  "play-replay-return:GT_DEMO_TAB=play GT_DEMO_BRIDGE=1 GT_DEMO_REPLAY_BRIDGE=return"
+  "play-replay-resume-review:GT_DEMO_TAB=play GT_DEMO_BRIDGE=1 GT_DEMO_REPLAY_BRIDGE=without-return"
+  "play-replay-call-price:GT_DEMO_TAB=play GT_DEMO_BRIDGE=1 GT_DEMO_REPLAY_BRIDGE=call-price"
+  "play-replay-showdown:GT_DEMO_TAB=play GT_DEMO_BRIDGE=1 GT_DEMO_REPLAY_BRIDGE=showdown"
   "play-setup:GT_DEMO_TAB=play GT_DEMO_PLAY_SETUP=1"
   "opponent-details:GT_DEMO_TAB=play GT_DEMO_PLAY_SETUP=1 GT_DEMO_OPPONENT=tag"
   "play-hand:GT_DEMO_TAB=play GT_DEMO_PRACTICE=1"
@@ -128,7 +134,17 @@ SCREENS=(
   "today:GT_DEMO_SEED=1 GT_DEMO_TAB=today"
   "path:GT_DEMO_SEED=1 GT_DEMO_TAB=path"
   "records:GT_DEMO_SEED=1 GT_DEMO_TAB=records"
+  "progress:GT_DEMO_SEED=1 GT_DEMO_TAB=progress"
+  "progress-empty:GT_DEMO_TAB=progress"
+  "progress-answer-history:GT_DEMO_TAB=progress GT_DEMO_PROGRESS_ANSWERS=1"
+  "progress-completed:GT_DEMO_TAB=progress GT_DEMO_LEARN_AT=complete"
+  "lesson-results:GT_DEMO_TAB=lesson-results GT_DEMO_LEARN_AT=a3"
   "settings:GT_DEMO_SEED=1 GT_DEMO_SETTINGS=1"
+  "settings-backup:GT_DEMO_SETTINGS=1 GT_DEMO_BACKUP=1"
+  "settings-backup-confirm-import:GT_DEMO_SETTINGS=1 GT_DEMO_BACKUP=1 GT_DEMO_BACKUP_DECISION=import"
+  "settings-backup-confirm-reset:GT_DEMO_SETTINGS=1 GT_DEMO_BACKUP=1 GT_DEMO_BACKUP_DECISION=reset"
+  "settings-backup-file-error:GT_DEMO_SETTINGS=1 GT_DEMO_BACKUP=1 GT_DEMO_BACKUP_DECISION=invalid-file"
+  "lesson-call-price-transfer:GT_DEMO_TABLE_COURSE=h3"
   "settings-responsible:GT_DEMO_SEED=1 GT_DEMO_SETTINGS=1 GT_DEMO_RESPONSIBLE=1"
   "settings-reminder:GT_DEMO_SEED=1 GT_DEMO_SETTINGS=1 GT_DEMO_REMINDER=on"
   "settings-reminder-refused:GT_DEMO_SEED=1 GT_DEMO_SETTINGS=1 GT_DEMO_REMINDER=refused"
@@ -357,7 +373,7 @@ print('No available simulator named ' + sys.argv[2], file=sys.stderr)
 sys.exit(1)
 PYDEVICE
 )
-DEV=$(xcrun simctl create "GlassTable sweep $(basename "$OUT")" "$TYPE" "$RUNTIME")
+DEV=$(xcrun simctl create "Audit Glass Table sweep $(basename "$OUT")" "$TYPE" "$RUNTIME")
 echo "Starting disposable simulator; logs and captures: $OUT"
 printf 'device=%s\nruntime=%s\nsource=%s\n' "$DEV" "$RUNTIME" "$fingerprint" >"$OUT/run.txt"
 printf 'content_size=%s\n' "${CONTENT_SIZES[@]}" >>"$OUT/run.txt"
@@ -371,6 +387,32 @@ if ! run_with_timeout 120 xcrun simctl bootstatus "$DEV" -b >>"$OUT/simulator.lo
 fi
 
 xcrun simctl ui "$DEV" appearance "$APPEARANCE" >>"$OUT/simulator.log" 2>&1
+if [ -n "${GT_REDUCE_MOTION:-}" ]; then
+  case "$GT_REDUCE_MOTION" in
+    0) reduce=NO ;;
+    1) reduce=YES ;;
+    *) echo "GT_REDUCE_MOTION must be 0 or 1" >&2; exit 2 ;;
+  esac
+  xcrun simctl spawn "$DEV" defaults write com.apple.Accessibility ReduceMotionEnabled -bool "$reduce"
+  xcrun --sdk iphonesimulator clang -arch "$(uname -m)" -mios-simulator-version-min=17.0 \
+    -isysroot "$(xcrun --sdk iphonesimulator --show-sdk-path)" -framework UIKit -lobjc \
+    -x objective-c - -o "$OUT/read-motion" <<'OBJC'
+#import <UIKit/UIKit.h>
+#include <stdio.h>
+int main(void) {
+    @autoreleasepool {
+        puts(UIAccessibilityIsReduceMotionEnabled() ? "1" : "0");
+    }
+    return 0;
+}
+OBJC
+  if [ "$(xcrun simctl spawn "$DEV" "$OUT/read-motion")" != "$GT_REDUCE_MOTION" ]; then
+    restart_device
+  fi
+  actual_motion=$(xcrun simctl spawn "$DEV" "$OUT/read-motion")
+  echo "reduce_motion=$actual_motion" >>"$OUT/run.txt"
+  [ "$actual_motion" = "$GT_REDUCE_MOTION" ] || { echo "UIKit reports Reduce Motion=$actual_motion" >&2; exit 1; }
+fi
 if [ "${GT_BOLD_TEXT:-0}" = 1 ]; then
   xcrun simctl spawn "$DEV" defaults write com.apple.Accessibility EnhancedTextLegibilityEnabled -bool YES >>"$OUT/simulator.log" 2>&1
 fi

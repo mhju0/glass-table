@@ -40,20 +40,18 @@ final class BeginnerReleaseTests: XCTestCase {
         XCTAssertEqual(Set(labels).count, 1, "An old preference must not change the learning language")
     }
 
-    func testFourTabsWithoutExperienceQuestion() {
+    func testThreeTabsWithoutExperienceQuestion() {
         let app = app()
         app.launch()
         let tabs = app.tabBars.buttons
         let learn = tabs["Learn"]
         let play = tabs["Play"]
-        let progress = tabs["Progress"]
         let settings = tabs["Settings"]
         XCTAssertTrue(learn.waitForExistence(timeout: 15))
-        XCTAssertEqual(tabs.count, 4)
-        XCTAssertTrue(play.exists && progress.exists && settings.exists)
+        XCTAssertEqual(tabs.count, 3, "Progress lives inside Learn (D68)")
+        XCTAssertTrue(play.exists && settings.exists)
         XCTAssertLessThan(learn.frame.midX, play.frame.midX)
-        XCTAssertLessThan(play.frame.midX, progress.frame.midX)
-        XCTAssertLessThan(progress.frame.midX, settings.frame.midX)
+        XCTAssertLessThan(play.frame.midX, settings.frame.midX)
         XCTAssertGreaterThanOrEqual(settings.frame.width, 44)
         XCTAssertGreaterThanOrEqual(settings.frame.height, 44)
         XCTAssertFalse(app.buttons["language-menu"].exists)
@@ -66,10 +64,10 @@ final class BeginnerReleaseTests: XCTestCase {
         let recheck = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Recheck your starting point")).firstMatch
         app.swipeUp()
         XCTAssertFalse(recheck.exists)
-        app.tabBars.buttons["Progress"].tap()
+        app.openProgress()
         XCTAssertFalse(app.staticTexts["100%"].exists)
-        app.tabBars.buttons["Learn"].tap()
-        XCTAssertTrue(app.buttons["lesson-u1-showdown"].exists)
+        app.buttons["progress-back"].tap()
+        XCTAssertTrue(app.buttons["lesson-u1-showdown"].waitForExistence(timeout: 10))
     }
 
     func testOpeningGuideResumesWithoutMandatoryPlacement() {
@@ -128,9 +126,10 @@ final class BeginnerReleaseTests: XCTestCase {
     func testTableHabitsShowAProgressLineAndKeepTheEvidenceOneTapDown() {
         let app = app()
         app.launch()
-        XCTAssertTrue(app.tabBars.buttons["Progress"].waitForExistence(timeout: 15))
-        app.tabBars.buttons["Progress"].tap()
-        app.buttons["records-details"].tap()
+        app.openActivity()
+        let details = app.buttons["records-details"]
+        app.reveal(details, "Where to look next")
+        details.tap()
         let headline = app.staticTexts["Not enough hands yet"]
         for _ in 0..<4 where !headline.exists { app.swipeUp() }
         XCTAssertTrue(headline.exists)
@@ -303,9 +302,9 @@ final class BeginnerReleaseTests: XCTestCase {
                                "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         app.launch()
         let tabs = app.tabBars.buttons
-        let titles = code == "ko" ? ["배우기", "플레이", "기록", "설정"] : ["Learn", "Play", "Progress", "Settings"]
-        XCTAssertTrue(tabs[titles[3]].waitForExistence(timeout: 15))
-        tabs[titles[3]].tap()
+        let titles = code == "ko" ? ["배우기", "플레이", "설정"] : ["Learn", "Play", "Settings"]
+        XCTAssertTrue(tabs[titles[2]].waitForExistence(timeout: 15))
+        tabs[titles[2]].tap()
         let version = app.staticTexts[code == "ko" ? "버전" : "Version"]
         XCTAssertTrue(version.waitForExistence(timeout: 10))
         let values = app.staticTexts.matching(NSPredicate(format: "label MATCHES %@", #"[0-9]+(?:\.[0-9]+)* \([0-9]+\)"#))
@@ -471,7 +470,7 @@ final class BeginnerReleaseTests: XCTestCase {
         XCTAssertTrue(app.buttons["game-length-quick"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["game-length-quick"].isSelected)
         XCTAssertEqual(app.staticTexts["game-length-detail"].label,
-                       "40 chips each · ends after 10 hands or when you run out · blinds 1 and 2 chips")
+                       "40 chips each · up to 10 hands · zero chips means out · blinds 1 and 2 chips")
         app.buttons["game-length-long"].tap()
         XCTAssertEqual(app.staticTexts["game-length-detail"].label,
                        "100 chips each · plays on · blinds 1 and 2 chips")
@@ -494,10 +493,53 @@ final class BeginnerReleaseTests: XCTestCase {
         XCTAssertFalse(app.buttons["free-change-table"].exists)
         let line = app.staticTexts["free-game-over"]
         XCTAssertTrue(line.exists)
-        XCTAssertTrue(line.label.hasPrefix("You finished "), line.label)
-        XCTAssertTrue(line.label.contains(" of 2 with "), line.label)
+        XCTAssertTrue(line.label.contains(" of 2 · "), line.label)
         done.tap()
         XCTAssertTrue(app.buttons["table-start"].waitForExistence(timeout: 5), "A new game returns to setup")
+        let back = app.buttons["table-setup-back"]
+        XCTAssertTrue(back.exists)
+        back.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["play-finished"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["play-continue"].exists)
+        app.buttons["play-long"].tap()
+        let long = app.buttons["game-length-long"]
+        XCTAssertTrue(long.waitForExistence(timeout: 5))
+        XCTAssertTrue(long.isSelected)
+        back.tap()
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(app.tabBars.buttons["Play"].waitForExistence(timeout: 15))
+        app.tabBars.buttons["Play"].tap()
+        XCTAssertTrue(app.staticTexts["play-finished"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["play-continue"].exists)
+        app.buttons["play-finished-review"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["quick-game-review"].waitForExistence(timeout: 5))
+        let finalHand = app.buttons["archive-hand-10"]
+        let archive = app.scrollViews["quick-game-scroll"]
+        for _ in 0..<14 where !finalHand.isHittable { archive.swipeUp() }
+        XCTAssertTrue(finalHand.isHittable)
+        finalHand.tap()
+        let recap = app.scrollViews["free-review-content"]
+        XCTAssertTrue(recap.waitForExistence(timeout: 5))
+        let breakdown = app.buttons["Pot breakdown"]
+        for _ in 0..<6 where !breakdown.isHittable { recap.swipeUp() }
+        XCTAssertTrue(breakdown.isHittable)
+        breakdown.tap()
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Main pot"))
+            .firstMatch.waitForExistence(timeout: 5))
+        app.buttons["free-progress-close"].tap()
+        app.buttons["quick-game-close"].tap()
+
+        let newGame = app.buttons["play-finished-new-game"]
+        XCTAssertTrue(newGame.waitForExistence(timeout: 5))
+        newGame.tap()
+        let start = app.buttons["table-start"]
+        XCTAssertTrue(start.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["game-length-quick"].isSelected)
+        app.buttons["2 players"].tap()
+        start.tap()
+        XCTAssertTrue(app.staticTexts["Two players · Hand 1 of 10"].waitForExistence(timeout: 15))
+        XCTAssertFalse(app.staticTexts["free-game-over"].exists)
     }
 
     /// Reads the screen once and taps by position, so a control that leaves while
@@ -632,10 +674,10 @@ final class BeginnerReleaseTests: XCTestCase {
             XCTAssertTrue(label.exists, "Seat \(seat) is named")
             XCTAssertTrue(label.label.contains("2 face-down cards"), label.label)
         }
-        let you = table.descendants(matching: .any)
-            .matching(NSPredicate(format: "label BEGINSWITH %@", "You,")).firstMatch
-        XCTAssertTrue(you.exists)
-        XCTAssertFalse(you.label.contains("face-down"), you.label)
+        let learner = table.descendants(matching: .any)
+            .matching(NSPredicate(format: "label BEGINSWITH %@", "Me,")).firstMatch
+        XCTAssertTrue(learner.exists)
+        XCTAssertFalse(learner.label.contains("face-down"), learner.label)
         let pot = table.descendants(matching: .any)["table-pot"]
         XCTAssertTrue(pot.exists)
         XCTAssertTrue(pot.label.hasPrefix("Pot, ") && pot.label.hasSuffix(" chips"), pot.label)

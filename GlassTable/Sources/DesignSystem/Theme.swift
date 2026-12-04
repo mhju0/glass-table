@@ -70,8 +70,12 @@ enum GT {
         static let change = Animation.interactiveSpring(response: 0.34, dampingFraction: 0.9)
         /// Fades and entrances: strong ease-out.
         static let fade = Animation.timingCurve(0.23, 1, 0.32, 1, duration: 0.2)
-        /// A chip or card travelling across the table: strong ease-in-out.
-        static let move = Animation.timingCurve(0.77, 0, 0.175, 1, duration: 0.22)
+        static let lessonProgress = fade
+        static let replayStep = fade
+        /// Keep the transient chip visible for exactly its travel animation.
+        static let chipTravelMilliseconds = 220
+        static let chipTravel = Animation.timingCurve(0.77, 0, 0.175, 1,
+                                                        duration: Double(chipTravelMilliseconds) / 1_000)
     }
 
     enum Typography {

@@ -43,7 +43,7 @@ described below for files written by builds 30 and later.
 
 | Version | Field | Accepted values | Checked in |
 |---|---|---|---|
-| File schema | `schemaVersion` | 1…`ProgressState.currentSchemaVersion` (17). Newer files are refused. | `ProgressionStore.decodeAndValidate` (header read before full decode), `validate(_ ProgressState)` and `load`/`upgrade` |
+| File schema | `schemaVersion` | 1…`ProgressState.currentSchemaVersion` (20). Newer files are refused. | `ProgressionStore.decodeAndValidate` (header read before full decode), `validate(_ ProgressState)` and `load`/`upgrade` |
 | Lesson session format | `activeNodeSession.formatVersion` | 1…`Curriculum.sessionFormat` (2); 1 = five questions, 2 = three | `ProgressionStore.validate(_ NodeSessionSnapshot)` via `Curriculum.sessionConcepts(for:seed:format:)` |
 | Pair lesson content | `pairLesson.contentVersion` | Exactly 1 when `pairLesson` is present | `ProgressionStore.validate(_ ProgressState)` via `PairLessonProgress.isValid` |
 | Pair lesson follow-up | `pairLessonFollowUp.contentVersion` | Exactly 1 when `pairLessonFollowUp` is present | `ProgressionStore.validate(_ ProgressState)` via `PairLessonFollowUpProgress.isValid` |
@@ -57,7 +57,7 @@ described below for files written by builds 30 and later.
 | Saved reveal | `reveal.version` inside saved answers | exactly 1 | `SavedDrillReveal.isValid` |
 | Opening guide | `pendingFirstLesson.comparisonVersion` | 1…`FirstLesson.currentComparisonVersion` (2); missing reads as 1 | `FirstLessonSnapshot.init(from:)` / `isValid` |
 | Placement | `placement.assessmentVersion` | exactly `PlacementGuide.version` (1) | `ProgressionStore.validate(_ PlacementState)` |
-| Table rules / bot policy | `tableState.storedRulesVersion`, `storedPolicyVersion`; `recentHands[].rulesVersion`, `policyVersion` | equal to `PracticeTableState.rulesVersion` / `policyVersion` (1) | `PracticeTableState.validate`; style report filters other versions out |
+| Table rules / bot policy | `tableState.storedRulesVersion`, `storedPolicyVersion`; `recentHands[].rulesVersion`, `policyVersion` | Table rules 1 (refills) or 2 (Quick Game knockouts, schema 19). Policy 1 | `PracticeTableState.validate`; style report filters other versions out |
 
 A new inner version value is a new meaning for an existing key, so it bumps the
 schema too. The inner checks stay: they are what rejects an impossible combination
@@ -195,3 +195,35 @@ review clears the corresponding entry.
 Migration copies the original schema 17 bytes. Earlier multiple-choice
 selections and reveals keep their original multiple-choice UI until the
 learner advances. New ownership questions use card picks.
+
+## Schema 19 · Quick Game knockouts
+
+New Quick Games store table rules version 2. Busted seats stay out, while
+rules version 1 retains refill play and replay. On a terminal settlement, the
+current table and completed archive are saved in the same transaction. A
+schema 18 file is backed up byte-for-byte before the upgrade. The upgrade
+closes a legacy terminal game's archive when its saved hands validate,
+including a single terminal snapshot from an older game with a cap above 100.
+Earlier schemas refuse knockout tables, archives and hand observations.
+
+## Schema 20 · Review history and replay return
+
+Reviews used to delete their answers on Done, so Progress could not show review
+evidence. `reviewHistory` keeps each graded review answer (day, source, skill,
+first try or correction, exact or not), written in the same commit as the answer
+and capped at the newest 400. `replayReturn` stores the hand and coach page an
+optional practice question left from, so Play can reopen that frame after a
+relaunch. Reviews closed before the upgrade cannot be rebuilt; Progress labels
+review counts as kept since the first saved day. A schema 19 file is backed up
+byte-for-byte before the upgrade, and earlier schemas refuse both keys.
+
+## Schema 21 · One-pair answers and replay questions
+
+One-pair follow-ups append to the bounded review history in the same write as submission.
+An upgrade recovers each grade still present in a follow-up snapshot, including a revealed
+answer awaiting Done. The record omits the submission day when the old snapshot never
+stored it. Existing dated records take priority at the cap. A one-pair restart folds the
+finished set's independent, assisted and retry counts into `priorPairLessonAnswers`
+before replacing it. Older attempts already overwritten have only their saved best
+score. An optional replay now persists its own single-question scope. The loader
+preserves the original bytes before upgrading and rejects these meanings in older files.

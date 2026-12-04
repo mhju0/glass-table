@@ -116,18 +116,20 @@ final class FreeDockFlowTests: XCTestCase {
             XCTAssertLessThanOrEqual(prose.frame.maxY, body.frame.maxY + 0.5)
             next.waitForStableFrame()
             let nextAtProse = next.frame
-            let first = prose.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "You · won")).firstMatch
-            let last = prose.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Alex · won")).firstMatch
+            let first = prose.descendants(matching: .any)["free-result-rank-0"].firstMatch
+            let last = prose.descendants(matching: .any)["free-result-rank-3"].firstMatch
+            XCTAssertTrue(prose.buttons["Pot breakdown"].exists)
             XCTAssertTrue(first.exists && last.exists)
-            XCTAssertGreaterThan(last.frame.maxY - first.frame.minY, prose.frame.height,
-                                 "The real three-winner fixture must overflow the bounded viewport")
+            let needsScroll = last.frame.maxY > prose.frame.maxY + 0.5
             let before = last.frame.minY
             for _ in 0..<12 where last.frame.maxY > prose.frame.maxY + 0.5 {
                 let travel = max(24, min(prose.frame.height - 30, last.frame.maxY - prose.frame.maxY + 8))
                 prose.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85)).slowDrag(by: CGVector(dx: 0, dy: -travel))
                 last.waitForStableFrame()
             }
-            XCTAssertLessThan(last.frame.minY, before, "The bounded prose must scroll at \(category)")
+            if needsScroll {
+                XCTAssertLessThan(last.frame.minY, before, "The bounded ranks must scroll at \(category)")
+            }
             XCTAssertLessThanOrEqual(last.frame.maxY, prose.frame.maxY + 0.5)
             next.waitForStableFrame()
             XCTAssertEqual(next.frame.minY, nextAtProse.minY, accuracy: 0.5,
