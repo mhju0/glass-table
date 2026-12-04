@@ -62,8 +62,8 @@ struct PlayView: View {
         if model.state.unfinishedReplayReview != nil,
            endedGames.count == ProgressState.quickPlayCompletedSessionCap,
            endedGames.first?.id == point.sessionID {
-            return language.text("이 문제를 마치기 전에 빠른 게임 기록을 더 저장하면, 이 게임을 제외한 가장 오래된 기록이 지워져요.",
-                                 "While this question is open, saving another Quick Game replaces the oldest other game.")
+            return language.text("이 문제를 마치기 전에 끝난 빠른 게임이 기록에 추가되면, 이 게임을 제외한 가장 오래된 기록이 지워져요.",
+                                 "While this question is open, each ended Quick Game added to History replaces the oldest other game.")
         }
         return language.text("연습 문제를 풀기 전에 보던 장면이에요.", "The step you left for a practice question.")
     }
