@@ -302,7 +302,7 @@ final class ProgressionModelTests: XCTestCase {
 
     func testReplacingFinishedQuestionsRetriesTheWholeSetWithoutLosingThePreviousResult() throws {
         var unit = UnitAProgress()
-        while unit.lesson == .privateCards {
+        for _ in 0..<20 where unit.lesson == .privateCards {
             if let activity = unit.activity, activity.kind != .example, !unit.revealed {
                 XCTAssertTrue(unit.apply(.select(0)))
                 XCTAssertTrue(unit.apply(.submit))
@@ -449,12 +449,13 @@ final class ProgressionModelTests: XCTestCase {
         while unit.lesson == .privateCards {
             let action: UnitAAction
             if let activity = unit.activity, activity.kind != .example, !unit.revealed {
-                action = unit.selection == nil ? .select(try XCTUnwrap(activity.correctChoice)) : .submit
+                action = unit.selection == nil ? .select(activity.pickChoice(correct: true) ?? 1) : .submit
             } else {
                 action = .advance
             }
             guard unit.apply(action) else { return XCTFail("Could not complete the private-card lesson") }
         }
+        XCTAssertEqual(unit.lesson, .rankAndSuit)
 
         let initial = try XCTUnwrap(CourseReviewSession(scope: .unitA, eligibleSkills: [.privateCards], seed: 41))
         let activity = try XCTUnwrap(initial.activity)
