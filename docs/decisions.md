@@ -1341,7 +1341,9 @@ remaining retries separately so the scheduled progress bar stays full during ret
   never while a different review is unfinished. Closing it returns to the
   same frame. Schema 20 saves the return point, so Play can offer
   "Return to the replay" after a relaunch. An unfinished question keeps that
-  frame as its only replay entry, even after the learner closes the replay.
+  frame as its only replay entry, even after the learner closes the replay. Quick
+  Game keeps that archive while the question is unfinished. If an older save
+  lacks the frame, Play can reopen the question directly.
 
 ### D69 · Center learning on one decision and one fresh attempt
 

@@ -249,7 +249,7 @@ struct RootView: View {
             .tag(Tab.learn)
 
             NavigationStack {
-                PlayView()
+                PlayView(onResumeReview: { openCourseReview($0) })
                     .modifier(ProgressSaveNotice())
                     .toolbar(.hidden, for: .navigationBar)
             }

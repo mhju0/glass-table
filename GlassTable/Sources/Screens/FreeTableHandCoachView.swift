@@ -154,12 +154,11 @@ struct FreeTableHandCoachView: View {
         onClose()
     }
 
-    /// Clears the saved return point only if it names this replay; another game's
-    /// point stays for Play to offer.
+    /// The original frame stays available in Play until its question is finished.
     private func clearOwnReturn() {
-        guard let point = model.state.replayReturn, let sessionID,
+        guard model.state.unfinishedReplayReview == nil,
+              let point = model.state.replayReturn, let sessionID,
               point.sessionID == sessionID, point.handID == table.handID else { return }
-        if let review = model.state.courseReview, case .replay = review.scope, review.phase != .finished { return }
         _ = model.saveReplayReturn(nil, expectedEpoch: model.epoch)
     }
 

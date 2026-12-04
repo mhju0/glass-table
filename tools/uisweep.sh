@@ -56,6 +56,7 @@ SCREENS=(
   "play:GT_DEMO_TAB=play"
   "play-open:GT_DEMO_TAB=play GT_DEMO_PLAY_OPEN=6"
   "play-replay-return:GT_DEMO_TAB=play GT_DEMO_BRIDGE=1 GT_DEMO_REPLAY_BRIDGE=return"
+  "play-replay-resume-review:GT_DEMO_TAB=play GT_DEMO_BRIDGE=1 GT_DEMO_REPLAY_BRIDGE=without-return"
   "play-replay-call-price:GT_DEMO_TAB=play GT_DEMO_BRIDGE=1 GT_DEMO_REPLAY_BRIDGE=call-price"
   "play-replay-showdown:GT_DEMO_TAB=play GT_DEMO_BRIDGE=1 GT_DEMO_REPLAY_BRIDGE=showdown"
   "play-setup:GT_DEMO_TAB=play GT_DEMO_PLAY_SETUP=1"

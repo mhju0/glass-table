@@ -200,6 +200,18 @@ final class LearningHomeTests: XCTestCase {
         XCTAssertTrue(app.buttons["settings-language"].waitForExistence(timeout: 10))
     }
 
+    func testPlayResumesAPracticeQuestionWithoutASavedReplayFrame() {
+        let app = launch("en", ["GT_DEMO_TAB": "play", "GT_DEMO_BRIDGE": "1",
+                                "GT_DEMO_REPLAY_BRIDGE": "without-return"])
+        let resume = app.buttons["play-replay-resume-review"]
+        XCTAssertTrue(resume.waitForExistence(timeout: 15))
+        XCTAssertFalse(app.buttons["play-replay-return"].exists)
+        resume.tap()
+        XCTAssertTrue(app.buttons["course-review-submit"].waitForExistence(timeout: 10))
+        app.buttons["course-review-close"].tap()
+        XCTAssertTrue(resume.waitForExistence(timeout: 10))
+    }
+
     /// The replay offers the call-price question once that lesson is studied; closing it
     /// lands on the same step, and an interrupted question still finds its way back.
     func testENReplayBridgeReturnsToTheSameStepAfterARelaunch() throws {

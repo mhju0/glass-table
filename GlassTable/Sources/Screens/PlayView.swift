@@ -6,6 +6,7 @@ struct PlayView: View {
     @Environment(ProgressionModel.self) private var model
     @Environment(\.learningLanguage) private var language
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    let onResumeReview: (CourseReviewScope) -> Void
     @State private var failure = false
     @State private var epoch: UUID?
     @State private var showSetup = false
@@ -73,6 +74,13 @@ struct PlayView: View {
                             else { return }
                             archiveDestination = .resume(point, hand)
                         }) {
+                        PlayGlyph(kind: .review)
+                    }
+                } else if let review = model.state.unfinishedReplayReview {
+                    sectionHeader(language.text("이어하기", "Continue"))
+                    row(title: language.text("연습 문제 이어서 풀기", "Resume practice question"),
+                        detail: language.text("저장한 문제를 이어서 풀어요.", "Finish the question you saved."),
+                        id: "play-replay-resume-review", open: { onResumeReview(review.scope) }) {
                         PlayGlyph(kind: .review)
                     }
                 }
@@ -245,6 +253,10 @@ struct PlayView: View {
             }
             guard let page else { continue }
             let point = ReplayReturnPoint(sessionID: session.id, handID: hand.handID, page: page)
+            if route == "without-return" {
+                _ = model.beginCourseReview(.replay(.d5), expectedEpoch: model.epoch, seed: 41)
+                return
+            }
             guard model.saveReplayReturn(point, expectedEpoch: model.epoch) else { return }
             if route != "return" { archiveDestination = .resume(point, hand) }
             return

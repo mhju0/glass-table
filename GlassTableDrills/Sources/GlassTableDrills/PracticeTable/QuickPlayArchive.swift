@@ -184,10 +184,10 @@ extension ProgressState {
             quickPlaySessions.append(session)
         }
         activeQuickPlaySessionID = nil
-        while quickPlaySessions.filter({ $0.endReason != nil }).count > Self.quickPlayCompletedSessionCap {
-            if let oldest = quickPlaySessions.firstIndex(where: { $0.endReason != nil }) {
-                quickPlaySessions.remove(at: oldest)
-            }
+        let retainedReplay = unfinishedReplayReview == nil ? nil : replayReturn?.sessionID
+        while quickPlaySessions.filter({ $0.endReason != nil }).count > Self.quickPlayCompletedSessionCap,
+              let oldest = quickPlaySessions.firstIndex(where: { $0.endReason != nil && $0.id != retainedReplay }) {
+            quickPlaySessions.remove(at: oldest)
         }
     }
 

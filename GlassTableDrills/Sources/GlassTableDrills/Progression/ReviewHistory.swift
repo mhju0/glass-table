@@ -60,6 +60,12 @@ public struct ReplayReturnPoint: Codable, Equatable, Sendable {
 }
 
 public extension ProgressState {
+    var unfinishedReplayReview: CourseReviewSession? {
+        guard let courseReview, case .replay = courseReview.scope,
+              courseReview.phase != .finished else { return nil }
+        return courseReview
+    }
+
     /// Newest answers win; about 30 KB at the cap.
     static let reviewHistoryCap = 400
 
