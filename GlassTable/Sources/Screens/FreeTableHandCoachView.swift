@@ -159,6 +159,7 @@ struct FreeTableHandCoachView: View {
     private func clearOwnReturn() {
         guard let point = model.state.replayReturn, let sessionID,
               point.sessionID == sessionID, point.handID == table.handID else { return }
+        if let review = model.state.courseReview, case .replay = review.scope, review.phase != .finished { return }
         _ = model.saveReplayReturn(nil, expectedEpoch: model.epoch)
     }
 
@@ -167,23 +168,25 @@ struct FreeTableHandCoachView: View {
     @ViewBuilder
     private func bridgeButton(_ skill: CourseReviewSkill, title: String, id: String) -> some View {
         let scope = CourseReviewScope.replay(skill)
-        if let sessionID, !isExample, model.canStartReplayQuestion(skill) {
-            Button {
-                let point = ReplayReturnPoint(sessionID: sessionID, handID: table.handID, page: page)
-                let epoch = model.epoch
-                if model.beginCourseReview(scope, expectedEpoch: epoch, returnPoint: point) {
-                    bridge = Bridge(scope: scope)
-                } else if model.saveError != nil {
-                    pendingBridge = (scope, point, epoch)
+        if let sessionID, !isExample {
+            let point = ReplayReturnPoint(sessionID: sessionID, handID: table.handID, page: page)
+            if model.canStartReplayQuestion(skill, at: point) {
+                Button {
+                    let epoch = model.epoch
+                    if model.beginCourseReview(scope, expectedEpoch: epoch, returnPoint: point) {
+                        bridge = Bridge(scope: scope)
+                    } else if model.saveError != nil {
+                        pendingBridge = (scope, point, epoch)
+                    }
+                } label: {
+                    Label(title, systemImage: "arrow.turn.down.right")
+                        .gtOutlinedLabel(fills: true)
                 }
-            } label: {
-                Label(title, systemImage: "arrow.turn.down.right")
-                    .gtOutlinedLabel(fills: true)
+                .buttonStyle(GTPress())
+                .disabled(model.saveError != nil)
+                .accessibilityHint(language.text("풀고 나면 이 화면으로 돌아와요.", "You come back to this step afterwards."))
+                .accessibilityIdentifier(id)
             }
-            .buttonStyle(GTPress())
-            .disabled(model.saveError != nil)
-            .accessibilityHint(language.text("풀고 나면 이 화면으로 돌아와요.", "You come back to this step afterwards."))
-            .accessibilityIdentifier(id)
         }
     }
 

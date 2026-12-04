@@ -444,6 +444,53 @@ final class ProgressionModelTests: XCTestCase {
         XCTAssertNil(model.state.courseReview)
     }
 
+    func testCheckedReviewCardCorrectionSavesWithDraftWithoutChangingFirstGrade() throws {
+        var unit = UnitAProgress()
+        while unit.lesson == .privateCards {
+            let action: UnitAAction
+            if let activity = unit.activity, activity.kind != .example, !unit.revealed {
+                action = unit.selection == nil ? .select(try XCTUnwrap(activity.correctChoice)) : .submit
+            } else {
+                action = .advance
+            }
+            guard unit.apply(action) else { return XCTFail("Could not complete the private-card lesson") }
+        }
+
+        let initial = try XCTUnwrap(CourseReviewSession(scope: .unitA, eligibleSkills: [.privateCards], seed: 41))
+        let activity = try XCTUnwrap(initial.activity)
+        let pick = try XCTUnwrap(activity.pick)
+        var review = initial
+        XCTAssertTrue(review.apply(.select(try XCTUnwrap(activity.pickChoice(correct: false)))))
+        XCTAssertTrue(review.apply(.submit))
+        var correction = CardOwnershipAttempt(pick: pick)
+        for card in pick.answer { XCTAssertTrue(correction.toggle(card)) }
+
+        var state = ProgressState(unitA: unit, courseReview: review)
+        state.courseReviewCardDraft = CardOwnershipDraft(activityID: activity.id, correction: correction)
+        state.recordReviewAnswer(from: initial, to: review, day: DayKey(Date()))
+        try store.save(state)
+        let model = ProgressionModel(store: store)
+        let pending = model.state
+        let source = try Data(contentsOf: store.url)
+        try FileManager.default.removeItem(at: store.url)
+        try FileManager.default.createDirectory(at: store.url, withIntermediateDirectories: false)
+        XCTAssertFalse(model.checkCourseReviewCorrection(from: review, expectedEpoch: model.epoch))
+        XCTAssertNotNil(model.saveError)
+        XCTAssertEqual(model.state, pending)
+        try FileManager.default.removeItem(at: store.url)
+        try source.write(to: store.url)
+        model.retrySave()
+
+        XCTAssertEqual(model.state.courseReview, review)
+        XCTAssertEqual(model.state.courseReviewCardDraft?.correctionPhase, .correct)
+        let history = try XCTUnwrap(model.state.reviewHistory)
+        XCTAssertEqual(history.map(\.firstTry), [true, false])
+        XCTAssertEqual(history.map(\.correct), [false, true])
+        XCTAssertEqual(history.map(\.reviewSkill), [.privateCards, .privateCards])
+        XCTAssertFalse(model.checkCourseReviewCorrection(from: review, expectedEpoch: model.epoch))
+        XCTAssertEqual(ProgressionModel(store: store).state, model.state)
+    }
+
     private func prepareFinishedOpening(_ model: ProgressionModel) {
         XCTAssertTrue(model.beginFirstLesson(seed: 17, expectedEpoch: model.epoch))
         XCTAssertTrue(model.saveFirstLesson(FirstLessonSnapshot(variationSeed: 17,

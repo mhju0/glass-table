@@ -261,8 +261,8 @@ final class LearningHomeTests: XCTestCase {
         XCTAssertEqual(reopened.label, saved, "The relaunch reopens the saved step")
         relaunched.buttons["coach-close"].tap()
         relaunched.terminate()
-        let cleared = launch("en", ["GT_DEMO_TAB": "play"], store: store)
-        XCTAssertTrue(cleared.buttons["play-finished-new-game"].waitForExistence(timeout: 15))
-        XCTAssertFalse(cleared.buttons["play-replay-return"].exists, "Closing the replay clears the return point")
+        let afterClose = launch("en", ["GT_DEMO_TAB": "play"], store: store)
+        XCTAssertTrue(afterClose.buttons["play-replay-return"].waitForExistence(timeout: 15),
+                      "The unfinished question keeps its original frame")
     }
 }

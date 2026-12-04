@@ -70,13 +70,25 @@ public extension ProgressState {
         guard !previous.revealed, updated.revealed, let correct = updated.answeredCorrectly,
               let skill = updated.currentSkill,
               previous.phase == .question || previous.phase == .retry else { return }
-        let source: ReviewAnswerRecord.Source = switch updated.scope {
+        recordCourseReviewAnswer(scope: updated.scope, skill: skill, day: day,
+                                 firstTry: previous.phase == .question, correct: correct)
+    }
+
+    /// A checked card correction leaves the review's original grade intact.
+    mutating func recordCheckedReviewCorrection(in session: CourseReviewSession, correct: Bool, day: DayKey) {
+        guard session.answeredCorrectly == false, let skill = session.currentSkill,
+              session.activity?.pick != nil else { return }
+        recordCourseReviewAnswer(scope: session.scope, skill: skill, day: day, firstTry: false, correct: correct)
+    }
+
+    private mutating func recordCourseReviewAnswer(scope: CourseReviewScope, skill: CourseReviewSkill, day: DayKey,
+                                                   firstTry: Bool, correct: Bool) {
+        let source: ReviewAnswerRecord.Source = switch scope {
         case .spacedMastery: .freshQuestions
         case .journeyPractice: .missedTopics
         default: .courseReview
         }
-        appendReviewAnswer(.init(day: day, source: source, skill: skill,
-                                 firstTry: previous.phase == .question, correct: correct))
+        appendReviewAnswer(.init(day: day, source: source, skill: skill, firstTry: firstTry, correct: correct))
     }
 
     mutating func recordPairFollowUp(_ kind: PairLessonFollowUpKind, from previous: PairLessonFollowUpProgress,

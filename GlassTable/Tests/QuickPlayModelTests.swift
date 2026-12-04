@@ -51,6 +51,39 @@ struct QuickPlayModelTests {
         }
     }
 
+    @Test func unfinishedReplayQuestionKeepsItsOriginalFrame() throws {
+        try withStore { store in
+            let model = ProgressionModel(store: store)
+            #expect(model.finishTableUnitDemo(.chips, expectedEpoch: model.epoch))
+            #expect(try model.startTable(seed: 97, styles: [.tag, .station, .lag],
+                startingStack: 100, handLimit: 2, expectedEpoch: model.epoch))
+            try settle(model)
+            let first = try #require(model.state.tableState)
+            #expect(try model.nextTableHand(handID: "next", after: first.handID, expectedEpoch: model.epoch))
+            try settle(model)
+            let session = try #require(model.state.quickPlaySessions.first)
+            let second = try #require(session.hands.last)
+            #expect(first.handID != second.handID)
+            let frame = ReplayReturnPoint(sessionID: session.id, handID: first.handID, page: 1)
+            #expect(model.beginCourseReview(.replay(.d5), expectedEpoch: model.epoch, returnPoint: frame, seed: 41))
+
+            let reopened = ProgressionModel(store: store)
+            let saved = reopened.state
+            let otherPage = ReplayReturnPoint(sessionID: session.id, handID: first.handID, page: 2)
+            let otherHand = ReplayReturnPoint(sessionID: session.id, handID: second.handID, page: 1)
+            for other in [otherPage, otherHand] {
+                #expect(!reopened.canStartReplayQuestion(.d5, at: other))
+                #expect(!reopened.beginCourseReview(.replay(.d5), expectedEpoch: reopened.epoch,
+                                                   returnPoint: other, seed: 42))
+                #expect(reopened.state == saved)
+            }
+            #expect(reopened.canStartReplayQuestion(.d5, at: frame))
+            #expect(reopened.beginCourseReview(.replay(.d5), expectedEpoch: reopened.epoch,
+                                              returnPoint: frame, seed: 42))
+            #expect(reopened.state == saved)
+        }
+    }
+
     @Test func legacySettledNextCapturesBeforeAdvancingAndLiveEndRetainsIt() throws {
         try withStore { store in
             var table = PracticeTableState(seed: 97, handID: "legacy", startingStack: 40, handLimit: 10)

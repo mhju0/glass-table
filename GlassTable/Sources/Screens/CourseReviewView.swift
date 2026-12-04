@@ -367,13 +367,12 @@ struct CourseReviewView: View {
     }
 
     private func checkPick(_ activity: CourseReviewActivity, session: CourseReviewSession) {
-        guard let openingEpoch, model.state.courseReview == session,
-              var attempt = attempt(for: activity, session: session), let correct = attempt.check() else { return }
+        guard let openingEpoch, model.state.courseReview == session else { return }
         if session.revealed {
-            let draft = CardOwnershipDraft(activityID: activity.id, correction: attempt)
-            guard model.saveCardOwnershipDraft(draft, at: \.courseReviewCardDraft, expectedEpoch: openingEpoch) else { return }
+            guard model.checkCourseReviewCorrection(from: session, expectedEpoch: openingEpoch) else { return }
         } else {
-            guard let choice = activity.pickChoice(correct: correct),
+            guard var attempt = attempt(for: activity, session: session), let correct = attempt.check(),
+                  let choice = activity.pickChoice(correct: correct),
                   model.applyCourseReview(.submit, from: session, expectedEpoch: openingEpoch,
                                         selecting: choice) else { return }
         }

@@ -1324,7 +1324,8 @@ remaining retries separately so the scheduled progress bar stays full during ret
 - Progress is a flat ledger. Each count shows its denominator. Below 5
   answers it reads "so far"; with none it reads "Not yet", never "0 of 0".
   Lesson first answers, review first answers, answers to the same question
-  again, and answers with help are counted separately. Answers with help
+  again, and answers with help are counted separately. A checked card-pick
+  correction counts as an answer to the same question again. Answers with help
   are shown only where saved data already records them (the one-pair
   lesson). Chips are never counted.
 - Schema 20 keeps graded review answers (newest 400) after a review closes,
@@ -1339,7 +1340,8 @@ remaining retries separately so the scheduled progress bar stays full during ret
   (showdowns). It is offered only after that lesson has been studied, and
   never while a different review is unfinished. Closing it returns to the
   same frame. Schema 20 saves the return point, so Play can offer
-  "Return to the replay" after a relaunch.
+  "Return to the replay" after a relaunch. An unfinished question keeps that
+  frame as its only replay entry, even after the learner closes the replay.
 
 ### D69 · Center learning on one decision and one fresh attempt
 

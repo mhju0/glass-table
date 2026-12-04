@@ -529,7 +529,7 @@ final class ProgressionModel {
                            seed: UInt64 = UInt64.random(in: UInt64.min...UInt64.max)) -> Bool {
         guard expectedEpoch == epoch, unreadable == nil, saveError == nil else { return false }
         if let returnPoint {
-            guard case .replay(let skill) = scope, canStartReplayQuestion(skill),
+            guard case .replay(let skill) = scope, canStartReplayQuestion(skill, at: returnPoint),
                   state.quickPlaySessions.contains(where: {
                       $0.id == returnPoint.sessionID && $0.hands.contains { $0.handID == returnPoint.handID }
                   }) else { return false }
@@ -542,7 +542,6 @@ final class ProgressionModel {
         if let closing {
             let wantsNewQuestions = replacingFinished || returnPoint != nil
             if closing.scope == scope && (closing.phase != .finished || !wantsNewQuestions) {
-                if let returnPoint { return saveReplayReturn(returnPoint, expectedEpoch: expectedEpoch) }
                 return true
             }
             guard closing.phase == .finished, closing.seed != state.reviewOpenAtUpgrade else { return false }
@@ -562,11 +561,11 @@ final class ProgressionModel {
         }
     }
 
-    func canStartReplayQuestion(_ skill: CourseReviewSkill) -> Bool {
+    func canStartReplayQuestion(_ skill: CourseReviewSkill, at point: ReplayReturnPoint) -> Bool {
         if let other = state.activeReviewSession, other.phase != .finished { return false }
         let scope = CourseReviewScope.replay(skill)
         if let review = state.courseReview {
-            if review.phase != .finished { return review.scope == scope }
+            if review.phase != .finished { return review.scope == scope && state.replayReturn == point }
             if review.seed == state.reviewOpenAtUpgrade { return false }
         }
         return !CourseReviewSession.eligibleSkills(in: state, scope: scope, today: courseReviewDay).isEmpty
@@ -584,6 +583,21 @@ final class ProgressionModel {
             $0.courseReview = updated
             $0.recordReviewAnswer(from: previous, to: updated, day: day)
             if action == .advance { $0.courseReviewCardDraft = nil }
+        }
+    }
+
+    @discardableResult
+    func checkCourseReviewCorrection(from session: CourseReviewSession, expectedEpoch: UUID) -> Bool {
+        guard expectedEpoch == epoch, state.courseReview == session, session.answeredCorrectly == false,
+              let activity = session.activity, let pick = activity.pick,
+              let draft = state.courseReviewCardDraft, draft.activityID == activity.id,
+              draft.correctionPhase == .picking else { return false }
+        var attempt = CardOwnershipAttempt(pick: pick, restoring: false, draft: draft)
+        guard let correct = attempt.check() else { return false }
+        let day = courseReviewDay
+        return commit(startsDetailedTracking: false) {
+            $0.courseReviewCardDraft = CardOwnershipDraft(activityID: activity.id, correction: attempt)
+            $0.recordCheckedReviewCorrection(in: session, correct: correct, day: day)
         }
     }
 
