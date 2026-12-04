@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   testflight:
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 60
     env:
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
@@ -52,6 +52,8 @@ jobs:
             exit 1
           fi
       - uses: ./.github/actions/prepare
+        with:
+          xcode-version: "27.2"
       - name: Require the tag to match the version and build
         run: |
           version=$(plutil -extract CFBundleShortVersionString raw GlassTable/Info.plist)
@@ -79,7 +81,16 @@ jobs:
             archive > archive.log 2>&1 || { tail -150 archive.log; exit 1; }
           tail -5 archive.log
       - name: Verify distributable contents
-        run: python3 tools/verify_release.py "$RUNNER_TEMP/GlassTable.xcarchive/Products/Applications/GlassTable.app"
+        run: |
+          app="$RUNNER_TEMP/GlassTable.xcarchive/Products/Applications/GlassTable.app"
+          sdk=$(plutil -extract DTSDKName raw "$app/Info.plist")
+          echo "Archived app SDK: $sdk"
+          if [[ "$sdk" =~ ^iphoneos([0-9]+)\. ]] && (( BASH_REMATCH[1] >= 27 )); then
+            python3 tools/verify_release.py "$app"
+          else
+            echo "::error::The archive must use iOS SDK 27 or later. Found $sdk."
+            exit 1
+          fi
       - name: Upload to TestFlight
         run: |
           cat > "$RUNNER_TEMP/ExportOptions.plist" <<EOF
