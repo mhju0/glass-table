@@ -36,11 +36,15 @@ struct QuickPlayModelTests {
                 #expect(try model.nextTableHand(handID: nextID, after: hand.handID, expectedEpoch: model.epoch))
             }
             let hand = try #require(model.state.tableState)
-            #expect(model.state.quickPlaySessions.first?.hands.count == 10)
-            let id = model.state.activeQuickPlaySessionID
+            #expect(model.state.quickPlaySessions.first?.hands.count == hand.handNumber + 1)
+            #expect(model.state.activeQuickPlaySessionID == nil)
+            let id = model.state.quickPlaySessions.first?.id
+            let endReason: QuickPlayEndReason = hand.seats[0].stack == 0 ? .learnerBusted : .completed
+            #expect(model.state.quickPlaySessions.first?.endReason == endReason)
             #expect(model.endTable(handID: hand.handID, expectedEpoch: model.epoch))
             #expect(model.state.tableState == nil)
-            #expect(model.state.quickPlaySessions.first?.endReason == .completed)
+            #expect(model.state.quickPlaySessions.count == 1)
+            #expect(model.state.quickPlaySessions.first?.endReason == endReason)
             #expect(try model.startTable(seed: 97, styles: [.tag, .station, .lag],
                 startingStack: 40, handLimit: 10, expectedEpoch: model.epoch))
             #expect(model.state.activeQuickPlaySessionID != id)
@@ -66,11 +70,12 @@ struct QuickPlayModelTests {
         }
     }
 
-    @Test func settlementSaveFailureLeavesDisplayedStateAndRetrySavesOneSnapshot() throws {
+    @Test(arguments: [1, 10])
+    func settlementSaveFailureLeavesDisplayedStateAndRetrySavesOneSnapshot(handLimit: Int) throws {
         try withStore { store in
             let model = ProgressionModel(store: store)
             #expect(try model.startTable(seed: 97, styles: [.tag], startingStack: 40,
-                handLimit: 10, expectedEpoch: model.epoch))
+                handLimit: handLimit, expectedEpoch: model.epoch))
             // Fold settles a heads-up hand; blocking the store directory forces the atomic save to fail.
             let table = try #require(model.state.tableState)
             #expect(table.legalActions.contains(.fold))
@@ -85,6 +90,10 @@ struct QuickPlayModelTests {
             #expect(model.saveError != nil)
             let pending = try JSONDecoder().decode(ProgressState.self, from: model.exportData())
             #expect(pending.quickPlaySessions.first?.hands.count == 1)
+            #expect(pending.tableState?.isGameOver == (handLimit == 1))
+            #expect(pending.quickPlaySessions.first?.endReason == (handLimit == 1 ? .completed : nil))
+            #expect((pending.activeQuickPlaySessionID == nil) == (handLimit == 1))
+            #expect(pending.quickPlaySessions.first?.hands.last == pending.tableState)
             try FileManager.default.removeItem(at: parent)
             try FileManager.default.createDirectory(at: parent, withIntermediateDirectories: true)
             try original.write(to: store.url)

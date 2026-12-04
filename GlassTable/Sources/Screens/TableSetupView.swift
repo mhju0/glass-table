@@ -29,7 +29,7 @@ struct TableSetupView: View {
         self.onStarted = onStarted
         previousTable = table
         self.returnsToTable = returnsToTable
-        _quick = State(initialValue: table.map { $0.handLimit != nil } ?? quick)
+        _quick = State(initialValue: quick)
         if let table {
             _players = State(initialValue: table.seatCount)
             var startingStyles: [Archetype] = [.casual, .casual, .casual]
@@ -88,8 +88,8 @@ struct TableSetupView: View {
                                 .accessibilityIdentifier("game-length-long")
                         }
                         Text(quick
-                             ? language.text("각자 \(Self.quickStack)칩 · \(Self.quickHands)핸드가 끝나거나 내 칩이 떨어지면 끝나요 · 블라인드 1칩/2칩",
-                                             "\(Self.quickStack) chips each · ends after \(Self.quickHands) hands or when you run out · blinds 1 and 2 chips")
+                             ? language.text("각자 \(Self.quickStack)칩 · \(Self.quickHands)핸드까지 · 칩을 모두 잃으면 탈락 · 블라인드 1칩/2칩",
+                                             "\(Self.quickStack) chips each · up to \(Self.quickHands) hands · zero chips means out · blinds 1 and 2 chips")
                              : language.text("각자 100칩 · 끝없이 계속해요 · 블라인드 1칩/2칩",
                                              "100 chips each · plays on · blinds 1 and 2 chips"))
                             .font(GT.body(14)).foregroundStyle(GT.inkSecondary)
@@ -123,6 +123,7 @@ struct TableSetupView: View {
         .gtChrome(leading: {
             ChromeButton.back(returnsToTable ? language.text("테이블로", "Back to table")
                                              : language.text("플레이로", "Back to Play")) { dismiss() }
+                .accessibilityIdentifier("table-setup-back")
         })
         .confirmationDialog(language.text("하던 게임을 바꿀까요?", "Replace your current game?"),
                             isPresented: $confirmsReplacement, titleVisibility: .visible) {

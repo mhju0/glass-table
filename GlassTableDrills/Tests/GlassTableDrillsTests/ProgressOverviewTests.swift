@@ -236,4 +236,26 @@ struct ProgressOverviewTests {
         _ = overview(state)
         #expect(try encoder.encode(state) == before)
     }
+
+    /// A learner who finished only course lessons has history (defect seen on device:
+    /// Progress said "no history yet" after Unit A).
+    @Test func finishedCourseLessonsCountAsHistory() throws {
+        #expect(!overview(ProgressState()).hasHistory)
+        var unit = TableCourseProgress(unit: .turns)
+        while unit.completedLessons == 0 {
+            if let activity = unit.activity, !activity.isExample, !unit.revealed {
+                let selected = unit.apply(.select(try #require(activity.correctChoice)))
+                let submitted = unit.apply(.submit)
+                #expect(selected && submitted)
+            } else {
+                let advanced = unit.apply(.advance)
+                #expect(advanced)
+            }
+        }
+        #expect(overview(ProgressState(tableCourse: [unit.unit.rawValue: unit])).hasHistory)
+        var reviewed = ProgressState()
+        reviewed.reviewHistory = [ReviewAnswerRecord(day: DayKey(raw: "2026-10-18")!, source: .courseReview,
+                                                     skill: .c1, firstTry: true, correct: true)]
+        #expect(overview(reviewed).hasHistory)
+    }
 }

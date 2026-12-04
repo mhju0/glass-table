@@ -24,9 +24,44 @@ public struct PairLessonQuestion: Identifiable, Equatable, Sendable {
     public let winner: PairLessonSide
 }
 
+/// Submitted solo and retry answers from completed sets replaced by a restart.
+public struct PriorPairLessonAnswers: Codable, Equatable, Sendable {
+    public private(set) var firstRight = 0
+    public private(set) var independent = 0
+    public private(set) var assisted = 0
+    public private(set) var retryRight = 0
+    public private(set) var retries = 0
+
+    public init() {}
+
+    mutating func include(_ pair: PairLessonProgress) {
+        firstRight += pair.firstRight
+        independent += pair.independentSoloCount
+        assisted += pair.assistedSoloCount
+        retryRight += pair.retryRight
+        retries += pair.retryAnsweredCount
+    }
+
+    var isValid: Bool {
+        let limit = ProgressionStore.maximumStoredCount
+        return (0...limit).contains(independent) && (0...limit).contains(assisted)
+            && (0...limit).contains(retries) && (0...independent).contains(firstRight)
+            && (0...retries).contains(retryRight) && independent + assisted > 0
+    }
+}
+
+public extension ProgressState {
+    mutating func keepCompletedPairAnswers(_ pair: PairLessonProgress) {
+        guard pair.phase == .finished else { return }
+        var prior = priorPairLessonAnswers ?? PriorPairLessonAnswers()
+        prior.include(pair)
+        priorPairLessonAnswers = prior
+    }
+}
+
 public struct PairLessonProgress: Codable, Equatable, Sendable {
     private static let guidedTotal = 2
-    private static let soloTotal = 8
+    static let soloTotal = 8
     static let answerTotal = guidedTotal + soloTotal
     private static let activityTotal = 1 + answerTotal
 
@@ -91,6 +126,14 @@ public struct PairLessonProgress: Codable, Equatable, Sendable {
                 && question(at: activity)?.winner == answer
         }.count
     }
+
+    /// Solo first answers given without help; `firstRight` counts the right ones.
+    public var independentSoloCount: Int {
+        firstAnswers.indices.filter { $0 + 1 > Self.guidedTotal && !helpUsedAt.contains($0 + 1) }.count
+    }
+
+    /// Retry answers given so far; `retryRight` counts the right ones.
+    public var retryAnsweredCount: Int { retryAnswers.count }
 
     public var assistedSoloCount: Int {
         helpUsedAt.filter { $0 > Self.guidedTotal && $0 <= firstAnswers.count }.count

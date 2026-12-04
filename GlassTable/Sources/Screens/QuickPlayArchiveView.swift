@@ -53,7 +53,7 @@ struct QuickPlayArchiveView: View {
                                     onDetail: { showsCoach = true }, returnsToArchive: true,
                                     onClose: { selectedHand = nil })
                     .fullScreenCover(isPresented: $showsCoach) {
-                        FreeTableHandCoachView(table: hand.table) { showsCoach = false }
+                        FreeTableHandCoachView(table: hand.table, sessionID: hand.sessionID) { showsCoach = false }
                     }
             }
             .onChange(of: model.saveError != nil) { _, failed in
@@ -126,7 +126,12 @@ struct QuickPlayArchiveView: View {
         if awaiting && model.saveError != nil { return }
         pendingHand = nil
         if model.prepareFreePlayReview(handID: hand.handID, expectedEpoch: epoch) {
-            selectedHand = ArchivedHandSelection(table: hand, review: review)
+            // Only a saved game can be found again after a relaunch; a temporary session
+            // for an unarchived hand offers no practice bridge.
+            let sessionID = model.state.quickPlaySessions.first { session in
+                session.hands.contains { $0.handID == hand.handID } && sessions.contains { $0.id == session.id }
+            }?.id
+            selectedHand = ArchivedHandSelection(table: hand, review: review, sessionID: sessionID)
         } else if awaiting && model.saveError != nil {
             pendingHand = hand
         }
@@ -155,6 +160,7 @@ struct QuickPlayArchiveView: View {
 private struct ArchivedHandSelection: Identifiable {
     let table: PracticeTableState
     let review: PracticeTableReview
+    let sessionID: String?
     var id: String { table.handID }
 }
 

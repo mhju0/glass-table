@@ -3,17 +3,17 @@ import SwiftUI
 import UIKit
 import GlassTableDrills
 
-/// Progress summary and optional details about practice and table habits.
+/// Activity and details, pushed from Progress: practice counts, the week, skill
+/// stages and table habits.
 struct RecordsView: View {
     @Environment(ProgressionModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
     @Environment(\.learningLanguage) private var language
     @Environment(\.scenePhase) private var scenePhase
     @State private var clockRefresh = 0
     @State private var detailsExpanded = false
     var onContinue: () -> Void = {}
     var onOpenReview: () -> Void = {}
-    /// Fresh questions on lessons already studied; Learn's deck replays one lesson.
-    var onOpenCourseReview: () -> Void = {}
     @State private var replay: Concept?
     @State private var replaySeed: UInt64 = 0
     @State private var selectedPracticeConcept: Concept?
@@ -24,35 +24,19 @@ struct RecordsView: View {
         Concept.allCases.filter { model.record(for: $0).total > 0 }
     }
 
-    private var courseReviewEntry: some View {
-        Button(action: onOpenCourseReview) {
-            TapCardLabel(title: language.text("레슨 복습", "Review lessons"),
-                         detail: model.state.courseReview.map {
-                             $0.phase == .finished ? language.text("지난 복습 결과를 볼 수 있어요.",
-                                                                   "Your last review's results are ready.")
-                                 : language.text("하던 복습을 이어서 풀어요.", "Pick up the review you started.")
-                         } ?? language.text("앞 과정의 레슨과 단원, 그리고 열려 있는 새 문제를 복습해요.",
-                                            "Review earlier lessons and units or try available fresh questions."),
-                         icon: "arrow.counterclockwise")
-        }
-        .buttonStyle(GTPress())
-        .accessibilityIdentifier("progress-course-review")
-    }
-
     var body: some View {
         ScrollView {
             TimelineView(.everyMinute) { _ in
                 let _ = clockRefresh
                 let now = Date()
                 VStack(alignment: .leading, spacing: GT.Space.section) {
-                    Text(language.text("학습 기록", "Progress"))
+                    Text(language.text("활동과 자세한 기록", "Activity and details"))
                         .font(GT.title(30))
                         .foregroundStyle(GT.onFelt)
                         .accessibilityAddTraits(.isHeader)
-                        .padding(.top, GT.Space.edge)
+                        .fixedSize(horizontal: false, vertical: true)
                     ProgressSummaryView(overview: ProgressOverview(state: model.state, now: now, calendar: .current),
                                         onContinue: onContinue, onOpenReview: onOpenReview)
-                    courseReviewEntry
                     DisclosureGroup(isExpanded: $detailsExpanded) {
                         VStack(alignment: .leading, spacing: GT.Space.section) {
                             practiceCard(now: now)
@@ -77,6 +61,10 @@ struct RecordsView: View {
         }
         .gtTabBarClearance()
         .background(FeltBackground())
+        .gtChrome(leading: {
+            ChromeButton.back(language.text("학습 기록으로", "Back to Progress")) { dismiss() }
+                .accessibilityIdentifier("activity-back")
+        })
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { clockRefresh += 1 }
         }

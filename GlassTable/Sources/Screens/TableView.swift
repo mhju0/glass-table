@@ -447,35 +447,48 @@ struct TableView: View {
     private var references: some View { referenceRow(details: false) }
 
     private func referenceRow(details: Bool) -> some View {
-        let layout = dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
-            : AnyLayout(HStackLayout(spacing: 8))
-        return layout {
-            if details {
-                Button {
-                    withAnimation(reduceMotion ? nil : GT.Motion.change) { showDecisionDetails.toggle() }
-                } label: {
-                    Label(language.text("판정 자세히", "Details"),
-                          systemImage: showDecisionDetails ? "chevron.up" : "chevron.down")
-                }
-                .buttonStyle(GTOutlinedAction())
-                .accessibilityValue(showDecisionDetails ? language.text("펼침", "Expanded")
-                                                        : language.text("접힘", "Collapsed"))
-                .accessibilityIdentifier("table-decision-details")
-            }
-            Button { openChart() } label: {
-                Label(language.text("차트", "Chart"), systemImage: "square.grid.3x3")
-            }
-            .buttonStyle(GTOutlinedAction())
-            .accessibilityIdentifier("table-chart")
-            Button { showPolicyReference = true } label: {
-                Label(language.text("상대 규칙", "Opponent rules"), systemImage: "info.circle")
-            }
-            .buttonStyle(GTOutlinedAction())
-            .accessibilityIdentifier("table-policy")
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) { referenceButtons(details: details, icons: true) }
+                .fixedSize(horizontal: true, vertical: false)
+            HStack(spacing: 8) { referenceButtons(details: details, icons: false) }
+                .fixedSize(horizontal: true, vertical: false)
+            VStack(alignment: .leading, spacing: 4) { referenceButtons(details: details, icons: false) }
         }
         .foregroundStyle(GT.inkSecondary)
         .buttonStyle(GTPress())
+    }
+
+    @ViewBuilder
+    private func referenceButtons(details: Bool, icons: Bool) -> some View {
+        if details {
+            Button {
+                withAnimation(reduceMotion ? nil : GT.Motion.change) { showDecisionDetails.toggle() }
+            } label: {
+                referenceLabel(language.text("자세히", "Details"),
+                               icon: showDecisionDetails ? "chevron.up" : "chevron.down", icons: icons)
+            }
+            .buttonStyle(GTOutlinedAction())
+            .accessibilityValue(showDecisionDetails ? language.text("펼침", "Expanded")
+                                                    : language.text("접힘", "Collapsed"))
+            .accessibilityIdentifier("table-decision-details")
+        }
+        Button { openChart() } label: {
+            referenceLabel(language.text("차트", "Chart"), icon: "square.grid.3x3", icons: icons)
+        }
+        .buttonStyle(GTOutlinedAction())
+        .accessibilityIdentifier("table-chart")
+        Button { showPolicyReference = true } label: {
+            referenceLabel(language.text("규칙", "Rules"), icon: "info.circle", icons: icons)
+        }
+        .buttonStyle(GTOutlinedAction())
+        .accessibilityLabel(language.text("상대 규칙", "Opponent rules"))
+        .accessibilityIdentifier("table-policy")
+    }
+
+    @ViewBuilder
+    private func referenceLabel(_ title: String, icon: String, icons: Bool) -> some View {
+        if icons { Label(title, systemImage: icon) }
+        else { Text(title) }
     }
 
     @ViewBuilder

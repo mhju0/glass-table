@@ -174,6 +174,14 @@ public struct UnitAProgress: Codable, Equatable, Sendable {
     public var retryRight: Int { zip(missedActivities, retryAnswers).filter { activity, answer in activity.rightIndex == answer }.count }
     public var retryCount: Int { missedActivities.count }
 
+    /// Answers already submitted in the lesson still open; `completedResults` holds
+    /// finished lessons. A selection is not an answer until it is submitted.
+    var openLessonTally: (firstRight: Int, first: Int, retryRight: Int, retries: Int)? {
+        guard phase == .lesson || phase == .retry else { return nil }
+        let graded = choiceActivities.prefix(firstAnswers.count).filter { $0.kind == .question }.count
+        return (firstRight, graded, retryRight, retryAnswers.count)
+    }
+
     public var completedLessons: Int {
         switch phase {
         case .lesson, .retry: lesson.index

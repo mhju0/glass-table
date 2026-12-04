@@ -10,10 +10,10 @@ struct LearnView: View {
     @Environment(\.learningLanguage) private var language
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let onOpenNode: (CurriculumNode) -> Void
     /// A finished lesson's replay: fresh questions on that lesson or its unit.
     let onOpenCourseReview: (CourseReviewScope?) -> Void
+    let onStartNewReview: (CourseReviewScope) -> Void
     /// Five questions on one skill, the round the practice screen runs.
     let onOpenPractice: (Concept) -> Void
     /// The practice screen's skill picker, the way on once every lesson is passed (D38).
@@ -26,19 +26,23 @@ struct LearnView: View {
     let onOpenPairFollowUp: (PairLessonFollowUpKind) -> Void
     let onOpenGuidedHand: () -> Void
     var onResumeOpening: () -> Void = {}
+    /// The older skill review (five due skills).
+    var onOpenSkillReview: () -> Void = {}
+    /// Switches to Play, the next step once the course is done.
+    var onOpenPlay: () -> Void = {}
+    /// Pops the pushed Progress pages back to Learn.
+    var onReturnToLearn: () -> Void = {}
     /// A lesson opened ahead of the suggested order, awaiting the learner's choice.
     @State private var early: CurriculumNode?
     @State private var pairReviewDay: DayKey?
     @State private var courseReviewDay: DayKey?
-    /// The lesson the deck shows; it returns to the current lesson whenever Learn appears.
-    @State private var focusedLessonID: String?
     @State private var showsCourse = false
+    @State private var showsElectives = false
     /// A lesson picked in the course sheet opens once the sheet has gone.
     @State private var pendingCourseCard: LearnPathCard?
     @State private var pendingResultUnit: LearnPathUnit?
     @State private var completedLesson: LearnPathCard?
 
-    private var due: [Concept] { model.dueConcepts() }
     private var marked: MarkedLesson? { model.markedLesson }
     private var stacks: Bool { dynamicTypeSize.isAccessibilitySize }
     private var path: LearnPath { LearnPath(state: model.state) }
@@ -46,91 +50,98 @@ struct LearnView: View {
 
     var body: some View {
         let path = path
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                Text(language.text("배우기", "Learn")).font(GT.title(30))
-                    .foregroundStyle(GT.onFelt)
-                    .accessibilityAddTraits(.isHeader)
-                unitLine(path)
-                Button { showsCourse = true } label: {
-                    Label(language.text("전체 과정 보기", "View course"), systemImage: "square.grid.2x2")
-                        .font(GT.semibold(15))
+        let next = model.nextStep(for: path)
+        let card = path.currentUnit.cards[path.deckStartIndex]
+        let resumesCurrentLesson = card.opens && next.primary == .resumeLesson(card.lesson)
+        let resumesMilestone: Bool = if case .resumeLesson(.table(let lesson)) = next.primary {
+            lesson.unit == .milestone
+        } else {
+            false
+        }
+        ScrollViewReader { scrollProxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(language.text("배우기", "Learn")).font(GT.title(30))
                         .foregroundStyle(GT.onFelt)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(minHeight: 44)
-                        .contentShape(Rectangle())
+                        .accessibilityAddTraits(.isHeader)
+                    unitLine(path)
+                        .padding(.bottom, GT.Space.related)
+                    if stacks { courseLink.padding(.bottom, GT.Space.related) }
+                    if next.primary != .lesson && !resumesCurrentLesson {
+                        let copy = NextStepCopy.primary(next.primary, path: path, state: model.state, language: language)
+                        recommendation(title: copy.title, detail: copy.detail,
+                                       status: language.text("다음", "Next"), action: copy.action,
+                                       id: copy.id, emphasized: true) { perform(next.primary) }
+                    }
+                    // Once the whole path is done, one line says so.
+                    if coreComplete && !path.isComplete { coreCompleteLine }
+                    if path.isComplete {
+                        Label(language.text("추천 과정 완료", "Recommended course complete"), systemImage: "checkmark.circle.fill")
+                            .font(GT.semibold(16))
+                            .foregroundStyle(GT.onFelt)
+                            .padding(.vertical, GT.Space.compact)
+                            .accessibilityIdentifier("learn-journey-complete")
+                    }
+                    if card.opens {
+                        CurrentLessonCard(card: card, count: path.currentUnit.cards.count,
+                                          unitNumber: path.currentUnit.number,
+                                          leadsNextAction: next.primary == .lesson || resumesCurrentLesson) {
+                            open(card)
+                        }
+                    }
+                    if !stacks { courseLink.padding(.top, GT.Space.section) }
+                    secondaryLinks(next)
+                    pairFollowUps
+                    progressLinks(path)
+                    if !resumesMilestone, model.state.availableOptionalTableUnits.contains(.milestone) {
+                        tableCourseRow(.milestone)
+                    }
+                    electives
+                    sectionHeader(language.text("기존 연습", "Other practice"), count: nil)
+                    recommendationForMarkedLesson
+                    if marked == nil { allDoneLine }
+                    // A lesson kept from an older path has no track row.
+                    if case .inProgress(let node)? = marked, Curriculum.track(containing: node) == nil {
+                        lessonRow(node)
+                    }
+                    ForEach(Curriculum.tracks.filter { !$0.isOptional }) { trackSection($0) }
+                    if marked != .basics { basicsRow }
+                    guidedHandRow
                 }
-                .buttonStyle(GTPress())
-                .accessibilityIdentifier("learn-view-course")
-                .padding(.bottom, GT.Space.related)
-                if let opening = model.state.pendingFirstLesson {
-                    let title = language.text("시작 안내 이어서 보기", "Continue the opening guide")
-                    let detail = language.text("예시 \(opening.exploredCount)/5개를 살펴봤어요. 저장한 카드에서 이어가요.",
-                                               "\(opening.exploredCount)/5 examples explored. Resume with your saved cards.")
-                    recommendation(title: title, detail: detail, status: nil,
-                                   action: language.text("이어서", "Continue"),
-                                   id: "learn-resume-opening", emphasized: false,
-                                   perform: onResumeOpening)
-                }
-                // Once the whole path is done, one line says so.
-                if coreComplete && !path.isComplete { coreCompleteLine }
-                if path.isComplete {
-                    Label(language.text("추천 과정 완료", "Recommended course complete"), systemImage: "checkmark.circle.fill")
-                        .font(GT.semibold(16))
-                        .foregroundStyle(GT.onFelt)
-                        .padding(.vertical, GT.Space.compact)
-                        .accessibilityIdentifier("learn-journey-complete")
-                }
-                LearnDeck(row: path.currentUnit, focusedID: $focusedLessonID, onOpen: open)
-                    // The deck runs to the screen edges so the next cards can peek in.
-                    .padding(.horizontal, -GT.Space.edge)
-                reviewLink
-                LessonHand(row: path.currentUnit, focusedID: focusedLessonID) { showsCourse = true }
-                    .padding(.top, GT.Space.section)
-                    .padding(.bottom, GT.Space.section)
-                pairFollowUps
-                sectionHeader(language.text("기존 연습", "Other practice"), count: nil)
-                recommendationForMarkedLesson
-                if marked == nil { allDoneLine }
-                // A lesson kept from an older path has no track row.
-                if case .inProgress(let node)? = marked, Curriculum.track(containing: node) == nil {
-                    lessonRow(node)
-                }
-                ForEach(Curriculum.tracks.filter { !$0.isOptional }) { trackSection($0) }
-                sectionHeader(language.text("더 해보기", "More to try"), count: nil)
-                if model.state.progress(in: .chips)?.phase == .finished {
-                    tableCourseRow(.milestone)
-                }
-                ForEach(TableCourseUnit.electives) { unit in
-                    tableCourseRow(unit)
-                }
-                if marked != .basics { basicsRow }
-                guidedHandRow
-                ForEach(Curriculum.tracks.filter(\.isOptional)) { trackSection($0) }
+                .padding(GT.Space.edge)
             }
-            .padding(GT.Space.edge)
+            #if DEBUG
+            .task {
+                guard ProcessInfo.processInfo.environment["GT_DEMO_LEARN_ELECTIVES"] == "1" else { return }
+                showsElectives = true
+                await Task.yield()
+                scrollProxy.scrollTo("learn-elective-lessons", anchor: .top)
+            }
+            #endif
         }
         .gtTabBarClearance()
         .background(FeltBackground())
+        .navigationDestination(for: LearnRoute.self) { route in
+            switch route {
+            case .progress:
+                LearningProgressView(onNext: { primary in
+                    onReturnToLearn()
+                    perform(primary)
+                }, onBrowseReviews: { onOpenCourseReview(nil) })
+            case .lessonResults:
+                LessonResultsView()
+            case .activity:
+                RecordsView(onContinue: onReturnToLearn, onOpenReview: onOpenSkillReview)
+            }
+        }
         .onAppear {
             refreshPairReviewDay()
-            showCurrentLesson(path, animated: false)
             #if DEBUG
-            if ProcessInfo.processInfo.environment["GT_DEMO_COURSE_SHEET"] != nil { showsCourse = true }
+            let demo = ProcessInfo.processInfo.environment
+            if demo["GT_DEMO_COURSE_SHEET"] != nil { showsCourse = true }
             #endif
         }
-        .onChange(of: path.currentUnit.cards.first { $0.status == .current }?.id) { _, _ in
-            showCurrentLesson(path, animated: true)
-        }
-        .sheet(isPresented: $showsCourse, onDismiss: {
-            if let card = pendingCourseCard {
-                pendingCourseCard = nil
-                open(card)
-            } else if let unit = pendingResultUnit {
-                pendingResultUnit = nil
-                openUnit(unit)
-            }
-        }) {
+        .sheet(isPresented: $showsCourse, onDismiss: openPendingCourseChoice) {
             CourseSheet(path: path, onOpen: { card in
                 pendingCourseCard = card
                 showsCourse = false
@@ -168,6 +179,19 @@ struct LearnView: View {
 
     // MARK: Top
 
+    private var courseLink: some View {
+        Button { showsCourse = true } label: {
+            Label(language.text("전체 과정 보기", "View course"), systemImage: "square.grid.2x2")
+                .font(GT.semibold(15))
+                .foregroundStyle(GT.onFelt)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(GTPress())
+        .accessibilityIdentifier("learn-view-course")
+    }
+
     /// "♠ Unit 1 · Follow a hand" with the unit's done count on the right.
     private func unitLine(_ path: LearnPath) -> some View {
         let row = path.currentUnit
@@ -180,7 +204,7 @@ struct LearnView: View {
             Image(systemName: LearnPathCopy.suitSymbol(unit: row.number))
                 .foregroundStyle(LearnPathCopy.suitInk(unit: row.number))
         }
-        let count = Text(verbatim: "\(row.doneCount) / \(row.cards.count)")
+        let count = Text(verbatim: "\(row.scoredCount) / \(row.cards.count)")
             .font(GT.semibold(15).monospacedDigit()).foregroundStyle(GT.onFelt)
         return layoutStack(spacing: 4) {
             text
@@ -190,16 +214,9 @@ struct LearnView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(LearnPathCopy.unitLine(row, language))
-        .accessibilityValue(language.text("\(row.cards.count)개 중 \(row.doneCount)개 완료",
-                                          "\(row.doneCount) of \(row.cards.count) lessons done"))
+        .accessibilityValue(language.text("\(row.cards.count)개 중 \(row.scoredCount)개 완료",
+                                          "\(row.scoredCount) of \(row.cards.count) lessons done"))
         .accessibilityIdentifier("learn-unit-line")
-    }
-
-    /// The deck shows the current lesson, or the last one once the path is complete.
-    private func showCurrentLesson(_ path: LearnPath, animated: Bool) {
-        let id = path.currentUnit.cards[path.deckStartIndex].id
-        guard focusedLessonID != id else { return }
-        withAnimation(animated && !reduceMotion ? GT.Motion.change : nil) { focusedLessonID = id }
     }
 
     private func open(_ card: LearnPathCard) {
@@ -208,6 +225,37 @@ struct LearnView: View {
         case .review(let scope): onOpenCourseReview(scope)
         case .lessonResult: completedLesson = card
         case nil: break
+        }
+    }
+
+    /// A lesson or result picked in the course sheet opens once the sheet has gone.
+    private func openPendingCourseChoice() {
+        if let card = pendingCourseCard {
+            pendingCourseCard = nil
+            if case .lessonResult = card.destination {} else { onReturnToLearn() }
+            open(card)
+        } else if let unit = pendingResultUnit {
+            pendingResultUnit = nil
+            openUnit(unit)
+        }
+    }
+
+    /// Opens exactly what the next step names.
+    private func perform(_ primary: LearnNextStep.Primary) {
+        switch primary {
+        case .resumeOpening: onResumeOpening()
+        case .resumeCourseReview(let scope): onOpenCourseReview(scope)
+        case .resumeSkillReview: onOpenSkillReview()
+        case .resumePairLesson: onOpenPairLesson()
+        case .resumeLesson(let lesson): openUnit(lesson.unit)
+        case .resumePairFollowUp(let kind), .pairFollowUp(let kind): onOpenPairFollowUp(kind)
+        case .freshQuestions: onStartNewReview(.spacedMastery)
+        case .lesson:
+            let path = path
+            if let card = path.currentUnit.cards.first(where: { $0.status == .current || $0.status == .started }) {
+                open(card)
+            }
+        case .courseComplete: onOpenPlay()
         }
     }
 
@@ -230,6 +278,35 @@ struct LearnView: View {
             .foregroundStyle(GT.onFelt)
             .padding(.vertical, GT.Space.compact)
             .accessibilityIdentifier("learn-course-complete")
+    }
+
+    @ViewBuilder private var electives: some View {
+        Button {
+            showsElectives.toggle()
+        } label: {
+            HStack(spacing: GT.Space.related) {
+                Text(showsElectives ? language.text("선택 레슨 접기", "Hide elective lessons")
+                                    : language.text("선택 레슨 보기", "Browse elective lessons"))
+                    .font(GT.semibold(16))
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: GT.Space.compact)
+                Image(systemName: showsElectives ? "chevron.up" : "chevron.down")
+                    .accessibilityHidden(true)
+            }
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(GTPress())
+        .foregroundStyle(GT.onFelt)
+        .accessibilityIdentifier("learn-elective-lessons")
+        .id("learn-elective-lessons")
+        .padding(.top, GT.Space.section)
+        if showsElectives {
+            ForEach(model.state.availableOptionalTableUnits.filter { $0 != .milestone }) { unit in
+                tableCourseRow(unit)
+            }
+            ForEach(Curriculum.tracks.filter(\.isOptional)) { trackSection($0) }
+        }
     }
 
     /// An optional unit outside the path: the practice hand and the electives.
@@ -301,22 +378,18 @@ struct LearnView: View {
         .padding(.bottom, GT.Space.compact)
     }
 
-    @ViewBuilder private var reviewLink: some View {
-        let pair = model.state.pairLessonFollowUp
-        let pairDue = pair?.isAvailable(.review, on: pairReviewDay ?? PairLessonFollowUpProgress.localDay(at: model.pairLessonNow)) == true
-        let courseDue = !model.state.masteryReviewDue(on: courseReviewDay ?? model.courseReviewDay).isEmpty
-        let resumed = model.state.activeReviewSession != nil
-            || model.state.courseReview.map { $0.phase != .finished } == true
-            || (pairDue && pair?.attempt(for: .review)?.selection != nil)
-        let hasResults = model.state.courseReview?.phase == .finished
-        if resumed || hasResults || courseDue || pairDue || !due.isEmpty {
-            let title = if resumed { language.text("복습 이어서", "Resume review") }
-                else if hasResults { language.text("복습 결과 보기", "View review results") }
-                else { language.text("복습 준비 완료", "Review ready") }
+    /// Reviews that can recur without end sit beside the lesson, never in front of it.
+    @ViewBuilder private func secondaryLinks(_ next: LearnNextStep) -> some View {
+        ForEach(Array(next.secondary.enumerated()), id: \.offset) { _, item in
+            let copy = NextStepCopy.secondary(item, language: language)
             Button {
-                onOpenCourseReview(nil)
+                switch item {
+                case .reviewResults(let scope): onOpenCourseReview(scope)
+                case .skillReview, .skillReviewResults: onOpenSkillReview()
+                case .missedTopics: onStartNewReview(.journeyPractice)
+                }
             } label: {
-                Label(title, systemImage: "arrow.counterclockwise")
+                Label(copy.title, systemImage: "arrow.counterclockwise")
                     .font(GT.semibold(15))
                     .foregroundStyle(GT.onFelt)
                     .fixedSize(horizontal: false, vertical: true)
@@ -324,21 +397,59 @@ struct LearnView: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(GTPress())
-            .accessibilityIdentifier("learn-review")
+            .accessibilityIdentifier(copy.id)
+        }
+        if let day = next.freshQuestionsOpen {
+            Label(NextStepCopy.opens(day, today: courseReviewDay ?? model.courseReviewDay, language: language),
+                  systemImage: "calendar")
+                .font(GT.body(14))
+                .foregroundStyle(GT.onFeltSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.vertical, GT.Space.compact)
+                .accessibilityIdentifier("learn-fresh-upcoming")
+        }
+    }
+
+    /// Progress lives inside Learn (owner, 2026-12-02).
+    private func progressLinks(_ path: LearnPath) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            NavigationLink(value: LearnRoute.progress) {
+                HStack(spacing: 12) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(language.text("내 학습 기록", "Your progress")).font(GT.semibold(16)).foregroundStyle(GT.onFelt)
+                        Text(language.text("레슨 \(path.lessonCount)개 중 \(path.scoredLessonCount)개 완료",
+                                           "\(path.scoredLessonCount) of \(path.lessonCount) lessons done"))
+                            .font(GT.body(13)).foregroundStyle(GT.onFeltSecondary)
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 8)
+                    Image(systemName: "chevron.right").foregroundStyle(GT.onFeltSecondary).accessibilityHidden(true)
+                }
+                .frame(minHeight: 52)
+                .overlay(alignment: .bottom) { Rectangle().fill(GT.border).frame(height: 1) }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(GTPress())
+            .accessibilityIdentifier("learn-progress")
+            Button { onOpenCourseReview(nil) } label: {
+                HStack {
+                    Text(language.text("복습 둘러보기", "Browse reviews")).font(GT.semibold(15)).foregroundStyle(GT.onFelt)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 8)
+                    Image(systemName: "chevron.right").foregroundStyle(GT.onFeltSecondary).accessibilityHidden(true)
+                }
+                .frame(minHeight: 48)
+                .overlay(alignment: .bottom) { Rectangle().fill(GT.border).frame(height: 1) }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(GTPress())
+            .accessibilityIdentifier("learn-browse-reviews")
         }
     }
 
     @ViewBuilder private var pairFollowUps: some View {
         if let followUp = model.state.pairLessonFollowUp {
             let today = pairReviewDay ?? PairLessonFollowUpProgress.localDay(at: model.pairLessonNow)
-            if followUp.isAvailable(.fresh, on: today) {
-                let resumed = followUp.attempt(for: .fresh)?.selection != nil
-                recommendation(title: language.text("새 패로 연습", "Try a fresh hand"),
-                               detail: language.text("힌트 없이 원 페어를 비교해요.", "Find the higher pair on a new deal."),
-                               status: nil,
-                               action: resumed ? language.text("이어서", "Continue") : language.text("풀기", "Try it"),
-                               id: "learn-pair-fresh", emphasized: false) { onOpenPairFollowUp(.fresh) }
-            }
             if today < followUp.reviewDueDay, followUp.attempt(for: .review)?.finished == false {
                 Label(language.text("원 페어 복습은 레슨 다음 날 열려요.",
                                     "One-pair review opens the next day."),
@@ -370,10 +481,8 @@ struct LearnView: View {
                 }
                 .fixedSize(horizontal: false, vertical: true)
                 if !stacks { Spacer(minLength: 8) }
-                pill(language.text("연습", "Practice"),
-                     filled: model.state.pendingFirstLesson == nil &&
-                         model.state.activeReviewSession == nil && due.isEmpty
-                         && path.isComplete)
+                // The next-step card holds the one amber action.
+                pill(language.text("연습", "Practice"), filled: false)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.vertical, 8)

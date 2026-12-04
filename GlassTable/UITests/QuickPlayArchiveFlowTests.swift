@@ -19,7 +19,9 @@ final class QuickPlayArchiveFlowTests: XCTestCase {
         let menu = app.buttons["free-game-menu"]
         XCTAssertTrue(menu.waitForExistence(timeout: 20))
         menu.tap()
-        app.buttons[language == "ko" ? "게임 돌아보기" : "Game review"].tap()
+        // In Korean the result dock's button shares this label; take the menu item.
+        app.buttons.matching(NSPredicate(format: "label == %@ AND identifier != %@",
+            language == "ko" ? "게임 돌아보기" : "Game review", "free-review-game")).firstMatch.tap()
         let coverage = app.staticTexts["quick-game-coverage"]
         XCTAssertTrue(coverage.waitForExistence(timeout: 5))
         XCTAssertTrue(coverage.label.contains("1–10"), coverage.label)
@@ -59,7 +61,9 @@ final class QuickPlayArchiveFlowTests: XCTestCase {
         app.launch()
         XCTAssertTrue(menu.waitForExistence(timeout: 20))
         menu.tap()
-        app.buttons[language == "ko" ? "게임 돌아보기" : "Game review"].tap()
+        // In Korean the result dock's button shares this label; take the menu item.
+        app.buttons.matching(NSPredicate(format: "label == %@ AND identifier != %@",
+            language == "ko" ? "게임 돌아보기" : "Game review", "free-review-game")).firstMatch.tap()
         XCTAssertTrue(coverage.waitForExistence(timeout: 5))
         XCTAssertTrue(coverage.label.contains("1–10"), "Cold restart must retain all ten hands")
     }

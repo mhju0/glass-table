@@ -69,7 +69,7 @@ public enum PracticeStyleAnalysis {
         let cutoff = today.flatMap { Calendar(identifier: .gregorian).date(byAdding: .day, value: -29, to: $0) }
         var seen = Set<String>()
         let evidence = observations.reversed().filter { item in
-            guard item.rulesVersion == PracticeTableState.rulesVersion,
+            guard [PracticeTableState.rulesVersion, PracticeTableState.knockoutRulesVersion].contains(item.rulesVersion),
                   item.policyVersion == PracticeTableState.policyVersion,
                   let date = parser.date(from: item.day), let today, let cutoff,
                   date >= cutoff, date <= today, seen.insert(item.handID).inserted else { return false }

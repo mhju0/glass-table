@@ -182,9 +182,9 @@ final class FreeRaiseFlowTests: XCTestCase {
         let before = amount.label
         let presets = app.scrollViews["free-raise-presets"]
         let beforeY = presets.frame.minY
-        let start = plus.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-        start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: 24)),
-                    withVelocity: .slow, thenHoldForDuration: 0.5)
+        let start = plus.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25))
+        let end = plus.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
+        start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.5)
         RunLoop.current.run(until: Date().addingTimeInterval(0.5))
         XCTAssertEqual(amount.label, before, "A vertical pan within the adjustment target cancels its step")
         XCTAssertGreaterThan(presets.frame.minY, beforeY + 5, "The outer dock scroll receives the pan")

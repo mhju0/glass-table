@@ -494,6 +494,17 @@ final class ProgressionModel {
         return earlier.isEmpty || commit { $0.tableCourse = earlier }
     }
 
+    /// Finishes one unit, so its lessons count as studied (the replay bridge's demo).
+    func finishTableUnitDemo(_ unit: TableCourseUnit, expectedEpoch: UUID) -> Bool {
+        guard expectedEpoch == epoch, state.progress(in: unit)?.phase != .finished,
+              let sample = Self.tableCourseSample(unit, stopAt: nil) else { return false }
+        return commit {
+            var units = $0.tableCourse ?? [:]
+            units[unit.rawValue] = sample
+            $0.tableCourse = units
+        }
+    }
+
     private static func tableCourseSample(_ unit: TableCourseUnit, stopAt lesson: TableCourseLesson?)
         -> TableCourseProgress? {
         var sample = TableCourseProgress(unit: unit)
@@ -513,14 +524,52 @@ final class ProgressionModel {
 
     @discardableResult
     func beginCourseReview(_ scope: CourseReviewScope, expectedEpoch: UUID,
+                           replacingFinished: Bool = false,
+                           returnPoint: ReplayReturnPoint? = nil,
                            seed: UInt64 = UInt64.random(in: UInt64.min...UInt64.max)) -> Bool {
         guard expectedEpoch == epoch, unreadable == nil, saveError == nil else { return false }
-        if let current = state.courseReview { return current.scope == scope }
-        let eligible = CourseReviewSession.eligibleSkills(in: state, scope: scope, today: courseReviewDay)
+        if let returnPoint {
+            guard case .replay(let skill) = scope, canStartReplayQuestion(skill),
+                  state.quickPlaySessions.contains(where: {
+                      $0.id == returnPoint.sessionID && $0.hands.contains { $0.handID == returnPoint.handID }
+                  }) else { return false }
+        }
+        // Results waiting close when another review starts: their answers are already
+        // in the review history, and only one review is saved at a time. Results from
+        // before schema 20 are not in history, so they wait for Done instead.
+        var base = state
+        let closing = state.courseReview
+        if let closing {
+            let wantsNewQuestions = replacingFinished || returnPoint != nil
+            if closing.scope == scope && (closing.phase != .finished || !wantsNewQuestions) {
+                if let returnPoint { return saveReplayReturn(returnPoint, expectedEpoch: expectedEpoch) }
+                return true
+            }
+            guard closing.phase == .finished, closing.seed != state.reviewOpenAtUpgrade else { return false }
+            base.finishMasteryReview(closing)
+        }
+        let eligible = CourseReviewSession.eligibleSkills(in: base, scope: scope, today: courseReviewDay)
         guard let review = CourseReviewSession(scope: scope, eligibleSkills: eligible, seed: seed) else {
             return false
         }
-        return commit(startsDetailedTracking: false) { $0.courseReview = review }
+        return commit(startsDetailedTracking: false) {
+            if let closing {
+                $0.finishMasteryReview(closing)
+                $0.courseReviewCardDraft = nil
+            }
+            $0.courseReview = review
+            if let returnPoint { $0.replayReturn = returnPoint }
+        }
+    }
+
+    func canStartReplayQuestion(_ skill: CourseReviewSkill) -> Bool {
+        if let other = state.activeReviewSession, other.phase != .finished { return false }
+        let scope = CourseReviewScope.replay(skill)
+        if let review = state.courseReview {
+            if review.phase != .finished { return review.scope == scope }
+            if review.seed == state.reviewOpenAtUpgrade { return false }
+        }
+        return !CourseReviewSession.eligibleSkills(in: state, scope: scope, today: courseReviewDay).isEmpty
     }
 
     @discardableResult
@@ -530,8 +579,10 @@ final class ProgressionModel {
         var updated = previous
         if let choice, updated.selection != choice, !updated.apply(.select(choice)) { return false }
         guard updated.apply(action) else { return false }
+        let day = courseReviewDay
         return commit(startsDetailedTracking: false) {
             $0.courseReview = updated
+            $0.recordReviewAnswer(from: previous, to: updated, day: day)
             if action == .advance { $0.courseReviewCardDraft = nil }
         }
     }
@@ -553,6 +604,7 @@ final class ProgressionModel {
             $0.finishMasteryReview(previous)
             $0.courseReview = nil
             $0.courseReviewCardDraft = nil
+            if $0.reviewOpenAtUpgrade == previous.seed { $0.reviewOpenAtUpgrade = nil }
         }
     }
 
@@ -562,6 +614,21 @@ final class ProgressionModel {
 
     /// The one row Learn marks.
     var markedLesson: MarkedLesson? { Curriculum.markedLesson(in: state) }
+
+    /// The app's single answer to "what next?". Learn and Progress both read this.
+    func nextStep(for path: LearnPath) -> LearnNextStep {
+        LearnNextStep(state: state, courseDay: courseReviewDay,
+                      pairDay: PairLessonFollowUpProgress.localDay(at: pairLessonNow),
+                      legacyDue: dueConcepts().count, path: path)
+    }
+
+    /// Saves the replay frame an optional practice question leaves from.
+    @discardableResult
+    func saveReplayReturn(_ point: ReplayReturnPoint?, expectedEpoch: UUID) -> Bool {
+        guard expectedEpoch == epoch else { return false }
+        if state.replayReturn == point { return true }
+        return commit(startsDetailedTracking: false) { $0.replayReturn = point }
+    }
 
     /// Like the first lesson, the basics lesson is practice: finishing it writes only
     /// its marker.
@@ -640,7 +707,10 @@ final class ProgressionModel {
         var updated = previous
         let today = PairLessonFollowUpProgress.localDay(at: now ?? pairLessonNow)
         guard updated.apply(action, to: kind, today: today) else { return false }
-        return commit { $0.pairLessonFollowUp = updated }
+        return commit {
+            $0.recordPairFollowUp(kind, from: previous, to: updated, day: today)
+            $0.pairLessonFollowUp = updated
+        }
     }
 
     @discardableResult
@@ -650,7 +720,10 @@ final class ProgressionModel {
         guard expectedEpoch == epoch, state.pairLesson == previous else { return false }
         var updated = previous
         guard updated.restart(seed: seed) else { return false }
-        return commit { $0.pairLesson = updated }
+        return commit {
+            $0.keepCompletedPairAnswers(previous)
+            $0.pairLesson = updated
+        }
     }
 
     // MARK: - beginner sessions and durable summaries
@@ -1056,7 +1129,7 @@ final class ProgressionModel {
             return false
         }
         var table = PracticeTableState(seed: seed, styles: styles, handID: UUID().uuidString,
-                                       startingStack: startingStack, handLimit: handLimit)
+                                       startingStack: startingStack, handLimit: handLimit, knockouts: handLimit != nil)
         try table.advanceBots()
         let observation = observationIfSettled(table, now: now)
         return commit(keepFailedCandidate: false) { candidate in
@@ -1065,7 +1138,7 @@ final class ProgressionModel {
                 candidate.freePlayQuest = nil
             }
             candidate.tableState = table
-            candidate.captureQuickPlay(table)
+            candidate.saveQuickPlaySnapshot(table)
             if let observation { candidate.appendHandObservation(observation) }
         }
     }
@@ -1085,7 +1158,7 @@ final class ProgressionModel {
         let observation = observationIfSettled(table, now: now)
         return commit { candidate in
             candidate.tableState = table
-            candidate.captureQuickPlay(table)
+            candidate.saveQuickPlaySnapshot(table)
             if let observation { candidate.appendHandObservation(observation) }
         }
     }
@@ -1105,7 +1178,7 @@ final class ProgressionModel {
             candidate.captureQuickPlay(previous)
             candidate.tableState = table
             candidate.freePlayQuest?.beginNextHand()
-            candidate.captureQuickPlay(table)
+            candidate.saveQuickPlaySnapshot(table)
             if let observation { candidate.appendHandObservation(observation) }
         }
     }
@@ -1172,6 +1245,7 @@ final class ProgressionModel {
                                       now: Date) -> PracticeHandObservation? {
         guard let review = table.review else { return nil }
         return PracticeHandObservation(handID: review.handID, day: DayKey(now).raw,
+                                       rulesVersion: table.storedRulesVersion, policyVersion: table.storedPolicyVersion,
                                        voluntarilyEntered: review.learnerEnteredVoluntarily,
                                        raisedPreflop: review.learnerRaisedPreflop)
     }
@@ -1233,7 +1307,11 @@ final class ProgressionModel {
         let questSkip = environment["GT_TEST_FREE_PLAY_REVIEW_SAVE_FAILURE"] == "1"
             && state.freePlayQuest?.response == nil
             && candidate.freePlayQuest?.response.map { $0.category == nil } == true
-        guard gradedDecision || questSkip else { return }
+        let replayStart = environment["GT_TEST_REPLAY_SAVE_FAILURE"] == "start"
+            && state.courseReview == nil && candidate.courseReview != nil && candidate.replayReturn != nil
+        let replayDone = environment["GT_TEST_REPLAY_SAVE_FAILURE"] == "done"
+            && state.courseReview?.phase == .finished && state.replayReturn != nil && candidate.courseReview == nil
+        guard gradedDecision || questSkip || replayStart || replayDone else { return }
         tableSaveFailureConsumed = true
         throw CocoaError(.fileWriteUnknown)
     }

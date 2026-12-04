@@ -63,7 +63,7 @@ struct FreePlayQuestSheet: View {
                         labeledCards(language.text("내 카드", "Your cards"), question.hole)
                         VStack(spacing: GT.Space.compact) {
                             ForEach(question.choices, id: \.self) { choice in
-                                SecondaryCTAButton(title: categoryName(choice)) { onAnswer(choice) }
+                                SecondaryCTAButton(title: FreeTableWords.handCategory(choice, language: language)) { onAnswer(choice) }
                                     .accessibilityIdentifier("free-quest-choice-\(choice)")
                                     .disabled(saveBlocked)
                             }
@@ -111,13 +111,57 @@ struct FreePlayQuestSheet: View {
             FreePlayCardRow(cards: cards)
         }
     }
+}
 
-    private func categoryName(_ category: Int) -> String {
-        let korean = ["하이 카드", "원 페어", "투 페어", "트리플", "스트레이트", "플러시",
-                      "풀 하우스", "포카드", "스트레이트 플러시"]
-        let english = ["High card", "One pair", "Two pair", "Three of a kind", "Straight", "Flush",
-                       "Full house", "Four of a kind", "Straight flush"]
-        return language.text(korean[category], english[category])
+struct FreePotBreakdown: View {
+    @Environment(\.learningLanguage) private var language
+    let review: PracticeTableReview
+
+    var body: some View {
+        let winners = review.payouts.indices.filter { review.payouts[$0] > 0 }
+        DisclosureGroup(language.text("팟 내역", "Pot breakdown")) {
+            let pots = review.displayedPots
+            ForEach(pots.indices, id: \.self) { index in
+                let pot = pots[index]
+                let names = pot.winners.map(seatName).joined(separator: ", ")
+                let label = index == 0 ? language.text("메인 팟", "Main pot")
+                    : language.text("사이드 팟 \(index)", "Side pot \(index)")
+                Text(language.text("\(label) \(pot.amount)칩 · \(names)", "\(label) \(pot.amount) chips · \(names)"))
+                    .font(GT.body(14)).fixedSize(horizontal: false, vertical: true)
+                if review.splitUsesBoard(pot) {
+                    Text(language.text("공용 카드 다섯 장으로 무승부예요.", "The winners play the five shared cards."))
+                        .font(GT.body(14)).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            ForEach(review.refunds.indices.filter { review.refunds[$0] > 0 }, id: \.self) { seat in
+                let amount = review.refunds[seat]
+                Text(language.text("\(seatName(seat)) · \(amount)칩 반환", "\(seatName(seat)) · \(amount) chips returned"))
+                    .font(GT.body(14)).fixedSize(horizontal: false, vertical: true)
+            }
+            ForEach(winners, id: \.self) { seat in
+                Text(winnerLine(seat))
+                    .font(GT.body(14)).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .font(GT.semibold(14)).foregroundStyle(GT.inkSecondary)
+        .accessibilityIdentifier("free-pot-breakdown")
+    }
+
+    private func seatName(_ seat: Int) -> String {
+        FreeTableWords.seatName(seat, language: language)
+    }
+
+    private func winnerLine(_ seat: Int) -> String {
+        let name = seatName(seat)
+        let paid = review.contributions[seat]
+        let won = review.payouts[seat]
+        let pot = language.text("낸 칩 \(paid) · 받은 팟 \(won)", "Paid \(paid) chips · Won \(won) chips")
+        guard FreeTableView.wentToShowdown(review), review.board.count == 5,
+              let cards = Card.parse((review.holeCards[seat] + review.board).joined()), cards.count == 7 else {
+            return "\(name) · \(pot)"
+        }
+        let hand = DrillTerms.hand(bestHand(cards), in: language)
+        return "\(name) · \(pot) · \(hand)"
     }
 }
 
@@ -144,6 +188,7 @@ struct FreePlayReviewSheet: View {
                 let delta = net > 0 ? "+\(net)" : "\(net)"
                 Text(language.text("내 칩 \(delta)", "Your chips \(delta)"))
                     .font(GT.semibold(16).monospacedDigit())
+                FreePotBreakdown(review: review)
                 if let showdown = review.bestFiveShowdownPair,
                    review.holeCards.indices.contains(showdown.winner),
                    let cards = Card.parse((review.holeCards[showdown.winner] + review.board).joined()), cards.count == 7 {

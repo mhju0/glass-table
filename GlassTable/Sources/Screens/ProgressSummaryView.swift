@@ -20,7 +20,8 @@ struct ProgressSummaryView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if overview.hasHistory {
+            if overview.hasSkillPractice {
+                SectionLabel(text: language.text("기술 연습", "Skill practice"), onDark: true)
                 if hasReview || overview.isReturning { nextAction }
                 hero
                 weekLine
@@ -32,6 +33,12 @@ struct ProgressSummaryView: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 8)
                 journal
+            } else if overview.hasHistory {
+                Text(language.text("푼 레슨과 복습 문제는 학습 기록에서 볼 수 있어요. 기술 연습을 시작하면 여기에 연습한 날과 기술 단계가 보여요.",
+                                   "Your lesson and review answers are in Progress. Play a skill round to see your practice days and skill stages here."))
+                    .font(GT.body(16)).foregroundStyle(GT.onFeltSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("activity-course-only")
             } else {
                 startCard
             }

@@ -21,7 +21,7 @@ struct LessonProgressSegments: View {
             }
         }
         .frame(height: 5)
-        .animation(reduceMotion ? nil : GT.Motion.fade, value: completed)
+        .animation(reduceMotion ? nil : GT.Motion.lessonProgress, value: completed)
         .accessibilityHidden(true)
     }
 }

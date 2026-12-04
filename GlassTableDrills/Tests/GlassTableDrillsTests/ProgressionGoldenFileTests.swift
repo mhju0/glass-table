@@ -32,7 +32,8 @@ final class ProgressionGoldenFileTests: XCTestCase {
                                    "schema12-expanded-course", "schema13-elective-drafts",
                                    "schema14-mastery-review-draft", "schema15-spaced-review-draft",
                                    "schema16-journey-review-draft", "schema17-free-play-quest",
-                                   "schema18-card-ownership-draft"]
+                                   "schema18-card-ownership-draft", "schema19-quick-game-knockouts",
+                                   "schema20-review-history", "schema21-pair-evidence"]
 
     private func fixture(_ name: String) throws -> Data {
         let url = try XCTUnwrap(Bundle.module.url(forResource: name, withExtension: "json",
@@ -51,8 +52,145 @@ final class ProgressionGoldenFileTests: XCTestCase {
             .filter { $0.lastPathComponent.contains(marker) }
     }
 
-    func testCurrentSchemaVersionIsEighteen() {
-        XCTAssertEqual(ProgressState.currentSchemaVersion, 18)
+    func testCurrentSchemaVersionIsTwentyOne() {
+        XCTAssertEqual(ProgressState.currentSchemaVersion, 21)
+    }
+
+    func testSchemaTwentyKeepsReviewHistoryAndReplayReturnAndSchemaNineteenIsBackedUp() throws {
+        guard case let .loaded(state) = try store(with: fixture("schema20-review-history")).load() else {
+            return XCTFail("schema 20 must load")
+        }
+        XCTAssertEqual(state.reviewHistory?.count, 3)
+        XCTAssertEqual(state.reviewHistory?.first?.reviewSkill, .privateCards)
+        XCTAssertEqual(state.replayReturn, ReplayReturnPoint(sessionID: try XCTUnwrap(state.quickPlaySessions.first?.id), handID: "first-hand", page: 1))
+        XCTAssertEqual(try files(containing: "schema-20-").map { try Data(contentsOf: $0) }, [try fixture("schema20-review-history")])
+
+        try freshDirectory()
+        let previous = try fixture("schema19-quick-game-knockouts")
+        let s = try store(with: previous)
+        guard case let .loaded(upgraded) = s.load() else { return XCTFail("schema 19 must load") }
+        XCTAssertNil(upgraded.reviewHistory)
+        XCTAssertNil(upgraded.replayReturn)
+        XCTAssertNil(upgraded.reviewOpenAtUpgrade)
+        XCTAssertEqual(try files(containing: "schema-19-").map { try Data(contentsOf: $0) }, [previous])
+
+        try freshDirectory()
+        guard case let .loaded(open) = try store(with: fixture("schema16-journey-review-draft")).load(),
+              let review = open.courseReview else { return XCTFail("schema 16 must load with its review") }
+        XCTAssertEqual(open.reviewOpenAtUpgrade, review.seed, "a review open at the upgrade keeps its results")
+
+        var invalid = state
+        invalid.replayReturn = ReplayReturnPoint(sessionID: "s", handID: "", page: 1)
+        try freshDirectory()
+        XCTAssertThrowsError(try store(with: Data()).importData(JSONEncoder().encode(invalid)))
+    }
+
+    func testSchemaEighteenCannotContainKnockoutObservations() throws {
+        let observation = PracticeHandObservation(handID: "knockout", day: "2026-12-01",
+            rulesVersion: PracticeTableState.knockoutRulesVersion,
+            voluntarilyEntered: true, raisedPreflop: false)
+        let invalid = ProgressState(schemaVersion: 18, recentHands: [observation])
+        let bytes = try JSONEncoder().encode(invalid)
+        let store = try store(with: bytes)
+        XCTAssertThrowsError(try store.importData(bytes))
+        XCTAssertEqual(try Data(contentsOf: store.url), bytes)
+        XCTAssertTrue(try files(containing: "schema-18-").isEmpty)
+    }
+
+    func testUpgradeArchivesALegacyTerminalQuickGameOnceAndBacksUpOriginal() throws {
+        var table = PracticeTableState(seed: 31, styles: [.station], handID: "legacy-final",
+                                       startingStack: 40, handLimit: 1)
+        try table.advanceBots()
+        while table.review == nil {
+            try table.apply(table.legalActions.contains(.call) ? .call : .check,
+                            actionID: "legacy-\(table.events.count)")
+            try table.advanceBots()
+        }
+        var previous = ProgressState(schemaVersion: 18, tableState: table)
+        previous.captureQuickPlay(table)
+        let archiveID = try XCTUnwrap(previous.activeQuickPlaySessionID)
+        let bytes = try JSONEncoder().encode(previous)
+        let store = try store(with: bytes)
+        guard case let .loaded(upgraded) = store.load() else { return XCTFail("schema 18 must load") }
+        XCTAssertEqual(upgraded.tableState, table)
+        XCTAssertNil(upgraded.activeQuickPlaySessionID)
+        XCTAssertEqual(upgraded.quickPlaySessions.map(\.id), [archiveID])
+        XCTAssertEqual(upgraded.quickPlaySessions.first?.hands, [table])
+        XCTAssertNotNil(upgraded.quickPlaySessions.first?.endReason)
+        XCTAssertEqual(try files(containing: "schema-18-").map { try Data(contentsOf: $0) }, [bytes])
+        guard case let .loaded(reloaded) = store.load() else { return XCTFail("upgraded game must load") }
+        XCTAssertEqual(reloaded, upgraded)
+    }
+
+    func testUpgradeArchivesLegacyFinishedTableBeyondTheOriginalArchiveLimit() throws {
+        var table = PracticeTableState(seed: 31, styles: [.station], handID: "legacy-0", handLimit: 101)
+        for hand in 0..<101 {
+            try table.advanceBots()
+            while table.review == nil {
+                try table.apply(table.legalActions.contains(.fold) ? .fold : .check,
+                                actionID: "legacy-action-\(table.events.count)")
+                try table.advanceBots()
+            }
+            if table.isGameOver { break }
+            try table.nextHand(handID: "legacy-\(hand + 1)")
+        }
+        XCTAssertTrue(table.isGameOver)
+        let bytes = try JSONEncoder().encode(ProgressState(schemaVersion: 18, tableState: table))
+        let store = try store(with: bytes)
+        guard case let .loaded(upgraded) = store.load() else { return XCTFail("legacy table must still load") }
+        XCTAssertEqual(upgraded.tableState, table)
+        XCTAssertEqual(upgraded.quickPlaySessions.first?.hands, [table])
+        XCTAssertEqual(upgraded.finishedQuickPlaySession, upgraded.quickPlaySessions.first)
+        XCTAssertEqual(try files(containing: "schema-18-").map { try Data(contentsOf: $0) }, [bytes])
+        var replaced = upgraded
+        replaced.finishQuickPlay(table)
+        let next = PracticeTableState(seed: 42, startingStack: 40, handLimit: 10, knockouts: true)
+        replaced.tableState = next
+        replaced.saveQuickPlaySnapshot(next)
+        try store.save(replaced)
+        guard case let .loaded(reopened) = store.load() else { return XCTFail("replacement must load") }
+        XCTAssertEqual(reopened.tableState, next)
+        XCTAssertEqual(reopened.quickPlaySessions.first?.hands, [table])
+    }
+
+    func testArchiveBackfillSkipsAnOtherwiseReadableSaveNearTheFileLimit() throws {
+        let id = String(repeating: "h", count: 6_000_000)
+        var table = PracticeTableState(seed: 97, styles: [.tag], handID: id,
+                                       startingStack: 40, handLimit: 1)
+        try table.apply(.fold, actionID: "fold")
+        let previous = ProgressState(schemaVersion: 18, tableState: table)
+        let bytes = try JSONEncoder().encode(previous)
+        XCTAssertLessThan(bytes.count, ProgressionStore.maximumFileBytes)
+        let store = try store(with: bytes)
+        guard case let .loaded(upgraded) = store.load() else { return XCTFail("legacy table must load") }
+        XCTAssertEqual(upgraded.tableState, table)
+        XCTAssertTrue(upgraded.quickPlaySessions.isEmpty)
+        XCTAssertEqual(upgraded.finishedQuickPlaySession?.hands, [table])
+    }
+
+    func testArchiveBackfillKeepsEverySavedGameAtTheRetentionLimit() throws {
+        func settledTable(_ id: String) throws -> PracticeTableState {
+            var table = PracticeTableState(seed: 97, styles: [.tag], handID: id,
+                                           startingStack: 40, handLimit: 1)
+            try table.apply(.fold, actionID: "fold")
+            return table
+        }
+
+        var state = ProgressState(schemaVersion: 18)
+        for game in 0..<ProgressState.quickPlayCompletedSessionCap {
+            let table = try settledTable("game-\(game)")
+            state.tableState = table
+            state.saveQuickPlaySnapshot(table)
+        }
+        let terminal = try settledTable("old-open-final")
+        state.tableState = terminal
+        state.captureQuickPlay(terminal)
+        let bytes = try JSONEncoder().encode(state)
+        let store = try store(with: bytes)
+        guard case let .loaded(upgraded) = store.load() else { return XCTFail("legacy table must load") }
+        XCTAssertEqual(upgraded.quickPlaySessions, state.quickPlaySessions)
+        XCTAssertEqual(upgraded.finishedQuickPlaySession?.hands, [terminal])
+        XCTAssertEqual(upgraded.finishedQuickPlaySession?.endReason, .completed)
     }
 
     func testEveryFixtureLoadsValidatesRoundTripsAndRegrades() throws {
@@ -105,7 +243,8 @@ final class ProgressionGoldenFileTests: XCTestCase {
                                    "schema10-course-review-correction", "schema11-table-course-drafts",
                                    "schema12-expanded-course", "schema13-elective-drafts",
                                    "schema14-mastery-review-draft", "schema15-spaced-review-draft", "schema16-journey-review-draft",
-                                   "schema17-free-play-quest", "schema18-card-ownership-draft"].contains(name) ? 0 : 3
+                                   "schema17-free-play-quest", "schema18-card-ownership-draft", "schema19-quick-game-knockouts",
+                                   "schema20-review-history", "schema21-pair-evidence"].contains(name) ? 0 : 3
             XCTAssertEqual(regraded, expectedRegrades, name)
 
             // No key the old build wrote is lost when the current build saves it.
@@ -354,6 +493,7 @@ final class ProgressionGoldenFileTests: XCTestCase {
         }
         var expected = try JSONDecoder().decode(ProgressState.self, from: original)
         expected.schemaVersion = ProgressState.currentSchemaVersion
+        expected.reviewHistory = [.init(day: nil, source: .pairFollowUp, skill: .pairComparison, firstTry: true, correct: false)]
         let backups = try files(containing: "schema-7-")
         XCTAssertEqual(backups.count, 1)
         XCTAssertEqual(try Data(contentsOf: XCTUnwrap(backups.first)), original)
@@ -391,6 +531,31 @@ final class ProgressionGoldenFileTests: XCTestCase {
         XCTAssertEqual(restoredFollowUp.attempt(for: .review)?.selection, review.selection)
         XCTAssertEqual(restoredFollowUp.attempt(for: .review)?.revealed, true)
         XCTAssertEqual(try files(containing: "schema-"), backups)
+    }
+
+    func testSchemaTwentyOnePairEvidenceRoundTripsAndOlderFileRejectsNewMeanings() throws {
+        let bytes = try fixture("schema21-pair-evidence")
+        let s = try store(with: bytes)
+        guard case let .loaded(state) = s.load() else { return XCTFail("schema 21 must load") }
+        XCTAssertEqual(try s.importData(bytes), state)
+        XCTAssertEqual(try s.importData(s.exportData()), state)
+        XCTAssertTrue(try files(containing: "schema-").isEmpty)
+        let evidence = LearningEvidence(state: state)
+        XCTAssertEqual(evidence.lessonFirstAnswers, .init(right: 14, total: 14))
+        XCTAssertEqual(evidence.pairLessonAnswersWithHelp, 2)
+        XCTAssertEqual(evidence.pairSoloAnswers, 16)
+        XCTAssertEqual(evidence.reviewFirstAnswers, .init(right: 0, total: 1))
+        XCTAssertTrue(evidence.includesUndatedReviews)
+
+        var invalid = state
+        invalid.schemaVersion = 20
+        XCTAssertThrowsError(try s.importData(JSONEncoder().encode(invalid)))
+        invalid.priorPairLessonAnswers = nil
+        XCTAssertThrowsError(try s.importData(JSONEncoder().encode(invalid)))
+        invalid.schemaVersion = 21
+        invalid.reviewHistory = [.init(day: nil, source: .courseReview, skill: .d5, firstTry: true, correct: true)]
+        XCTAssertThrowsError(try s.importData(JSONEncoder().encode(invalid)))
+        XCTAssertEqual(try Data(contentsOf: s.url), bytes)
     }
 
     func testSchemaSixFileWithFollowUpRequiresRecovery() throws {
@@ -527,6 +692,7 @@ final class ProgressionGoldenFileTests: XCTestCase {
         XCTAssertEqual(review.retryCount, 1)
         XCTAssertEqual(review.setCount, 2)
         expected.courseReview = review
+        expected.reviewOpenAtUpgrade = 104
         XCTAssertEqual(state, expected)
     }
 
@@ -691,6 +857,7 @@ final class ProgressionGoldenFileTests: XCTestCase {
         guard case let .loaded(state) = s.load() else { return XCTFail("schema 16 must load") }
         var expected = try JSONDecoder().decode(ProgressState.self, from: bytes)
         expected.schemaVersion = ProgressState.currentSchemaVersion
+        expected.reviewOpenAtUpgrade = 5
         XCTAssertEqual(state, expected)
         XCTAssertEqual(try files(containing: "schema-16-").map { try Data(contentsOf: $0) }, [bytes])
         XCTAssertNil(state.freePlayQuest)
@@ -715,7 +882,7 @@ final class ProgressionGoldenFileTests: XCTestCase {
         let bytes = try fixture("schema17-free-play-quest")
         let s = try store(with: bytes)
         guard case let .loaded(state) = s.load() else { return XCTFail("schema 17 must load") }
-        XCTAssertEqual(state.schemaVersion, 18)
+        XCTAssertEqual(state.schemaVersion, ProgressState.currentSchemaVersion)
         XCTAssertEqual(try Data(contentsOf: XCTUnwrap(try files(containing: "schema-17-").first)), bytes)
         XCTAssertEqual(state.freePlayQuest?.correct, 1)
         XCTAssertEqual(state.freePlayQuest?.response?.handID, state.tableState?.handID)

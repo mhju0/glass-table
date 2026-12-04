@@ -111,6 +111,7 @@ public enum CourseReviewScope: Codable, Equatable, Hashable, Sendable {
     case unitB
     case tableUnit(TableCourseUnit)
     case lesson(CourseReviewSkill)
+    case replay(CourseReviewSkill)
     case spacedMastery
     case journeyPractice
 
@@ -122,7 +123,7 @@ public enum CourseReviewScope: Codable, Equatable, Hashable, Sendable {
         case .unitA: language.text("A단원 복습", "Unit A review")
         case .unitB: language.text("B단원 복습", "Unit B review")
         case .tableUnit(let unit): unit.title(in: language)
-        case .lesson(let skill): skill.lessonTitle(in: language)
+        case .lesson(let skill), .replay(let skill): skill.lessonTitle(in: language)
         }
     }
 
@@ -137,6 +138,7 @@ public enum CourseReviewScope: Codable, Equatable, Hashable, Sendable {
         case .tableUnit(.priceChance): skill == .d5 || skill.tableLesson?.unit == .priceChance
         case .tableUnit(let unit): skill.tableLesson?.unit == unit
         case .lesson(let entry): entry.lessonObjectives.contains(skill)
+        case .replay(let entry): (entry == .d5 || entry == .bestFive) && skill == entry
         }
     }
 }
@@ -314,7 +316,7 @@ public struct CourseReviewSession: Codable, Equatable, Sendable {
     private static func scheduledSkills(scope: CourseReviewScope, skills: [CourseReviewSkill],
                                         rng: inout SplitMix64) -> [CourseReviewSkill] {
         switch scope {
-        case .lesson:
+        case .lesson, .replay:
             return skills
         case .unitA, .unitB, .tableUnit, .spacedMastery, .journeyPractice:
             return shuffledSkills(skills, rng: &rng)
@@ -487,6 +489,7 @@ public struct CourseReviewSession: Codable, Equatable, Sendable {
     }
 
     public func isValid(in state: ProgressState) -> Bool {
+        if case .replay = scope, state.schemaVersion < 21 { return false }
         if case .tableUnit(let unit) = scope, state.schemaVersion < unit.minimumSchemaVersion {
             return false
         }

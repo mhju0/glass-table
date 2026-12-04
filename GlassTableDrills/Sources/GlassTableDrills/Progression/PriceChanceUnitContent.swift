@@ -68,10 +68,10 @@ enum PriceChanceUnitContent {
             ]
         case .h3:
             [
-                threshold("H3-example", Price(20, 0, 10), worked: true),
-                threshold("H3-01", Price(40, 10, 20)),
-                threshold("H3-02", Price(36, 0, 12)),
-                threshold("H3-03", Price(30, 5, 35)),
+                threshold("H3-example", Price(20, 0, 10), hand: "AsQh", board: "Kc7d5s2h", worked: true),
+                threshold("H3-01", Price(40, 10, 20), hand: "JsJh", board: "Ah8d7c3s"),
+                threshold("H3-02", Price(36, 0, 12), hand: "9s8s", board: "Th7c2d4h"),
+                threshold("H3-03", Price(30, 5, 35), hand: "Ad4c", board: "Ac9s6h3c"),
             ]
         case .h4:
             [
@@ -129,9 +129,9 @@ enum PriceChanceUnitContent {
             ]
         case .h3:
             [
-                threshold("H3-review-01", Price(80, 0, 10)),
-                threshold("H3-review-02", Price(10, 5, 35)),
-                threshold("H3-review-03", Price(38, 9, 16)),
+                threshold("H3-review-01", Price(80, 0, 10), hand: "KcKh", board: "QcTd3h9s"),
+                threshold("H3-review-02", Price(10, 5, 35), hand: "7c7d", board: "Qs6s2c4d"),
+                threshold("H3-review-03", Price(38, 9, 16), hand: "Ts9d", board: "Jc8s3hAh"),
             ]
         case .h4:
             [
@@ -192,18 +192,31 @@ enum PriceChanceUnitContent {
         )
     }
 
-    private static func threshold(_ id: String, _ price: Price, worked: Bool = false) -> TableCourseActivity {
+    private static func threshold(_ id: String, _ price: Price, hand: String, board: String,
+                                  worked: Bool = false) -> TableCourseActivity {
         let wrongPotPercent = (100 * price.cost + price.now / 2) / price.now
         let complement = 1000 - 1000 * price.cost / price.final
         let options = [price.breakEvenShare, percent(wrongPotPercent * 10), percent(complement)]
             .map { Copy($0, $0) }
+        let largerBet = Price(price.earlier, price.paid, price.facing * 2)
+        let walkthrough = worked ? Copy(
+            "벳 전 팟은 \(price.earlier)칩이에요. 상대가 \(price.facing)칩을 벳해서 지금 팟은 \(price.now)칩이에요. ",
+            "The pot starts at \(price.earlier) chips. The opponent bets \(price.facing), making the current pot \(price.now) chips. "
+        ) : Copy("", "")
+        let comparison = worked ? Copy(
+            " 같은 카드에서 상대가 처음부터 \(largerBet.facing)칩을 벳하면 지금 팟은 \(largerBet.now)칩이에요. \(largerBet.cost)칩을 콜하면 팟이 \(largerBet.final)칩이 돼요. 본전에 필요한 몫이 더 커져요. \(largerBet.equation).",
+            " On the same cards, suppose the opponent bets \(largerBet.facing) instead. The current pot is \(largerBet.now) chips. Call \(largerBet.cost) and the final pot is \(largerBet.final) chips. You need a larger share. \(largerBet.equation)."
+        ) : Copy("", "")
         return question(
             id, title: Copy("손익분기점 구하기", "Find the break-even share"),
-            prompt: Copy("콜한 뒤 팟에서 평균적으로 얼마만큼 가져와야 콜에 쓴 칩을 돌려받을까요?",
-                         "On average, what share of the final pot would earn back the chips you spend to call?"),
-            rows: [price.potRow, price.callRow], choices: options, answer: 0,
-            explanation: Copy("콜하면 팟은 칩 \(price.final)개가 돼요. 콜에 쓴 칩을 돌려받으려면 팟에서 \(price.breakEvenShare)를 가져와야 해요. \(price.equation).",
-                              "Calling makes the pot \(price.final) chips. Divide the cost by the final pot to get the break-even share. \(price.equation)."),
+            prompt: Copy("\(finalModel.text(in: .korean)) 콜한 뒤 팟에서 평균적으로 얼마만큼 가져와야 콜에 쓴 칩을 돌려받을까요?",
+                         "\(finalModel.text(in: .english)) On average, what share of the final pot would earn back the chips you spend to call?"),
+            rows: [price.potRow, price.callRow], cards: Card.parse(hand)!, board: Card.parse(board)!,
+            choices: options, answer: 0,
+            explanation: Copy(
+                "\(walkthrough.text(in: .korean))콜하면 팟은 \(price.final)칩이 돼요. 콜에 쓴 칩을 돌려받으려면 팟의 \(price.breakEvenShare)에 해당하는 몫이 필요해요. \(price.equation).\(comparison.text(in: .korean))",
+                "\(walkthrough.text(in: .english))Calling makes the pot \(price.final) chips. Divide the cost by the final pot to get the break-even share. \(price.equation).\(comparison.text(in: .english))"
+            ),
             worked: worked
         )
     }

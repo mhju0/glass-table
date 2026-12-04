@@ -46,12 +46,12 @@ final class DeviceFeedbackSettingsTests: XCTestCase {
 
     private struct Words {
         let tabs: [String], settings: String, learn: String
-        static let english = Words(tabs: ["Learn", "Play", "Progress", "Settings"],
-                                   settings: "Play & feedback",
-                                   learn: "More to try")
-        static let korean = Words(tabs: ["배우기", "플레이", "기록", "설정"],
-                                  settings: "플레이와 피드백",
-                                  learn: "더 해보기")
+        static let english = Words(tabs: ["Learn", "Play", "Settings"],
+                                   settings: "Language and display",
+                                   learn: "Browse elective lessons")
+        static let korean = Words(tabs: ["배우기", "플레이", "설정"],
+                                  settings: "언어와 화면",
+                                  learn: "선택 레슨 보기")
     }
 
     /// The whole app follows the switch at once: the tab bar, the Settings screen and
@@ -71,17 +71,18 @@ final class DeviceFeedbackSettingsTests: XCTestCase {
         capture("settings-after-switch-to-\(name)", app)
         let tabs = app.tabBars.buttons
         tabs.element(boundBy: 0).tap()
-        let learnSwitched = app.staticTexts[now.learn].waitForExistence(timeout: 5)
+        let elective = app.buttons["learn-elective-lessons"]
+        let learnSwitched = elective.waitForExistence(timeout: 5) && elective.label == now.learn
         capture("learn-after-switch-to-\(name)", app)
         XCTAssertTrue(settingsSwitched, "Settings did not switch to \(name)", file: file, line: line)
         XCTAssertTrue(learnSwitched, "Learn did not switch to \(name)", file: file, line: line)
-        XCTAssertFalse(app.staticTexts[old.learn].exists, file: file, line: line)
+        XCTAssertNotEqual(elective.label, old.learn, file: file, line: line)
         for (label, stale) in zip(now.tabs, old.tabs) {
             XCTAssertTrue(tabs[label].exists, "Tab \(label) missing after switching to \(name)",
                           file: file, line: line)
             XCTAssertFalse(tabs[stale].exists, file: file, line: line)
         }
-        tabs.element(boundBy: 3).tap()
+        tabs.element(boundBy: 2).tap()
         XCTAssertTrue(app.staticTexts[now.settings].waitForExistence(timeout: 5), file: file, line: line)
         XCTAssertFalse(app.staticTexts[old.settings].exists, file: file, line: line)
     }

@@ -55,7 +55,7 @@ struct FreeTableView: View {
     @State private var replaySpeed = 1.0
     @State private var lastActionCommit = -Double.infinity
     @State private var handAdvanceLocked = false
-    @ScaledMetric(relativeTo: .body) private var resultProseHeight = 51
+    @ScaledMetric(relativeTo: .body) private var resultProseHeight = 110
     @ScaledMetric(relativeTo: .title) private var resultNetHeight = 36
     @ScaledMetric(relativeTo: .title2) private var raiseAmountHeight = 36
     @ScaledMetric(relativeTo: .body) private var frontTitleMetric = 18
@@ -230,7 +230,8 @@ struct FreeTableView: View {
         }
         .fullScreenCover(isPresented: $showCoach) {
             if let table = presentationTable {
-                FreeTableHandCoachView(table: table) { showCoach = false }
+                let session = model.state.quickPlaySessions.first { $0.hands.contains(table) }
+                FreeTableHandCoachView(table: table, sessionID: session?.id) { showCoach = false }
             }
         }
         .fullScreenCover(isPresented: $showGameReview) {
@@ -264,8 +265,13 @@ struct FreeTableView: View {
     }
 
     private var currentReviewSessions: [QuickPlaySession] {
-        let saved = model.state.quickPlaySessions.filter {
-            $0.id == model.state.activeQuickPlaySessionID && !$0.hands.isEmpty
+        if let table = presentationTable, table.isGameOver, model.state.tableState?.handID == table.handID,
+           let finished = model.state.finishedQuickPlaySession {
+            return [finished]
+        }
+        let saved = model.state.quickPlaySessions.filter { session in
+            !session.hands.isEmpty && (session.id == model.state.activeQuickPlaySessionID
+                || presentationTable.map { session.hands.last?.handID == $0.handID } == true)
         }
         if !saved.isEmpty { return saved }
         guard let table = presentationTable, table.handLimit != nil, table.review != nil else { return [] }
@@ -308,19 +314,18 @@ struct FreeTableView: View {
                 ? max(0, canPinActions ? actionLimit : limit)
                 : hintIsOpen ? max(0, availableHeight - 160) : nil
             Group {
-                if typeSize.isAccessibilitySize || hintIsOpen {
-                    ScrollView {
-                        VStack(spacing: 0) {
-                            tableSurface(table).padding(.horizontal, 8)
-                        }
-                    }
-                    .accessibilityIdentifier("free-table-scroll")
-                } else {
-                    VStack(spacing: 0) {
+                if typeSize.isAccessibilitySize {
+                    scrollableTable(table)
+                } else if hintIsOpen || table.review != nil {
+                    ViewThatFits(in: .vertical) {
                         tableSurface(table, fillsHeight: true)
                             .padding(.horizontal, 8).padding(.bottom, 12)
-                            .frame(maxHeight: .infinity, alignment: .top)
+                        scrollableTable(table)
                     }
+                } else {
+                    tableSurface(table, fillsHeight: true)
+                        .padding(.horizontal, 8).padding(.bottom, 12)
+                        .frame(maxHeight: .infinity, alignment: .top)
                 }
             }
             .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -369,6 +374,14 @@ struct FreeTableView: View {
         })
     }
 
+    private func scrollableTable(_ table: PracticeTableState) -> some View {
+        ScrollView {
+            tableSurface(table).padding(.horizontal, 8).padding(.bottom, 12)
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .accessibilityIdentifier("free-table-scroll")
+    }
+
     private func openQuest(_ table: PracticeTableState) {
         guard presentationTable?.handID == table.handID, !isReplaying(table),
               model.saveError == nil else { return }
@@ -376,7 +389,11 @@ struct FreeTableView: View {
     }
 
     private func title(_ table: PracticeTableState) -> String {
-        let players = switch table.seatCount {
+        let remaining = table.remainingPlayers(settled: !isReplaying(table) && table.street == .finished)
+        let players = switch remaining {
+        case 1: language.text("한 명 남음", "1 player left")
+        case let count where count < table.seatCount:
+            language.text("\(count)명 남음", "\(count) players left")
         case 2: language.text("두 명", "Two players")
         case 3: language.text("세 명", "Three players")
         default: language.text("네 명", "Four players")
@@ -434,8 +451,12 @@ struct FreeTableView: View {
         default: [.bottomTrailing, .bottomLeading, .topLeading, .topTrailing]
         }
         let review = frame.settled ? table.review : nil
+        let out = table.isOut(seat, settled: frame.settled)
+        let alreadyOut = table.isOut(seat, settled: false)
         let hand: TableSeat.Hand
-        if let projection, !projection.visuals.exposed.contains(seat), !(frame.settled && revealFolded) {
+        if alreadyOut {
+            hand = .none
+        } else if let projection, !projection.visuals.exposed.contains(seat), !(frame.settled && revealFolded) {
             hand = .faceDown
         } else if let projection, projection.visuals.exposed.contains(seat) {
             hand = .faceUp(projection.visibleHole[seat].highCardFirst.compactMap(Card.init))
@@ -449,7 +470,9 @@ struct FreeTableView: View {
         let won = review?.pots.contains { $0.winners.contains(seat) } == true
         let style = table.computerSeats.first(where: { $0.seat == seat })?.style
         let status: String?
-        if projection?.oddAward.contains(seat) == true {
+        if out {
+            status = language.text("탈락", "Out")
+        } else if projection?.oddAward.contains(seat) == true {
             status = "+1"
         } else if let amount = projection?.refilling[seat] {
             status = language.text("+\(amount) 채움", "+\(amount) refill")
@@ -501,7 +524,7 @@ struct FreeTableView: View {
             isFolded: frame.folded[seat],
             isDealer: table.dealer == seat && projection?.visuals.dealerMoving != true,
             hand: hand,
-            stack: frame.stacks[seat],
+            stack: out ? nil : frame.stacks[seat],
             committed: frame.streetCommitted[seat],
             isHero: seat == 0)
     }
@@ -588,9 +611,9 @@ struct FreeTableView: View {
         if !isReplaying(table), table.review != nil {
             // The result body scrolls, so it has no natural height to measure live.
             VStack(alignment: .leading, spacing: 12) {
-                dockHeader(language.text("핸드가 끝났어요", "Hand over"), warning: nil)
+                dockHeader(dockTitle(table), warning: nil)
                 resultBody(netText: language.text("+100칩", "+100 chips"), positive: true,
-                           onNext: {}, onReview: {}, onChange: {},
+                           gameOver: table.isGameOver, onNext: {}, onReview: {}, onChange: {},
                            quest: awaitsQuestAnswer(table) ? (table.handNumber + 1, {}) : nil) { Color.clear }
             }
         } else {
@@ -705,15 +728,14 @@ struct FreeTableView: View {
             let frame = table.frame(after: shownCount(table))
             let live = frame.folded.indices.filter { !frame.folded[$0] }
             let funded = live.filter { frame.stacks[$0] > 0 }
-            let shownBet = max(frame.street == .preflop ? 2 : 0, frame.streetCommitted.max() ?? 0)
+            let shownBet = frame.streetWager
             let runningOut = live.count > 1 && funded.count <= 1
                 && funded.allSatisfy { frame.streetCommitted[$0] >= shownBet }
             return runningOut ? language.text("끝까지 펼쳐요", "Running it out")
                 : language.text("카드를 나눠요", "Dealing")
         }
-        return table.review == nil ? language.text("선택할 차례", "Your turn")
-            : table.isGameOver ? language.text("게임이 끝났어요", "Game over")
-            : language.text("핸드가 끝났어요", "Hand over")
+        guard let review = table.review else { return language.text("선택할 차례", "Your turn") }
+        return resultHeadline(review, table: table)
     }
 
     private func warning(_ table: PracticeTableState) -> String? {
@@ -1159,32 +1181,22 @@ struct FreeTableView: View {
         let net = review.endingStacks[0] - review.startingStacks[0]
         let text = net > 0 ? language.text("+\(net)칩", "+\(net) chips")
             : net < 0 ? language.text("−\(-net)칩", "−\(-net) chips") : language.text("±0칩", "±0 chips")
-        let winners = (0..<table.seatCount).filter { review.payouts[$0] > 0 }
         return resultBody(netText: text, positive: net > 0, gameOver: table.isGameOver, onNext: {
             continueAfterHand(table)
         }, onReview: {
             requestReview(.recap, table: table)
         }, onChange: onNewTable,
                           quest: awaitsQuestAnswer(table) ? (table.handNumber + 1, { openQuest(table) }) : nil) {
-            ForEach(winners, id: \.self) { seat in
-                let name = seatName(seat)
-                Text(awaitsQuestAnswer(table)
-                     ? language.text("\(KO.subject(name)) 팟을 가져갔어요.", "\(name) won a pot.")
-                     : winnerLine(seat, review: review, table: table))
-                    .font(GT.body(14)).foregroundStyle(GT.inkSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
+            if !awaitsQuestAnswer(table) {
+                quickRanks(review, table: table)
+                FreePotBreakdown(review: review)
             }
             if table.isGameOver {
-                Text(gameOverLine(table))
+                Text(FreeTableWords.standing(table, language: language))
                     .font(GT.semibold(14)).foregroundStyle(GT.ink)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("free-game-over")
-                Button(language.text("전체 게임 돌아보기", "Review the whole game")) {
-                    openGameArchive()
-                }
-                    .buttonStyle(GTOutlinedAction())
-                    .accessibilityIdentifier("free-review-game")
-            } else if table.seats.contains(where: { $0.stack == 0 }) {
+            } else if !table.usesKnockouts, table.seats.contains(where: { $0.stack == 0 }) {
                 Text(language.text("칩이 없는 자리는 다음 핸드 전에 \(table.startingStack)칩을 새로 받아요.",
                                    "Seats with no chips get \(table.startingStack) before the next hand."))
                     .font(GT.body(13)).foregroundStyle(GT.inkSecondary)
@@ -1193,14 +1205,67 @@ struct FreeTableView: View {
         }
     }
 
-    /// Chips a seat was topped up with don't count toward its finish.
-    private func gameOverLine(_ table: PracticeTableState) -> String {
-        let earned = (0..<table.seatCount).map { table.seats[$0].stack - table.refills[$0] }
-        let place = 1 + earned.filter { $0 > earned[0] }.count
-        let chips = table.seats[0].stack
-        let ordinal = ["1st", "2nd", "3rd", "4th"][place - 1]
-        return language.text("\(table.seatCount)명 중 \(place)등 · \(chips)칩으로 마쳤어요",
-                             "You finished \(ordinal) of \(table.seatCount) with \(chips) chips")
+    private func resultHeadline(_ review: PracticeTableReview, table: PracticeTableState) -> String {
+        if awaitsQuestAnswer(table) { return language.text("핸드 완료", "Hand complete") }
+        if review.pots.contains(where: { $0.winners.count > 1 }) {
+            return language.text("팟을 나눴어요", "Split pot")
+        }
+        let winners = Set(review.pots.flatMap(\.winners))
+        if winners == [0], let rank = showdownRank(0, review: review, table: table) { return rank }
+        if winners.count == 1, let winner = winners.first {
+            if !Self.wentToShowdown(review) {
+                return winner == 0 ? language.text("폴드로 이겼어요", "Won by folds")
+                    : language.text("\(KO.subject(seatName(winner))) 폴드로 이겼어요", "\(seatName(winner)) wins by folds")
+            }
+            return language.text("\(KO.subject(seatName(winner))) 이겼어요", "\(seatName(winner)) wins")
+        }
+        return language.text("핸드 결과", "Hand result")
+    }
+
+    private func showdownRank(_ seat: Int, review: PracticeTableReview, table: PracticeTableState) -> String? {
+        guard Self.wentToShowdown(review), review.board.count == 5,
+              !table.seats[seat].folded,
+              let cards = Card.parse((review.holeCards[seat] + review.board).joined()), cards.count == 7
+        else { return nil }
+        let brief = bestHand(cards)
+        return brief.category == 0 ? DrillTerms.hand(brief, in: language)
+            : FreeTableWords.handCategory(brief.category, language: language)
+    }
+
+    private func quickRanks(_ review: PracticeTableReview, table: PracticeTableState) -> some View {
+        let winners = Set(review.pots.flatMap(\.winners))
+        return VStack(alignment: .leading, spacing: 5) {
+            ForEach(0..<table.seatCount, id: \.self) { seat in
+                let out = table.isOut(seat, settled: true)
+                let rank = showdownRank(seat, review: review, table: table)
+                    ?? (table.isOut(seat, settled: false) ? language.text("탈락", "Out")
+                        : table.seats[seat].folded ? language.text("폴드", "Folded")
+                        : winners.contains(seat) ? language.text("팟 획득", "Won a pot") : nil)
+                if let rank, seat != 0 || winners != [0] {
+                    let label = seat == 0 ? language.text("내 패", "Hand") : seatName(seat)
+                    Divider()
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 8) {
+                            Text(label).font(GT.semibold(14))
+                            Spacer(minLength: 8)
+                            Text(rank).font(GT.body(14))
+                            if out && !table.isOut(seat, settled: false) {
+                                Text(language.text("탈락", "Out")).font(GT.semibold(12))
+                            }
+                        }
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(label).font(GT.semibold(14))
+                            Text(rank).font(GT.body(14))
+                            if out && !table.isOut(seat, settled: false) {
+                                Text(language.text("탈락", "Out")).font(GT.semibold(12))
+                            }
+                        }
+                    }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("free-result-rank-\(seat)")
+                }
+            }
+        }
     }
 
     private func resultBody<Prose: View>(netText: String, positive: Bool, gameOver: Bool = false,
@@ -1220,7 +1285,8 @@ struct FreeTableView: View {
                 VStack(alignment: .leading, spacing: 10, content: prose)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .frame(height: resultProseHeight)
+            // Keep this inner scroller shorter than the compact result dock at large type.
+            .frame(height: min(resultProseHeight, 156))
             .accessibilityIdentifier("free-result-prose")
             if let quest {
                 VStack(alignment: .leading, spacing: 4) {
@@ -1246,40 +1312,17 @@ struct FreeTableView: View {
             layout {
                 SecondaryCTAButton(title: language.text("핸드 돌아보기", "Review this hand"), action: onReview)
                     .accessibilityIdentifier("free-review")
-                if !gameOver {
+                if gameOver {
+                    SecondaryCTAButton(title: language.text("게임 돌아보기", "Review game")) {
+                        openGameArchive()
+                    }
+                    .accessibilityIdentifier("free-review-game")
+                } else {
                     SecondaryCTAButton(title: language.text("새 테이블", "New table"), action: onChange)
                         .accessibilityIdentifier("free-change-table")
                 }
             }
         }
-    }
-
-    private func winnerLine(_ seat: Int, review: PracticeTableReview, table: PracticeTableState) -> String {
-        let name = seatName(seat)
-        // Net and pot differ by the winner's own chips. Saying so keeps the headline,
-        // the seat and this line from reading as three different results.
-        let own = review.payouts[seat] - (review.endingStacks[seat] - review.startingStacks[seat])
-        let pot = own > 0
-            ? language.text("팟 \(review.payouts[seat])칩 (낸 칩 \(own) 포함)",
-                            "won \(review.payouts[seat]) chips (\(own) their own)")
-            : language.text("팟 \(review.payouts[seat])칩", "won \(review.payouts[seat]) chips")
-        guard Self.wentToShowdown(review), review.board.count == 5,
-              let cards = Card.parse((review.holeCards[seat] + review.board).joined()) else {
-            return "\(name) · \(pot)"
-        }
-        let brief = bestHand(cards)
-        let hand = DrillTerms.hand(brief, in: language)
-        // Same named hand on both sides means the side cards decided it. Without this
-        // the line gives no reason one pair beat the other.
-        let rivals = Set(review.pots.filter { $0.winners.contains(seat) }.flatMap(\.eligibleSeats))
-            .subtracting(review.pots.flatMap(\.winners))
-        let kicker = rivals.contains { rival in
-            guard let theirs = Card.parse((review.holeCards[rival] + review.board).joined()) else { return false }
-            let other = bestHand(theirs)
-            return other.category == brief.category && other.topRank == brief.topRank
-        }
-        return "\(name) · \(pot) · \(hand)"
-            + (kicker ? language.text(" · 나머지 카드(키커)가 더 높아요", " · higher side card (kicker)") : "")
     }
 
     // MARK: Acting
@@ -1611,7 +1654,7 @@ struct FreeDockChoices: Equatable {
     let bet: Bool
 
     init(frame: PracticeTableFrame) {
-        let publicBet = max(frame.street == .preflop ? 2 : 0, frame.streetCommitted.max() ?? 0)
+        let publicBet = frame.streetWager
         owed = max(0, publicBet - frame.streetCommitted[0])
         price = min(owed, frame.stacks[0])
         allIn = owed > 0 && price == frame.stacks[0]
@@ -1623,11 +1666,31 @@ enum FreeTableWords {
     /// The computers have names, so a hand reads like a story about people.
     static func seatName(_ seat: Int, language: LearningLanguage) -> String {
         switch seat {
-        case 0: language.text("나", "You")
+        case 0: language.text("나", "Me")
         case 1: language.text("토마스", "Tom")
         case 2: language.text("마이클", "Mike")
         default: language.text("알렉스", "Alex")
         }
+    }
+
+    static func handCategory(_ category: Int, language: LearningLanguage) -> String {
+        let korean = ["하이 카드", "원 페어", "투 페어", "트리플", "스트레이트", "플러시",
+                      "풀 하우스", "포카드", "스트레이트 플러시"]
+        let english = ["High card", "One pair", "Two pair", "Three of a kind", "Straight", "Flush",
+                       "Full house", "Four of a kind", "Straight flush"]
+        return language.text(korean[category], english[category])
+    }
+
+    static func standing(_ table: PracticeTableState, language: LearningLanguage) -> String {
+        let place = table.learnerPlace
+        let chips = table.seats[0].stack
+        let ordinal = ["1st", "2nd", "3rd", "4th"][place - 1]
+        if table.learnerSharesPlace {
+            return language.text("\(table.seatCount)명 중 공동 \(place)등 · \(chips)칩",
+                                 "Tied \(ordinal) of \(table.seatCount) · \(chips) chips")
+        }
+        return language.text("\(table.seatCount)명 중 \(place)등 · \(chips)칩",
+                             "\(ordinal) of \(table.seatCount) · \(chips) chips")
     }
 
     /// The beginner chart's rule for a hand of this strength. The hint and the hand
@@ -1821,23 +1884,30 @@ private struct FreeTableInfoSheet: View {
     }
 
     private func seatReview(_ seat: Int, review: PracticeTableReview) -> some View {
-        let shown = seat == 0 || revealFolded || (FreeTableView.wentToShowdown(review) && review.pots.contains { $0.eligibleSeats.contains(seat) })
+        let hole = review.holeCards[seat]
+        let dealt = hole.count == 2
+        let shown = dealt && (seat == 0 || revealFolded
+            || (FreeTableView.wentToShowdown(review) && review.pots.contains { $0.eligibleSeats.contains(seat) }))
         return VStack(alignment: .leading, spacing: 5) {
             Text(seatName(seat)).font(GT.semibold(15))
-            Text(review.refunds[seat] > 0
+            if !dealt {
+                Text(language.text("탈락", "Out")).font(GT.body(14))
+            } else {
+                Text(review.refunds[seat] > 0
                  ? language.text("낸 칩 \(review.contributions[seat]) · 반환 \(review.refunds[seat]) · 받은 팟 \(review.payouts[seat])",
                                  "Paid \(review.contributions[seat]) · Returned \(review.refunds[seat]) · Won \(review.payouts[seat])")
                  : language.text("낸 칩 \(review.contributions[seat]) · 받은 팟 \(review.payouts[seat])",
                                  "Paid \(review.contributions[seat]) · Won \(review.payouts[seat])"))
-                .font(GT.body(14)).monospacedDigit()
+                    .font(GT.body(14)).monospacedDigit()
+            }
             if shown {
                 HStack(spacing: 5) {
-                    ForEach(review.holeCards[seat].highCardFirst, id: \.self) { raw in
+                    ForEach(hole.highCardFirst, id: \.self) { raw in
                         if let card = Card(raw) { PlayingCardView(card: card, size: 44) }
                     }
                 }
                 if review.board.count == 5,
-                   let cards = Card.parse((review.holeCards[seat] + review.board).joined()) {
+                   let cards = Card.parse((hole + review.board).joined()), cards.count == 7 {
                     Text(DrillTerms.hand(bestHand(cards), in: language)).font(GT.semibold(14))
                     HStack(spacing: 4) {
                         ForEach(bestFiveCards(cards), id: \.self) { PlayingCardView(card: $0, size: 34) }
@@ -1852,7 +1922,7 @@ private struct FreeTableInfoSheet: View {
 
     private func seatName(_ seat: Int) -> String {
         guard let style = table.computerSeats.first(where: { $0.seat == seat })?.style else {
-            return language.text("나", "You")
+            return FreeTableWords.seatName(seat, language: language)
         }
         return "\(FreeTableWords.seatName(seat, language: language)) · \(style.beginnerTitle(in: language))"
     }
@@ -1880,8 +1950,8 @@ private struct FreeTablePolicyDetails: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(language.text("규칙 \(PracticeTableState.rulesVersion) · 상대 정책 \(PracticeTableState.policyVersion)",
-                               "Rules \(PracticeTableState.rulesVersion) · Bot policy \(PracticeTableState.policyVersion)"))
+            Text(language.text("규칙 \(table.storedRulesVersion) · 상대 정책 \(table.storedPolicyVersion)",
+                               "Rules \(table.storedRulesVersion) · Bot policy \(table.storedPolicyVersion)"))
             ForEach(table.computerSeats, id: \.seat) { entry in
                 let style = entry.style
                 Text("\(FreeTableWords.seatName(entry.seat, language: language)): \(style.beginnerTitle(in: language))")
@@ -1905,7 +1975,14 @@ private struct FreeTablePolicyDetails: View {
             }
             Text(language.text("공용 카드 전에는 Chen 점수 순으로 고른 핸드를 사용해요. 이후에는 공개된 족보별 행동 규칙을 따라, ‘\(Archetype.casual.beginnerTitle(in: language))’ 스타일이 아니면 최소 금액으로 벳하거나 올려요. 자기 카드와 공개된 정보만 보고 골라요. 최적 전략이라는 뜻은 아니에요.", "Before shared cards, bots select hands ranked by Chen score. Afterward, they follow published hand-category rules and, except for the \(Archetype.casual.beginnerTitle(in: language)) style, bet or raise the minimum. They see only their own cards and public information. This is not an optimal-strategy claim."))
             GlossaryChip(term: "시작 패 점수 (Chen)").accessibilityIdentifier("free-policy-chen-glossary")
-            Text(language.text("D는 딜러 버튼이에요. 버튼 다음 두 사람이 1칩과 2칩을 먼저 내요. 매 핸드 버튼이 이동해요.", "D is the dealer button. The next two players post 1 and 2 chips. The button moves after each hand."))
+            Text(language.text("D는 딜러 버튼이에요. 세 명 이상이면 버튼 다음 두 사람이 1칩과 2칩을 먼저 내요. 두 명이면 버튼이 1칩을 먼저 내고 프리플랍에서 먼저 행동해요.",
+                               "D is the dealer button. With three or more players, the next two players post 1 and 2 chips. Heads-up, the dealer posts 1 chip and acts first preflop."))
+            if table.usesKnockouts {
+                Text(language.text("빅 블라인드는 칩이 남은 다음 자리로 이동해요. 탈락 직후에는 딜러 버튼이 같은 자리에 남을 수 있어요.",
+                                   "The big blind moves to the next seat with chips. After a knockout, the dealer button may stay in place."))
+            } else {
+                Text(language.text("매 핸드 버튼이 이동해요.", "The button moves after each hand."))
+            }
             Text(language.text("컴퓨터는 각 베팅 라운드에 벳하거나 올리는 행동을 한 번만 해요. 그 뒤에는 콜하거나 체크해요. 사람의 벳 횟수를 제한하는 규칙은 아니에요.", "Each computer bets or raises at most once per betting round. After that, it calls or checks. This is a bot policy, not a limit on your raises."))
         }
         .font(GT.body(14)).foregroundStyle(GT.ink)

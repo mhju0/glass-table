@@ -3,11 +3,9 @@ import SwiftUI
 import GlassTableDrills
 
 /// A small picture of what a skill asks, so the skill list reads at a glance. Purely
-/// decorative: the row's text carries the meaning, and the accent settles in once.
+/// decorative: the row's text carries the meaning.
 struct SkillGlyph: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let concept: Concept
-    @State private var settled = false
 
     var body: some View {
         let tile = RoundedRectangle(cornerRadius: GT.Radius.tile, style: .continuous)
@@ -16,10 +14,6 @@ struct SkillGlyph: View {
             .background(palette.fill, in: tile)
             .overlay(tile.strokeBorder(palette.edge, lineWidth: 1))
             .accessibilityHidden(true)
-            .onAppear {
-                if reduceMotion { settled = true }
-                else { withAnimation(GT.Motion.fade) { settled = true } }
-            }
     }
 
     private var palette: (fill: Color, ink: Color, edge: Color) {
@@ -38,7 +32,7 @@ struct SkillGlyph: View {
         case .showdown:
             HStack(spacing: 6) {
                 VStack(spacing: 2) {
-                    accent(Image(systemName: "crown.fill").font(.system(size: 9)).foregroundStyle(palette.ink))
+                    Image(systemName: "crown.fill").font(.system(size: 9)).foregroundStyle(palette.ink)
                     hand("A", "K")
                 }
                 hand("9", "9").padding(.top, 11).opacity(0.55)
@@ -46,8 +40,8 @@ struct SkillGlyph: View {
         case .potMath:
             HStack(spacing: 4) {
                 chips(3)
-                accent(Text("+").font(GT.fixed(12)).foregroundStyle(palette.ink))
-                accent(chips(1))
+                Text("+").font(GT.fixed(12)).foregroundStyle(palette.ink)
+                chips(1)
             }
         case .position:
             ZStack {
@@ -58,7 +52,7 @@ struct SkillGlyph: View {
                     let angle = Double(seat) / 6 * 2 * .pi
                     Circle().fill(seat == 4 ? GT.actionFill : GT.onTable)
                         .frame(width: 7, height: 7)
-                        .scaleEffect(seat == 4 && settled ? 1.4 : 1)
+                        .scaleEffect(seat == 4 ? 1.4 : 1)
                         .offset(x: cos(angle) * 22, y: sin(angle) * 13)
                 }
             }
@@ -71,14 +65,14 @@ struct SkillGlyph: View {
         case .outs:
             HStack(spacing: 3) {
                 card("7"); card("8"); card("9")
-                accent(card("?", highlighted: true))
+                card("?", highlighted: true)
             }
         case .equitySense, .callFold, .mdf:
             VStack(spacing: 4) {
                 ZStack(alignment: .leading) {
                     Capsule().fill(GT.glass).frame(width: 44, height: 8)
                         .overlay(Capsule().strokeBorder(palette.edge, lineWidth: 1))
-                    Capsule().fill(palette.ink).frame(width: settled ? 28 : 6, height: 8)
+                    Capsule().fill(palette.ink).frame(width: 28, height: 8)
                     if concept != .equitySense {
                         Rectangle().fill(GT.actionFill).frame(width: 2, height: 14)
                             .overlay(Rectangle().strokeBorder(GT.actionInk, lineWidth: 0.5))
@@ -91,33 +85,30 @@ struct SkillGlyph: View {
             HStack(spacing: 4) {
                 chips(3)
                 Text(":").font(GT.fixed(12)).foregroundStyle(palette.ink)
-                accent(chips(1))
+                chips(1)
             }
         case .actionRead:
             HStack(spacing: 5) {
                 Image(systemName: "bubble.left.fill").font(.system(size: 16)).foregroundStyle(palette.ink)
-                accent(hand("?", "?"))
+                hand("?", "?")
             }
         case .combos:
             HStack(spacing: 4) {
                 hand("A", "K")
-                accent(Text("×16").font(GT.fixed(11)).foregroundStyle(palette.ink))
+                Text("×16").font(GT.fixed(11)).foregroundStyle(palette.ink)
             }
         case .rangeNotation:
-            accent(Text("AKs").font(GT.fixed(13)).foregroundStyle(palette.ink)
+            Text("AKs").font(GT.fixed(13)).foregroundStyle(palette.ink)
                 .padding(.horizontal, 7).padding(.vertical, 3)
-                .overlay(Capsule().stroke(palette.ink, lineWidth: 1)))
+                .overlay(Capsule().stroke(palette.ink, lineWidth: 1))
         case .evCall, .evLoss:
             HStack(spacing: 4) {
                 chips(2)
-                accent(Text("±").font(GT.fixed(15)).foregroundStyle(palette.ink))
+                Text("±").font(GT.fixed(15)).foregroundStyle(palette.ink)
             }
         }
     }
 
-    private func accent(_ view: some View) -> some View {
-        view.opacity(settled ? 1 : 0).scaleEffect(settled ? 1 : 0.9)
-    }
 
     private func card(_ label: String, highlighted: Bool = false) -> some View {
         Text(label).font(GT.fixed(9)).foregroundStyle(GT.cardInk)
@@ -148,7 +139,6 @@ struct SkillGlyph: View {
                         let color = tone(row, column)
                         RoundedRectangle(cornerRadius: 1.5).fill(color ?? palette.edge.opacity(0.44))
                             .frame(width: 6.5, height: 6.5)
-                            .opacity(color == nil || settled ? 1 : 0.25)
                     }
                 }
             }

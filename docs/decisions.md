@@ -1310,3 +1310,87 @@ remaining retries separately so the scheduled progress bar stays full during ret
   Next hand. Review explains that it reveals the answer before consuming the
   pending question. Hand review leads with one decision and keeps the full
   chronological coach behind View all decisions.
+
+### D68 · Learn holds Progress and leads with one next step; Settings groups by task
+
+**Status: ACTIVE · owner approved on 2026-12-02.**
+
+- Navigation has three tabs: Learn, Play and Settings. Progress opens from
+  Learn. Its detailed history moves to an Activity page under Progress.
+- Learn and Progress read one `LearnNextStep`. Unfinished work comes first,
+  then due next-day fresh questions, then the one-pair follow-up, then the
+  current lesson. Open-ended reviews (older skill review, missed topics and
+  results waiting) sit beside the lesson and never block it.
+- Progress is a flat ledger. Each count shows its denominator. Below 5
+  answers it reads "so far"; with none it reads "Not yet", never "0 of 0".
+  Lesson first answers, review first answers, answers to the same question
+  again, and answers with help are counted separately. Answers with help
+  are shown only where saved data already records them (the one-pair
+  lesson). Chips are never counted.
+- Schema 20 keeps graded review answers (newest 400) after a review closes,
+  so review evidence counts only "since this update". Pilot skill rows
+  cover hand rankings, call price and position. Schema 21 keeps submitted one-pair
+  follow-ups and counts from a replaced pair set. Lesson results opens the saved
+  scores, including the current lesson when its results are on screen.
+- Settings is a grouped list. Export, import and reset move together to
+  one Backup and restore page, with reset last and set apart.
+- Pilot Play bridge: a saved game's replay offers an optional course question
+  on call price (decision steps with a price) and on the best five
+  (showdowns). It is offered only after that lesson has been studied, and
+  never while a different review is unfinished. Closing it returns to the
+  same frame. Schema 20 saves the return point, so Play can offer
+  "Return to the replay" after a relaunch.
+
+### D69 · Center learning on one decision and one fresh attempt
+
+**Status: DEFERRED · owner, 2026-12-03.** Direction approved at Gate 1.
+See D70 for the selected layouts and D71 for motion.
+
+- Approve the Stage 1 screen audit. Give Learn one current lesson and retain an
+  optional exercise from a completed replay. Return to the exact saved hand
+  and step. Consolidate duplicate entrances to course browsing, pair practice,
+  and guide explanations. Keep results, reviews, and recovery reachable.
+- Use one primary action and two or three visible groups at Large on landing
+  screens, with at least 20 points between groups. Use occupied height as a
+  review signal. Check AX5 reachability with actual scrolling and taps.
+- First lesson priority is strengthening call-price transfer. Show a worked
+  decision, then change the price on a fresh deal and ask for the new threshold.
+  Preserve exact grading and a reveal tied to the committed spot. Approve the
+  lesson spec before building it.
+
+### D70 · Show the next action and keep its evidence nearby
+
+**Status: DEFERRED · owner, 2026-12-04.** The owner delegated layout choices
+and authorized implementation and review in batches.
+
+- Learn uses one lesson card. Course and Progress are available from the
+  landing. Put optional study behind one named entrance.
+- Progress groups course position with the next action. Show saved evidence
+  as it accumulates. Keep first answers, corrections, and fresh reviews distinct.
+- Replay keeps the original decision and explanation together. Place the
+  related question after the explanation and restore the same replay step.
+- Backup uses a full-width import confirmation, with the consequence and file
+  name ahead of explicit Cancel and Replace actions. Adapt reset and file-error
+  layouts with the same reading order. Preserve the current file operation and
+  recovery behavior.
+
+### D71 · Use native motion to explain changes and ship without a mascot
+
+**Status: DEFERRED · owner, 2026-12-04.** The owner delegated the character and
+motion choices.
+
+- Keep card and chip movement where it explains a change in table state. Use a
+  220 ms native transition for travel. Keep progress and reveal changes brief
+  and within the current screen, using a 200 ms fade or change of emphasis.
+  Retain the existing 220 ms press spring and 340 ms layout spring only where
+  their role is clear. Reduce Motion uses a fade or an immediate update.
+- Retire decorative movement from the Learn deck when the single card replaces
+  it. Keep grading and haptics anchored to learning events and the existing
+  sound and haptic preferences. Save, recovery, and Settings remain quiet.
+- Considered a glass chip (warm, attentive, restrained), a table light (calm,
+  observant, steady), and a suit creature (curious, playful, patient). SwiftUI
+  shapes or Canvas could build each offline. Their idle, nudge, correction, and
+  celebration states add work in every locale and accessibility mode. A chip
+  risks drawing attention to winnings, the table light overlaps existing
+  callouts, and the creature risks shifting the tone toward a game reward.
+  Use typography, evidence highlights, and native feedback first.

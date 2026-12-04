@@ -50,6 +50,14 @@ public enum LearnPathLesson: Hashable, Sendable {
     case unitB(UnitBLesson)
     case table(TableCourseLesson)
 
+    public var unit: LearnPathUnit {
+        switch self {
+        case .unitA: .unitA
+        case .unitB: .unitB
+        case .table(let lesson): .table(lesson.unit)
+        }
+    }
+
     public var id: String {
         switch self {
         case .unitA(let lesson): lesson.rawValue
@@ -115,6 +123,13 @@ public struct LearnLessonScore: Equatable, Sendable {
     public let retryRight: Int
     public let retryCount: Int
 
+    init(pairBest: Int) {
+        firstRight = pairBest
+        questionCount = PairLessonProgress.soloTotal
+        retryRight = 0
+        retryCount = 0
+    }
+
     init(_ result: UnitALessonResult) {
         firstRight = result.firstRight
         questionCount = result.questionCount
@@ -137,11 +152,39 @@ public struct LearnLessonScore: Equatable, Sendable {
     }
 }
 
+public struct LearnSavedResult: Identifiable, Equatable, Sendable {
+    public let lesson: LearnPathLesson
+    public let score: LearnLessonScore
+    public var id: String { lesson.id }
+}
+
+public extension LearnPathUnit {
+    func savedResults(in state: ProgressState, includeStandalonePair: Bool = false) -> [LearnSavedResult] {
+        let results: [LearnSavedResult]
+        switch self {
+        case .unitA:
+            results = (state.unitA?.completedResults ?? []).map { .init(lesson: .unitA($0.lesson), score: .init($0)) }
+        case .unitB:
+            results = (state.unitB?.completedResults ?? []).map {
+                .init(lesson: .unitB($0.lesson), score: .init($0.withLatestPairBest(state.pairLesson)))
+            }
+            if includeStandalonePair, let best = state.pairLesson?.bestFirstRight,
+               !results.contains(where: { $0.lesson == .unitB(.pairComparison) }) {
+                return results + [.init(lesson: .unitB(.pairComparison), score: .init(pairBest: best))]
+            }
+        case .table(let unit):
+            results = (state.progress(in: unit)?.completedResults ?? []).map { .init(lesson: .table($0.lesson), score: .init($0)) }
+        }
+        return results
+    }
+}
+
 public struct LearnPathCard: Identifiable, Equatable, Sendable {
     public let unit: LearnPathUnit
     public let lesson: LearnPathLesson
     /// 1-based position in the unit.
     public let number: Int
+    public let savedScore: LearnLessonScore?
     public let status: LearnLessonStatus
     public let destination: LearnLessonDestination?
     /// The saved lesson has answers or results to come back to.
@@ -159,6 +202,7 @@ public struct LearnPathUnitRow: Identifiable, Equatable, Sendable {
 
     public var id: String { unit.id }
     public var doneCount: Int { cards.filter { $0.status == .done }.count }
+    public var scoredCount: Int { cards.filter { $0.savedScore != nil }.count }
     public var isLocked: Bool { cards.allSatisfy { $0.status == .locked } }
 }
 
@@ -175,6 +219,7 @@ public struct LearnPath: Equatable, Sendable {
     public var isComplete: Bool { currentLessonIndex == nil }
     public var lessonCount: Int { units.reduce(0) { $0 + $1.cards.count } }
     public var doneLessonCount: Int { units.reduce(0) { $0 + $1.doneCount } }
+    public var scoredLessonCount: Int { units.reduce(0) { $0 + $1.scoredCount } }
     public var doneUnitCount: Int { units.filter { $0.doneCount == $0.cards.count }.count }
 
     public func allowsOpening(_ unit: TableCourseUnit) -> Bool {
@@ -197,6 +242,7 @@ public struct LearnPath: Equatable, Sendable {
         for (index, unit) in paths.enumerated() {
             let progress = saved[index]
             let lessons = unit.lessons
+            let scores = Dictionary(uniqueKeysWithValues: unit.savedResults(in: state).map { ($0.lesson, $0.score) })
             let unitReview = unit.reviewScope
             let reviewsUnit = canOpenReview(unitReview)
                 && !CourseReviewSession.eligibleSkills(in: state, scope: unitReview).isEmpty
@@ -226,7 +272,7 @@ public struct LearnPath: Equatable, Sendable {
                         destination = .review(.lesson(entry))
                     } else if reviewsUnit {
                         destination = .review(unitReview)
-                    } else if let score = Self.savedScore(for: lesson, in: state) {
+                    } else if let score = scores[lesson] {
                         destination = .lessonResult(score)
                     } else if progress?.finished == true {
                         destination = .unit(unit)
@@ -234,7 +280,7 @@ public struct LearnPath: Equatable, Sendable {
                         destination = nil
                     }
                 }
-                return LearnPathCard(unit: unit, lesson: lesson, number: number + 1, status: status,
+                return LearnPathCard(unit: unit, lesson: lesson, number: number + 1, savedScore: scores[lesson], status: status,
                                      destination: destination, resumes: resumes)
             }
             units.append(LearnPathUnitRow(unit: unit, number: index + 1, cards: cards))
@@ -242,20 +288,6 @@ public struct LearnPath: Equatable, Sendable {
         self.units = units
         currentUnitIndex = current ?? paths.count - 1
         currentLessonIndex = current.map { saved[$0]?.lessonIndex ?? 0 }
-    }
-
-    /// What Learn needs from a unit's saved progress.
-    private static func savedScore(for lesson: LearnPathLesson, in state: ProgressState) -> LearnLessonScore? {
-        switch lesson {
-        case .unitA(let lesson):
-            state.unitA?.completedResults.first { $0.lesson == lesson }.map(LearnLessonScore.init)
-        case .unitB(let lesson):
-            state.unitB?.completedResults.first { $0.lesson == lesson }.map {
-                LearnLessonScore($0.withLatestPairBest(state.pairLesson))
-            }
-        case .table(let lesson):
-            state.progress(in: lesson.unit)?.completedResults.first { $0.lesson == lesson }.map(LearnLessonScore.init)
-        }
     }
 
     private struct Saved {
@@ -270,11 +302,11 @@ public struct LearnPath: Equatable, Sendable {
             guard let progress = state.unitA else { return nil }
             return Saved(lessonIndex: UnitALesson.allCases.firstIndex(of: progress.lesson) ?? 0,
                          finished: progress.phase == .finished,
-                         resumes: progress.phase != .lesson || progress.stepNumber > 1)
+                         resumes: progress.phase != .lesson || progress.stepNumber > 1 || progress.selection != nil || state.unitACardDraft != nil)
         case .unitB:
             guard let progress = state.unitB else { return nil }
             let resumes = switch progress.phase {
-            case .lesson: progress.stepNumber > 1
+            case .lesson: progress.stepNumber > 1 || progress.selection != nil || !progress.selectedCardIndices.isEmpty
             case .pairLesson: state.pairLesson != nil
             case .retry, .results, .finished: true
             }
