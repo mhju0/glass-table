@@ -62,8 +62,8 @@ struct PlayView: View {
         if model.state.unfinishedReplayReview != nil,
            endedGames.count == ProgressState.quickPlayCompletedSessionCap,
            endedGames.first?.id == point.sessionID {
-            return language.text("문제를 마칠 때까지 이 게임을 20개 기록 중 하나로 보관해요.",
-                                 "This game takes one of the 20 history slots until you finish the question.")
+            return language.text("이 문제를 마치기 전에 새 게임을 끝내면, 이 게임을 제외한 가장 오래된 기록이 지워져요.",
+                                 "While this question is open, finishing a new game replaces the oldest other game.")
         }
         return language.text("연습 문제를 풀기 전에 보던 장면이에요.", "The step you left for a practice question.")
     }
