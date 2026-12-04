@@ -1,7 +1,7 @@
 name: Glass Table App Store Connect preflight
 on:
   push:
-    branches: ['release/inspect-glass-table-builds']
+    branches: ['release/inspect-glass-table-41']
 permissions:
   contents: read
 jobs:
