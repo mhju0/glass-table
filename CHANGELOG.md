@@ -5,7 +5,7 @@ Notable changes to the Glass Table app. Format follows
 `vMAJOR.MINOR.PATCH` (TestFlight-only builds as `-beta.N`). Version 1.0 has been
 on the App Store since 2026-11-19; dated entries below describe the app as it was then.
 
-## [Unreleased]
+## [1.0] - on the App Store since 2026-11-19
 
 ### Changed — beginner release, pot lessons and bilingual copy (2026-09-24)
 - Rebuilt the pot lessons and added light, dark and system appearances; the defend chart keeps its contrast in light mode.
@@ -21,7 +21,7 @@ on the App Store since 2026-11-19; dated entries below describe the app as it wa
 - Separated lesson completion from per-concept proficiency. Mixed checkpoints are balanced and deterministic; mastery requires fresh perfect evidence after a delay.
 - Save assessed answers when their explanation appears, including interval and EV questions. Advancing cannot record the answer twice; guided examples do not award assessed progress.
 - Added large-text scrolling layouts, visible slider adjustment buttons, higher-contrast secondary text and reduced-motion-aware press feedback.
-- Added a privacy manifest, bundled font license and revised distribution preparation notes. No App Store submission has occurred.
+- Added a privacy manifest, bundled font license and revised distribution preparation notes. At that point no App Store submission had occurred.
 
 ### Changed — grading stopped computing the same answer twice (2026-08-09)
 - **`gradeHitFrequency` built the range's distribution twice** — once through
