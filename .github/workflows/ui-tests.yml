@@ -13,11 +13,14 @@ on:
 
 permissions:
   contents: read
+  actions: read  # the nightly skip reads earlier runs of this workflow on the same commit
   issues: read   # the retry allowlist is checked against open flaky-test issues (D63)
 
 concurrency:
   group: ui-tests-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  # A newer commit on a feature or release branch supersedes the run in progress. Runs on
+  # main and on tags always finish: release.yml needs a passing run on the tagged commit.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/') }}
 
 jobs:
   # A failed test is retried only if .github/flaky-tests.txt lists it with an open
@@ -28,10 +31,33 @@ jobs:
     timeout-minutes: 5
     outputs:
       tests: ${{ steps.check.outputs.tests }}
+      skip: ${{ steps.tested.outputs.skip }}
     steps:
+      # The nightly run does not repeat a commit that already has a finished run: five macOS
+      # shards on the same commit prove nothing new. After a pass it ends as a pass, so
+      # release.yml still finds one; after only failures it fails here, on Linux, so the
+      # failure stays visible until main moves or someone runs it by hand.
+      - name: Skip a nightly run on an already tested commit
+        id: tested
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          runs="repos/$GITHUB_REPOSITORY/actions/workflows/ui-tests.yml/runs?head_sha=$GITHUB_SHA&status"
+          passed=$(gh api "$runs=success" --jq '.total_count')
+          failed=$(gh api "$runs=failure" --jq '.total_count')
+          if [ "${passed:-0}" -gt 0 ]; then
+            echo "::notice::UI tests already passed on $GITHUB_SHA; nightly run skipped."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          elif [ "${failed:-0}" -gt 0 ]; then
+            echo "::error::UI tests already failed on $GITHUB_SHA and main has not moved; not re-running the suite. Fix it, or run 'UI tests' by hand."
+            exit 1
+          fi
       - uses: actions/checkout@v7
+        if: steps.tested.outputs.skip != 'true'
       - name: Check the retry allowlist against open flaky-test issues
         id: check
+        if: steps.tested.outputs.skip != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -41,6 +67,7 @@ jobs:
 
   ui-tests:
     needs: flaky-allowlist
+    if: needs.flaky-allowlist.outputs.skip != 'true'
     runs-on: macos-26
     # Runner speed varies about 2x: one four-shard run took 47 to 117 min per shard. A job
     # killed at its limit uploads no evidence, so the test step stops first and the upload
