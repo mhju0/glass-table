@@ -13,6 +13,7 @@ on:
 
 permissions:
   contents: read
+  actions: read  # the nightly skip reads earlier runs of this workflow on the same commit
   issues: read   # the retry allowlist is checked against open flaky-test issues (D63)
 
 concurrency:
