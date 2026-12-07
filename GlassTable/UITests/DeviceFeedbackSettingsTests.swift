@@ -8,6 +8,7 @@ final class DeviceFeedbackSettingsTests: XCTestCase {
         let app = XCUIApplication()
         app.launchEnvironment = ["GT_TEST_STORE_ID": UUID().uuidString, "GT_DEMO_SETTINGS": "1"]
         app.launchArguments = ["-AppleLanguages", code == "ko" ? "(ko)" : "(en)",
+                               "-glassTable.language", code == "ko" ? "korean" : "english",
                                "-appAppearance", appearance]
         if ax { app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"] }
         app.launch()
@@ -18,8 +19,12 @@ final class DeviceFeedbackSettingsTests: XCTestCase {
         let expectedHaptics = (haptics.value as? String) == "1" ? "0" : "1"
         for element in [sound, haptics] {
             XCTAssertTrue(element.waitForExistence(timeout: 15))
-            for _ in 0..<12 where !element.isHittable { app.swipeUp() }
+            for _ in 0..<12 {
+                if element.isHittable, element.frame.maxY <= app.tabBars.firstMatch.frame.minY { break }
+                app.swipeUp()
+            }
             XCTAssertTrue(element.isHittable)
+            XCTAssertLessThanOrEqual(element.frame.maxY, app.tabBars.firstMatch.frame.minY)
             element.tap()
         }
         XCTAssertEqual(sound.value as? String, expectedSound)

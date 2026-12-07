@@ -118,8 +118,8 @@ struct LearningProgressView: View {
                     .font(GT.title(30)).foregroundStyle(GT.onFelt)
                     .accessibilityAddTraits(.isHeader)
                 VStack(alignment: .leading, spacing: GT.Space.related) {
-                    position(evidence)
                     nextRow(next) { onNext(primary) }
+                    position(evidence)
                 }
                 answers(evidence)
                 links
@@ -151,8 +151,8 @@ struct LearningProgressView: View {
         Button(action: action) {
             HStack(alignment: .center, spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(language.text("다음", "Next")).font(GT.semibold(12)).foregroundStyle(GT.inkSecondary)
-                    Text(next.title).font(GT.semibold(16)).foregroundStyle(GT.ink)
+                    Text(next.title).font(GT.title(20)).foregroundStyle(GT.ink)
+                    Text(next.action).font(GT.semibold(14)).foregroundStyle(GT.cta)
                 }
                 .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 8)
@@ -161,6 +161,9 @@ struct LearningProgressView: View {
             .padding(GT.Space.card)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(GT.glass, in: RoundedRectangle(cornerRadius: GT.Radius.panel, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: GT.Radius.panel).strokeBorder(GT.borderStrong, lineWidth: 1)
+            }
             .contentShape(Rectangle())
         }
         .buttonStyle(GTPress())
@@ -172,18 +175,18 @@ struct LearningProgressView: View {
     private func position(_ evidence: LearningEvidence) -> some View {
         let fraction = evidence.lessonCount > 0 ? Double(evidence.lessonsDone) / Double(evidence.lessonCount) : 0
         return VStack(alignment: .leading, spacing: 8) {
-            SectionLabel(text: language.text("과정 위치", "Course position"), onDark: true)
             Text(language.text("레슨 \(evidence.lessonCount)개 중 \(evidence.lessonsDone)개 완료",
                                "\(evidence.lessonsDone) of \(evidence.lessonCount) lessons done"))
-                .font(GT.title(22).monospacedDigit()).foregroundStyle(GT.onFelt)
+                .font(GT.semibold(16).monospacedDigit()).foregroundStyle(GT.onFelt)
                 .fixedSize(horizontal: false, vertical: true)
             GeometryReader { proxy in
                 ZStack(alignment: .leading) {
                     Capsule().fill(GT.border)
-                    Capsule().fill(GT.green).frame(width: max(0, proxy.size.width * fraction))
+                    Rectangle().fill(GT.green).frame(width: proxy.size.width * fraction)
                 }
             }
             .frame(height: 6)
+            .clipShape(Capsule())
             .accessibilityHidden(true)
             Text(language.text("\(evidence.unitNumber)단원 · \(evidence.unit.title(in: language))",
                                "Unit \(evidence.unitNumber) · \(evidence.unit.title(in: language))"))
@@ -199,7 +202,7 @@ struct LearningProgressView: View {
             SectionLabel(text: language.text("답한 기록", "Your answers"), onDark: true)
             if !showsAnswers {
                 if evidence.lessonFirstAnswers.total > 0 {
-                    ledgerRow(language.text("첫 답 정답 수", "Correct first answers in lessons"),
+                    ledgerRow(language.text("첫 답 정답 수", "Correct first answers"),
                               value: tally(evidence.lessonFirstAnswers), id: "progress-lesson-first")
                 } else {
                     let hasSavedAnswers = evidence.pairLessonAnswersWithHelp > 0
@@ -217,7 +220,8 @@ struct LearningProgressView: View {
             } label: {
                 linkLabel(showsAnswers
                     ? language.text("답변 기록 접기", "Hide answer history")
-                    : language.text("답변 기록 보기", "Open answer history"))
+                    : language.text("답변 기록 보기", "Open answer history"),
+                          symbol: showsAnswers ? "chevron.up" : "chevron.down")
             }
             .buttonStyle(GTPress())
             .accessibilityIdentifier("progress-answer-history")
@@ -299,12 +303,15 @@ struct LearningProgressView: View {
             .accessibilityIdentifier(id)
     }
 
-    private func linkLabel(_ title: String) -> some View {
+    private func linkLabel(_ title: String, symbol: String = "chevron.right") -> some View {
         HStack {
             Text(title).font(GT.semibold(15)).foregroundStyle(GT.onFelt)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 8)
-            Image(systemName: "chevron.right").foregroundStyle(GT.onFeltSecondary).accessibilityHidden(true)
+            Image(systemName: symbol)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(GT.onFeltSecondary)
+                .accessibilityHidden(true)
         }
         .frame(minHeight: 44)
         .overlay(alignment: .bottom) { Rectangle().fill(GT.border).frame(height: 1) }
@@ -312,16 +319,22 @@ struct LearningProgressView: View {
     }
 
     private func ledgerRow(_ title: String, value: String, note: String? = nil, id: String) -> some View {
-        let stacks = textSize.isAccessibilitySize
-        let layout = stacks ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
-                            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 8))
+        let name = Text(title).font(GT.body(15)).foregroundStyle(GT.onFelt)
+        let count = Text(value).font(GT.semibold(15).monospacedDigit()).foregroundStyle(GT.onFelt)
         return VStack(alignment: .leading, spacing: 2) {
-            layout {
-                Text(title).font(GT.body(15)).foregroundStyle(GT.onFelt)
-                    .fixedSize(horizontal: false, vertical: true)
-                if !stacks { Spacer(minLength: 8) }
-                Text(value).font(GT.semibold(15).monospacedDigit()).foregroundStyle(GT.onFelt)
-                    .fixedSize(horizontal: false, vertical: true)
+            ViewThatFits(in: .horizontal) {
+                if !textSize.isAccessibilitySize {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        name.fixedSize()
+                        Spacer(minLength: 8)
+                        count.fixedSize()
+                    }
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    name
+                    count
+                }
+                .fixedSize(horizontal: false, vertical: true)
             }
             if let note {
                 Text(note).font(GT.body(12)).foregroundStyle(GT.onFeltMuted)

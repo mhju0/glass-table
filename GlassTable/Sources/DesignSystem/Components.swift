@@ -1229,10 +1229,8 @@ struct GTLandingStack<Content: View>: View {
 /// What class of action a table button commits to — never *which one is better*.
 ///
 /// `GTChoiceButton` deliberately renders every drill answer identically so the sheet
-/// cannot leak the grade, and the table is graded the same way. So these roles change
-/// one thing only: the hue of the rule under the price, carrying the meaning the price
-/// bar already assigns to that money. 폴드 puts nothing in the middle, so it has no
-/// segment and gets the neutral edge.
+/// cannot leak the grade. Table action rules use hue to distinguish commitment types.
+/// Folding puts nothing in the middle and gets the neutral rule.
 enum GTActionRole {
     case fold, passive, aggressive
 

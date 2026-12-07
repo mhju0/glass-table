@@ -177,13 +177,17 @@ final class FreeRaiseFlowTests: XCTestCase {
         let app = app(ax: true, phase: "raise-open")
         let body = app.scrollViews["free-dock-content"]
         let plus = app.buttons["free-raise-plus"]
+        let presets = app.scrollViews["free-raise-presets"]
+        let viewportStart = presets.frame.minY
         reveal(plus, in: body)
         let amount = app.staticTexts["free-raise-amount"]
         let before = amount.label
-        let presets = app.scrollViews["free-raise-presets"]
         let beforeY = presets.frame.minY
-        let start = plus.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25))
-        let end = plus.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
+        XCTAssertGreaterThan(viewportStart - beforeY, 20, "The dock has room to scroll back toward its start")
+        // Keep the entire drag inside the adjustment target, with enough travel
+        // for the scroll view to recognize a pan on compact and wider phones.
+        let start = plus.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12))
+        let end = plus.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.88))
         start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.5)
         RunLoop.current.run(until: Date().addingTimeInterval(0.5))
         XCTAssertEqual(amount.label, before, "A vertical pan within the adjustment target cancels its step")

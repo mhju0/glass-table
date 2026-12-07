@@ -26,8 +26,8 @@ struct FreeHintCard: View {
                 rows
             } else if !typeSize.isAccessibilitySize, let needShare = hint.breakEvenShare {
                 FreeHintBar(needText: FreeTableWords.potShare(callCost: hint.callCost, pot: hint.potAfterCall, in: language),
-                            needShare: needShare, winText: Self.estimatedShare(hint), winShare: hint.winShare,
-                            comparison: hint.isEstimateBelowBreakEven, drawEstimate: !hint.hasPendingOpponentCall,
+                            needShare: needShare, winText: Self.estimatedShare(hint),
+                            plottedShare: hint.hasPendingOpponentCall ? nil : hint.winShare,
                             assumptions: comparisonNotes)
             }
         }
@@ -248,31 +248,12 @@ struct FreeHintBar: View {
     let needText: String
     let needShare: Double
     let winText: String?
-    let winShare: Double?
-    let comparison: Bool?
-    let drawEstimate: Bool
+    let plottedShare: Double?
     let assumptions: String
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            GeometryReader { geometry in
-                let width = geometry.size.width
-                ZStack(alignment: .leading) {
-                    RoundedRectangle(cornerRadius: 3).fill(GT.progressTrack)
-                        .frame(height: 6)
-                    if let winShare, drawEstimate {
-                        let color = comparison.map { $0 ? GT.suitRed : GT.green } ?? GT.supportInk
-                        RoundedRectangle(cornerRadius: 3).fill(color)
-                            .frame(width: width * CGFloat(min(winShare, 1)), height: 6)
-                    }
-                    Rectangle().fill(GT.ink)
-                        .frame(width: 2, height: 16)
-                        .offset(x: min(max(0, width * CGFloat(needShare) - 1), width - 2))
-                }
-                .frame(height: 16)
-            }
-            .frame(height: 16)
-            .accessibilityHidden(true)
+            BreakEvenTrack(share: plottedShare, threshold: needShare)
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 // The left slot holds the learner's estimate once there is one.
                 if let winText {
@@ -305,6 +286,34 @@ struct FreeHintBar: View {
     }
 }
 
+/// Shared 0–100% scale for live and replay evidence. Callers keep the exact
+/// values beside the fill and break-even rule.
+struct BreakEvenTrack: View {
+    let share: Double?
+    let threshold: Double
+
+    var body: some View {
+        GeometryReader { geometry in
+            let width = geometry.size.width
+            ZStack(alignment: .leading) {
+                ZStack(alignment: .leading) {
+                    Rectangle().fill(GT.progressTrack)
+                    if let share {
+                        Rectangle().fill(GT.green).frame(width: width * min(max(share, 0), 1))
+                    }
+                }
+                .frame(height: 6)
+                .clipShape(Capsule())
+                Rectangle().fill(GT.ink)
+                    .frame(width: 2, height: 14)
+                    .offset(x: max(0, min(width * threshold - 1, width - 2)))
+            }
+            .frame(height: 14)
+        }
+        .frame(height: 14)
+        .accessibilityHidden(true)
+    }
+}
 
 struct FreeHintExplanation: View {
     @Environment(\.learningLanguage) private var language

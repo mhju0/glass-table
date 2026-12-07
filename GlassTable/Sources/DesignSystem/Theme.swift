@@ -174,9 +174,10 @@ enum GT {
     static let diagramRangeFill = Color.adaptive(light: 0xB7CFA3, dark: 0x4B7055,
                                                  lightHigh: 0xB0C99A, darkHigh: 0x45694D)
     static let diagramCardEdge = Color(hex: 0x956021)
-    static let segPot = Color(hex: 0x24593F)
-    static let segBet = Color(hex: 0x5B6E43)
-    static let segCall = actionFill
+    static let segPot = Color.adaptive(light: 0x24593F, dark: 0x769974)
+    static let segBet = Color.adaptive(light: 0x688259, dark: 0xA1B98A)
+    static let segPaidCall = Color.adaptive(light: 0xA6B88F, dark: 0xCAD7AD)
+    static let segCall = Color.adaptive(light: 0xE5ECD8, dark: 0x2F4938)
     static let actionBet = green
     static let actionCall = cta
 

@@ -1648,8 +1648,9 @@ private struct PercentDrill: View {
                 // proportion can be *read* before it is computed — which is the drill.
                 // MDF's bar has no 콜 segment; its denominator is only the money
                 // already out there.
-                PriceBarView.priced(pot: spot.pot, bet: spot.bet, withCall: !isMDF, callers: spot.callers)
-                    .padding(.top, 12)
+                PriceBarView.priced(pot: spot.pot, bet: spot.bet, withCall: !isMDF,
+                                    callers: spot.callers, usesChips: simple)
+                    .padding(.top, GT.Space.compact)
                 // Explains the dash, not which share is the answer — that stays the
                 // drill's job. MDF's bar needs no caption at all.
                 if !isMDF {
@@ -2573,7 +2574,7 @@ private struct RangeAdvantageDrill: View {
             if let reveal {
                 RevealSheet(band: reveal.band,
                             interval: reveal.intervalAnswer,
-                            correctTitle: language.text("오프너 승률", "Raiser's win rate"),
+                            correctTitle: language.text("오프너 팟 지분", "Raiser's pot share"),
                             submittedInput: .interval(point: reveal.estimate.point,
                                                       lo: reveal.estimate.lo,
                                                       hi: reveal.estimate.hi)) {
@@ -2586,9 +2587,12 @@ private struct RangeAdvantageDrill: View {
                 }
             } else {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text(language.text("쇼다운까지 가면 오프너의 승률은 몇 %일까요?",
-                                       "What's the raiser's showdown win rate?"))
+                    Text(language.text("쇼다운에서 먼저 올린 쪽의 예상 팟 지분은 몇 %일까요?",
+                                       "What share of the pot does the raiser expect at showdown?"))
                         .font(GT.title(GT.Typography.questionSize)).foregroundStyle(GT.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(language.text("무승부는 팟의 절반으로 세요.", "A tie counts as half the pot."))
+                        .font(GT.body(14)).foregroundStyle(GT.inkSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                     if simple {
                         LessonEstimateChoices(values: BeginnerQuestionChoices.percentages(answer: equity ?? 50, seed: seed &+ UInt64(index)), suffix: "%") { value in

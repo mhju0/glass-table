@@ -102,16 +102,22 @@ struct SettingsView: View {
                 .font(GT.body(15)).foregroundStyle(GT.ink).tint(GT.ink)
                 .gtInset(GT.Space.card).gtCard()
                 sectionHeader(language.text("소리·진동·알림", "Sound, haptics and reminder"))
-                VStack(alignment: .leading, spacing: 12) {
-                    Toggle(language.text("효과음", "Sound effects"), isOn: $soundOn)
+                VStack(alignment: .leading, spacing: 0) {
+                    Toggle(language.text("효과음", "Sound"), isOn: $soundOn)
+                        .frame(minHeight: 48)
                         .accessibilityIdentifier("settings-sound")
                     Divider()
-                    Toggle(language.text("진동 피드백", "Haptic feedback"), isOn: $hapticsOn)
+                    Toggle(language.text("진동", "Haptics"), isOn: $hapticsOn)
+                        .frame(minHeight: 48)
                         .accessibilityIdentifier("settings-haptics")
+                    Divider()
+                    reminderControls
+                        .padding(.vertical, GT.Space.compact)
                 }
                 .font(GT.body(15)).tint(GT.cta)
-                .gtInset(GT.Space.card).gtCard()
-                reminderCard
+                .padding(.horizontal, GT.Space.card)
+                .padding(.vertical, GT.Space.compact)
+                .gtCard()
                 sectionHeader(language.text("학습 도움", "Learning help"))
                 VStack(spacing: 0) {
                     Button { showFirstLesson = true } label: {
@@ -260,7 +266,7 @@ struct SettingsView: View {
         }
     }
 
-    private var reminderCard: some View {
+    private var reminderControls: some View {
         VStack(alignment: .leading, spacing: 10) {
             Toggle(isOn: Binding(get: { reminder.isEnabled }, set: { on in
                 if on { scheduleReminder() } else { reminder.disable() }
@@ -274,6 +280,7 @@ struct SettingsView: View {
                 }
             }
             .tint(GT.cta)
+            .frame(minHeight: 44)
             .accessibilityIdentifier("settings-reminder")
             if reminder.isEnabled {
                 Divider()
@@ -308,8 +315,6 @@ struct SettingsView: View {
                 }
             }
         }
-        .gtInset(GT.Space.card, firstText: .semibold(15))
-        .gtCard()
         .onChange(of: language) { _, _ in if reminder.isEnabled { scheduleReminder() } }
     }
 
@@ -326,6 +331,7 @@ fileprivate func settingsRow(_ icon: String, _ title: String, _ sub: String?,
     HStack(spacing: 14) {
         Image(systemName: icon).font(.system(size: 16, weight: .semibold))
             .foregroundStyle(destructive ? GT.suitRed : GT.green).frame(width: 28)
+            .accessibilityHidden(true)
         VStack(alignment: .leading, spacing: 2) {
             Text(title).font(GT.semibold(15)).foregroundStyle(GT.ink)
                 .fixedSize(horizontal: false, vertical: true)
@@ -340,6 +346,7 @@ fileprivate func settingsRow(_ icon: String, _ title: String, _ sub: String?,
             Image(systemName: external ? "arrow.up.right" : "chevron.right")
                 .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(GT.inkMuted)
+                .accessibilityHidden(true)
         }
     }
     .padding(GT.Space.card)

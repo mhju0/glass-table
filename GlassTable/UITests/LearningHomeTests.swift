@@ -45,9 +45,17 @@ final class LearningHomeTests: XCTestCase {
         capture(app, "\(code)-\(ax ? "ax5" : "large")-progress-fresh")
         let lastSkill = app.descendants(matching: .any)["progress-skill-position"]
         app.reveal(lastSkill, "Last skill in answer history")
-        app.reveal(history, "Hide answer history")
+        let upperEdge = app.buttons["progress-back"].frame.maxY + 8
+        let lowerEdge = app.tabBars.firstMatch.frame.minY - 8
+        for _ in 0..<12 {
+            if history.isHittable, history.frame.minY >= upperEdge, history.frame.maxY <= lowerEdge { break }
+            if history.frame.midY < (upperEdge + lowerEdge) / 2 { app.swipeDown() } else { app.swipeUp() }
+        }
+        XCTAssertTrue(history.isHittable)
+        XCTAssertGreaterThanOrEqual(history.frame.minY, upperEdge)
+        XCTAssertLessThanOrEqual(history.frame.maxY, lowerEdge)
         history.tap()
-        XCTAssertFalse(first.exists)
+        XCTAssertTrue(first.waitForNonExistence(timeout: 5))
         XCTAssertFalse(lastSkill.exists)
         let activity = app.buttons["progress-activity"]
         app.reveal(activity, "Activity")

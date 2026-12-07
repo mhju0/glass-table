@@ -31,6 +31,7 @@ struct AppearanceTests {
             (GT.inkMuted, GT.glass, "panel muted"),
             (GT.inkMuted, GT.surface, "field muted"),
             (GT.onCTA, GT.cta, "inline action"),
+            (GT.cta, GT.glass, "progress action"),
             (GT.actionInk, GT.actionFill, "raised action"),
             (GT.green, GT.glass, "success"),
             (GTBand.spotOnInk, GTBand.spotOnTint, "exact grade"),
@@ -50,6 +51,9 @@ struct AppearanceTests {
             (GT.glassEdge, GT.glass, "panel edge"),
             (GT.borderStrong, GT.glass, "control edge on panel"),
             (GT.borderStrong, GT.surface, "control edge on field"),
+            (GT.green, GT.segCall, "dashed hypothetical call"),
+            (GT.ink, GT.progressTrack, "break-even threshold"),
+            (GT.green, GT.progressTrack, "pot share on track"),
         ]
 
         for (foreground, background, name) in pairs {
@@ -63,9 +67,6 @@ struct AppearanceTests {
             (GT.onTable, GT.tableFelt, "table primary"),
             (GT.onTableSecondary, GT.tableFelt, "table secondary"),
             (GT.onTableMuted, GT.tableFelt, "table muted"),
-            (GT.onTable, GT.segPot, "pot segment"),
-            (GT.onTable, GT.segBet, "bet segment"),
-            (GT.actionInk, GT.segCall, "call segment"),
             (GT.tableAccent, GT.tableFelt, "table selection"),
             (GT.tableAccent, GT.tableFeltLight, "table selection on lit felt"),
             (GT.onTableAccent, GT.tableAccent, "filled table selection"),
