@@ -408,6 +408,19 @@ struct FreeTableHandCoachView: View {
                 bridgeButton(.bestFive, title: language.text("가장 좋은 5장 문제 풀어 보기", "Practice picking the best five"),
                              id: "coach-bridge-showdown")
             }
+            if !isExample, let comparison = RiverReplayComparison(review) {
+                section(language.text("리버 비교", "River comparison")) {
+                    DisclosureGroup {
+                        RiverReplayView(comparison: comparison).padding(.top, GT.Space.compact)
+                    } label: {
+                        Text(language.text("리버가 바뀌면?", "What if the river changed?"))
+                            .font(GT.semibold(15))
+                            .frame(minHeight: 44, alignment: .leading)
+                    }
+                    .tint(GT.cta)
+                    .accessibilityIdentifier("coach-river-disclosure")
+                }
+            }
             let shown = (1..<table.seatCount).filter { seat in
                 review.pots.contains { $0.eligibleSeats.count > 1 && $0.eligibleSeats.contains(seat) }
             }

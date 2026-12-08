@@ -1398,3 +1398,14 @@ motion choices.
   risks drawing attention to winnings, the table light overlaps existing
   callouts, and the creature risks shifting the tone toward a game reward.
   Use typography, evidence highlights, and native feedback first.
+
+### D72 · Compare two rivers on one board in hand replay
+
+**Status: ACTIVE · owner approved the one-board prototype on 2026-12-08.**
+
+Offer the optional comparison after a completed showdown between the learner and
+one opponent when an undealt river changes the result. Keep the players and the
+first four board cards fixed. Show the selected river, the winner or split, and
+each player's actual best five. Keep the original game result, payouts, grading,
+and replay position independent of the comparison. The alternate selection is
+temporary and never enters saved progress.

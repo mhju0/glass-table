@@ -241,4 +241,29 @@ final class BestFivePairTests: XCTestCase {
                            pots: [PracticePot(amount: 100, eligibleSeats: [0, 1], winners: [0])])
         XCTAssertNil(early.bestFiveShowdownPair)
     }
+
+    func testRiverReplayKeepsBothHandsAndTheTurnAndExcludesDealtCards() throws {
+        let r = review(holes: ["AsQs", "KhKd", "2c2h", "2s8c"], board: "Ks8s4s2d9c",
+                       pots: [PracticePot(amount: 100, eligibleSeats: [0, 1], winners: [0])])
+        let comparison = try XCTUnwrap(RiverReplayComparison(r))
+        XCTAssertEqual(comparison.original.first.board, cards("Ks8s4s2d9c"))
+        XCTAssertEqual(comparison.alternate.first.board, cards("Ks8s4s2d4c"))
+        XCTAssertEqual(comparison.original.rows.map(\.hole), comparison.alternate.rows.map(\.hole))
+        XCTAssertEqual(comparison.original.winner, 0)
+        XCTAssertEqual(comparison.alternate.winner, 1)
+        XCTAssertEqual(comparison.original.first.used, comparison.alternate.first.used)
+        XCTAssertEqual(comparison.alternate.second.brief.category, 6)
+    }
+
+    func testRiverReplaySkipsHiddenCardsMultiwayPotsAndAHandThatCannotChangeWinner() {
+        let pots = [PracticePot(amount: 100, eligibleSeats: [0, 1], winners: [0])]
+        let folded = review(holes: ["AsQs", "KhKd"], board: "Ks8s4s2d9c",
+                            pots: [PracticePot(amount: 100, eligibleSeats: [0], winners: [0])])
+        let multiway = review(holes: ["AsQs", "KhKd", "2c2h"], board: "Ks8s4s2d9c",
+                               pots: [PracticePot(amount: 100, eligibleSeats: [0, 1, 2], winners: [0])])
+        let locked = review(holes: ["AsKs", "KhKd"], board: "QsJsTs2d9c", pots: pots)
+        for hand in [folded, multiway, locked] {
+            XCTAssertNil(RiverReplayComparison(hand))
+        }
+    }
 }

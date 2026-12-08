@@ -72,6 +72,8 @@ final class BestFiveComparisonTests: XCTestCase {
     func testENHandReview() { handReview("en", ax: false) }
     func testKOAXHandReview() { handReview("ko", ax: true) }
     func testENAXHandReview() { handReview("en", ax: true) }
+    func testENReplayRiverComparison() { replayRiverComparison("en", ax: false) }
+    func testKOAXReplayRiverComparison() { replayRiverComparison("ko", ax: true) }
 
     func testKOBasicsCheck() { basicsCheck("ko", ax: false) }
     func testENBasicsCheck() { basicsCheck("en", ax: false) }
@@ -296,6 +298,96 @@ final class BestFiveComparisonTests: XCTestCase {
             attach(app, "\(tag)-review-\(phase)-why")
             app.terminate()
         }
+    }
+
+    private func replayRiverComparison(_ language: String, ax: Bool) {
+        let app = XCUIApplication()
+        app.launchArguments = arguments(language, ax: ax) + ["-appAppearance", ax ? "dark" : "light"]
+        app.launchEnvironment = ["GT_TEST_STORE_ID": UUID().uuidString, "GT_TEST_FIRST_LESSON": "0",
+                                 "GT_DEMO_LANGUAGE": language, "GT_DEMO_TAB": "play", "GT_DEMO_PRACTICE": "1",
+                                 "GT_DEMO_FREE_PHASE": "result-review", "GT_DEMO_PLAYERS": "4"]
+        app.launch()
+        let review = app.buttons["free-review"]
+        XCTAssertTrue(review.waitForExistence(timeout: 15))
+        let resultViewport = app.scrollViews["free-result-body"].frame.intersection(app.frame)
+        let nextHand = app.buttons["free-next-hand"]
+        for _ in 0..<6 where review.frame.maxY > resultViewport.maxY - 4 {
+            // Start on the dock's next-hand control, clear of its nested result prose.
+            let y = min(nextHand.frame.midY, resultViewport.maxY - 20)
+            app.coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: resultViewport.midX, dy: y))
+                .slowDrag(by: CGVector(dx: 0, dy: resultViewport.minY + 16 - y))
+        }
+        XCTAssertTrue(review.isHittable)
+        review.tap()
+        revealHandReviewDetails(in: app).tap()
+        let next = app.buttons["coach-next"]
+        let title = language == "ko" ? "리버가 바뀌면?" : "What if the river changed?"
+        let disclosure = app.buttons.matching(NSPredicate(format: "identifier == %@ OR label == %@",
+                                                           "coach-river-disclosure", title)).firstMatch
+        for _ in 0..<12 where next.exists {
+            XCTAssertFalse(disclosure.exists)
+            next.tap()
+        }
+        let done = app.buttons["coach-done"]
+        XCTAssertTrue(done.waitForExistence(timeout: 5))
+        let summary = app.staticTexts["coach-progress"].label
+        let originalButton = app.buttons["coach-river-original"]
+        let alternateButton = app.buttons["coach-river-alternate"]
+        XCTAssertFalse(originalButton.exists)
+        positionRiverElement(disclosure, app: app)
+        disclosure.tap()
+
+        let board = (0..<5).map { app.descendants(matching: .any)["coach-river-board-\($0)"] }
+        let result = app.staticTexts["coach-river-winner"]
+        XCTAssertTrue(board[4].waitForExistence(timeout: 10))
+        let originals = board.map(\.label)
+        let originalWinner = result.label
+        positionRiverElement(board[4], app: app)
+        attach(app, "\(language)-river-original-board")
+
+        positionRiverElement(alternateButton, app: app)
+        tapRiverControl(alternateButton, app: app)
+        XCTAssertNotEqual(board[4].label, originals[4])
+        XCTAssertEqual(board.prefix(4).map(\.label), Array(originals.prefix(4)))
+        XCTAssertNotEqual(result.label, originalWinner)
+        positionRiverElement(result, app: app)
+        attach(app, "\(language)-river-alternate-result")
+
+        positionRiverElement(originalButton, app: app)
+        tapRiverControl(originalButton, app: app)
+        XCTAssertEqual(board.map(\.label), originals)
+        XCTAssertEqual(result.label, originalWinner)
+        XCTAssertEqual(app.staticTexts["coach-progress"].label, summary)
+        done.tap()
+        XCTAssertFalse(done.exists)
+    }
+
+    private func tapRiverControl(_ element: XCUIElement, app: XCUIApplication) {
+        // The expanded disclosure can report a stale accessibility hit point after scrolling.
+        let frame = element.frame
+        app.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: frame.midX, dy: frame.midY)).tap()
+    }
+
+    private func positionRiverElement(_ element: XCUIElement, app: XCUIApplication) {
+        XCTAssertTrue(element.waitForExistence(timeout: 10))
+        let scroll = app.scrollViews["coach-scroll"]
+        let frame = scroll.frame
+        let footer = app.buttons["coach-done"].frame
+        let previous = app.buttons["coach-back"].frame
+        let top = max(frame.minY, app.buttons["coach-close"].frame.maxY + 12)
+        let bottom = min(frame.maxY, footer.minY - 12, previous.minY - 12)
+        let center = (top + bottom) / 2
+        let origin = app.coordinate(withNormalizedOffset: .zero)
+        for _ in 0..<14 {
+            let target = element.frame
+            if target.minY >= top + 20, target.maxY <= bottom - 20 { return }
+            let distance = min(max(target.midY - center, -195), 195)
+            origin.withOffset(CGVector(dx: frame.midX, dy: center + distance / 2))
+                .slowDrag(by: CGVector(dx: 0, dy: -distance))
+        }
+        XCTFail("\(element.identifier) outside replay viewport: \(element.frame), \(top)...\(bottom)")
     }
 
     /// `seed` nil opens the first check, which a fresh store always deals.
