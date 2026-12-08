@@ -22,10 +22,13 @@ Owner answers before work:
 - Report only, no app changes this session. The report is in Korean.
 
 Method:
-- 118 sources, each with its read depth recorded. Some were only a contents page or a
-  search snippet; those are listed but cited for nothing.
-- `tools/uisweep.sh` ran on an iOS 27.2 iPhone 17 simulator. KO/dark covered every
-  screen at Large and AX5. KO/light, EN/light and EN/dark covered 32 key screens.
+- 118 sources, each with its read depth recorded. 100 were read in substance (full,
+  chapter, excerpt or reputable summary). 18 were only a contents page or a search
+  snippet; those are listed but cited for nothing.
+- `tools/uisweep.sh` ran on an iOS 27.2 iPhone 17 simulator: 616 captures, all four
+  runs exit 0. KO/dark covered all 212 screens at Large and AX5. KO/light, EN/light and
+  EN/dark covered 32 key screens. About 290 KO/dark frames and 35 light or English
+  frames were opened.
 - Two sub-agent screen audits, with every high-severity claim re-checked by eye.
 
 ## Findings and decisions
@@ -40,10 +43,6 @@ three options for the owner to pick.
   - F04: Learn has 8+ entrances; this item builds D70.
   - F14: the Play hint is five paragraphs long.
   - F18: records are split across three differently named screens.
-  - F22: at AX5, last rows sit under the floating tab bar.
-  - F23: a Play hint says fold beside 51% equity against 1/4 needed. This is by design,
-    since table advice follows the chart and the numbers are reference only, but the
-    card never says so.
 - **Engagement ladder:** 21 mechanics rated green, amber or red. Five signals make an
   app gambling-shaped:
   - chance rewards;
@@ -57,6 +56,12 @@ three options for the owner to pick.
   - E2: mastery-unlocked felts.
   - E3: XP plus a bot league is amber and needs D27 reversed.
   - E5: red examples, which must not be built.
+- **Downgraded to medium after checking code:**
+  - F22: the system TabView insets the scroll end, so the issue is AX5 text staying
+    legible behind the translucent bar.
+  - F23: a Play hint says fold beside 51% equity against 1/4 needed. This is by design,
+    since table advice follows the chart, but the card never says so. The fix reuses
+    the 2026-09 learner-trust pattern of labelling numbers 참고.
 - **Premise corrections:**
   - F16: quick game already has defaults but still passes through setup.
   - F10: range options are a share of hands, not win frequency.
@@ -72,6 +77,7 @@ No app code changed and nothing was built. This record is the only commit.
 ## Still open
 
 - The owner picks options; approved choices become D73+ and are built in batches.
-- Screens not opened in the audit: most `drill-*`, `teach-*` and `step2/3-*` frames.
+- Screens not opened in the audit: most `drill-*`, `teach-*` and `step2/3-*` frames,
+  and about 157 light or English frames.
 - Contrast and tap targets were judged by eye, not measured.
 - Native prototype screenshots for the top 3–5 picks were offered but not built.
