@@ -72,7 +72,7 @@ No decisions taken yet; the owner picks options in the report.
 
 ## Outcome
 
-No app code changed and nothing was built. This record is the only commit.
+No app code changed and nothing was built. The only commits are this record and its corrections.
 
 ## Still open
 
