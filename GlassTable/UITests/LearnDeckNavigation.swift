@@ -72,6 +72,7 @@ extension XCUIApplication {
 
     /// 선택 공부, the page behind Learn's third entrance (D70).
     func openStudy(file: StaticString = #filePath, line: UInt = #line) {
+        if descendants(matching: .any)["study-page"].exists { return }
         let entrance = buttons["learn-study"]
         reveal(entrance, "Extra study", file: file, line: line)
         entrance.tap()

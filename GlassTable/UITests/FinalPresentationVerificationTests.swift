@@ -19,6 +19,7 @@ final class FinalPresentationVerificationTests: XCTestCase {
             let skip = app.buttons["firstLesson.skip"]
             XCTAssertTrue(skip.waitForExistence(timeout: 15))
             skip.tap()
+            app.openStudy()
             let start = app.buttons["learn-basics-start"]
             XCTAssertTrue(start.waitForExistence(timeout: 10))
             reveal(start, app: app, ax: true, tabs: true)

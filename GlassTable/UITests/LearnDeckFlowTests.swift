@@ -10,7 +10,7 @@ final class LearnDeckFlowTests: XCTestCase {
         let deck = app.learnDeck
         XCTAssertTrue(deck.waitForExistence(timeout: 15))
         XCTAssertEqual(deck.label, "Start")
-        XCTAssertEqual(deck.deckValue, "Lesson 1 of 5, Your cards and shared cards, Current lesson, 4 questions")
+        XCTAssertEqual(deck.deckValue, "Lesson 1 of 5, Your cards and shared cards, Current lesson, 4 questions, About 3 min, After this: Tell your cards from the shared cards")
         let unit = app.descendants(matching: .any)["learn-unit-line"]
         XCTAssertEqual(unit.label, "Unit 1 · Follow a hand")
         XCTAssertEqual(unit.value as? String, "0 of 5 lessons done")
@@ -37,7 +37,7 @@ final class LearnDeckFlowTests: XCTestCase {
         let app = launch(at: "a3")
         let deck = app.learnDeck
         XCTAssertTrue(deck.waitForExistence(timeout: 15))
-        XCTAssertEqual(deck.deckValue, "Lesson 3 of 5, Find a pair, Current lesson, 4 questions")
+        XCTAssertEqual(deck.deckValue, "Lesson 3 of 5, Find a pair, Current lesson, 4 questions, About 3 min, After this: Spot a pair in your cards and the board")
         attach(app, "deck-mid-unit-en-light")
 
         app.openCourseLesson("a2")

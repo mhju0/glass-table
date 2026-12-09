@@ -427,8 +427,8 @@ final class LearningFlowTests: XCTestCase {
         // The 44 pt target reaches 2 pt past the edge the 40 pt tile and the title share.
         XCTAssertEqual(title.frame.minX - close.frame.minX, 2, accuracy: 1,
                        "The close tile lines up with the title's left edge")
-        // The 6 pt chrome gap is followed by a 5 pt strip with 8 pt padding on each side.
-        XCTAssertEqual(title.frame.minY - close.frame.maxY, 27, accuracy: 3,
+        // The 6 pt chrome gap, the 20 pt progress row and a 10 pt row gap come before the title (F08).
+        XCTAssertEqual(title.frame.minY - close.frame.maxY, 36, accuracy: 3,
                        "The title clears the progress strip below the close tile")
     }
 
@@ -559,6 +559,7 @@ final class LearningFlowTests: XCTestCase {
         app.launchEnvironment = ["GT_TEST_STORE_ID": environment["GT_TEST_STORE_ID"]!,
                                  "GT_TEST_FIRST_LESSON": "0"]
         app.launch()
+        app.openStudy()
         let resume = app.buttons["learn-continue"]
         XCTAssertTrue(resume.waitForExistence(timeout: 15))
         resume.tap()
@@ -643,6 +644,7 @@ final class LearningFlowTests: XCTestCase {
         app.buttons[wasKorean ? "language-english" : "language-korean"].tap()
         XCTAssertTrue(tabs[wasKorean ? "Learn" : "배우기"].waitForExistence(timeout: 5))
         tabs.element(boundBy: 0).tap()
+        app.openStudy()
         let resume = app.buttons["learn-continue"]
         XCTAssertTrue(resume.waitForExistence(timeout: 5))
         resume.tap()

@@ -232,6 +232,7 @@ final class PairLessonFlowTests: XCTestCase {
     }
 
     private func openLesson(_ app: XCUIApplication) {
+        app.openStudy()
         openFromLearn("learn-pair-lesson", app)
     }
 

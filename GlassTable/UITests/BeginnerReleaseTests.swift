@@ -103,6 +103,7 @@ final class BeginnerReleaseTests: XCTestCase {
         app.launchEnvironment = ["GT_TEST_STORE_ID": UUID().uuidString, "GT_TEST_FIRST_LESSON": "0",
                                  "GT_TEST_PATH_CURRENT_NODE": "u1-potMath"]
         app.launch()
+        app.openStudy()
         XCTAssertTrue(path.waitForExistence(timeout: 15))
         app.swipeUp()
         XCTAssertFalse(app.buttons["placement-row"].exists)
@@ -263,6 +264,7 @@ final class BeginnerReleaseTests: XCTestCase {
         chooseLanguage("korean", in: app)
         XCTAssertTrue(app.tabBars.buttons["설정"].isSelected)
         app.tabBars.buttons["배우기"].tap()
+        app.openStudy()
         app.buttons["learn-continue"].tap()
         XCTAssertTrue(app.firstLessonChoice.waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["1/3"].exists)
@@ -275,6 +277,7 @@ final class BeginnerReleaseTests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.tabBars.buttons["Learn"].waitForExistence(timeout: 15))
         app.tabBars.buttons["Learn"].tap()
+        app.openStudy()
         app.buttons["learn-continue"].tap()
         XCTAssertTrue(app.firstLessonChoice.waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["1/3"].exists)
@@ -353,6 +356,7 @@ final class BeginnerReleaseTests: XCTestCase {
         app.terminate()
         app.launchEnvironment = ["GT_TEST_STORE_ID": storeID, "GT_TEST_FIRST_LESSON": "0"]
         app.launch()
+        app.openStudy()
         XCTAssertTrue(app.buttons["learn-continue"].waitForExistence(timeout: 15))
         app.buttons["learn-continue"].tap()
         XCTAssertTrue(app.staticTexts[answerID].waitForExistence(timeout: 5))
@@ -460,6 +464,7 @@ final class BeginnerReleaseTests: XCTestCase {
         app.launchEnvironment = ["GT_TEST_STORE_ID": storeID, "GT_TEST_FIRST_LESSON": "0",
                                  "GT_DEMO_LEVEL": "playRegularly"]
         app.launch()
+        app.openStudy()
         XCTAssertTrue(app.buttons["learn-continue"].waitForExistence(timeout: 15))
         app.buttons["learn-continue"].tap()
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "43")).firstMatch.waitForExistence(timeout: 5))

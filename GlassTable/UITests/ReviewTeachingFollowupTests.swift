@@ -95,6 +95,7 @@ final class ReviewTeachingFollowupTests: XCTestCase {
         app.terminate()
         app.launchEnvironment = ["GT_TEST_STORE_ID": store, "GT_TEST_FIRST_LESSON": "0", "GT_TEST_FIRST_PLACEMENT": "0"]
         app.launch()
+        app.openStudy()
         let resume = app.buttons["learn-continue"]
         reach(resume, in: app)
         resume.tap()
@@ -124,6 +125,7 @@ final class ReviewTeachingFollowupTests: XCTestCase {
         app.launchEnvironment = ["GT_TEST_STORE_ID": store, "GT_TEST_FIRST_LESSON": "0",
                                  "GT_TEST_FIRST_PLACEMENT": "0", "GT_DEMO_LEVEL": regular ? "playRegularly" : "newToPoker"]
         app.launch()
+        app.openStudy()
         let resume = app.buttons["learn-continue"]
         reach(resume, in: app)
         resume.tap()

@@ -52,6 +52,7 @@ final class LearningOrderChenStepRowTests: XCTestCase {
         let app = launch("en", ax: ax, ["GT_DEMO_TAB": "path"])
         let order = ["u1-showdown", "u1-position", "u3-rfi", "u8-defend", "u4-rangeRead", "u7-actionRead",
                      "u2-outs", "u1-potMath", "u2-equitySense", "u2-potOdds", "u2-callFold"]
+        app.openStudy()
         let first = app.buttons["lesson-\(order[0])"]
         XCTAssertTrue(first.waitForExistence(timeout: 15))
         attach(app, "path-top-\(ax ? "AX5" : "L")")

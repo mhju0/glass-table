@@ -24,6 +24,7 @@ final class StepLevelsTests: XCTestCase {
         let ko = language == "ko"
         let app = launch(language, ax: ax, ["GT_TEST_STORE_ID": UUID().uuidString, "GT_DEMO_SEED": "1",
                                             "GT_DEMO_TAB": "learn"])
+        app.openStudy()
         let showdown = app.buttons["lesson-u1-showdown"]
         XCTAssertTrue(showdown.waitForExistence(timeout: 15))
         XCTAssertTrue(showdown.label.contains(ko ? "3단계 중 3단계 통과" : "3 of 3 steps passed"), showdown.label)
@@ -60,6 +61,7 @@ final class StepLevelsTests: XCTestCase {
         app.terminate()
         app.launchEnvironment = ["GT_TEST_STORE_ID": store, "GT_TEST_FIRST_LESSON": "0"]
         app.launch()
+        app.openStudy()
         let resume = app.buttons["learn-continue"]
         XCTAssertTrue(resume.waitForExistence(timeout: 15))
         for _ in 0..<16 where !resume.isHittable { app.swipeUp() }

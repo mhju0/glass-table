@@ -331,8 +331,8 @@ final class AccessibilityFlowTests: XCTestCase {
 
         let title = app.staticTexts["누가 이길까요?"].firstMatch
         XCTAssertTrue(title.waitForExistence(timeout: 15))
-        let cue = app.descendants(matching: .any)["contextual-hint-cue"].firstMatch
-        XCTAssertTrue(cue.exists, "The method cue is already in the task, above its cards")
+        let cue = app.buttons["drill-howto"]
+        XCTAssertTrue(cue.exists, "The how-to icon is already in the task header, above its cards")
         XCTAssertFalse(app.otherElements["guided-hint"].exists)
         let frameBeforeHint = title.frame
 
@@ -580,6 +580,7 @@ final class AccessibilityFlowTests: XCTestCase {
         tap("firstLesson.next")
         tap("firstLesson.finish")
         tap("unit-a-close")
+        app.openStudy()
         tap("learn-basics-start")
 
         let basicsNext = app.buttons["basics.next"]
