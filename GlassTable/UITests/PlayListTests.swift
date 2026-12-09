@@ -34,6 +34,37 @@ final class PlayListTests: XCTestCase {
         XCTAssertTrue(app.buttons["play-continue"].waitForExistence(timeout: 10) || app.buttons["play-quick"].exists)
     }
 
+    /// D75: "New game" on the finished card opens setup with the game just played; Play's
+    /// "Set up a table" link keeps the defaults.
+    func testNewGameFromAFinishedGameOpensSetupPrefilledWithThatGame() {
+        let app = launch("en", ax: false, ["GT_TEST_STORE_ID": UUID().uuidString, "GT_TEST_FIRST_LESSON": "0",
+            "GT_DEMO_TAB": "play", "GT_DEMO_PLAY_FINISHED": "1", "GT_DEMO_PLAYERS": "3"])
+        let newGame = app.buttons["play-finished-new-game"]
+        XCTAssertTrue(newGame.waitForExistence(timeout: 60))
+        reveal(newGame, in: app)
+        newGame.tap()
+        XCTAssertTrue(app.buttons["table-start"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["player-count-3"].isSelected, "Three players, as played")
+        XCTAssertFalse(app.buttons["player-count-4"].isSelected)
+        XCTAssertTrue(app.buttons["game-length-quick"].isSelected)
+        XCTAssertTrue(app.buttons["seat-style-1"].label.contains("Selective"), app.buttons["seat-style-1"].label)
+        XCTAssertTrue(app.buttons["seat-style-2"].label.contains("Caller"), app.buttons["seat-style-2"].label)
+        XCTAssertFalse(app.buttons["seat-style-3"].exists)
+        attach(app, "en-setup-prefilled")
+    }
+
+    func testSetUpATableLinkKeepsTheDefaults() {
+        let app = launch("en", ax: false, ["GT_TEST_STORE_ID": UUID().uuidString, "GT_TEST_FIRST_LESSON": "0",
+                                           "GT_DEMO_TAB": "play"])
+        let custom = app.buttons["play-custom"]
+        XCTAssertTrue(custom.waitForExistence(timeout: 15))
+        reveal(custom, in: app)
+        custom.tap()
+        XCTAssertTrue(app.buttons["table-start"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["player-count-4"].isSelected)
+        XCTAssertTrue(app.buttons["seat-style-1"].label.contains("Casual"), app.buttons["seat-style-1"].label)
+    }
+
     private func quickStart(_ language: String) {
         let ko = language == "ko"
         let app = launch(language, ax: false, ["GT_TEST_STORE_ID": UUID().uuidString, "GT_TEST_FIRST_LESSON": "0",

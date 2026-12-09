@@ -13,6 +13,8 @@ struct PlayView: View {
     /// The game length setup opens with: the row that was tapped.
     @State private var setupQuick = true
     @State private var setupTable: PracticeTableState?
+    /// D75: only "New game" and the open game's own new-table action carry the game over.
+    @State private var setupPrefills = true
     @State private var returnToTableAfterSetup = false
     @State private var showStyles = false
     @State private var showGraded = false
@@ -123,7 +125,7 @@ struct PlayView: View {
                     row(title: language.text("긴 테이블", "Long table"),
                         detail: language.text("각자 100칩. 그만할 때까지 계속해요. 선택은 채점하지 않아요.",
                                               "100 chips each. Play until you stop. Choices aren't graded."),
-                        id: "play-long", open: { startNewTable(quick: false) }) { PlayGlyph(kind: .long) }
+                        id: "play-long", open: { startNewTable(quick: false, prefills: false) }) { PlayGlyph(kind: .long) }
                         .disabled(model.saveError != nil)
                 }
                 row(title: language.text("1:1 채점 연습", "Graded 1:1 practice"),
@@ -149,7 +151,7 @@ struct PlayView: View {
         .gtTabBarClearance()
         .navigationDestination(isPresented: $showSetup) {
             TableSetupView(epoch: epoch ?? model.epoch, quick: setupQuick, replacing: setupTable,
-                           returnsToTable: returnToTableAfterSetup) {
+                           prefills: setupPrefills, returnsToTable: returnToTableAfterSetup) {
                 returnToTableAfterSetup = false
                 var instant = Transaction()
                 instant.disablesAnimations = true
@@ -209,6 +211,13 @@ struct PlayView: View {
                !Self.demoTableOpened {
                 Self.demoTableOpened = true
                 configureQuickReview(stopAtHand: hands)
+            }
+            // A quick game played to its end: Play shows the finished card with "New game".
+            if ProcessInfo.processInfo.environment["GT_DEMO_PLAY_FINISHED"] != nil,
+               ProcessInfo.processInfo.environment["GT_TEST_STORE_ID"].flatMap(UUID.init(uuidString:)) != nil,
+               !Self.demoTableOpened {
+                Self.demoTableOpened = true
+                configureQuickReview()
             }
             if ProcessInfo.processInfo.environment["GT_DEMO_PRACTICE"] != nil {
                 if ProcessInfo.processInfo.environment["GT_DEMO_QUICK_REVIEW"] == "1",
@@ -286,7 +295,9 @@ struct PlayView: View {
         }
         do {
             if model.state.tableState == nil {
-                guard try model.startTable(seed: 97, styles: [.tag, .station, .lag],
+                let players = ProcessInfo.processInfo.environment["GT_DEMO_PLAYERS"].flatMap(Int.init) ?? 4
+                guard try model.startTable(seed: 97,
+                    styles: Array([Archetype.tag, .station, .lag].prefix(max(1, min(3, players - 1)))),
                     startingStack: 40, handLimit: 10, expectedEpoch: model.epoch) else { return }
             }
             for _ in 0..<200 {
@@ -372,7 +383,9 @@ struct PlayView: View {
 
     private var finishedActions: some View {
         Group {
-            Button(language.text("새 게임", "New game")) { startNewTable(quick: true) }
+            Button(language.text("새 게임", "New game")) {
+                startNewTable(quick: model.state.tableState?.handLimit != nil)
+            }
                 .buttonStyle(GTOutlinedAction())
                 .accessibilityIdentifier("play-finished-new-game")
                 .disabled(model.saveError != nil)
@@ -396,7 +409,7 @@ struct PlayView: View {
                              action: quickStart)
                 .disabled(model.saveError != nil)
                 .accessibilityIdentifier("play-quick")
-            Button { startNewTable(quick: true) } label: {
+            Button { startNewTable(quick: true, prefills: false) } label: {
                 Text(language.text("테이블 직접 만들기", "Set up a table"))
                     .font(GT.semibold(15)).underline()
                     .foregroundStyle(GT.onFelt)
@@ -428,8 +441,9 @@ struct PlayView: View {
         } catch { failure = true }
     }
 
-    private func startNewTable(quick: Bool) {
+    private func startNewTable(quick: Bool, prefills: Bool = true) {
         setupTable = model.state.tableState
+        setupPrefills = prefills
         setupQuick = quick
         showSetup = true
     }
@@ -559,6 +573,7 @@ struct PlayView: View {
 /// A small table with three hidden opponents, so the first sight of Play is a table.
 private struct QuickTablePreview: View {
     @Environment(\.learningLanguage) private var language
+    @Environment(\.tableFelt) private var tableFelt
 
     var body: some View {
         VStack(spacing: 10) {
@@ -575,10 +590,9 @@ private struct QuickTablePreview: View {
         .frame(maxWidth: .infinity)
         .background {
             RoundedRectangle(cornerRadius: GT.Radius.panel, style: .continuous)
-                .fill(LinearGradient(colors: [GT.tableFeltLight, GT.tableFelt, GT.tableFeltDeep],
-                                     startPoint: .topLeading, endPoint: .bottomTrailing))
+                .fill(tableFelt.gradient())
                 .overlay(RoundedRectangle(cornerRadius: GT.Radius.panel, style: .continuous)
-                    .strokeBorder(GT.tableRail, lineWidth: 3))
+                    .strokeBorder(tableFelt.railColor, lineWidth: 3))
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(language.text("네 명이 앉는 테이블. 상대 세 명의 스타일은 숨겨져 있어요.",
@@ -599,12 +613,12 @@ private struct QuickTablePreview: View {
             } else {
                 Text("?").font(GT.semibold(13)).foregroundStyle(GT.tableStatus)
                     .padding(.horizontal, 10).padding(.vertical, 2)
-                    .overlay(Capsule().strokeBorder(GT.tableSeatLine, lineWidth: 1))
+                    .overlay(Capsule().strokeBorder(tableFelt.seatLineColor, lineWidth: 1))
             }
         }
         .padding(10)
         .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
-        .background(hero ? Color(hex: 0xF3EDE0) : GT.tableSeat,
+        .background(hero ? Color(hex: 0xF3EDE0) : tableFelt.deepColor,
                     in: RoundedRectangle(cornerRadius: GT.Radius.control, style: .continuous))
     }
 }
