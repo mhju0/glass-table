@@ -136,8 +136,9 @@ public struct ConceptReveal: Equatable, Sendable {
     }
 
     private init(estimate result: EstimateReveal, unit: String, language: LearningLanguage, namesRange: Bool) {
-        self.init(mine: "\(pctText(result.estimate.point))\(unit)",
-                  correct: "\(pctText(result.correct))\(unit)",
+        let number: (Double) -> String = unit == "%" ? pctText : decimalText
+        self.init(mine: "\(number(result.estimate.point))\(unit)",
+                  correct: "\(number(result.correct))\(unit)",
                   // A learner who was never asked for a range is not told how it did.
                   why: !namesRange ? result.whyText : result.whyText + language.text(
                       result.intervalHit ? " 구간 안에 들어왔어요." : " 구간을 벗어났어요.",

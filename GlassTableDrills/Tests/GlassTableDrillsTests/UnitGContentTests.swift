@@ -163,13 +163,14 @@ final class UnitGContentTests: XCTestCase {
             XCTAssertEqual(cases[0].1 + cases[1].1, cases[0].2, activity.id)
 
             let share = cases.reduce(0.0) { $0 + $1.0 * Double($1.1) / Double($1.2) }
-            let formatted = String(format: "%.1f%%", locale: Locale(identifier: "en_US_POSIX"), share * 100)
+            let formatted = "\(WholePercent.text(share * 100))%"
             let rangeResult = try XCTUnwrap(row("Equity against the range", in: reveal))
             XCTAssertTrue(rangeResult.hasSuffix("≈ \(formatted)"), activity.id)
             if let answer = activity.correctChoice {
                 let option = activity.choices(in: .english)[answer]
                 if option.hasSuffix("%") {
-                    XCTAssertEqual(option, formatted, activity.id)
+                    // Whole number, or one decimal when two options would round alike (D74).
+                    XCTAssertTrue([formatted, "\(WholePercent.oneDecimal(share * 100))%"].contains(option), activity.id)
                 } else {
                     XCTAssertEqual(option, cases[0].0 > cases[1].0 ? "Hand A" : "Hand B", activity.id)
                 }

@@ -46,15 +46,20 @@ public struct PercentReveal: Equatable {
     public let whyText: String
 }
 
-/// "25" for whole numbers, "66.7" otherwise (percent formatting for UI copy).
-public func pctText(_ x: Double) -> String {
+/// Whole-number percent for UI copy: "67" for 66.7 (D74).
+/// Up to one decimal for amounts that are not percentages: big blinds, chips, points.
+public func decimalText(_ x: Double) -> String {
     abs(x - x.rounded()) < 0.05 ? "\(Int(x.rounded()))" : String(format: "%.1f", x)
 }
 
-/// Always one decimal, for the share a chart actually holds: "15.4" beside a nominal
-/// "about 15", since whole classes at the edge put a chart slightly off its target.
+public func pctText(_ x: Double) -> String {
+    WholePercent.text(x)
+}
+
+/// The share a chart actually holds, which can sit beside its nominal "about 15" when
+/// whole classes at the edge put a chart slightly off its target. Whole number (D74).
 public func exactPctText(_ x: Double) -> String {
-    String(format: "%.1f", x)
+    WholePercent.text(x)
 }
 
 public func gradePotOdds(estimatePct: Int, spot: BetSpot,
@@ -85,8 +90,8 @@ public func gradeMDF(estimatePct: Int, spot: BetSpot,
         whyText: language.text(
             "팟 \(spot.pot) ÷ (팟 \(spot.pot) + 벳 \(spot.bet)) = \(pctText(correct))%. "
             + "상대는 벳 \(KO.instrumental("\(spot.bet)")) 팟 \(KO.object("\(spot.pot)")) 노려요. 블러프가 "
-            + "\(pctText(100 - correct))%보다 자주 통하면 이득이에요. "
+            + "\(WholePercent.complementText(correct))%보다 자주 통하면 이득이에요. "
             + "그래서 최소 \(pctText(correct))%는 지켜요.",
             "Pot \(spot.pot) ÷ (pot \(spot.pot) + bet \(spot.bet)) = \(pctText(correct))%. "
-            + "The opponent risks \(spot.bet) to win \(spot.pot). Their bluff profits if you fold more than \(pctText(100 - correct))% of the time. Defend at least \(pctText(correct))% across your range."))
+            + "The opponent risks \(spot.bet) to win \(spot.pot). Their bluff profits if you fold more than \(WholePercent.complementText(correct))% of the time. Defend at least \(pctText(correct))% across your range."))
 }

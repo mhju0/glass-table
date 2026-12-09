@@ -410,7 +410,9 @@ enum WinningCardsUnitContent {
         } else {
             prompt = Copy("상대가 각 핸드를 갖고 있을 확률이 옆에 있어요. 두 확률을 반영하면 내 에퀴티는 약 얼마인가요?",
                           "Each opponent hand has its chance next to it. Taking both chances into account, about how much equity do you have?")
-            choices = positioned(percent(combined), alternatives: [percent(aRivers.equity), percent(bRivers.equity)], at: answer)
+            let texts = WholePercent.distinctTexts([combined, aRivers.equity, bRivers.equity].map { $0 * 100 })
+                .map { "\($0)%" }
+            choices = positioned(texts[0], alternatives: [texts[1], texts[2]], at: answer)
             correct = answer
         }
         let reveal = rows + conditional + [
@@ -447,7 +449,7 @@ enum WinningCardsUnitContent {
     }
 
     private static func percent(_ share: Double) -> String {
-        String(format: "%.1f%%", locale: Locale(identifier: "en_US_POSIX"), share * 100)
+        "\(WholePercent.text(share * 100))%"
     }
 
     private static func cardList(_ cards: [Card]) -> Copy {

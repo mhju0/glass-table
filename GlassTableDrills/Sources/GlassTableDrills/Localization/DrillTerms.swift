@@ -139,13 +139,13 @@ public enum DrillTerms {
         let score = signed(Chen.score(hand))
         if hand.isPair {
             let points = english ? (base == 1 ? " point" : " points") : "점"
-            var line = "\(rank) \(pctText(base))\(points) × 2 = \(pctText(base * 2))"
+            var line = "\(rank) \(decimalText(base))\(points) × 2 = \(decimalText(base * 2))"
             if base * 2 < 5 { line += english ? " → pair minimum 5" : " → 페어 최소 5" }
             return line + (base * 2 < 5 ? " = \(score)" : "")
         }
         let penalty = hand.gap == 0 ? 0 : hand.gap == 1 ? 1 : hand.gap == 2 ? 2
             : hand.gap == 3 ? 4 : 5
-        var parts = ["\(rank) \(pctText(base))"]
+        var parts = ["\(rank) \(decimalText(base))"]
         if hand.suited { parts.append(english ? "same suit +2" : "같은 무늬 +2") }
         if hand.gap == 0 {
             parts.append(english ? "no gap" : "간격 없음")
@@ -160,6 +160,6 @@ public enum DrillTerms {
 
     /// A score with a typographic minus, matching the rule card.
     private static func signed(_ x: Double) -> String {
-        x < 0 ? "−" + pctText(-x) : pctText(x)
+        x < 0 ? "−" + decimalText(-x) : decimalText(x)
     }
 }

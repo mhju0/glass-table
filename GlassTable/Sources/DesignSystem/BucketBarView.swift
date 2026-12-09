@@ -60,7 +60,8 @@ struct BucketBarView: View {
 
     private var heading: some View {
         let name = Text(label).font(GT.semibold(14)).foregroundStyle(GT.onFelt)
-        let share = pctText(distribution.pairOrBetter * 100)
+        // The legend's own pair buckets, so the headline matches the numbers below it.
+        let share = [MadeHand.weakPair, .topPair, .strong].reduce(0) { $0 + (wholeShares[$1] ?? 0) }
         let headline = Text(language.text("페어 이상 \(share)%", "Pair or better \(share)%"))
             .font(GT.semibold(13).monospacedDigit()).foregroundStyle(GT.onFeltSecondary)
         return ViewThatFits(in: .horizontal) {
@@ -84,12 +85,18 @@ struct BucketBarView: View {
     /// them anyway cost two chips and a wrapped line to say nothing.
     private var present: [MadeHand] { MadeHand.allCases.filter { distribution.share($0) > 0 } }
 
+    /// The five buckets are one whole, so their printed values add to exactly 100 (D74).
+    private var wholeShares: [MadeHand: Int] {
+        let cases = MadeHand.allCases
+        return Dictionary(uniqueKeysWithValues: zip(cases, WholePercent.partition(cases.map { distribution.share($0) })))
+    }
+
     private var legend: some View {
         ForEach(present, id: \.self) { bucket in
             HStack(spacing: 4) {
                 RoundedRectangle(cornerRadius: 2).fill(fill(bucket))
                     .frame(width: 9, height: 9)
-                Text("\(DrillTerms.madeHand(bucket, in: language)) \(pctText(distribution.share(bucket) * 100))%")
+                Text("\(DrillTerms.madeHand(bucket, in: language)) \(wholeShares[bucket] ?? 0)%")
                     .font(GT.body(12).monospacedDigit()).foregroundStyle(GT.onFeltSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -101,7 +108,7 @@ struct BucketBarView: View {
     private var spoken: String {
         if present.isEmpty { return label + ", " + language.text("남은 콤보 없음", "No combinations remain") }
         return label + ", " + MadeHand.allCases
-            .map { "\(DrillTerms.madeHand($0, in: language)) \(pctText(distribution.share($0) * 100))\(language.text("퍼센트", " percent"))" }
+            .map { "\(DrillTerms.madeHand($0, in: language)) \(wholeShares[$0] ?? 0)\(language.text("퍼센트", " percent"))" }
             .joined(separator: ", ")
     }
 }
