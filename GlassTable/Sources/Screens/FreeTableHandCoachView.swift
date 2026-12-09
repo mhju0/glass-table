@@ -83,6 +83,7 @@ struct FreeTableHandCoachView: View {
     @State private var bridge: Bridge?
     @State private var pendingBridge: (scope: CourseReviewScope, point: ReplayReturnPoint, epoch: UUID)?
     @State private var placedStartPage = false
+    @State private var riverExpanded = false
 
     private struct Bridge: Identifiable {
         let scope: CourseReviewScope
@@ -410,15 +411,34 @@ struct FreeTableHandCoachView: View {
             }
             if !isExample, let comparison = RiverReplayComparison(review) {
                 section(language.text("리버 비교", "River comparison")) {
-                    DisclosureGroup {
-                        RiverReplayView(comparison: comparison).padding(.top, GT.Space.compact)
-                    } label: {
-                        Text(language.text("리버가 바뀌면?", "What if the river changed?"))
-                            .font(GT.semibold(15))
-                            .frame(minHeight: 44, alignment: .leading)
+                    // A plain button before its content: on device, DisclosureGroup put the
+                    // expanded content ahead of its own control in VoiceOver order, so a swipe
+                    // after expanding skipped the comparison.
+                    VStack(alignment: .leading, spacing: 0) {
+                        Button {
+                            riverExpanded.toggle()
+                        } label: {
+                            HStack(spacing: GT.Space.compact) {
+                                Text(language.text("리버가 바뀌면?", "What if the river changed?"))
+                                    .font(GT.semibold(15))
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                Image(systemName: "chevron.right")
+                                    .font(.system(size: 14, weight: .semibold))
+                                    .rotationEffect(.degrees(riverExpanded ? 90 : 0))
+                                    .accessibilityHidden(true)
+                            }
+                            .foregroundStyle(GT.cta)
+                            .frame(minHeight: 44)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityValue(riverExpanded ? language.text("펼침", "Expanded")
+                                                          : language.text("접힘", "Collapsed"))
+                        .accessibilityIdentifier("coach-river-disclosure")
+                        if riverExpanded {
+                            RiverReplayView(comparison: comparison).padding(.top, GT.Space.compact)
+                        }
                     }
-                    .tint(GT.cta)
-                    .accessibilityIdentifier("coach-river-disclosure")
                 }
             }
             let shown = (1..<table.seatCount).filter { seat in

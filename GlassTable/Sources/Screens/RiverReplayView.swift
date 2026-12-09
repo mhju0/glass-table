@@ -7,6 +7,7 @@ struct RiverReplayView: View {
     @Environment(\.learningLanguage) private var language
     @Environment(\.dynamicTypeSize) private var textSize
     @State private var selection = River.original
+    @AccessibilityFocusState private var focusedRiver: River?
     let comparison: RiverReplayComparison
 
     private enum River: CaseIterable, Identifiable {
@@ -70,6 +71,7 @@ struct RiverReplayView: View {
                     }
                 }
                 Text(result.why(in: language)).font(GT.body(15))
+                    .accessibilityIdentifier("coach-river-why")
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .foregroundStyle(GT.ink)
@@ -115,7 +117,14 @@ struct RiverReplayView: View {
         return Button {
             guard !selected else { return }
             selection = river
-            AccessibilityNotification.Announcement(winner(outcome(river))).post()
+            // On device, VoiceOver lost focus to the Close button after a switch and its
+            // re-read swallowed an immediate announcement: pin focus, then announce.
+            focusedRiver = river
+            let verdict = winner(outcome(river))
+            Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(700))
+                AccessibilityNotification.Announcement(verdict).post()
+            }
         } label: {
             VStack(spacing: 2) {
                 Text(title).font(GT.semibold(14))
@@ -132,6 +141,7 @@ struct RiverReplayView: View {
         .buttonStyle(GTPress())
         .accessibilityLabel("\(title), \(card.spoken(in: language))")
         .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityFocused($focusedRiver, equals: river)
         .accessibilityIdentifier(river == .original ? "coach-river-original" : "coach-river-alternate")
     }
 }
