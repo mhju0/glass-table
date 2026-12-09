@@ -42,13 +42,7 @@ struct TableSetupView: View {
         VStack(spacing: 0) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text(language.text("테이블 만들기", "Set up the table")).font(GT.title(28))
-                        Text(language.text("인원과 컴퓨터마다 스타일을 골라요. 스타일은 실력이 아니라 들어오고 올리는 습관이에요.",
-                                           "Pick the players and each computer's style. A style is how often it plays and raises, not a skill level."))
-                            .font(GT.body(15)).foregroundStyle(GT.inkSecondary)
-                            .lineSpacing(GT.Typography.bodyLineSpacing)
-                    }
+                    Text(language.text("테이블 만들기", "Set up the table")).font(GT.title(28))
                     VStack(alignment: .leading, spacing: 8) {
                         Text(language.text("인원", "Players")).font(GT.semibold(15))
                         // App choice buttons rather than the system segmented control,
@@ -97,12 +91,14 @@ struct TableSetupView: View {
                             .accessibilityIdentifier("game-length-detail")
                     }
                     VStack(spacing: 10) {
+                        Text(language.text("상대 스타일", "Opponent styles")).font(GT.semibold(15))
+                            .frame(maxWidth: .infinity, alignment: .leading)
                         ForEach(0..<(players - 1), id: \.self) { seat in seatRow(seat) }
                     }
                     Button { showGuide = true } label: {
                         TapCardLabel(title: language.text("스타일 자세히 보기", "About the styles"),
-                                     detail: language.text("기본 스타일과 다섯 스타일의 습관을 비교해요.",
-                                                           "Compare the habits of the default style and the five others."))
+                                     detail: language.text("스타일은 실력이 아니라 들어오고 올리는 습관이에요.",
+                                                           "A style is how often it plays and raises, not a skill level."))
                     }
                     .buttonStyle(GTPress())
                     .accessibilityIdentifier("style-guide")
@@ -154,13 +150,8 @@ struct TableSetupView: View {
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
             : AnyLayout(HStackLayout(spacing: 12))
         return layout {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(FreeTableWords.seatName(seat + 1, language: language)).font(GT.semibold(16))
-                Text(styles[seat].beginnerDescription(in: language))
-                    .font(GT.body(13)).foregroundStyle(GT.inkSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            Text(FreeTableWords.seatName(seat + 1, language: language)).font(GT.semibold(16))
+                .frame(maxWidth: .infinity, alignment: .leading)
             Menu {
                 // The open menu names the seat it edits: an inline picker shows no title.
                 let title = language.text("\(FreeTableWords.seatName(seat + 1, language: language)) 스타일",

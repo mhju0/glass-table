@@ -115,7 +115,7 @@ final class BeginnerReleaseTests: XCTestCase {
         let long = app.buttons["play-long"]
         let graded = app.buttons["play-graded"]
         XCTAssertTrue(quick.waitForExistence(timeout: 5))
-        XCTAssertTrue(quick.label.hasPrefix("Quick game"), quick.label)
+        XCTAssertTrue(quick.label.hasPrefix("Start a quick game"), quick.label)
         XCTAssertTrue(long.label.hasPrefix("Long table"), long.label)
         XCTAssertTrue(graded.label.hasPrefix("Graded 1:1 practice"), graded.label)
         XCTAssertTrue(quick.isHittable && long.isHittable && graded.isHittable)
@@ -147,7 +147,7 @@ final class BeginnerReleaseTests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.tabBars.buttons["Play"].waitForExistence(timeout: 15))
         app.tabBars.buttons["Play"].tap()
-        app.buttons["play-quick"].tap()
+        app.buttons["play-custom"].tap()
         let title = app.staticTexts["Set up the table"]
         XCTAssertTrue(title.waitForExistence(timeout: 5))
         // The app's own Back control, with the title starting clear below it.
@@ -207,7 +207,7 @@ final class BeginnerReleaseTests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.tabBars.buttons["Play"].waitForExistence(timeout: 15))
         app.tabBars.buttons["Play"].tap()
-        app.buttons["play-quick"].tap()
+        app.buttons["play-custom"].tap()
         XCTAssertTrue(app.buttons["seat-style-3"].waitForExistence(timeout: 5))
         app.buttons["2 players"].tap()
         XCTAssertTrue(app.buttons["player-count-2"].isSelected)
@@ -466,7 +466,7 @@ final class BeginnerReleaseTests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.tabBars.buttons["Play"].waitForExistence(timeout: 15))
         app.tabBars.buttons["Play"].tap()
-        app.buttons["play-quick"].tap()
+        app.buttons["play-custom"].tap()
         XCTAssertTrue(app.buttons["game-length-quick"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["game-length-quick"].isSelected)
         XCTAssertEqual(app.staticTexts["game-length-detail"].label,
@@ -566,7 +566,7 @@ final class BeginnerReleaseTests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.tabBars.buttons["Play"].waitForExistence(timeout: 15))
         app.tabBars.buttons["Play"].tap()
-        app.buttons["play-quick"].tap()
+        app.buttons["play-custom"].tap()
         XCTAssertTrue(app.buttons["table-start"].waitForExistence(timeout: 5))
         app.buttons["table-start"].tap()
         let close = app.buttons["free-info-close"]

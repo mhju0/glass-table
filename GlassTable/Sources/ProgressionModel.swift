@@ -1137,13 +1137,15 @@ final class ProgressionModel {
 
     @discardableResult
     func startTable(seed: UInt64, styles: [Archetype], startingStack: Int? = nil, handLimit: Int? = nil,
+                    hidingStyles: Bool = false,
                     replacing handID: String? = nil, expectedEpoch: UUID, now: Date = Date()) throws -> Bool {
         let previous = state.tableState
         guard expectedEpoch == epoch, previous?.handID == handID, (1...3).contains(styles.count) else {
             return false
         }
         var table = PracticeTableState(seed: seed, styles: styles, handID: UUID().uuidString,
-                                       startingStack: startingStack, handLimit: handLimit, knockouts: handLimit != nil)
+                                       startingStack: startingStack, handLimit: handLimit, knockouts: handLimit != nil,
+                                       hidingStyles: hidingStyles)
         try table.advanceBots()
         let observation = observationIfSettled(table, now: now)
         return commit(keepFailedCandidate: false) { candidate in
@@ -1154,6 +1156,27 @@ final class ProgressionModel {
             candidate.tableState = table
             candidate.saveQuickPlaySnapshot(table)
             if let observation { candidate.appendHandObservation(observation) }
+        }
+    }
+
+    /// Whether a computer's style must stay unnamed on screen. A hand from the live game
+    /// follows the live table's reveals; a game that has ended shows every style.
+    func isStyleHidden(seat: Int, in hand: PracticeTableState) -> Bool {
+        guard hand.hidesStyles, let live = state.tableState, !live.isGameOver,
+              live.seed == hand.seed, live.styles == hand.styles else { return false }
+        return live.isStyleHidden(seat: seat)
+    }
+
+    /// Tapping a hidden seat shows its style for the rest of the game (D75). The saved
+    /// table and its archive snapshot change together, so they stay equal.
+    @discardableResult
+    func revealTableStyle(seat: Int, handID: String, expectedEpoch: UUID) -> Bool {
+        guard expectedEpoch == epoch, var table = state.tableState, table.handID == handID,
+              table.hidesStyles, (try? table.revealStyle(seat: seat)) != nil else { return false }
+        if table.revealedSeats == state.tableState?.revealedSeats { return true }
+        return commit(startsDetailedTracking: false) { candidate in
+            candidate.tableState = table
+            candidate.refreshQuickPlaySnapshot(table)
         }
     }
 

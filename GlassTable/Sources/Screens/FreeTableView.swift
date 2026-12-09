@@ -55,8 +55,12 @@ struct FreeTableView: View {
     @State private var replaySpeed = 1.0
     @State private var lastActionCommit = -Double.infinity
     @State private var handAdvanceLocked = false
+    /// D79: the long table offers a place to stop every 20 hands, between hands only.
+    @State private var restHandID: String?
+    @State private var restDoneHandID: String?
+    @State private var countedHands: Set<String> = []
+    @State private var riskyHandCount = 0
     @ScaledMetric(relativeTo: .body) private var resultProseHeight = 110
-    @ScaledMetric(relativeTo: .title) private var resultNetHeight = 36
     @ScaledMetric(relativeTo: .title2) private var raiseAmountHeight = 36
     @ScaledMetric(relativeTo: .body) private var frontTitleMetric = 18
     @ScaledMetric(relativeTo: .body) private var raiseContextHeight = 32
@@ -120,6 +124,7 @@ struct FreeTableView: View {
             if configureMotion() { return }
             if configureDemoPhase(table) { return }
             #endif
+            countSettledHand(table)
             shownHandID = table.handID
             shownSteps = replayFromStart ? 0 : table.replaySteps.count
             resetPlan(table, shown: shownSteps)
@@ -169,6 +174,9 @@ struct FreeTableView: View {
         }
         .onChange(of: feedbackPulse) { _, pulse in
             if let pulse { AppFeedback.table(kind: pulse.kind) }
+        }
+        .onChange(of: presentationTable?.settlementID) { _, _ in
+            if let table = presentationTable { countSettledHand(table) }
         }
         .onChange(of: replayKey) { _, _ in
             guard let table = presentationTable else { return }
@@ -428,12 +436,14 @@ struct FreeTableView: View {
         return TableSurface(
             seats: (0..<table.seatCount).map { seat($0, table: table, frame: frame) },
             center: TableCenter(board: board.compactMap(Card.init), reservesBoard: true,
-                                potTotal: potText, potSpoken: potSpoken),
+                                potTotal: potText, potSpoken: potSpoken,
+                                lastAction: frame.settled ? nil : latestAction(table)),
             freeVisuals: visuals,
             freeReduceMotion: reduceMotion,
             freeHoles: (projection?.transitioning == true ? projection!.visibleHole : table.review?.holeCards ?? [table.learnerHole]).map(\.highCardFirst),
             freeBoard: projection?.transitioning == true ? projection!.visibleBoard : table.review?.board ?? table.visibleBoard,
-            fillsHeight: fillsHeight)
+            fillsHeight: fillsHeight,
+            isFreeTable: true)
             .accessibilityIdentifier("practice-table")
             .accessibilityValue(replayDebugValue(visuals))
     }
@@ -469,6 +479,7 @@ struct FreeTableView: View {
         }
         let won = review?.pots.contains { $0.winners.contains(seat) } == true
         let style = table.computerSeats.first(where: { $0.seat == seat })?.style
+        let hidden = seat > 0 && table.isStyleHidden(seat: seat)
         let status: String?
         if out {
             status = language.text("탈락", "Out")
@@ -511,7 +522,7 @@ struct FreeTableView: View {
             // and a number with no reason to be there.
             status = language.text("블라인드 \(event.chips)칩", "Blind \(event.chips)")
         } else {
-            status = seat == 0 ? nil : style?.beginnerTitle(in: language)
+            status = seat == 0 || hidden ? nil : style?.beginnerTitle(in: language)
         }
         let myTurn = seat == 0 && !isReplaying(table) && table.currentSeat == 0
         return TableSeat(
@@ -526,7 +537,28 @@ struct FreeTableView: View {
             hand: hand,
             stack: out ? nil : frame.stacks[seat],
             committed: frame.streetCommitted[seat],
-            isHero: seat == 0)
+            isHero: seat == 0,
+            styleHidden: hidden,
+            onReveal: hidden ? { _ = model.revealTableStyle(seat: seat, handID: table.handID, expectedEpoch: epoch) } : nil)
+    }
+
+    /// "방금: 토마스 콜 2칩": the newest action already shown, by anyone.
+    private func latestAction(_ table: PracticeTableState) -> String? {
+        for step in table.replaySteps.prefix(shownCount(table)).reversed() {
+            guard case let .action(index) = step else { continue }
+            let event = table.events[index]
+            guard event.action != nil else { continue }
+            let name = seatName(event.seat)
+            let what = switch event.label {
+            case "fold": language.text("폴드", "folded")
+            case "check": language.text("체크", "checked")
+            case "call": language.text("콜 \(event.chips)칩", "called \(event.chips)")
+            case "bet": language.text("벳 \(event.chips)칩", "bet \(event.chips)")
+            default: language.text("레이즈 \(event.chips)칩", "raised \(event.chips)")
+            }
+            return language.text("방금: \(name) \(what)", "Just now: \(name) \(what)")
+        }
+        return nil
     }
 
     private func previousAction(in table: PracticeTableState) -> String? {
@@ -679,6 +711,9 @@ struct FreeTableView: View {
                     }
                 }
                 }
+            } else if table.review != nil, restHandID == table.handID {
+                ScrollView { restCard(table).frame(maxWidth: .infinity, alignment: .leading) }
+                    .accessibilityIdentifier("free-rest-body")
             } else if let review = table.review {
                 ScrollView { result(review, table: table).frame(maxWidth: .infinity, alignment: .leading) }
                     .accessibilityIdentifier("free-result-body")
@@ -1153,6 +1188,10 @@ struct FreeTableView: View {
                 onNewTable()
                 return
             }
+            if table.handLimit == nil, (table.handNumber + 1) % 20 == 0, restDoneHandID != table.handID {
+                restHandID = table.handID
+                return
+            }
             previousHand = table
             #if DEBUG
             if demoTable != nil, ProcessInfo.processInfo.environment["GT_DEMO_FREE_MOTION"] != nil {
@@ -1170,6 +1209,43 @@ struct FreeTableView: View {
             lastActionCommit = ProcessInfo.processInfo.systemUptime
             if reduceMotion { handAdvanceLocked = true }
             requestFeedback(.commit(allIn: false))
+        }
+    }
+
+    /// Counts the settled hands whose review has a step worth a second look.
+    private func countSettledHand(_ table: PracticeTableState) {
+        guard table.handLimit == nil, table.review != nil, !countedHands.contains(table.handID) else { return }
+        countedHands.insert(table.handID)
+        if PracticeHandCoach.steps(for: table).contains(where: { $0.verdict == .risky }) { riskyHandCount += 1 }
+    }
+
+    /// A light card in place of the result body: it never covers a hand in play.
+    private func restCard(_ table: PracticeTableState) -> some View {
+        let hands = table.handNumber + 1
+        var line = language.text("이번 자리에서 핸드 \(hands)개", "\(hands) hands this sitting")
+        if !countedHands.isEmpty {
+            line += language.text(" · 돌아볼 핸드 \(riskyHandCount)개", " · \(riskyHandCount) to look back on")
+        }
+        return VStack(alignment: .leading, spacing: 10) {
+            Text(language.text("여기서 쉬어 가도 좋아요", "A good place to stop"))
+                .font(GT.title(18)).foregroundStyle(GT.ink)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier("free-rest-title")
+            Text(line).font(GT.body(15)).foregroundStyle(GT.inkSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("free-rest-summary")
+            PrimaryCTAButton(title: language.text("계속하기", "Keep playing")) {
+                restDoneHandID = table.handID
+                restHandID = nil
+                continueAfterHand(table)
+            }
+            .accessibilityIdentifier("free-rest-continue")
+            SecondaryCTAButton(title: language.text("그만하기", "Stop here")) {
+                restHandID = nil
+                closeTable()
+            }
+            .accessibilityIdentifier("free-rest-stop")
         }
     }
 
@@ -1308,14 +1384,26 @@ struct FreeTableView: View {
                                         onChange: @escaping () -> Void, quest: (hands: Int, open: () -> Void)?,
                                         @ViewBuilder prose: () -> Prose) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            ScrollView {
-                Text(netText).font(GT.title(26).monospacedDigit())
-                    .foregroundStyle(positive ? GT.cta : GT.ink)
+            // F17: the chips are a small fact; the way back to the choices comes first.
+            VStack(alignment: .leading, spacing: 4) {
+                Text(netText).font(GT.semibold(15).monospacedDigit())
+                    .foregroundStyle(positive ? GT.cta : GT.inkSecondary)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityIdentifier("free-table-net")
+                Text(language.text("결과와 좋은 결정은 달라요.", "A result and a good decision are different things."))
+                    .font(GT.body(14)).foregroundStyle(GT.inkSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button(action: onReview) {
+                    Text(language.text("이번 판 내 선택 돌아보기 ›", "Look back at my choices ›"))
+                        .font(GT.semibold(15)).underline().foregroundStyle(GT.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(GTPress())
+                .accessibilityIdentifier("free-review")
             }
-            .frame(height: resultNetHeight)
             ScrollView {
                 VStack(alignment: .leading, spacing: 10, content: prose)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -1345,8 +1433,6 @@ struct FreeTableView: View {
             let layout = typeSize.isAccessibilitySize
                 ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
             layout {
-                SecondaryCTAButton(title: language.text("핸드 돌아보기", "Review this hand"), action: onReview)
-                    .accessibilityIdentifier("free-review")
                 if gameOver {
                     SecondaryCTAButton(title: language.text("게임 돌아보기", "Review game")) {
                         openGameArchive()
@@ -1578,6 +1664,18 @@ struct FreeTableView: View {
                     break
                 }
             }
+        } else if phase == "rest" {
+            // A long table at the end of its 20th hand: the rest card shows before the next deal.
+            for index in 0..<4000 where !(fixture.review != nil && fixture.handNumber == 19) {
+                if fixture.review != nil {
+                    try? fixture.nextHand(handID: "demo-rest-\(index)")
+                    try? fixture.advanceBots()
+                    continue
+                }
+                try? fixture.apply(fixture.legalActions.contains(.check) ? .check : .call, actionID: "demo-rest-a-\(index)")
+                try? fixture.advanceBots()
+            }
+            precondition(fixture.review != nil && fixture.handNumber == 19, "Rest demo must settle the 20th hand")
         } else if phase == "dealing" || phase == "result" || phase == "result-tie" || phase.hasPrefix("raise-postflop") {
             for index in 0..<40 where fixture.review == nil {
                 let action: PracticeAction = fixture.legalActions.contains(.check) ? .check : .call
@@ -1633,6 +1731,11 @@ struct FreeTableView: View {
             raising = false
             hint.show(at: PracticeHintPanel.decision(fixture))
         case nil: break
+        }
+        if phase == "rest" {
+            restHandID = fixture.handID
+            countedHands = [fixture.handID]
+            riskyHandCount = 3
         }
         demoTable = fixture
         shownHandID = fixture.handID
@@ -1879,7 +1982,7 @@ private struct FreeTableInfoSheet: View {
             }
         }
         .accessibilityIdentifier("free-table-history")
-        ForEach(table.computerSeats, id: \.seat) { entry in
+        ForEach(table.computerSeats.filter { !table.isStyleHidden(seat: $0.seat) }, id: \.seat) { entry in
             VStack(alignment: .leading, spacing: 4) {
                 Text(seatName(entry.seat)).font(GT.semibold(15))
                 Text(entry.style.beginnerDescription(in: language)).font(GT.body(14))
@@ -1960,7 +2063,8 @@ private struct FreeTableInfoSheet: View {
     }
 
     private func seatName(_ seat: Int) -> String {
-        guard let style = table.computerSeats.first(where: { $0.seat == seat })?.style else {
+        guard !table.isStyleHidden(seat: seat),
+              let style = table.computerSeats.first(where: { $0.seat == seat })?.style else {
             return FreeTableWords.seatName(seat, language: language)
         }
         return "\(FreeTableWords.seatName(seat, language: language)) · \(style.beginnerTitle(in: language))"
@@ -1991,7 +2095,12 @@ private struct FreeTablePolicyDetails: View {
         VStack(alignment: .leading, spacing: 12) {
             Text(language.text("규칙 \(table.storedRulesVersion) · 상대 정책 \(table.storedPolicyVersion)",
                                "Rules \(table.storedRulesVersion) · Bot policy \(table.storedPolicyVersion)"))
-            ForEach(table.computerSeats, id: \.seat) { entry in
+            if table.computerSeats.contains(where: { table.isStyleHidden(seat: $0.seat) }) {
+                Text(language.text("숨겨 둔 스타일은 테이블에서 그 자리를 누르면 여기에도 나타나요.",
+                                   "A hidden style appears here once you tap its seat at the table."))
+                    .foregroundStyle(GT.inkSecondary)
+            }
+            ForEach(table.computerSeats.filter { !table.isStyleHidden(seat: $0.seat) }, id: \.seat) { entry in
                 let style = entry.style
                 Text("\(FreeTableWords.seatName(entry.seat, language: language)): \(style.beginnerTitle(in: language))")
                     .font(GT.semibold(16))

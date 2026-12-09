@@ -116,7 +116,7 @@ final class NavigationChromeTests: XCTestCase {
         app.terminate()
 
         app = launch(["GT_DEMO_TAB": "play"], korean: korean, accessibility: accessibility)
-        let quick = app.buttons["play-quick"]
+        let quick = app.buttons["play-custom"]
         XCTAssertTrue(quick.waitForExistence(timeout: 15))
         for _ in 0..<8 where !quick.isHittable { app.swipeUp() }
         XCTAssertTrue(quick.isHittable)

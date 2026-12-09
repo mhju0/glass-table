@@ -1490,3 +1490,16 @@ hand. In a quick game the end-of-game summary plays this role.
 
 A bot league felt fake without real players, so it is not planned. D27 stays as it is.
 The red examples (random boxes, near-miss presentation, chip top-ups) are not built.
+
+### D81 · Table practice may enlarge the learner's own cards
+
+**Status: ACTIVE · owner, 2026-12-09 (report F13, option A).**
+
+DESIGN.md says card ownership is not a reason to enlarge a hand. On the practice table
+the learner's cards share a small seat with the opponents' and the middle of the felt is
+empty, so a beginner cannot see where the board will go or what just happened. Below AX3
+the table shows five dashed empty board slots, a one-line last action near the pot
+("방금: 토마스 콜 2칩") and the learner's two cards about 1.4 times larger (60 instead of 43).
+Lessons, review and every card comparison keep identical footprints. From AX3 the layout
+is unchanged. Card faces still do not scale with Dynamic Type.
+
