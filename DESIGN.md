@@ -42,7 +42,7 @@ Answer alternatives are deliberately equal-weight. Fold/call/raise are possible 
 
 Warm: friendly Korean 해요체, specific encouragement, calm corrections. Say what the person accomplished and what to do next. Do not infer broad expertise from a short session. Avoid exaggerated praise, streak pressure, mascots, confetti and decorative motion.
 
-Energy 1 / rhythm 2 / motion 1. Use strong hierarchy and purposeful spacing. Different tasks should have different compositions, while the same kind of action should always behave the same way.
+Energy 1 / rhythm 2 / motion 1; completion moments are energy 2 (D73). Use strong hierarchy and purposeful spacing. Different tasks should have different compositions, while the same kind of action should always behave the same way.
 
 ## Decision rationale
 

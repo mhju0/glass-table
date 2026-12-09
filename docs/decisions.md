@@ -1409,3 +1409,84 @@ first four board cards fixed. Show the selected river, the winner or split, and
 each player's actual best five. Keep the original game result, payouts, grading,
 and replay position independent of the comparison. The alternate selection is
 temporary and never enters saved progress.
+
+# 2026-12-09 · Design research decisions
+
+The owner reviewed the 2026-12-09 design research report
+(`docs/records/2026-12-09-design-research-report.md`) and picked one option per item.
+Items not listed here were approved as recommended: F01–F09, F11–F14, F17-B, F18–F20,
+and F22–F27.
+
+### D73 · Lesson completion says what the learner can now do
+
+**Status: ACTIVE · owner, 2026-12-09 (report S1, option B).**
+
+Completion moments move from energy 1 to energy 2. A passed lesson names the new ability
+("이제 할 수 있어요 · …") and shows the skill's stage moving up when it did. The same
+sentence appears on the lesson card before starting ("끝나면: …", F05). There is still no
+confetti, mascot, streak pressure or praise beyond the evidence. Haptics stay on the
+existing answer feedback and its setting. Every other screen stays at energy 1.
+
+### D74 · Percentages are whole numbers and shares add to 100
+
+**Status: ACTIVE · owner, 2026-12-09 (report F10, owner's variant).**
+
+Answers and displays show whole-number percentages (67%, not 67.1% or "100개 중 67개").
+Grading uses unrounded values. Three guards apply:
+- Shares of one whole (bucket bars, splits) use largest-remainder rounding, so they always
+  add to exactly 100.
+- Answer options that would round to the same number keep one decimal.
+- A non-zero share below 0.5 shows as "<1%", never 0%.
+
+Frequencies such as "5번 중 2번" stay inside explanations, where they already work.
+Chip and big-blind amounts are not percentages and keep their own formatting.
+
+### D75 · Quick game deals at once against a random, unlabelled table
+
+**Status: ACTIVE · owner, 2026-12-09 (report F15 and F16, owner's variant).**
+
+The Play tab shows a table and one primary "빠른 게임 시작" action. It deals immediately:
+four players, with the three opponents drawn at random from the computer styles. Their
+styles are hidden. A seat shows its name and a "?" chip, and tapping it reveals that
+seat's style for the rest of the game, like a hint. Every style is shown when the game ends.
+"테이블 직접 만들기" keeps the existing setup for player count, length and chosen
+opponents. The setup screen loses its repeated descriptions.
+
+### D76 · Card faces stay red and black
+
+**Status: ABANDONED · owner, 2026-12-09 (report F21).**
+
+The owner keeps the traditional two-colour faces. A coloured card border was considered
+and is not planned, because on a small card the border becomes the largest coloured area.
+
+### D77 · Mastery unlocks felts and card backs
+
+**Status: ACTIVE · owner, 2026-12-09 (report E2).**
+
+Five felts and five card backs. Each unlocks from saved mastery evidence that is visible
+in advance: finish Unit 1, 5 skills proficient, 10 skills proficient, finish the core
+course. They are never random, sold or tied to chips. The choice is a device preference,
+like appearance, so importing or resetting progress does not change it. Table text keeps
+at least 4.5:1 contrast on every felt.
+
+### D78 · A daily hand, the same for everyone
+
+**Status: ACTIVE · owner, 2026-12-09 (report E1).**
+
+One decision a day, seeded from the date, offline. The record of solved days is a new
+persisted key (schema 22). There is no streak pressure and no penalty for a missed day.
+
+### D79 · Offer a place to stop
+
+**Status: ACTIVE · owner, 2026-12-09 (report E4).**
+
+The long table shows a light card between hands every 20 hands: "여기서 쉬어 가도
+좋아요" with what was done this session and one-tap "계속하기". It never interrupts a
+hand. In a quick game the end-of-game summary plays this role.
+
+### D80 · No XP league and no chance rewards
+
+**Status: ABANDONED · owner, 2026-12-09 (report E3 and E5).**
+
+A bot league felt fake without real players, so it is not planned. D27 stays as it is.
+The red examples (random boxes, near-miss presentation, chip top-ups) are not built.
