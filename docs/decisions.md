@@ -1452,6 +1452,9 @@ styles are hidden. A seat shows its name and a "?" chip, and tapping it reveals 
 seat's style for the rest of the game, like a hint. Every style is shown when the game ends.
 "테이블 직접 만들기" keeps the existing setup for player count, length and chosen
 opponents. The setup screen loses its repeated descriptions.
+"새 게임" on the finished game (and the end-of-game new-game button) opens setup prefilled
+with the game just played: player count, length and the same opponent styles, hidden ones
+included because they were revealed at the end. "테이블 직접 만들기" keeps the defaults.
 
 ### D76 · Card faces stay red and black
 
@@ -1460,15 +1463,28 @@ opponents. The setup screen loses its repeated descriptions.
 The owner keeps the traditional two-colour faces. A coloured card border was considered
 and is not planned, because on a small card the border becomes the largest coloured area.
 
-### D77 · Mastery unlocks felts and card backs
+### D77 · Mastery unlocks felts; one card back for everyone
 
-**Status: ACTIVE · owner, 2026-12-09 (report E2).**
+**Status: ACTIVE · owner, 2026-12-09 (report E2), decided 2026-12-10.**
 
-Five felts and five card backs. Each unlocks from saved mastery evidence that is visible
-in advance: finish Unit 1, 5 skills proficient, 10 skills proficient, finish the core
-course. They are never random, sold or tied to chips. The choice is a device preference,
-like appearance, so importing or resetting progress does not change it. Table text keeps
-at least 4.5:1 contrast on every felt.
+Five felts: 기본 초록 (from the start), 미드나이트 (finish unit 1), 슬레이트 (5 skills at
+능숙 or better), 옥스블러드 (10 skills at 능숙 or better), 플럼 (finish all core course
+lessons). Conditions are visible from the start; opening is never random, sold or tied to
+chips. Unlock status is computed from saved progress, so no new progress key and no schema
+change. The chosen felt is a device preference (`@AppStorage`), like appearance, so
+importing or resetting progress does not change it; a chosen felt that is locked again
+falls back to 기본 초록. The felt colours only the table surface (the free and Play tables
+and table diagrams that draw the felt), never the app background or panels. Selection is
+in Settings, "테이블 꾸미기".
+
+There is one card back for everyone, the double border (이중 테두리), drawn wherever a card
+is face down. It follows the chosen felt's dark shade. There are no back choices and no
+back unlocks. Card faces never change (DESIGN.md: cards are a learning object).
+
+A lesson-complete screen shows one line, "새 펠트가 열렸어요 · 설정에서 바꿀 수 있어요", when
+a felt opened that session: no popup, no animation. Table text #FFF7E5 and the accent
+#FFEDBA keep at least 4.5:1 on every felt's darkest and lightest shade; a unit test
+computes it from the hex values.
 
 ### D78 · A daily hand, the same for everyone
 
