@@ -32,6 +32,22 @@ private struct PendingDraftWrite: Equatable {
     }
 }
 
+/// A quieter way on at the end of a summary: a plain underlined link, not another button.
+private struct SummaryLink: View {
+    let title: String
+    let action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            Text(title).font(GT.body(16)).underline().foregroundStyle(GT.onFelt)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(GTPress())
+    }
+}
+
 /// Runs one node: a fixed number of spots, then a summary that reports the result
 /// back to the progression model.
 ///
@@ -456,6 +472,12 @@ struct NodeSessionView: View {
                 Text(summaryDetail(right: right, passed: passed, passedBefore: passedBefore))
                     .font(GT.body(16)).foregroundStyle(GT.onFeltSecondary)
                     .fixedSize(horizontal: false, vertical: true)
+                if !passed, let missedLine = missedLine(marks) {
+                    Text(missedLine)
+                        .font(GT.semibold(16)).foregroundStyle(GT.onFelt)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("summary-missed")
+                }
                 VStack(alignment: .leading, spacing: 6) {
                     ForEach(Array(marks.enumerated()), id: \.offset) { ordinal, mark in
                         markRow(mark, ordinal: ordinal)
@@ -478,8 +500,8 @@ struct NodeSessionView: View {
                             english: ["Try an earlier lesson first.", "You can come back here anytime."]
                         )
                         .font(GT.body(15)).foregroundStyle(GT.onFelt)
-                        SecondaryCTAButton(title: language.text("‘\(learningNodeTitle(easier, language: language))’ 해 보기",
-                                                                "Try “\(learningNodeTitle(easier, language: language))”")) {
+                        SummaryLink(title: language.text("‘\(learningNodeTitle(easier, language: language))’ 해 보기",
+                                                         "Try “\(learningNodeTitle(easier, language: language))”")) {
                             leaveSummary(for: easier)
                         }
                         .accessibilityIdentifier("summary-easier")
@@ -502,8 +524,8 @@ struct NodeSessionView: View {
                 if let nextLesson {
                     // Finishing used to end on "Done" alone and send the learner back to
                     // find their own way. The next lesson is one tap from here.
-                    PrimaryCTAButton(title: language.text("다음 레슨: \(learningNodeTitle(nextLesson, language: language))",
-                                                        "Next lesson: \(learningNodeTitle(nextLesson, language: language))")) {
+                    PrimaryCTAButton(title: language.text("다음 레슨 시작", "Start next lesson"),
+                                     detail: learningNodeTitle(nextLesson, language: language)) {
                         leaveSummary(for: nextLesson)
                     }
                     .accessibilityIdentifier("summary-next-lesson")
@@ -520,7 +542,7 @@ struct NodeSessionView: View {
                                            "Compare kickers on a new hand. Your lesson score stays the same."))
                             .font(GT.body(15)).foregroundStyle(GT.onFeltSecondary)
                             .fixedSize(horizontal: false, vertical: true)
-                        SecondaryCTAButton(title: language.text("한 문제 더 풀기", "Try one more hand")) {
+                        SummaryLink(title: language.text("한 문제 더 풀기", "Try one more hand")) {
                             showdownPractice = practice
                         }
                         .accessibilityIdentifier("summary-showdown-practice")
@@ -535,16 +557,21 @@ struct NodeSessionView: View {
                     }
                     if onOpenLesson != nil,
                        let next = Curriculum.suggestedLesson(in: model.state, skipping: node) {
-                        SecondaryCTAButton(title: language.text("그래도 다음 레슨으로",
-                                                                "Go on to the next lesson anyway")) {
+                        SummaryLink(title: language.text("그래도 다음 레슨으로",
+                                                         "Go on to the next lesson anyway")) {
                             leaveSummary(for: next)
                         }
                         .accessibilityIdentifier("summary-go-on")
                     }
                 }
                 if !passed || nextLesson != nil {
-                    SecondaryCTAButton(title: language.text("완료", "Done"), action: finishSummary)
-                        .accessibilityIdentifier("summary-done")
+                    if passed {
+                        SecondaryCTAButton(title: language.text("완료", "Done"), action: finishSummary)
+                            .accessibilityIdentifier("summary-done")
+                    } else {
+                        SummaryLink(title: language.text("완료", "Done"), action: finishSummary)
+                            .accessibilityIdentifier("summary-done")
+                    }
                 }
             }
             .gtContentEdge()
@@ -609,6 +636,15 @@ struct NodeSessionView: View {
         .background(GT.glass, in: RoundedRectangle(cornerRadius: GT.Radius.control, style: .continuous))
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("summary-mark-\(ordinal)")
+    }
+
+    /// Which questions went wrong, in the learner's own order.
+    private func missedLine(_ marks: [QuestionMark]) -> String? {
+        let numbers = marks.enumerated().filter { $0.element == .wrong }.map { $0.offset + 1 }
+        guard !numbers.isEmpty else { return nil }
+        let list = numbers.map(String.init).joined(separator: ", ")
+        return language.text("놓친 문제: \(list). 설명을 다시 보고 새 카드로 풀어 봐요.",
+                             "You missed \(numbers.count == 1 ? "question" : "questions") \(list). Read the explanation again, then try new cards.")
     }
 
     private func summaryTitle(passed: Bool, passedBefore: Bool) -> String {

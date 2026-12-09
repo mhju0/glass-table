@@ -1741,12 +1741,6 @@ private struct CallFoldDrill: View {
                 Text(language.text("팟 \(spot.pot)\(unit) · 상대 벳 \(spot.bet)\(unit)",
                                    "Pot \(spot.pot)\(unit) · Opponent bets \(spot.bet)\(unit)"))
                     .font(GT.title(15)).foregroundStyle(GT.onFelt).padding(.top, 12)
-                if lessonNumbers, let numbers = callFoldLessonNumbers(spot: spot, language: language, level: level) {
-                    Text(numbers)
-                        .font(GT.semibold(15)).foregroundStyle(GT.mint)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .accessibilityIdentifier("callfold-lesson-numbers")
-                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         } sheet: {
@@ -1758,6 +1752,14 @@ private struct CallFoldDrill: View {
                 }
             } else {
                 VStack(alignment: .leading, spacing: 12) {
+                    // Inside the answer panel's top edge, so the numbers are never half
+                    // hidden behind it; the same wording, rounded to whole percents.
+                    if lessonNumbers, let numbers = callFoldLessonNumbers(spot: spot, language: language, level: level) {
+                        Text(numbers)
+                            .font(GT.semibold(15)).foregroundStyle(GT.ink)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("callfold-lesson-numbers")
+                    }
                     Text(language.text("콜인가요, 폴드인가요?", "Call or fold?"))
                         .font(GT.title(GT.Typography.questionSize)).foregroundStyle(GT.ink)
                     HStack(spacing: 10) {
@@ -2161,8 +2163,11 @@ private struct RangeReadDrill: View {
             Text(language.text("이 행동에 맞는 패 범위는 어느 쪽일까요?", "Which range fits these actions?"))
                 .font(GT.title(GT.Typography.questionSize)).foregroundStyle(GT.ink)
                 .fixedSize(horizontal: false, vertical: true)
-            ForEach(Array(RangeReadChoices.estimates(spot: spot, seed: seed &+ UInt64(index), level: level).enumerated()), id: \.offset) { option, candidate in
-                GTChoiceButton(title: language.text("가능한 패 약 \(pctText(candidate.range.percent))%", "About \(pctText(candidate.range.percent))% of hands"), minHeight: 52) {
+            let candidates = RangeReadChoices.estimates(spot: spot, seed: seed &+ UInt64(index), level: level)
+            // Options that would round to the same number keep one decimal (D74).
+            let labels = WholePercent.distinctTexts(candidates.map(\.range.percent))
+            ForEach(Array(candidates.enumerated()), id: \.offset) { option, candidate in
+                GTChoiceButton(title: language.text("가능한 패 약 \(labels[option])%", "About \(labels[option])% of hands"), minHeight: 52) {
                     width = candidate.width
                     tendencies = candidate.tendencies
                     excludedTop = candidate.excludedTop

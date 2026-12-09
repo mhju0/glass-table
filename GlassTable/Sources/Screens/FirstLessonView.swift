@@ -1018,7 +1018,7 @@ struct FirstLessonView: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("firstLesson.reason")
                 } else {
-                    Text(language.text("이길 것 같은 패를 눌러 보세요.", "Tap the hand you think wins."))
+                    Text(language.text("이길 것 같은 패를 눌러 고르세요.", "Tap the hand you think wins to choose it."))
                         .font(GT.body(15)).foregroundStyle(GT.onFeltSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("firstLesson.question")
@@ -1103,12 +1103,23 @@ struct FirstLessonView: View {
                 AppFeedback.answer(correct: value == spot.winner)
             }
         } label: {
-            handLayout(label: handChoiceLabel(title), cards: cards)
+            // Both panels look the same and selectable: an empty radio ring, an outline
+            // and a "tap to choose" cue. Neither carries a hint of the answer.
+            HStack(alignment: .top, spacing: 10) {
+                Circle().strokeBorder(GT.ink, lineWidth: 2).frame(width: 24, height: 24)
+                    .accessibilityHidden(true)
+                handLayout(label: VStack(alignment: .leading, spacing: 2) {
+                    handChoiceLabel(title)
+                    Text(language.text("눌러서 고르기", "Tap to choose"))
+                        .font(GT.body(13)).foregroundStyle(GT.inkSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }, cards: cards)
+            }
                 .gtInset(GT.Space.card, firstText: dynamicTypeSize.isAccessibilitySize ? .title(17) : nil).frame(maxWidth: .infinity, minHeight: 76, alignment: .leading)
                 .background(GT.surface,
                             in: RoundedRectangle(cornerRadius: GT.Radius.control, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: GT.Radius.control, style: .continuous)
-                    .strokeBorder(GT.borderStrong, lineWidth: 1))
+                    .strokeBorder(GT.ink.opacity(0.7), lineWidth: 2))
         }
         .buttonStyle(GTPress())
         .accessibilityIdentifier("firstLesson.choice.\(value)")

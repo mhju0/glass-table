@@ -240,16 +240,17 @@ struct LearningProgressView: View {
         VStack(alignment: .leading, spacing: 0) {
             SectionLabel(text: language.text("답변 종류별 기록", "Answers by type"), onDark: true)
                 .padding(.bottom, 4)
-            ledgerRow(language.text("레슨 첫 답", "First answers in lessons"),
-                      value: tally(evidence.lessonFirstAnswers), id: "progress-lesson-first")
-            ledgerRow(language.text("새 패 복습 첫 답", "Review on new hands"),
+            ledgerRow(language.text("레슨에서 처음 낸 답", "First answers in lessons"),
+                      value: tally(evidence.lessonFirstAnswers),
+                      note: language.text("처음 보는 문제에 바로 낸 답", "Answers to questions you saw for the first time"),
+                      id: "progress-lesson-first")
+            ledgerRow(language.text("새 카드로 다시 본 복습", "Review on new cards"),
                       value: tally(evidence.reviewFirstAnswers),
                       note: reviewHistoryNote(evidence),
                       id: "progress-review-first")
-            ledgerRow(language.text("같은 문제 다시", "Same question again"),
+            ledgerRow(language.text("틀린 문제 다시 풀기", "Retrying missed questions"),
                       value: tally(evidence.sameQuestionAgain),
-                      note: language.text("레슨 정정과 최근 복습 답 \(ProgressState.reviewHistoryCap)개 안의 정정을 세요.",
-                                          "Includes lesson corrections and corrections among the latest \(ProgressState.reviewHistoryCap) review answers."),
+                      note: language.text("같은 문제를 고쳐 낸 답", "Answers after fixing the same question"),
                       id: "progress-same-again")
             if model.state.pairLesson != nil {
                 ledgerRow(language.text("도움을 본 답 (원 페어 레슨)", "Answers with help (one-pair lesson)"),
@@ -262,12 +263,12 @@ struct LearningProgressView: View {
 
     private func reviewHistoryNote(_ evidence: LearningEvidence) -> String {
         if evidence.includesUndatedReviews {
-            return language.text("날짜가 없는 이전 원 페어 복습도 포함해요.", "Includes earlier one-pair answers without a saved date.")
+            return language.text("예전에 푼 원 페어 복습도 포함해요.", "Includes one-pair reviews from earlier.")
         }
         if let day = evidence.historySince {
-            return language.text("\(day.raw)부터 저장한 최근 복습 답이에요.", "Recent review answers kept since \(day.raw).")
+            return language.text("\(day.raw)부터 쌓인 복습 답이에요.", "Review answers since \(day.raw).")
         }
-        return language.text("이번 업데이트부터 저장해요.", "Saved from this update on.")
+        return language.text("며칠 뒤 다른 카드로 맞힌 답", "Answers a few days later on a different card")
     }
 
     private func pilot(_ evidence: LearningEvidence) -> some View {

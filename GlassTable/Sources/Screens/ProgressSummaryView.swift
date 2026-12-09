@@ -73,12 +73,21 @@ struct ProgressSummaryView: View {
                     strong
                 }
             } else {
-                HStack(alignment: .center, spacing: 14) {
-                    decisions
-                    Rectangle().fill(GT.border).frame(width: 1).padding(.vertical, 10)
-                    strong
+                // Side by side only when the whole number fits; otherwise the second
+                // count moves below. A number is never split or shrunk.
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .center, spacing: 14) {
+                        decisions.fixedSize(horizontal: true, vertical: false)
+                        Rectangle().fill(GT.border).frame(width: 1).padding(.vertical, 10)
+                        strong.fixedSize(horizontal: true, vertical: false)
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                    VStack(alignment: .leading, spacing: 0) {
+                        decisions
+                        Rectangle().fill(GT.border).frame(height: 1)
+                        strong
+                    }
                 }
-                .fixedSize(horizontal: false, vertical: true)
             }
         }
         .overlay(alignment: .top) { Rectangle().fill(GT.border).frame(height: 1) }
@@ -100,17 +109,17 @@ struct ProgressSummaryView: View {
                 Group {
                     if stacks {
                         VStack(alignment: .leading, spacing: 4) {
-                            count.fixedSize(horizontal: false, vertical: true)
+                            count.lineLimit(1).fixedSize()
                             description
                         }
                     } else {
                         ViewThatFits(in: .horizontal) {
                             HStack(alignment: .center, spacing: 10) {
-                                count.fixedSize()
+                                count.lineLimit(1).fixedSize()
                                 description.fixedSize()
                             }
                             VStack(alignment: .leading, spacing: 4) {
-                                count.fixedSize(horizontal: false, vertical: true)
+                                count.lineLimit(1).fixedSize()
                                 description
                             }
                         }

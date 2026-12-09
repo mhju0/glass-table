@@ -951,11 +951,19 @@ struct RevealDetail<Content: View>: View {
 struct PrimaryCTAButton: View {
     @Environment(\.isEnabled) private var isEnabled
     let title: String
+    /// A smaller second line under the action, e.g. the lesson a button starts.
+    var detail: String? = nil
     let action: () -> Void
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: GT.Radius.control, style: .continuous)
         Button(action: action) {
-            Text(title).font(GT.title(GT.Typography.buttonSize))
+            VStack(spacing: 2) {
+                Text(title).font(GT.title(GT.Typography.buttonSize))
+                if let detail {
+                    Text(detail).font(GT.body(14))
+                }
+            }
+                .multilineTextAlignment(.center)
                 .foregroundStyle(isEnabled ? GT.actionInk : GT.inkMuted)
                 .padding(.vertical, 16)
                 .frame(maxWidth: .infinity, minHeight: 54)

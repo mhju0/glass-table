@@ -275,12 +275,20 @@ struct HoldemBasicsView: View {
                                       wins ? "Your answer, correct" : "Your answer, incorrect"), wins ? .spotOn : .off)
             : wins ? (language.text("정답", "Correct"), .spotOn) : nil
         return VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(rank.name(in: language)).font(GT.title(18)).foregroundStyle(GT.ink)
-                Spacer(minLength: 8)
-                if let mark {
-                    Label(mark.text, systemImage: mark.band.glyph)
-                        .font(GT.semibold(12)).foregroundStyle(mark.band.ink)
+            // The hand name never breaks mid-word: when it and the verdict don't fit on
+            // one line, the verdict moves below (F27).
+            let name = Text(rank.name(in: language)).font(GT.title(18)).foregroundStyle(GT.ink)
+            let verdict = mark.map { Label($0.text, systemImage: $0.band.glyph)
+                .font(GT.semibold(12)).foregroundStyle($0.band.ink) }
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline) {
+                    name.fixedSize()
+                    Spacer(minLength: 8)
+                    verdict.fixedSize()
+                }
+                VStack(alignment: .leading, spacing: 6) {
+                    name.fixedSize()
+                    verdict.fixedSize(horizontal: false, vertical: true)
                 }
             }
             HStack(spacing: 5) {

@@ -114,7 +114,7 @@ struct FreeTableDecisionReviewTests {
         #expect(row.breakEvenShare == hint.breakEvenShare)
         #expect(!row.hasPendingOpponentCall)
         #expect(FreeTableWords.potShare(callCost: row.callCost, pot: row.potAfterCall,
-                                       in: .english) == "about 25.25% of the pot")
+                                       in: .english) == "about 25% of the pot")
     }
 
     @Test func hintShowsAnExactFractionOrAnApproximatePercentage() {
@@ -122,7 +122,7 @@ struct FreeTableDecisionReviewTests {
         #expect(FreeTableWords.potShare(callCost: 5, pot: 30, in: .english) == "1/6 of the pot")
         #expect(FreeTableWords.potShare(callCost: 3, pot: 10, in: .english) == "30% of the pot")
         #expect(FreeTableWords.potShare(callCost: 2, pot: 8, in: .korean) == "팟의 1/4")
-        #expect(FreeTableWords.potShare(callCost: 14, pot: 57, in: .english) == "about 24.56% of the pot")
+        #expect(FreeTableWords.potShare(callCost: 14, pot: 57, in: .english) == "about 25% of the pot")
         let bet = PracticeHint(verdict: .raise(to: 6), strength: .topPair, boardCount: 3, toCall: 0,
                                potAfterCall: 12, requiredEquityPercent: nil)
         let raise = PracticeHint(verdict: .raise(to: 6), strength: .premium, boardCount: 0, toCall: 2,
@@ -185,7 +185,8 @@ struct FreeTableDecisionReviewTests {
     @Test func hintShowsMorePrecisionWhenTwoSharesAreCompared() {
         let hint = PracticeHint(verdict: .call, strength: .weakPair, boardCount: 5, toCall: 2,
                                 potAfterCall: 8, requiredEquityPercent: 25, winShare: 0.2464)
-        #expect(FreeHintCard.estimatedShare(hint) == "24.64%")
+        #expect(FreeHintCard.estimatedShare(hint) == "24.6%")
+        #expect(FreeTableWords.potShare(callCost: 1457, pot: 5932, comparedTo: 0.2464, in: .english) == "about 24.56% of the pot")
         #expect(FreeHintCard.estimatedShare(hint.with(winShare: 0.2464, sampled: true)) == "25%")
     }
 
