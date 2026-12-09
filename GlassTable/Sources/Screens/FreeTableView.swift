@@ -623,6 +623,7 @@ struct FreeTableView: View {
                 actionSlots(owed: 14, price: 14, allIn: true, bet: false,
                             foldEnabled: false, middleEnabled: false, raiseEnabled: false,
                             reason: "", onFold: {}, onMiddle: {}, onRaise: {})
+                if hintBelowActions { hintButton(fullWidth: true, action: {}) }
             }
         }
     }
@@ -794,7 +795,7 @@ struct FreeTableView: View {
                     }
                 }
                 if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
-                if let onHint { hintButton(action: onHint) }
+                if let onHint, !hintBelowActions { hintButton(action: onHint) }
             }
             if let warning {
                 Text(warning).font(GT.body(13)).foregroundStyle(GT.cta)
@@ -852,7 +853,11 @@ struct FreeTableView: View {
         let canAct = enabled && model.saveError == nil
         let suggested: GTActionRole? = canAct && hint.face(at: PracticeHintPanel.decision(table)) != .closed
             ? liveHint(table).map { Self.role(of: $0.verdict) } : nil
-        return actionSlots(owed: owed, price: price, allIn: allIn, bet: bet,
+        let decision = PracticeHintPanel.decision(table)
+        let belowHint: (() -> Void)? = hintBelowActions && hint.face(at: decision) == .closed
+            && liveHint(table) != nil ? { withDockMotion { hint.show(at: decision) } } : nil
+        return VStack(spacing: 8) {
+            actionSlots(owed: owed, price: price, allIn: allIn, bet: bet,
                            foldEnabled: canAct && actions.contains(.fold),
                            middleEnabled: canAct && actions.contains(owed == 0 ? .check : .call),
                            raiseEnabled: canAct && minimumRaise != nil,
@@ -868,6 +873,15 @@ struct FreeTableView: View {
                 raising = true
             }
         })
+            // The row keeps its space while the hint is open or unavailable, so the
+            // betting actions never move when it opens or closes.
+            if hintBelowActions {
+                hintButton(fullWidth: true, action: belowHint ?? {})
+                    .opacity(belowHint == nil ? 0 : 1)
+                    .disabled(belowHint == nil)
+                    .accessibilityHidden(belowHint == nil)
+            }
+        }
     }
 
     /// A dock change the learner asked for, animated with the table making room for it.
@@ -947,12 +961,16 @@ struct FreeTableView: View {
         }
     }
 
-    private func hintButton(action: @escaping () -> Void) -> some View {
+    /// From AX3 up the Hint button leaves the turn header and sits under the actions as a
+    /// full-width row, where it can't be cut off beside a large title.
+    private var hintBelowActions: Bool { typeSize >= .accessibility3 }
+
+    private func hintButton(fullWidth: Bool = false, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Label(language.text("힌트", "Hint"), systemImage: "lightbulb")
-                .fixedSize(horizontal: true, vertical: false)
+                .fixedSize(horizontal: !fullWidth, vertical: fullWidth)
                 .font(GT.semibold(14)).foregroundStyle(GT.supportInk)
-                .padding(.horizontal, GT.Space.related).frame(minHeight: 36)
+                .padding(.horizontal, GT.Space.related).frame(maxWidth: fullWidth ? .infinity : nil, minHeight: 36)
                 .background(GT.supportFill, in: RoundedRectangle(cornerRadius: GT.Radius.control))
                 .overlay(RoundedRectangle(cornerRadius: GT.Radius.control).strokeBorder(GT.supportEdge, lineWidth: 1))
                 .frame(minHeight: 44).contentShape(Rectangle())
@@ -1045,18 +1063,34 @@ struct FreeTableView: View {
                 }
                 .frame(height: 62)
             }
-            HStack(alignment: .bottom, spacing: 8) {
-                raiseStep("−", enabled: amount > sizing.minimum, spoken: language.text("1칩 줄이기", "Decrease by 1 chip")) { onStep(-1) }
-                    .accessibilityIdentifier("free-raise-minus")
-                PrimaryCTAButton(title: amount == sizing.maximum
-                    ? language.text("올인 \(amount)", "All in \(amount)")
-                    : sizing.title(amount: amount, language: language), action: onConfirm)
-                    .accessibilityIdentifier("free-raise-confirm")
-                raiseStep("+", enabled: amount < sizing.maximum, spoken: language.text("1칩 늘리기", "Increase by 1 chip")) { onStep(1) }
-                    .accessibilityIdentifier("free-raise-plus")
+            let confirm = PrimaryCTAButton(title: amount == sizing.maximum
+                ? language.text("올인 \(amount)", "All in \(amount)")
+                : sizing.title(amount: amount, language: language), action: onConfirm)
+                .accessibilityIdentifier("free-raise-confirm")
+            let minus = raiseStep("−", enabled: amount > sizing.minimum, spoken: language.text("1칩 줄이기", "Decrease by 1 chip"),
+                                  wide: hintBelowActions) { onStep(-1) }
+                .accessibilityIdentifier("free-raise-minus")
+            let plus = raiseStep("+", enabled: amount < sizing.maximum, spoken: language.text("1칩 늘리기", "Increase by 1 chip"),
+                                 wide: hintBelowActions) { onStep(1) }
+                .accessibilityIdentifier("free-raise-plus")
+            if hintBelowActions {
+                // At the largest sizes the amount button takes its own row, so neither
+                // it nor the steppers are squeezed or cut off.
+                VStack(spacing: 8) {
+                    confirm
+                    HStack(spacing: 8) { minus; plus }
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(.bottom, GT.Space.compact)
+            } else {
+                HStack(alignment: .bottom, spacing: 8) {
+                    minus
+                    confirm
+                    plus
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.bottom, typeSize.isAccessibilitySize ? GT.Space.compact : 0)
             }
-            .fixedSize(horizontal: false, vertical: true)
-            .padding(.bottom, typeSize.isAccessibilitySize ? GT.Space.compact : 0)
         }
     }
 
@@ -1089,7 +1123,7 @@ struct FreeTableView: View {
         }
     }
 
-    private func raiseStep(_ title: String, enabled: Bool, spoken: String,
+    private func raiseStep(_ title: String, enabled: Bool, spoken: String, wide: Bool = false,
                            action: @escaping () -> Void) -> some View {
         Button {
             guard enabled, scenePhase == .active else { return }
@@ -1097,7 +1131,8 @@ struct FreeTableView: View {
         } label: {
             Image(systemName: title == "−" ? "minus" : "plus")
                 .font(.system(size: 24, weight: .semibold)).foregroundStyle(GT.ink)
-                .frame(width: 54).frame(minHeight: 54, maxHeight: .infinity)
+                .frame(width: wide ? nil : 54).frame(maxWidth: wide ? .infinity : nil)
+                .frame(minHeight: 54, maxHeight: wide ? 54 : .infinity)
                 .background { GTDockControlBackground() }
         }
         .buttonStyle(GTPress(pressedScale: 0.97))
@@ -1695,7 +1730,10 @@ enum FreeTableWords {
 
     /// The beginner chart's rule for a hand of this strength. The hint and the hand
     /// review both read it from here.
-    static func potShare(callCost: Int, pot: Int, in language: LearningLanguage) -> String {
+    /// `comparedTo` is the own share shown beside it; both then keep enough precision to
+    /// stay in the right order (D74).
+    static func potShare(callCost: Int, pot: Int, comparedTo winShare: Double? = nil,
+                         in language: LearningLanguage) -> String {
         if let denominator = PracticeHint.oneIn(callCost: callCost, pot: pot) {
             return language.text("팟의 1/\(denominator)", "1/\(denominator) of the pot")
         }
@@ -1704,7 +1742,8 @@ enum FreeTableWords {
             let value = Int(percent.rounded())
             return language.text("팟의 \(value)%", "\(value)% of the pot")
         }
-        let value = String(format: "%.2f", percent)
+        let value = winShare.map { WholePercent.comparedTexts(percent, $0 * 100).0 }
+            ?? WholePercent.text(percent)
         return language.text("팟의 약 \(value)%", "about \(value)% of the pot")
     }
 

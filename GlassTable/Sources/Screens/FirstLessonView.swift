@@ -56,7 +56,9 @@ struct FirstLessonView: View {
         let inlinePanel = dynamicTypeSize.isAccessibilitySize
         VStack(spacing: 0) {
             // The brand screen has no bar; its Skip sits under Start.
-            if step == .welcome { Color.clear.frame(height: 44) }
+            if step == .welcome {
+                if !inlinePanel { Color.clear.frame(height: 44) }
+            }
             else { header.dynamicTypeSize(...DynamicTypeSize.accessibility1) }
             GeometryReader { geo in
                 ScrollViewReader { proxy in
@@ -518,9 +520,10 @@ struct FirstLessonView: View {
     private var brandStart: some View {
         VStack(spacing: 8) {
             Button { transition(to: .teachPair) } label: {
-                Text(language.text("시작하기", "Start"))
+                Text(language.text("입문 안내 시작", "Start the guide"))
                     .font(GT.semibold(GT.Typography.buttonSize))
                     .foregroundStyle(Color(hex: 0x241B0E))
+                    .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.vertical, 16).padding(.horizontal, 18)
                     .frame(maxWidth: .infinity, minHeight: 56)
@@ -529,9 +532,9 @@ struct FirstLessonView: View {
             .buttonStyle(GTPress())
             .accessibilityIdentifier("firstLesson.start")
             Button(action: stop) {
-                Text(language.text("홀덤을 이미 알아요 · 안내 건너뛰기",
-                                   "I already know Hold'em · Skip the guide"))
+                Text(language.text("안내 건너뛰기", "Skip the guide"))
                     .font(GT.semibold(15)).foregroundStyle(Color(hex: 0xC8D6D0))
+                    .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.vertical, 12).padding(.horizontal, 18)
                     .frame(maxWidth: .infinity, minHeight: 52)
@@ -548,26 +551,33 @@ struct FirstLessonView: View {
     }
 
     private var welcome: some View {
-        VStack(spacing: 32) {
-            RoundedRectangle(cornerRadius: 13)
-                .strokeBorder(Color(hex: 0xC8D6D0), lineWidth: 1.5)
-                .overlay {
-                    RoundedRectangle(cornerRadius: 7)
-                        .strokeBorder(Color(hex: 0x547A70), lineWidth: 1)
-                        .padding(8)
-                }
-                .overlay {
-                    Image(systemName: "suit.spade.fill")
-                        .font(.system(size: 44)).foregroundStyle(Color(hex: 0xF4F0E6))
-                }
-                .frame(width: 104, height: 146)
-                .accessibilityHidden(true)
+        VStack(spacing: GT.Space.section) {
+            if !dynamicTypeSize.isAccessibilitySize {
+                RoundedRectangle(cornerRadius: 13)
+                    .strokeBorder(Color(hex: 0xC8D6D0), lineWidth: 1.5)
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 7)
+                            .strokeBorder(Color(hex: 0x547A70), lineWidth: 1)
+                            .padding(8)
+                    }
+                    .overlay {
+                        Image(systemName: "suit.spade.fill")
+                            .font(.system(size: 44)).foregroundStyle(Color(hex: 0xF4F0E6))
+                    }
+                    .frame(width: 104, height: 146)
+                    .accessibilityHidden(true)
+            }
             Text("Glass Table")
                 .font(GT.semibold(34)).foregroundStyle(Color(hex: 0xF4F0E6))
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("firstLesson.welcome")
                 .accessibilityAddTraits(.isHeader)
+            Text(language.text("두 패를 비교하며 홀덤을 배워요.", "Learn Hold’em by comparing two hands."))
+                .font(GT.body(17))
+                .foregroundStyle(Color(hex: 0xC8D6D0))
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, GT.Space.screen)
@@ -1008,7 +1018,7 @@ struct FirstLessonView: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("firstLesson.reason")
                 } else {
-                    Text(language.text("이길 것 같은 패를 눌러 보세요.", "Tap the hand you think wins."))
+                    Text(language.text("이길 것 같은 패를 눌러 고르세요.", "Tap the hand you think wins to choose it."))
                         .font(GT.body(15)).foregroundStyle(GT.onFeltSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("firstLesson.question")
@@ -1093,12 +1103,23 @@ struct FirstLessonView: View {
                 AppFeedback.answer(correct: value == spot.winner)
             }
         } label: {
-            handLayout(label: handChoiceLabel(title), cards: cards)
+            // Both panels look the same and selectable: an empty radio ring, an outline
+            // and a "tap to choose" cue. Neither carries a hint of the answer.
+            HStack(alignment: .top, spacing: 10) {
+                Circle().strokeBorder(GT.ink, lineWidth: 2).frame(width: 24, height: 24)
+                    .accessibilityHidden(true)
+                handLayout(label: VStack(alignment: .leading, spacing: 2) {
+                    handChoiceLabel(title)
+                    Text(language.text("눌러서 고르기", "Tap to choose"))
+                        .font(GT.body(13)).foregroundStyle(GT.inkSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }, cards: cards)
+            }
                 .gtInset(GT.Space.card, firstText: dynamicTypeSize.isAccessibilitySize ? .title(17) : nil).frame(maxWidth: .infinity, minHeight: 76, alignment: .leading)
                 .background(GT.surface,
                             in: RoundedRectangle(cornerRadius: GT.Radius.control, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: GT.Radius.control, style: .continuous)
-                    .strokeBorder(GT.borderStrong, lineWidth: 1))
+                    .strokeBorder(GT.ink.opacity(0.7), lineWidth: 2))
         }
         .buttonStyle(GTPress())
         .accessibilityIdentifier("firstLesson.choice.\(value)")

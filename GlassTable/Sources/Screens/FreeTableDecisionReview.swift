@@ -70,20 +70,12 @@ struct FreeTableDecisionReview: View {
         let rows = FreeTableDecisionSnapshot.rows(table: table)
         VStack(alignment: .leading, spacing: 12) {
             Text(language.text("핸드 돌아보기", "Hand review")).font(GT.title(18))
+                .accessibilityAddTraits(.isHeader)
             ForEach(rows) { row in
                 VStack(alignment: .leading, spacing: 6) {
                     Text(FreeTableWords.street(row.street, language: language)).font(GT.semibold(13))
-                    GeometryReader { geometry in
-                        ZStack(alignment: .leading) {
-                            Capsule().fill(GT.border)
-                            if let chance = chances[row.id], publishedHand == table.handID {
-                                Capsule().fill(GT.green)
-                                    .frame(width: geometry.size.width * chance)
-                            }
-                            Rectangle().fill(GT.cta).frame(width: 2)
-                                .offset(x: max(0, geometry.size.width - 2) * row.breakEvenShare)
-                        }
-                    }.frame(height: 10)
+                    BreakEvenTrack(share: publishedHand == table.handID ? chances[row.id] : nil,
+                                   threshold: row.breakEvenShare)
                     let chance = Text(chanceText(row))
                     let needed = Text(language.text("본전", "Break-even") + " "
                                       + FreeTableWords.potShare(callCost: row.callCost, pot: row.potAfterCall, in: language))

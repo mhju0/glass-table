@@ -84,7 +84,8 @@ final class FreeTableBackFlowTests: XCTestCase {
         let win = app.descendants(matching: .any)["free-hint-row-win"]
         XCTAssertTrue(win.waitForExistence(timeout: 10))
         XCTAssertTrue(win.label.contains("33%"), win.label)
-        XCTAssertTrue(app.staticTexts["free-hint-win-basis"].exists)
+        app.buttons["free-hint-details"].tap()
+        XCTAssertTrue(app.staticTexts["free-hint-win-basis"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["free-hint-assumptions"].label.contains("assumes no further betting"))
         XCTAssertFalse(app.descendants(matching: .any)["free-hint-bar"].exists)
         XCTAssertEqual(why.label, "Hide")
@@ -425,7 +426,14 @@ final class FreeTableBackFlowTests: XCTestCase {
         let show = app.buttons["free-hint-show"]
         let turn = app.scrollViews["free-turn-content"]
         let usesPinnedHeader = turn.exists
-        reveal(show, app: app, scroll: usesPinnedHeader ? turn : outer)
+        // From AX3 up the Hint button sits under the actions as a full-width row (F20),
+        // not in the turn header.
+        if outer.exists {
+            reveal(show, app: app, scroll: outer)
+        } else {
+            XCTAssertTrue(show.waitForExistence(timeout: 5))
+            XCTAssertTrue(show.isHittable, "The full-width Hint row is on screen without scrolling")
+        }
         let bettingActions = ["free-fold", "free-call", "free-raise"].map { app.buttons[$0] }
         let closedFrames = bettingActions.map {
             $0.waitForStableFrame()

@@ -245,6 +245,7 @@ struct RootView: View {
                     .toolbar(.hidden, for: .navigationBar)
             }
             .modifier(ProgressSaveNotice())
+            .modifier(TabBarScrimAtLargeText())
             .tabItem { Label(language.text("배우기", "Learn"), systemImage: "point.topleft.down.to.point.bottomright.curvepath") }
             .tag(Tab.learn)
 
@@ -253,6 +254,7 @@ struct RootView: View {
                     .modifier(ProgressSaveNotice())
                     .toolbar(.hidden, for: .navigationBar)
             }
+            .modifier(TabBarScrimAtLargeText())
             .tabItem { Label(language.text("플레이", "Play"), systemImage: "suit.spade.fill") }
             .tag(Tab.play)
 
@@ -261,6 +263,7 @@ struct RootView: View {
                     .modifier(ProgressSaveNotice())
                     .toolbar(.hidden, for: .navigationBar)
             }
+            .modifier(TabBarScrimAtLargeText())
             .tabItem { Label(language.text("설정", "Settings"), systemImage: "gearshape.fill") }
             .tag(Tab.settings)
         }
@@ -621,6 +624,32 @@ struct StoreRecoveryView: View {
             guard importRequestID == requestID else { return }
             isReadingImport = false
             importTask = nil
+        }
+    }
+}
+
+
+/// At accessibility sizes, large text that stops behind the floating glass tab bar mixes
+/// with the tab names (F22). The bar itself is the system's and ignores a background, so
+/// the tab's content gets an opaque felt strip where the bar sits. The scroll end is
+/// already inset above the bar, so nothing becomes unreachable.
+private struct TabBarScrimAtLargeText: ViewModifier {
+    @Environment(\.dynamicTypeSize) private var textSize
+
+    func body(content: Content) -> some View {
+        content.overlay(alignment: .bottom) {
+            GeometryReader { proxy in
+                VStack(spacing: 0) {
+                    Spacer(minLength: 0)
+                    LinearGradient(colors: [GT.felt.opacity(0), GT.felt], startPoint: .top, endPoint: .bottom)
+                        .frame(height: 16)
+                    GT.felt.frame(height: max(0, proxy.safeAreaInsets.bottom - 16))
+                }
+                .ignoresSafeArea(edges: .bottom)
+            }
+            .opacity(textSize >= .accessibility3 ? 1 : 0)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
         }
     }
 }

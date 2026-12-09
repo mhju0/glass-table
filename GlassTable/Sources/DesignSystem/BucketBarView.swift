@@ -9,11 +9,11 @@ import GlassTableDrills
 /// opener" is only visible as a shape, and two bars stacked above each other make the
 /// comparison without asking anyone to subtract two percentages in their head.
 ///
-/// Colour is never the only channel: the segments are ordered weakest→strongest and
-/// carry their own labels underneath, so the bar survives greyscale and the legend is
-/// readable without matching swatches to a key.
+/// Every track uses the same 0–100% scale and category order. The values below
+/// each track make the distribution readable without the colors.
 struct BucketBarView: View {
     @Environment(\.learningLanguage) private var language
+    @Environment(\.dynamicTypeSize) private var typeSize
     let label: String
     let distribution: RangeOnBoard
     /// Off where another percentage is the answer, so the reveal has one headline number.
@@ -32,37 +32,52 @@ struct BucketBarView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(label).font(GT.semibold(12)).foregroundStyle(GT.onFeltSecondary)
-                Spacer(minLength: 8)
-                if showsHeadline {
-                    Text(language.text("페어 이상 \(pctText(distribution.pairOrBetter * 100))%",
-                                       "Pair or better \(pctText(distribution.pairOrBetter * 100))%"))
-                        .font(GT.title(13).monospacedDigit()).foregroundStyle(GT.onFelt)
-                }
-            }
+            heading
             GeometryReader { geo in
-                HStack(spacing: 1.5) {
-                    ForEach(MadeHand.allCases, id: \.self) { b in
-                        // A zero-width segment would still take its 1.5pt of spacing and
-                        // print a stray sliver, so drop it entirely.
-                        if distribution.share(b) > 0 {
-                            Rectangle().fill(fill(b))
-                                .frame(width: max(1, geo.size.width * distribution.share(b)))
-                        }
+                HStack(spacing: 0) {
+                    ForEach(present, id: \.self) { bucket in
+                        Rectangle().fill(fill(bucket))
+                            .frame(width: geo.size.width * distribution.share(bucket))
                     }
                 }
-                .clipShape(RoundedRectangle(cornerRadius: 5))
             }
-            .frame(height: 22)
-            // Every bar carries its own legend. Sharing one between two bars looked
-            // tidier and was wrong: the legend prints per-bucket *percentages*, so a
-            // single copy under the lower bar silently attributed one range's numbers
-            // to both.
-            legend
+            .frame(height: 16)
+            .background(GT.surface)
+            .clipShape(RoundedRectangle(cornerRadius: 4))
+            if present.isEmpty {
+                Text(language.text("남은 콤보 없음", "No combinations remain"))
+                    .font(GT.body(13))
+                    .foregroundStyle(GT.onFeltSecondary)
+            } else if typeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 4) { legend }
+            } else {
+                FlowRow(spacing: GT.Space.compact) { legend }
+            }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spoken)
+    }
+
+    private var heading: some View {
+        let name = Text(label).font(GT.semibold(14)).foregroundStyle(GT.onFelt)
+        // The legend's own pair buckets, so the headline matches the numbers below it.
+        let share = [MadeHand.weakPair, .topPair, .strong].reduce(0) { $0 + (wholeShares[$1] ?? 0) }
+        let headline = Text(language.text("페어 이상 \(share)%", "Pair or better \(share)%"))
+            .font(GT.semibold(13).monospacedDigit()).foregroundStyle(GT.onFeltSecondary)
+        return ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                name.fixedSize()
+                if showsHeadline {
+                    Spacer(minLength: 0)
+                    headline.fixedSize()
+                }
+            }
+            VStack(alignment: .leading, spacing: 3) {
+                name
+                if showsHeadline { headline }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+        }
     }
 
     /// Only the buckets the bar actually drew. A paired board makes every made pair
@@ -70,16 +85,20 @@ struct BucketBarView: View {
     /// them anyway cost two chips and a wrapped line to say nothing.
     private var present: [MadeHand] { MadeHand.allCases.filter { distribution.share($0) > 0 } }
 
+    /// The five buckets are one whole, so their printed values add to exactly 100 (D74).
+    private var wholeShares: [MadeHand: Int] {
+        let cases = MadeHand.allCases
+        return Dictionary(uniqueKeysWithValues: zip(cases, WholePercent.partition(cases.map { distribution.share($0) })))
+    }
+
     private var legend: some View {
-        // Wraps, because five Korean bucket names do not fit one line on a mini.
-        FlowRow(spacing: 9) {
-            ForEach(present, id: \.self) { b in
-                HStack(spacing: 4) {
-                    RoundedRectangle(cornerRadius: 2).fill(fill(b))
-                        .frame(width: 9, height: 9)
-                    Text("\(DrillTerms.madeHand(b, in: language)) \(pctText(distribution.share(b) * 100))%")
-                        .font(GT.body(10)).foregroundStyle(GT.onFeltMuted)
-                }
+        ForEach(present, id: \.self) { bucket in
+            HStack(spacing: 4) {
+                RoundedRectangle(cornerRadius: 2).fill(fill(bucket))
+                    .frame(width: 9, height: 9)
+                Text("\(DrillTerms.madeHand(bucket, in: language)) \(wholeShares[bucket] ?? 0)%")
+                    .font(GT.body(12).monospacedDigit()).foregroundStyle(GT.onFeltSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
@@ -87,8 +106,9 @@ struct BucketBarView: View {
     /// Keeps the zeroes the legend drops: a sighted user can see the bar has three
     /// segments, a VoiceOver user only learns a bucket is empty by being told.
     private var spoken: String {
-        label + ", " + MadeHand.allCases
-            .map { "\(DrillTerms.madeHand($0, in: language)) \(pctText(distribution.share($0) * 100))\(language.text("퍼센트", " percent"))" }
+        if present.isEmpty { return label + ", " + language.text("남은 콤보 없음", "No combinations remain") }
+        return label + ", " + MadeHand.allCases
+            .map { "\(DrillTerms.madeHand($0, in: language)) \(wholeShares[$0] ?? 0)\(language.text("퍼센트", " percent"))" }
             .joined(separator: ", ")
     }
 }

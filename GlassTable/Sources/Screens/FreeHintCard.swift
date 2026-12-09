@@ -13,6 +13,7 @@ struct FreeHintCard: View {
     let onWhy: () -> Void
     let onClose: () -> Void
     var showsControls = true
+    @State private var detailsOpen = false
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: GT.Radius.panel, style: .continuous)
@@ -22,12 +23,26 @@ struct FreeHintCard: View {
                 .font(GT.semibold(15)).foregroundStyle(GT.supportInk)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("free-hint-line")
+            // Shown open or closed: the advice follows the chart even when the numbers
+            // seem to point the other way (F23).
+            if Self.numbersAreReference(hint) {
+                Text(language.text("이 앱의 조언은 초보자 차트를 따라요. 아래 숫자는 참고예요.",
+                                   "This app's advice follows the beginner chart. The numbers below are for reference."))
+                    .font(GT.semibold(13)).foregroundStyle(GT.supportInk)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("free-hint-reference-note")
+            }
             if expanded {
+                // The conclusion first: what the chart says, then why the numbers may differ.
+                Text(Self.rule(hint, in: language))
+                    .font(GT.body(14)).foregroundStyle(GT.supportInk)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("free-hint-rule")
                 rows
             } else if !typeSize.isAccessibilitySize, let needShare = hint.breakEvenShare {
-                FreeHintBar(needText: FreeTableWords.potShare(callCost: hint.callCost, pot: hint.potAfterCall, in: language),
-                            needShare: needShare, winText: Self.estimatedShare(hint), winShare: hint.winShare,
-                            comparison: hint.isEstimateBelowBreakEven, drawEstimate: !hint.hasPendingOpponentCall,
+                FreeHintBar(needText: FreeTableWords.potShare(callCost: hint.callCost, pot: hint.potAfterCall, comparedTo: Self.comparedWinShare(hint), in: language),
+                            needShare: needShare, winText: Self.estimatedShare(hint),
+                            plottedShare: hint.hasPendingOpponentCall ? nil : hint.winShare,
                             assumptions: comparisonNotes)
             }
         }
@@ -107,45 +122,67 @@ struct FreeHintCard: View {
                 if hint.breakEvenShare != nil {
                     Divider().overlay(GT.supportEdge.opacity(0.5))
                     row(language.text("본전에 필요한 비율", "Share to break even"),
-                        FreeTableWords.potShare(callCost: hint.callCost, pot: hint.potAfterCall, in: language), id: "need")
+                        FreeTableWords.potShare(callCost: hint.callCost, pot: hint.potAfterCall, comparedTo: Self.comparedWinShare(hint), in: language), id: "need")
                     if let winText = Self.estimatedShare(hint) {
-                        row(language.text("예상 팟 지분", "Estimated pot share"), winText, id: "win")
+                        row(Self.numbersAreReference(hint) ? language.text("예상 팟 지분 (참고)", "Estimated pot share (reference)")
+                            : language.text("예상 팟 지분", "Estimated pot share"), winText, id: "win")
                     }
-                    if hint.winPercent != nil {
-                        Text(hint.winFollowsActions
-                             ? language.text("상대 행동에 맞는 가능한 패로 추정했어요. 무승부면 팟을 나눠요.",
-                                             "Estimated from possible hands that fit their actions. Ties split the pot.")
-                             : language.text("모델과 행동이 맞지 않는 상대만 가능한 모든 패를 써요. 무승부면 팟을 나눠요.",
-                                             "Uses all possible hands only for opponents whose actions don't fit the model. Ties split the pot."))
-                            .font(GT.body(13)).foregroundStyle(GT.supportInk)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .accessibilityIdentifier("free-hint-win-basis")
-                    } else if hint.hasContestedSidePot {
-                        Text(language.text("사이드 팟이 생길 수 있어 팟 지분을 표시하지 않아요.",
-                                           "A side pot can change your share, so no estimate is shown."))
-                            .font(GT.body(13)).foregroundStyle(GT.supportInk)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .accessibilityIdentifier("free-hint-win-basis")
-                    }
-                    if !comparisonNotes.isEmpty {
-                        Text(comparisonNotes)
-                            .font(GT.body(13)).foregroundStyle(GT.supportInk)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .accessibilityIdentifier("free-hint-assumptions")
+                    if hint.winPercent != nil || hint.hasContestedSidePot || !comparisonNotes.isEmpty {
+                        detailsToggle
+                        if detailsOpen { assumptionTexts }
                     }
                 }
             } else {
                 row(language.text("팟", "Pot"), chips(hint.potAfterCall), id: "pot")
                 row(language.text("체크 비용", "Cost to check"), language.text("무료", "Free"), id: "cost")
             }
-            Text(Self.rule(hint, in: language))
-                .font(GT.body(13)).foregroundStyle(GT.supportInk)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 2)
-                .accessibilityIdentifier("free-hint-rule")
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("free-hint-rows")
+    }
+
+    private var detailsToggle: some View {
+        Button { withAnimation(.easeOut(duration: 0.15)) { detailsOpen.toggle() } } label: {
+            HStack(spacing: 6) {
+                Text(language.text("자세히", "Details"))
+                Image(systemName: detailsOpen ? "chevron.up" : "chevron.down").imageScale(.small)
+                    .accessibilityHidden(true)
+            }
+            .font(GT.semibold(14)).foregroundStyle(GT.supportInk)
+            .frame(minHeight: 44, alignment: .leading).contentShape(Rectangle())
+        }
+        .buttonStyle(GTPress())
+        .accessibilityValue(detailsOpen ? language.text("펼침", "Expanded") : language.text("접힘", "Collapsed"))
+        .accessibilityHint(language.text("계산에 쓴 가정을 보여 줘요", "Shows the assumptions behind the numbers"))
+        .accessibilityIdentifier("free-hint-details")
+    }
+
+    /// The assumptions stay one tap away, not removed.
+    private var assumptionTexts: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            if hint.winPercent != nil {
+                Text(hint.winFollowsActions
+                     ? language.text("상대 행동에 맞는 가능한 패로 추정했어요. 무승부면 팟을 나눠요.",
+                                     "Estimated from possible hands that fit their actions. Ties split the pot.")
+                     : language.text("모델과 행동이 맞지 않는 상대만 가능한 모든 패를 써요. 무승부면 팟을 나눠요.",
+                                     "Uses all possible hands only for opponents whose actions don't fit the model. Ties split the pot."))
+                    .font(GT.body(13)).foregroundStyle(GT.supportInk)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("free-hint-win-basis")
+            } else if hint.hasContestedSidePot {
+                Text(language.text("사이드 팟이 생길 수 있어 팟 지분을 표시하지 않아요.",
+                                   "A side pot can change your share, so no estimate is shown."))
+                    .font(GT.body(13)).foregroundStyle(GT.supportInk)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("free-hint-win-basis")
+            }
+            if !comparisonNotes.isEmpty {
+                Text(comparisonNotes)
+                    .font(GT.body(13)).foregroundStyle(GT.supportInk)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("free-hint-assumptions")
+            }
+        }
     }
 
     private var comparisonNotes: String {
@@ -228,9 +265,24 @@ struct FreeHintCard: View {
         }
     }
 
+    /// The own share the need line is compared with, when the card shows both precisely.
+    static func comparedWinShare(_ hint: PracticeHint) -> Double? {
+        hint.isEstimateBelowBreakEven != nil ? hint.winShare : nil
+    }
+
+    /// True when the chart's pick and the estimate point different ways.
+    static func numbersAreReference(_ hint: PracticeHint) -> Bool {
+        // Preflop the estimate is not compared (isEstimateBelowBreakEven is nil there), but
+        // the card still shows both numbers, so compare them directly.
+        guard let win = hint.winShare, let need = hint.breakEvenShare else { return false }
+        let below = hint.isEstimateBelowBreakEven ?? (win < need)
+        return hint.verdict == .fold ? !below : below
+    }
+
     static func estimatedShare(_ hint: PracticeHint) -> String? {
         if hint.isEstimateBelowBreakEven != nil, let share = hint.winShare {
-            return String(format: "%.2f%%", share * 100)
+            guard let need = hint.breakEvenShare else { return "\(WholePercent.text(share * 100))%" }
+            return "\(WholePercent.comparedTexts(share * 100, need * 100).0)%"
         }
         return hint.winPercent.map { "\($0)%" }
     }
@@ -248,31 +300,12 @@ struct FreeHintBar: View {
     let needText: String
     let needShare: Double
     let winText: String?
-    let winShare: Double?
-    let comparison: Bool?
-    let drawEstimate: Bool
+    let plottedShare: Double?
     let assumptions: String
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            GeometryReader { geometry in
-                let width = geometry.size.width
-                ZStack(alignment: .leading) {
-                    RoundedRectangle(cornerRadius: 3).fill(GT.progressTrack)
-                        .frame(height: 6)
-                    if let winShare, drawEstimate {
-                        let color = comparison.map { $0 ? GT.suitRed : GT.green } ?? GT.supportInk
-                        RoundedRectangle(cornerRadius: 3).fill(color)
-                            .frame(width: width * CGFloat(min(winShare, 1)), height: 6)
-                    }
-                    Rectangle().fill(GT.ink)
-                        .frame(width: 2, height: 16)
-                        .offset(x: min(max(0, width * CGFloat(needShare) - 1), width - 2))
-                }
-                .frame(height: 16)
-            }
-            .frame(height: 16)
-            .accessibilityHidden(true)
+            BreakEvenTrack(share: plottedShare, threshold: needShare)
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 // The left slot holds the learner's estimate once there is one.
                 if let winText {
@@ -305,6 +338,34 @@ struct FreeHintBar: View {
     }
 }
 
+/// Shared 0–100% scale for live and replay evidence. Callers keep the exact
+/// values beside the fill and break-even rule.
+struct BreakEvenTrack: View {
+    let share: Double?
+    let threshold: Double
+
+    var body: some View {
+        GeometryReader { geometry in
+            let width = geometry.size.width
+            ZStack(alignment: .leading) {
+                ZStack(alignment: .leading) {
+                    Rectangle().fill(GT.progressTrack)
+                    if let share {
+                        Rectangle().fill(GT.green).frame(width: width * min(max(share, 0), 1))
+                    }
+                }
+                .frame(height: 6)
+                .clipShape(Capsule())
+                Rectangle().fill(GT.ink)
+                    .frame(width: 2, height: 14)
+                    .offset(x: max(0, min(width * threshold - 1, width - 2)))
+            }
+            .frame(height: 14)
+        }
+        .frame(height: 14)
+        .accessibilityHidden(true)
+    }
+}
 
 struct FreeHintExplanation: View {
     @Environment(\.learningLanguage) private var language

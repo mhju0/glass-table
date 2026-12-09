@@ -20,6 +20,22 @@ final class StepLevelsMathTests: XCTestCase {
     func testKOAXStepTwoEVHasFourChoices() { stepTwoEV("ko", ax: true) }
     func testENAXStepTwoEVHasFourChoices() { stepTwoEV("en", ax: true) }
 
+    func testRangeAdvantageQuestionAndRevealUsePotShare() {
+        let app = open("u5-rangeAdvantage", "en", ax: false)
+        let tieRule = app.staticTexts["A tie counts as half the pot."]
+        XCTAssertTrue(tieRule.waitForExistence(timeout: 15))
+        let answer = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@",
+                                                                         "Raiser's pot share:")).firstMatch
+        XCTAssertFalse(answer.exists)
+        app.terminate()
+
+        let revealed = open("u5-rangeAdvantage", "en", ax: false, environment: ["GT_DEMO_REVEAL": "0"])
+        XCTAssertTrue(revealed.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@",
+                                                                                  "Raiser's pot share:"))
+            .firstMatch.waitForExistence(timeout: 15))
+        attach(revealed, "range-advantage-pot-share-reveal")
+    }
+
     private func stepThreeOuts(_ language: String, ax: Bool) {
         let ko = language == "ko"
         let app = open("u2-outs.3", language, ax: ax)
@@ -45,6 +61,11 @@ final class StepLevelsMathTests: XCTestCase {
         let called = app.staticTexts["potodds-earlier-call"]
         XCTAssertTrue(called.exists)
         XCTAssertTrue(called.label.hasPrefix(ko ? "다른 한 명이 먼저" : "Another player has already called"), called.label)
+        let chart = app.descendants(matching: .any)["price-bar"].firstMatch
+        for _ in 0..<8 where !chart.exists { app.swipeUp() }
+        XCTAssertTrue(chart.exists)
+        XCTAssertTrue(chart.label.contains(ko ? "먼저 콜" : "Called"), chart.label)
+        XCTAssertTrue(chart.label.contains(ko ? "낼 콜" : "Your call"), chart.label)
         assertNoStepNames(app)
         attach(app, "\(language)-\(ax ? "AX5" : "large")-step3-potodds")
         assertFourChoices(app, matching: "lesson-choice-", stacked: ax)
@@ -78,7 +99,8 @@ final class StepLevelsMathTests: XCTestCase {
         attach(app, "choices-\(prefix)\(stacked ? "AX5" : "large")")
     }
 
-    private func open(_ node: String, _ language: String, ax: Bool) -> XCUIApplication {
+    private func open(_ node: String, _ language: String, ax: Bool,
+                      environment: [String: String] = [:]) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(\(language))", "-AppleLocale", language == "ko" ? "ko_KR" : "en_US",
                                "-glassTable.language", language == "ko" ? "korean" : "english"]
@@ -86,6 +108,7 @@ final class StepLevelsMathTests: XCTestCase {
                                 ax ? "UICTContentSizeCategoryAccessibilityXXXL" : "UICTContentSizeCategoryL"]
         app.launchEnvironment = ["GT_TEST_STORE_ID": UUID().uuidString, "GT_TEST_FIRST_LESSON": "0",
                                  "GT_TEST_FIRST_PLACEMENT": "0", "GT_DEMO_NODE": node]
+        app.launchEnvironment.merge(environment) { _, value in value }
         app.launch()
         return app
     }

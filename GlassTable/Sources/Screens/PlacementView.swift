@@ -42,7 +42,7 @@ struct PlacementView: View {
                         Spacer(minLength: 12)
                         VStack(spacing: 10) {
                             ForEach(PlacementSelfReport.allCases, id: \.self) { option in
-                                choice(reportTitle(option)) {
+                                choice(reportTitle(option), detail: reportDetail(option)) {
                                     report = option
                                     // A new player has nothing to check; they start from the basics.
                                     if option == .newToPoker { skip() } else { question = 0 }
@@ -63,9 +63,17 @@ struct PlacementView: View {
                         }
                     }
                     if !completed {
-                        SecondaryCTAButton(title: language.text("확인 없이 시작하기", "Start without the check")) {
-                            skip()
+                        // A way out, not a fourth answer: a plain text link.
+                        Button { skip() } label: {
+                            Text(language.text("확인 없이 시작하기", "Start without the check"))
+                                .font(GT.body(16)).underline()
+                                .foregroundStyle(GT.inkSecondary)
+                                .multilineTextAlignment(.center)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .frame(maxWidth: .infinity, minHeight: 44)
+                                .contentShape(Rectangle())
                         }
+                        .buttonStyle(GTPress())
                         .accessibilityIdentifier("placement.skip")
                     }
                 }
@@ -91,19 +99,26 @@ struct PlacementView: View {
     }
 
     /// An answer is a bordered card: it commits on tap, so it must look tappable.
-    private func choice(_ title: String, action: @escaping () -> Void) -> some View {
+    private func choice(_ title: String, detail: String? = nil, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(title).font(GT.semibold(17)).foregroundStyle(GT.ink)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(GT.semibold(17)).foregroundStyle(GT.ink)
+                if let detail {
+                    Text(detail).font(GT.body(14)).foregroundStyle(GT.inkSecondary)
+                }
+            }
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
-                .padding(.horizontal, 16)
+                .padding(.horizontal, 16).padding(.vertical, detail == nil ? 0 : 10)
                 .background(GT.glass, in: RoundedRectangle(cornerRadius: GT.Radius.control, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: GT.Radius.control, style: .continuous)
                     .strokeBorder(GT.borderStrong, lineWidth: 1))
                 .contentShape(Rectangle())
         }
         .buttonStyle(GTPress())
+        .accessibilityLabel(title)
+        .accessibilityHint(detail ?? "")
     }
 
     private func answer(_ value: String) {
@@ -119,6 +134,15 @@ struct PlacementView: View {
         case .newToPoker: language.text("처음 배워요", "I'm new to poker")
         case .knowRules: language.text("규칙은 알지만 선택이 어려워요", "I know the rules; decisions are harder")
         case .playRegularly: language.text("자주 하고 더 깊이 배우고 싶어요", "I play regularly and want to go deeper")
+        }
+    }
+
+    /// One line on what the choice changes.
+    private func reportDetail(_ value: PlacementSelfReport) -> String {
+        switch value {
+        case .newToPoker: language.text("카드 순위부터 차근차근 시작해요.", "Starts with hand rankings, step by step.")
+        case .knowRules: language.text("세 문제로 시작할 레슨을 골라요.", "Three questions pick your first lesson.")
+        case .playRegularly: language.text("세 문제를 다 맞히면 범위 읽기부터 시작해요.", "Get all three right to start at reading ranges.")
         }
     }
 

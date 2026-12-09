@@ -58,12 +58,19 @@ final class BilingualConsistencyB20Tests: XCTestCase {
                 for code in ["en", "ko"] {
                     let app = launch(code: code, appearance: appearance, ax: ax,
                                      environment: ["GT_TEST_FIRST_LESSON": "1"])
-                    XCTAssertTrue(app.staticTexts["firstLesson.welcome"].waitForExistence(timeout: 15))
-                    capture(app, "b22-final-brand-\(code)-\(appearance)-\(ax ? "AX5" : "normal")")
+                    let mode = "\(code)-\(appearance)-\(ax ? "AX5" : "normal")"
+                    let title = app.staticTexts["firstLesson.welcome"]
+                    XCTAssertTrue(title.waitForExistence(timeout: 15), mode)
+                    let welcome = app.scrollViews.firstMatch
+                    XCTAssertTrue(welcome.frame.insetBy(dx: -1, dy: -1).contains(title.frame), mode)
+                    let brand = XCTAttachment(screenshot: app.screenshot())
+                    brand.name = "brand-\(mode)"
+                    brand.lifetime = .keepAlways
+                    add(brand)
                     tap(app.buttons["firstLesson.start"], app: app)
-                    XCTAssertTrue(app.staticTexts["firstLesson.teachPair.heading"].waitForExistence(timeout: 5))
-                    XCTAssertFalse(app.staticTexts["firstLesson.welcome"].exists)
-                    capture(app, "b22-final-start-guide-\(code)-\(appearance)-\(ax ? "AX5" : "normal")")
+                    XCTAssertTrue(app.staticTexts["firstLesson.teachPair.heading"].waitForExistence(timeout: 12), mode)
+                    XCTAssertFalse(title.exists, mode)
+                    capture(app, "b22-final-start-guide-\(mode)")
                     app.terminate()
                 }
             }

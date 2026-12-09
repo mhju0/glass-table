@@ -159,7 +159,7 @@ public struct ConceptIntroduction: Sendable {
         case .hitFrequency:
             copy = ("공용 카드와 잘 맞을까요?", "How many hands connect?", "같은 보드라도 시작 카드에 따라 연결되는 정도가 달라요.", "The same board connects differently with different starting hands.", "가능한 핸드 중 같은 숫자 두 장 이상을 만든 비율을 예상해요.", "Estimate the share of possible hands that made at least a pair.")
         case .rangeAdvantage:
-            copy = ("어느 쪽 카드가 더 유리할까요?", "Whose possible hands are favored?", "강한 핸드를 더 자주 가진 쪽을 살펴봐요.", "Compare which side holds strong hands more often.", "같은 보드에서 두 핸드 범위의 평균 승률을 예상해요.", "Estimate how one range fares against the other on the same board.")
+            copy = ("어느 쪽 카드가 더 유리할까요?", "Whose possible hands are favored?", "강한 핸드를 더 자주 가진 쪽을 살펴봐요.", "Compare which side holds strong hands more often.", "같은 보드에서 두 패 범위의 예상 팟 지분을 비교해요.", "Compare the expected pot shares of both ranges on the same board.")
         case .evLoss:
             copy = ("더 나은 선택과의 차이", "Compare the value of choices", "이기고 졌는지만으로 선택을 판단하지 않아요.", "A single win or loss does not tell you whether a choice was good.", "콜과 폴드의 평균값을 비교해 가장 나은 선택을 골라요.", "Compare the average values of calling and folding.")
         case .actionRead:

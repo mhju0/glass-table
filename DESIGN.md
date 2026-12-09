@@ -42,7 +42,7 @@ Answer alternatives are deliberately equal-weight. Fold/call/raise are possible 
 
 Warm: friendly Korean 해요체, specific encouragement, calm corrections. Say what the person accomplished and what to do next. Do not infer broad expertise from a short session. Avoid exaggerated praise, streak pressure, mascots, confetti and decorative motion.
 
-Energy 1 / rhythm 2 / motion 1. Use strong hierarchy and purposeful spacing. Different tasks should have different compositions, while the same kind of action should always behave the same way.
+Energy 1 / rhythm 2 / motion 1; completion moments are energy 2 (D73). Use strong hierarchy and purposeful spacing. Different tasks should have different compositions, while the same kind of action should always behave the same way.
 
 ## Decision rationale
 
@@ -74,6 +74,31 @@ accessibility settings, and page/sheet transitions before accepting the candidat
 ## Educational grounding
 
 See [research foundation](docs/specs/2026-09-13-revamp-research.md) and [baseline audit](docs/specs/2026-09-13-design-audit.md). Preserve independent retrieval before answers, gradual removal of support, delayed reviews, mixed checkpoints, explanatory feedback and honest measurements. The exact session lengths and tier thresholds are product heuristics, not validated professional-poker standards.
+
+## Layout and evidence rules
+
+- Give the next relevant task the clearest position and largest task title.
+  Use a single leading action on Learn and Play. In Progress, show what can
+  happen next and keep the completed count and denominator together.
+- Let the real cards, felt and decision evidence give the interface its
+  character. Let position and type establish hierarchy. Reserve amber emphasis
+  for actions and selection. Preserve named, equal-weight table choices, with
+  their established rules for the kind of action. Use words and symbols for
+  outcomes so color does not have to carry the verdict.
+- Start from the question the learner has to answer. Use a part-to-whole track
+  for pot construction, a common 0–100% scale for comparable range shares and
+  break-even evidence, a matrix for starting-hand classes, and labeled counts for
+  course evidence. Every length must describe its actual value. Give exact labels
+  and units space outside marks where necessary. Use a dashed boundary and text
+  for chips that have yet to be committed.
+- Keep explanations with the decision and evidence they describe. Show the
+  chosen move, its meaning and key facts before deeper replay details. Do not
+  infer ability from games won, from corrections or from a sparse history.
+- Let reading text grow, retain the existing dense-table exception, and give
+  every actionable row a usable touch target. Check exact facts, reachability,
+  alignment and wrap in Korean and English, light and dark, Large and AX5.
+
+See the [research and comparator decisions](docs/specs/2026-12-08-research-led-interface-polish.md).
 
 ## Verification
 

@@ -126,7 +126,7 @@ struct RestoredDrillView: View {
         case .rangeAdvantage:
             VerdictRow(band: band, mine: mine, correct: correct,
                        title: practiceFeedbackTitle(concept, band: band, language: language),
-                       correctTitle: language.text("오프너 승률", "Raiser's win rate"))
+                       correctTitle: language.text("오프너 팟 지분", "Raiser's pot share"))
         default:
             VerdictRow(band: band, mine: mine, correct: correct,
                        title: practiceFeedbackTitle(concept, band: band, language: language))

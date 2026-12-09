@@ -469,15 +469,20 @@ final class LearningFlowTests: XCTestCase {
         XCTAssertFalse(cue.waitForExistence(timeout: 2))
     }
 
-    func testOpponentDetailShowsItsPokerTermsWithoutADisclosure() {
+    func testOpponentDetailShowsPlainHabitsFirstAndPokerTermsOnRequest() {
         let app = XCUIApplication()
         app.launchArguments += ["-AppleLanguages", "(ko)", "-AppleLocale", "ko_KR", "-glassTable.language", "korean"]
         app.launchEnvironment = ["GT_TEST_STORE_ID": UUID().uuidString,
                                  "GT_DEMO_TAB": "play", "GT_DEMO_PLAY_SETUP": "1",
                                  "GT_DEMO_OPPONENT": "tag"]
         app.launch()
+        XCTAssertTrue(app.staticTexts["opponent-plain-habits"].waitForExistence(timeout: 15), "Plain words come first")
+        let toggle = app.buttons["opponent-terms"]
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5))
         let terms = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "VPIP")).firstMatch
-        XCTAssertTrue(terms.waitForExistence(timeout: 15), "VPIP and PFR are on screen without a tap")
+        XCTAssertFalse(terms.exists, "The abbreviations stay folded until asked for")
+        toggle.tap()
+        XCTAssertTrue(terms.waitForExistence(timeout: 5), "VPIP and PFR show after one tap")
         XCTAssertTrue(app.buttons["스타일 목록"].exists, "Pushed from the style list, the leading edge steps back")
     }
 

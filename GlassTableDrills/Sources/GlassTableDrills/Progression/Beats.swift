@@ -346,10 +346,10 @@ public enum BeatScript {
         return [
             Beat("EV는 이길 때와 질 때를 저울에 올리는 거예요"),
             Beat("이기면 \(s.pot + s.bet)bb를 가져와요",
-                 detail: "\(pctText(s.equityPct))% 확률로 +\(pctText(s.equityPct / 100 * win))bb"),
+                 detail: "\(pctText(s.equityPct))% 확률로 +\(decimalText(s.equityPct / 100 * win))bb"),
             Beat("지면 \(s.bet)bb를 잃어요",
-                 detail: "\(pctText(100 - s.equityPct))% 확률로 −\(pctText((1 - s.equityPct / 100) * Double(s.bet)))bb"),
-            Beat("둘을 더하면", value: "\(pctText(s.evBB))bb",
+                 detail: "\(WholePercent.complementText(s.equityPct))% 확률로 −\(decimalText((1 - s.equityPct / 100) * Double(s.bet)))bb"),
+            Beat("둘을 더하면", value: "\(decimalText(s.evBB))bb",
                  detail: s.evBB > 0 ? "장기적으로 이득인 콜이에요."
                     : (s.evBB < 0 ? "장기적으로 손해인 콜이에요." : "평균적으로 본전인 콜이에요.")),
             Beat("이번 판의 결과는 상관없어요",
@@ -665,7 +665,7 @@ public enum BeatScript {
                  focus: .table),
             Beat("콜의 EV", value: "\(bbText(ev))bb",
                  detail: "\(pctText(s.equityPct))%로 \(s.pot + s.bet)bb를 따고, "
-                       + "\(pctText(100 - s.equityPct))%로 \(s.bet)bb를 잃어요.",
+                       + "\(WholePercent.complementText(s.equityPct))%로 \(s.bet)bb를 잃어요.",
                  focus: .table),
             // The concluding beat is the concept: two prices, and a gap between them.
             Beat("폴드는 언제나 0bb", value: "차이 \(bbText(abs(ev)))bb",

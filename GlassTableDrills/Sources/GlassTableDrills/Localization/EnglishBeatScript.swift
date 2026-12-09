@@ -197,8 +197,8 @@ enum EnglishBeatScript {
          Beat("When you win", value: "+\(s.pot + s.bet)bb",
               detail: "This happens \(pctText(s.equityPct))% of the time."),
          Beat("When you lose", value: "−\(s.bet)bb",
-              detail: "This happens \(pctText(100 - s.equityPct))% of the time."),
-         Beat("Call value", value: "\(pctText(s.evBB))bb",
+              detail: "This happens \(WholePercent.complementText(s.equityPct))% of the time."),
+         Beat("Call value", value: "\(decimalText(s.evBB))bb",
               detail: s.evBB > 0 ? "The call earns chips on average."
                 : (s.evBB < 0 ? "The call loses chips on average." : "The call breaks even on average.")),
          Beat("One result does not change it", detail: "This value describes repeated decisions, not this hand's result.")]
@@ -233,7 +233,7 @@ enum EnglishBeatScript {
                 Beat("Your seat", value: s.seat.rawValue,
                      detail: "\(s.seat.playersBehind(preflop: true)) players still act after you.",
                      focus: .table, highlight: s.hand),
-                Beat("The hand's score", value: "\(pctText(Chen.score(hand)))",
+                Beat("The hand's score", value: "\(decimalText(Chen.score(hand)))",
                      detail: DrillTerms.chen(hand, in: .english), focus: .table, highlight: s.hand),
                 Beat("Opening range", value: "Top \(Int(pct))%",
                      detail: "The chart selects the highest-scoring hands for this seat.",

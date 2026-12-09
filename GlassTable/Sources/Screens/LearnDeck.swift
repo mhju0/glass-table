@@ -1,6 +1,5 @@
 // Copyright (c) 2026 Michael Ju (github.com/mhju0)
 import SwiftUI
-import GlassTableEngine
 import GlassTableDrills
 
 /// Words shared by the deck, the hand and the course sheet.
@@ -65,14 +64,6 @@ enum LearnPathCopy {
         words.removeLast(count)
         return (words + [tail]).joined(separator: " ")
     }
-
-    /// Two face cards for decoration, fixed per lesson so a card looks the same each visit.
-    static func art(_ card: LearnPathCard, unit number: Int) -> [Card] {
-        let seed = number * 7 + card.number * 3
-        let first = Card(rank: 2 + seed % 13, suit: (number + 1) % 4)
-        let second = Card(rank: 2 + (seed * 5 + 4) % 13, suit: (number + card.number) % 4)
-        return [first, second == first ? Card(rank: 2 + (first.rank - 1) % 13, suit: first.suit) : second]
-    }
 }
 
 // MARK: - Current lesson
@@ -82,7 +73,6 @@ struct CurrentLessonCard: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let card: LearnPathCard
     let count: Int
-    let unitNumber: Int
     let leadsNextAction: Bool
     let open: () -> Void
 
@@ -96,7 +86,7 @@ struct CurrentLessonCard: View {
     }
 
     private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: GT.Radius.panel, style: .continuous) }
-    private var leads: Bool { card.status == .current || card.status == .started }
+    private var emphasized: Bool { leadsNextAction && (card.status == .current || card.status == .started) }
 
     var body: some View {
         Button(action: open) { face }
@@ -108,63 +98,45 @@ struct CurrentLessonCard: View {
 
     private var face: some View {
         VStack(alignment: .leading, spacing: GT.Space.related) {
-            HStack(alignment: .firstTextBaseline, spacing: GT.Space.compact) {
-                Text(LearnPathCopy.lessonPosition(card, of: count, language).uppercased())
-                    .font(GT.semibold(12))
-                    .foregroundStyle(GT.inkSecondary)
-                Spacer(minLength: 0)
-                badge
-            }
             Text(LearnPathCopy.keepingLastWords(card.lesson.title(in: language), dynamicTypeSize))
-                .font(GT.title(22))
+                .font(GT.title(emphasized ? 25 : 20))
                 .foregroundStyle(GT.ink)
                 .fixedSize(horizontal: false, vertical: true)
-            if !dynamicTypeSize.isAccessibilitySize {
-                art
+            VStack(alignment: .leading, spacing: 4) {
+                Text(language.text(
+                    "레슨 \(card.number)/\(count) · 문제 \(card.lesson.questionCount)개",
+                    "\(LearnPathCopy.lessonPosition(card, of: count, language)) · \(LearnPathCopy.questions(card.lesson.questionCount, language))"))
+                    .font(GT.body(14).monospacedDigit())
+                    .foregroundStyle(GT.inkSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                badge
             }
-            Text(LearnPathCopy.questions(card.lesson.questionCount, language))
-                .font(GT.body(14))
-                .foregroundStyle(GT.inkSecondary)
             actionFace
         }
         .multilineTextAlignment(.leading)
         .padding(GT.Space.card)
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .background(card.status == .locked ? GT.felt : GT.glass, in: shape)
-        .overlay(shape.strokeBorder(leads ? GT.actionEdge : GT.borderStrong, lineWidth: leads ? 1.5 : 1))
-        .background(shape.fill(leads ? GT.actionEdge : GT.border).offset(y: 5))
+        .overlay(shape.strokeBorder(GT.borderStrong, lineWidth: 1))
         .contentShape(shape)
     }
 
     @ViewBuilder private var badge: some View {
         if card.lesson.isUnitCheck {
             Label(LearnPathCopy.unitCheck(language), systemImage: "star.fill")
-                .font(GT.semibold(12)).foregroundStyle(GT.cta)
+                .font(GT.semibold(12)).foregroundStyle(GT.inkSecondary)
         } else if card.status == .done {
             Label(LearnPathCopy.status(.done, language), systemImage: "checkmark")
                 .font(GT.semibold(12)).foregroundStyle(GT.green)
         } else if card.status == .started {
-            Text(LearnPathCopy.status(.started, language)).font(GT.semibold(12)).foregroundStyle(GT.cta)
+            Text(LearnPathCopy.status(.started, language)).font(GT.semibold(12)).foregroundStyle(GT.inkSecondary)
         }
-    }
-
-    private var art: some View {
-        let cards = LearnPathCopy.art(card, unit: unitNumber)
-        return HStack(spacing: -12) {
-            PlayingCardView(card: cards[0], size: 54, faceDown: card.status == .locked)
-                .rotationEffect(.degrees(-6))
-            PlayingCardView(card: cards[1], size: 54, faceDown: card.status == .locked)
-                .rotationEffect(.degrees(6))
-        }
-        .padding(.vertical, 4)
-        .frame(maxWidth: .infinity)
-        .accessibilityHidden(true)
     }
 
     @ViewBuilder private var actionFace: some View {
         let control = RoundedRectangle(cornerRadius: GT.Radius.control, style: .continuous)
         if let action = LearnPathCopy.action(card, language) {
-            let filled = leads && leadsNextAction
+            let filled = emphasized
             Text(action)
                 .font(GT.title(GT.Typography.buttonSize))
                 .foregroundStyle(filled ? GT.actionInk : GT.ink)
@@ -173,7 +145,9 @@ struct CurrentLessonCard: View {
                 .frame(maxWidth: .infinity, minHeight: 50)
                 .background(filled ? GT.actionFill : GT.surface, in: control)
                 .overlay(control.strokeBorder(filled ? GT.actionEdge : GT.borderStrong, lineWidth: 1))
-                .background(control.fill(filled ? GT.actionEdge : GT.border).offset(y: 3))
+                .background {
+                    if filled { control.fill(GT.actionEdge).offset(y: 3) }
+                }
         } else if card.status == .locked {
             Label(language.text("앞 레슨을 마치면 열려요", "Opens after the lessons before it"),
                   systemImage: "lock.fill")

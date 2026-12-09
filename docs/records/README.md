@@ -34,6 +34,7 @@ No images, base64, HTML, secrets or personal data.
 
 | Record | Title | Kind |
 | --- | --- | --- |
+| [2026-12-09-design-research-report.md](2026-12-09-design-research-report.md) | Design research report (UI/UX, art, learning, engagement) | research |
 | [2026-11-09-grac-content-change-submitted.md](2026-11-09-grac-content-change-submitted.md) | Build 38 GRAC content-change submission | verification |
 | [2026-11-09-testflight-grac-build38.md](2026-11-09-testflight-grac-build38.md) | Build 38 external TestFlight approval | verification |
 | [2026-11-09-app-store-review-submitted.md](2026-11-09-app-store-review-submitted.md) | Build 38 App Store review submission | verification |

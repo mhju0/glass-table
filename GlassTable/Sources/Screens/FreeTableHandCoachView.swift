@@ -83,6 +83,7 @@ struct FreeTableHandCoachView: View {
     @State private var bridge: Bridge?
     @State private var pendingBridge: (scope: CourseReviewScope, point: ReplayReturnPoint, epoch: UUID)?
     @State private var placedStartPage = false
+    @State private var riverExpanded = false
 
     private struct Bridge: Identifiable {
         let scope: CourseReviewScope
@@ -96,12 +97,9 @@ struct FreeTableHandCoachView: View {
         let last = page >= steps.count
         VStack(spacing: 0) {
             ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
+                VStack(alignment: .leading, spacing: GT.Space.related) {
                     Text(language.text("\(page + 1) / \(steps.count + 1)", "Step \(page + 1) of \(steps.count + 1)"))
-                        .font(GT.semibold(13).monospacedDigit()).foregroundStyle(GT.supportInk)
-                        .padding(.horizontal, GT.Space.related)
-                        .padding(.vertical, GT.Space.compact)
-                        .background(GT.supportFill, in: RoundedRectangle(cornerRadius: GT.Radius.control))
+                        .font(GT.semibold(13).monospacedDigit()).foregroundStyle(GT.inkSecondary)
                         .accessibilityIdentifier("coach-progress")
                     if last { summary } else { decision(steps[page]) }
                 }
@@ -200,7 +198,10 @@ struct FreeTableHandCoachView: View {
     private func decision(_ step: PracticeCoachStep) -> some View {
         let frame = table.frame(after: step.stepIndex)
         let board = Array((table.review?.board ?? []).prefix(frame.boardCount)).compactMap(Card.init)
-        Text(FreeTableWords.street(step.street, language: language)).font(GT.title(28))
+        Text(FreeTableWords.street(step.street, language: language))
+            .font(GT.title(28))
+            .foregroundStyle(GT.ink)
+            .accessibilityAddTraits(.isHeader)
         if isExample {
             Text(language.text("A 자리로 다시 보는 연습 핸드", "Example hand from seat A"))
                 .font(GT.body(15))
@@ -213,7 +214,18 @@ struct FreeTableHandCoachView: View {
             .accessibilityIdentifier("coach-table")
         section(isExample ? language.text("A의 행동", "Seat A’s move")
                           : language.text("선택한 행동", "Choice")) {
-            Text(actionLine(step)).font(GT.semibold(17))
+            Text(actionLine(step)).font(GT.title(22))
+            if !isExample {
+                HStack(alignment: .firstTextBaseline, spacing: GT.Space.compact) {
+                    Image(systemName: step.verdict == .risky ? "arrow.turn.up.right" : "checkmark")
+                        .accessibilityHidden(true)
+                    Text(verdictLine(step.verdict))
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("coach-verdict")
+                }
+                .font(GT.semibold(15))
+                .foregroundStyle(step.verdict == .risky ? GT.retryInk : GT.ink)
+            }
             if step.facts.toCall > 0 {
                 Text(language.text("팟 \(step.facts.pot)칩 · 콜 \(step.facts.toCall)칩",
                                    "Pot \(step.facts.pot) · Call \(step.facts.toCall)"))
@@ -222,19 +234,15 @@ struct FreeTableHandCoachView: View {
             if step.facts.toCall > 0, let explanation = priceExplanation(step) {
                 Text(explanation).font(GT.body(14))
             }
-            if !isExample {
-                Text(verdictLine(step.verdict)).font(GT.semibold(15))
-                    .foregroundStyle(step.verdict == .risky ? GT.cta : GT.ink)
-                    .accessibilityIdentifier("coach-verdict")
+            Text(strengthLine(step)).font(GT.body(14))
+            if step.facts.startingHandTopPercent != nil {
+                Text(language.text("시작 패 순위는 승률과 달라요.", "Hand rank isn’t win probability."))
+                    .font(GT.body(13)).foregroundStyle(GT.inkSecondary)
             }
         }
-        section(language.text("선택 자세히 보기", "Decision details")) {
-            DisclosureGroup(language.text("판단 근거", "Why this choice?")) {
+        if !isExample || !step.pressure.isEmpty {
+            DisclosureGroup(language.text("상대 행동과 차트", "Opponent actions and chart")) {
                 VStack(alignment: .leading, spacing: 10) {
-                    Text(strengthLine(step))
-                    if step.facts.startingHandTopPercent != nil {
-                        Text(language.text("시작 패 순위는 승률과 달라요.", "Hand rank isn’t win probability."))
-                    }
                     if !isExample {
                         let facts = step.facts
                         Text(FreeTableWords.chartAdvice(step.strength, recommendation: step.recommendation,
@@ -249,7 +257,9 @@ struct FreeTableHandCoachView: View {
                 .padding(.top, 6)
                 .fixedSize(horizontal: false, vertical: true)
             }
-            .font(GT.semibold(15))
+            .font(GT.semibold(15)).tint(GT.cta)
+            .padding(.vertical, GT.Space.compact)
+            .frame(minHeight: 44)
             .accessibilityIdentifier("coach-decision-details")
         }
         if step.facts.toCall > 0 {
@@ -398,6 +408,38 @@ struct FreeTableHandCoachView: View {
                 }
                 bridgeButton(.bestFive, title: language.text("가장 좋은 5장 문제 풀어 보기", "Practice picking the best five"),
                              id: "coach-bridge-showdown")
+            }
+            if !isExample, let comparison = RiverReplayComparison(review) {
+                section(language.text("리버 비교", "River comparison")) {
+                    // A plain button before its content: on device, DisclosureGroup put the
+                    // expanded content ahead of its own control in VoiceOver order, so a swipe
+                    // after expanding skipped the comparison.
+                    VStack(alignment: .leading, spacing: 0) {
+                        Button {
+                            riverExpanded.toggle()
+                        } label: {
+                            HStack(spacing: GT.Space.compact) {
+                                Text(language.text("리버가 바뀌면?", "What if the river changed?"))
+                                    .font(GT.semibold(15))
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                Image(systemName: "chevron.right")
+                                    .font(.system(size: 14, weight: .semibold))
+                                    .rotationEffect(.degrees(riverExpanded ? 90 : 0))
+                                    .accessibilityHidden(true)
+                            }
+                            .foregroundStyle(GT.cta)
+                            .frame(minHeight: 44)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityValue(riverExpanded ? language.text("펼침", "Expanded")
+                                                          : language.text("접힘", "Collapsed"))
+                        .accessibilityIdentifier("coach-river-disclosure")
+                        if riverExpanded {
+                            RiverReplayView(comparison: comparison).padding(.top, GT.Space.compact)
+                        }
+                    }
+                }
             }
             let shown = (1..<table.seatCount).filter { seat in
                 review.pots.contains { $0.eligibleSeats.count > 1 && $0.eligibleSeats.contains(seat) }

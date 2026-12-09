@@ -66,7 +66,6 @@ struct LearnView: View {
                         .accessibilityAddTraits(.isHeader)
                     unitLine(path)
                         .padding(.bottom, GT.Space.related)
-                    if stacks { courseLink.padding(.bottom, GT.Space.related) }
                     if next.primary != .lesson && !resumesCurrentLesson {
                         let copy = NextStepCopy.primary(next.primary, path: path, state: model.state, language: language)
                         recommendation(title: copy.title, detail: copy.detail,
@@ -84,12 +83,11 @@ struct LearnView: View {
                     }
                     if card.opens {
                         CurrentLessonCard(card: card, count: path.currentUnit.cards.count,
-                                          unitNumber: path.currentUnit.number,
                                           leadsNextAction: next.primary == .lesson || resumesCurrentLesson) {
                             open(card)
                         }
                     }
-                    if !stacks { courseLink.padding(.top, GT.Space.section) }
+                    courseLink.padding(.top, GT.Space.section)
                     secondaryLinks(next)
                     pairFollowUps
                     progressLinks(path)
@@ -204,8 +202,11 @@ struct LearnView: View {
             Image(systemName: LearnPathCopy.suitSymbol(unit: row.number))
                 .foregroundStyle(LearnPathCopy.suitInk(unit: row.number))
         }
-        let count = Text(verbatim: "\(row.scoredCount) / \(row.cards.count)")
+        let completion = language.text("\(row.cards.count)개 중 \(row.scoredCount)개 완료",
+                                       "\(row.scoredCount) of \(row.cards.count) lessons done")
+        let count = Text(verbatim: stacks ? completion : "\(row.scoredCount) / \(row.cards.count)")
             .font(GT.semibold(15).monospacedDigit()).foregroundStyle(GT.onFelt)
+            .fixedSize(horizontal: false, vertical: true)
         return layoutStack(spacing: 4) {
             text
             if !stacks { Spacer(minLength: GT.Space.compact) }
@@ -214,8 +215,7 @@ struct LearnView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(LearnPathCopy.unitLine(row, language))
-        .accessibilityValue(language.text("\(row.cards.count)개 중 \(row.scoredCount)개 완료",
-                                          "\(row.scoredCount) of \(row.cards.count) lessons done"))
+        .accessibilityValue(completion)
         .accessibilityIdentifier("learn-unit-line")
     }
 

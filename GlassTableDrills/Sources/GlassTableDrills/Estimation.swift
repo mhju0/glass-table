@@ -138,7 +138,9 @@ public func gradeEquitySense(estimate: Estimate, spot: EquitySenseSpot,
 public func gradeEVCall(estimate: Estimate, spot: EVCallSpot,
                         language: LearningLanguage = .korean) -> EstimateReveal {
     let correct = spot.evBB
-    let win = pctText(spot.equityPct)
+    // Win and lose shares are one whole, so they add to exactly 100 (D74).
+    let split = WholePercent.partition([spot.equityPct, 100 - spot.equityPct])
+    let win = String(split[0]), lose = String(split[1])
     let sign = correct > 0 ? "이득" : (correct < 0 ? "손해" : "본전")
     return EstimateReveal(
         // EV is in bb, not percent, so the bands are much tighter than the equity ones.
@@ -147,7 +149,7 @@ public func gradeEVCall(estimate: Estimate, spot: EVCallSpot,
         estimate: estimate, correct: correct,
         intervalAnswer: estimate.answer(truth: correct),
         whyText: language.text(
-            "\(win)%로 \(spot.pot + spot.bet)bb를 따고, \(pctText(100 - spot.equityPct))%로 "
-            + "\(spot.bet)bb를 잃어요 → \(pctText(correct))bb \(sign). 이번 판의 결과는 이 계산과 상관없어요.",
-            "You win \(spot.pot + spot.bet)bb \(win)% of the time and lose \(spot.bet)bb \(pctText(100 - spot.equityPct))% of the time. The call is worth \(pctText(correct))bb on average. One hand's result does not change that value."))
+            "\(win)%로 \(spot.pot + spot.bet)bb를 따고, \(lose)%로 "
+            + "\(spot.bet)bb를 잃어요 → \(decimalText(correct))bb \(sign). 이번 판의 결과는 이 계산과 상관없어요.",
+            "You win \(spot.pot + spot.bet)bb \(win)% of the time and lose \(spot.bet)bb \(lose)% of the time. The call is worth \(decimalText(correct))bb on average. One hand's result does not change that value."))
 }

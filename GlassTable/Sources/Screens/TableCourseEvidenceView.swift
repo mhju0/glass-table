@@ -128,9 +128,14 @@ struct TableCourseEvidenceView: View {
             Text(distribution.title.text(in: language))
                 .font(GT.semibold(16)).foregroundStyle(GT.onTable).accessibilityAddTraits(.isHeader)
                 .fixedSize(horizontal: false, vertical: true)
-            ForEach(Array(distribution.bands.enumerated()), id: \.offset) { _, band in
+            let raw = distribution.bands.map(\.share)
+            // Parts of one whole add to exactly 100; independent shares round on their own (D74).
+            let shares = abs(raw.reduce(0, +) - 1) < 0.001
+                ? WholePercent.partition(raw).map(String.init)
+                : raw.map { WholePercent.text($0 * 100) }
+            ForEach(Array(distribution.bands.enumerated()), id: \.offset) { index, band in
                 let label = band.label.text(in: language)
-                let share = band.share.formatted(.percent.precision(.fractionLength(0...1)))
+                let share = "\(shares[index])%"
                 VStack(alignment: .leading, spacing: GT.Space.compact) {
                     ViewThatFits(in: .horizontal) {
                         HStack(spacing: GT.Space.related) {
