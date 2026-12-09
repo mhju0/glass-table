@@ -480,7 +480,9 @@ struct NodeSessionView: View {
                 Text(learningNodeTitle(node, language: language))
                     .font(GT.title(20)).foregroundStyle(GT.onFelt)
                 if passed {
-                    CompletionHeader(outcome: completionOutcome, rises: stageRises)
+                    if !completionOutcome.isEmpty || !stageRises.isEmpty {
+                        CompletionHeader(outcome: completionOutcome, rises: stageRises)
+                    }
                 }
                 Text(summaryDetail(right: right, passed: passed, passedBefore: passedBefore))
                     .font(GT.body(16)).foregroundStyle(GT.onFeltSecondary)
@@ -613,10 +615,11 @@ struct NodeSessionView: View {
     /// The sentence under "이제 할 수 있어요". A node lesson has no authored outcome, so it
     /// names the skill it taught.
     private var completionOutcome: String {
-        guard let concept = Curriculum.taughtConcept(of: node) else {
-            return language.text("여러 기술을 섞어 써 봤어요.", "You used several skills together.")
-        }
-        return skillNames(concept, language: language).lead
+        // Node lessons have no authored outcome; their skill names are questions, which
+        // would read oddly after "You can now". The header then shows only stage rises.
+        Curriculum.taughtConcept(of: node) == nil
+            ? language.text("여러 기술을 섞어 써 봤어요.", "You used several skills together.")
+            : ""
     }
 
     /// Skills whose stage rose since the lesson opened.
@@ -1408,8 +1411,8 @@ struct ReviewSessionView: View {
                     .font(GT.title(24)).foregroundStyle(GT.onFelt)
                 Text(queue.isEmpty
                      ? language.text("지금 복습할 개념이 없어요.", "No skills are due right now.")
-                     : language.text("복습한 기술 \(queue.count)개예요. 다음에 다시 만나는 날도 적었어요.",
-                                     "\(queue.count) \(queue.count == 1 ? "skill" : "skills") reviewed. Each shows when it comes back."))
+                     : language.text("복습한 기술 \(queue.count)개예요.",
+                                     "\(queue.count) \(queue.count == 1 ? "skill" : "skills") reviewed."))
                     .font(GT.body(15)).foregroundStyle(GT.onFeltSecondary)
                     .fixedSize(horizontal: false, vertical: true)
                 if !queue.isEmpty {
@@ -1445,7 +1448,7 @@ struct ReviewSessionView: View {
             : right ? language.text("맞힘", "Right") : language.text("틀림", "Wrong")
         let symbol = helped ? "questionmark.circle.fill" : right ? "checkmark.circle.fill" : "xmark.circle.fill"
         let ink = helped ? GT.onFeltSecondary : right ? GTBand.spotOnInk : GTBand.offInk
-        let due = model.record(for: concept).review.due.map {
+        let due = model.record(for: concept).review.due.flatMap { $0 > Date() ? $0 : nil }.map {
             language.text("다음 복습: \($0.formatted(Self.dueStyle.locale(Locale(identifier: "ko"))))",
                           "Next review: \($0.formatted(Self.dueStyle.locale(Locale(identifier: "en"))))")
         }

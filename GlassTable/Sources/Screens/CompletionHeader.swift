@@ -35,8 +35,11 @@ struct CompletionHeader: View {
         let shape = RoundedRectangle(cornerRadius: GT.Radius.panel, style: .continuous)
         VStack(alignment: .leading, spacing: GT.Space.compact) {
             Label {
-                Text(language.text("이제 할 수 있어요", "You can now"))
+                Text(outcome.isEmpty
+                     ? language.text("기술 단계가 올랐어요", "A skill moved up")
+                     : language.text("이제 할 수 있어요", "You can now"))
                     .font(GT.title(20)).foregroundStyle(GT.onFelt)
+                    .multilineTextAlignment(.leading)
             } icon: {
                 Image(systemName: "checkmark.circle.fill").foregroundStyle(GTBand.spotOnInk)
             }
