@@ -1475,7 +1475,11 @@ at least 4.5:1 contrast on every felt.
 **Status: ACTIVE · owner, 2026-12-09 (report E1).**
 
 One decision a day, seeded from the date, offline. The record of solved days is a new
-persisted key (schema 22). There is no streak pressure and no penalty for a missed day.
+persisted key, `dailyHandDays` (schema 23; schema 22 was taken by hidden table styles), the
+last 60 days only. There is no streak pressure and no penalty for a missed day: no streak,
+no count of missed days, no XP. The seed is FNV-1a 64 over the day's `yyyy-MM-dd` text
+mixed through `SplitMix64`, so every device deals the same hand. The answer does not feed
+grading, mastery or spaced review (FSRS); only the solved day is kept.
 
 ### D79 · Offer a place to stop
 

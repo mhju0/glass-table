@@ -220,10 +220,11 @@ public struct FirstLessonSnapshot: Codable, Equatable, Sendable {
 /// `DailyPracticeKey.level` and the table's "table" summaries. Schema 6 adds
 /// `pairLesson`. Schema 7 adds `pairLessonFollowUp`. Schema 8 adds `unitA` and schema 9 adds `unitB`.
 /// Schema 22 adds the table's optional hidden-style keys (D75): `stylesStartHidden` and
-/// `revealedStyleSeats` inside `PracticeTableState`.
+/// `revealedStyleSeats` inside `PracticeTableState`. Schema 23 adds `dailyHandDays`, the days
+/// whose daily hand was solved (D78).
 /// Any new key or new meaning bumps the schema (ADR 0001).
 public struct ProgressState: Codable, Equatable, Sendable {
-    public static let currentSchemaVersion = 22
+    public static let currentSchemaVersion = 23
     /// Ring-buffer cap for the answer log. Bounded on purpose — an unbounded history
     /// is the one thing that would make a single-file store the wrong choice.
     public static let answerLogCap = 500
@@ -283,6 +284,16 @@ public struct ProgressState: Codable, Equatable, Sendable {
     /// The seed of a course review that was open when this file reached schema 20. Its
     /// earlier answers are not in `reviewHistory`, so it is never closed silently.
     public var reviewOpenAtUpgrade: UInt64?
+    /// Days whose daily hand was answered (schema 23), ascending, at most
+    /// `DailyHand.solvedDaysCap`. It records the day only: no answer, grade or mastery.
+    public var dailyHandDays: [DayKey]?
+
+    public func solvedDailyHand(on day: DayKey) -> Bool { dailyHandDays?.contains(day) == true }
+
+    public mutating func markDailyHandSolved(_ day: DayKey) {
+        let days = Set(dailyHandDays ?? []).union([day]).sorted()
+        dailyHandDays = Array(days.suffix(DailyHand.solvedDaysCap))
+    }
 
     public init(schemaVersion: Int = ProgressState.currentSchemaVersion,
                 concepts: [String: ConceptRecord] = [:],
@@ -346,12 +357,16 @@ public struct ProgressState: Codable, Equatable, Sendable {
         case processedAttemptIDs, basicsLessonCompleted, lessonTrend, openingDismissed, pendingFirstLesson
         case lastNodeID, pairLesson, pairLessonFollowUp, unitA, unitB, courseReview, tableCourse, masteryReview
         case unitACardDraft, courseReviewCardDraft
-        case reviewHistory, replayReturn, reviewOpenAtUpgrade, priorPairLessonAnswers
+        case reviewHistory, replayReturn, reviewOpenAtUpgrade, priorPairLessonAnswers, dailyHandDays
     }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         schemaVersion = try c.decode(Int.self, forKey: .schemaVersion)
+        if schemaVersion < 23, c.contains(.dailyHandDays) {
+            throw DecodingError.dataCorruptedError(forKey: .dailyHandDays, in: c,
+                debugDescription: "Daily hand days require schema 23 or newer")
+        }
         if schemaVersion < 21, c.contains(.priorPairLessonAnswers) {
             throw DecodingError.dataCorruptedError(forKey: .priorPairLessonAnswers, in: c,
                 debugDescription: "Earlier one-pair answer totals require schema 21 or newer")
@@ -441,6 +456,7 @@ public struct ProgressState: Codable, Equatable, Sendable {
         reviewHistory = try c.decodeIfPresent([ReviewAnswerRecord].self, forKey: .reviewHistory)
         replayReturn = try c.decodeIfPresent(ReplayReturnPoint.self, forKey: .replayReturn)
         reviewOpenAtUpgrade = try c.decodeIfPresent(UInt64.self, forKey: .reviewOpenAtUpgrade)
+        dailyHandDays = try c.decodeIfPresent([DayKey].self, forKey: .dailyHandDays)
     }
 
     public func record(for concept: Concept) -> ConceptRecord {

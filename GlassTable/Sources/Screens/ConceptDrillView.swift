@@ -320,11 +320,29 @@ private struct DrillExplainKey: EnvironmentKey {
     static let defaultValue: Concept? = nil
 }
 
+/// A reveal that ends its flow rather than moving to a next question (Today's hand):
+/// its own button words and one closing line above the button.
+struct DrillCompletion: Equatable {
+    let buttonTitle: String
+    let note: String
+    let noteIdentifier: String
+    let buttonIdentifier: String
+}
+
+private struct DrillCompletionKey: EnvironmentKey {
+    static let defaultValue: DrillCompletion? = nil
+}
+
 private struct DrillQuestionIDKey: EnvironmentKey {
     static let defaultValue = "unknown"
 }
 
 extension EnvironmentValues {
+    var drillCompletion: DrillCompletion? {
+        get { self[DrillCompletionKey.self] }
+        set { self[DrillCompletionKey.self] = newValue }
+    }
+
     fileprivate var glossaryTerm: String? {
         get { self[GlossaryTermKey.self] }
         set { self[GlossaryTermKey.self] = newValue }
@@ -598,6 +616,7 @@ private struct RevealSheet: View {
     @Environment(\.drillQuestionID) private var questionID
     @Environment(\.glossaryTerm) private var term
     @Environment(\.drillCommit) private var onCommit
+    @Environment(\.drillCompletion) private var completion
     @Environment(\.revealCollapsed) private var collapsed
     @Environment(ProgressionModel.self) private var model
     @Environment(\.simpleQuestions) private var simple
@@ -671,9 +690,17 @@ private struct RevealSheet: View {
                 }
                 .accessibilityIdentifier("drill-worked-example")
             }
-            PrimaryCTAButton(title: language.text("다음 문제", "Next question"), action: onNext)
+            if let completion {
+                Text(completion.note)
+                    .font(GT.semibold(15)).foregroundStyle(GT.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityIdentifier(completion.noteIdentifier)
+            }
+            PrimaryCTAButton(title: completion?.buttonTitle ?? language.text("다음 문제", "Next question"),
+                             action: onNext)
                 .disabled(!saved)
-                .accessibilityIdentifier("drill-completion-\(questionID)")
+                .accessibilityIdentifier(completion?.buttonIdentifier ?? "drill-completion-\(questionID)")
             if !saved {
                 SecondaryCTAButton(title: language.text("저장 다시 시도", "Retry saving")) {
                     model.retrySave()

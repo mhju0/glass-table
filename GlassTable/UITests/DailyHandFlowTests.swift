@@ -1,0 +1,55 @@
+// Copyright (c) 2026 Michael Ju (github.com/mhju0)
+import XCTest
+
+/// D78: Learn offers today's hand one tap away. The decision comes first, the reveal
+/// follows, a line says a new hand comes tomorrow, and Learn then shows the hand as done.
+final class DailyHandFlowTests: XCTestCase {
+    override func setUpWithError() throws { continueAfterFailure = false }
+
+    private func launch(_ code: String) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(\(code))", "-glassTable.language", code == "ko" ? "korean" : "english"]
+        app.launchEnvironment = ["GT_TEST_STORE_ID": UUID().uuidString, "GT_TEST_FIRST_LESSON": "0",
+                                 "GT_DEMO_LANGUAGE": code, "GT_DEMO_TAB": "learn"]
+        app.launch()
+        return app
+    }
+
+    func testKOAnswerTodaysHandThenLearnShowsItSolved() {
+        let app = launch("ko")
+        let entry = app.buttons["learn-daily-hand"]
+        app.reveal(entry, "Today's hand entry")
+        XCTAssertTrue(entry.label.contains("오늘의 한 판"), entry.label)
+        entry.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["daily-hand"].waitForExistence(timeout: 10))
+        let tomorrow = app.staticTexts["daily-hand-tomorrow"]
+        XCTAssertFalse(tomorrow.exists, "Nothing is revealed before the decision")
+        let call = app.buttons["콜"]
+        XCTAssertTrue(call.waitForExistence(timeout: 10))
+        call.tap()
+        XCTAssertTrue(tomorrow.waitForExistence(timeout: 10))
+        XCTAssertEqual(tomorrow.label, "내일 새 핸드가 나와요")
+        let finish = app.buttons["daily-hand-finish"]
+        XCTAssertTrue(finish.isHittable)
+        finish.tap()
+        let done = app.buttons["learn-daily-hand-done"]
+        XCTAssertTrue(done.waitForExistence(timeout: 10))
+        XCTAssertTrue(done.label.contains("오늘 핸드 풀었어요"), done.label)
+        done.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["daily-hand-answered"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["daily-hand-tomorrow"].exists)
+    }
+
+    func testENFoldThenLearnShowsItSolved() {
+        let app = launch("en")
+        let entry = app.buttons["learn-daily-hand"]
+        app.reveal(entry, "Today's hand entry")
+        entry.tap()
+        let fold = app.buttons["Fold"]
+        XCTAssertTrue(fold.waitForExistence(timeout: 10))
+        fold.tap()
+        XCTAssertTrue(app.staticTexts["A new hand tomorrow"].waitForExistence(timeout: 10))
+        app.buttons["daily-hand-finish"].tap()
+        XCTAssertTrue(app.buttons["learn-daily-hand-done"].waitForExistence(timeout: 10))
+    }
+}

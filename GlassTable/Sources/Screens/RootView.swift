@@ -404,6 +404,12 @@ struct RootView: View {
             default: break
             }
             if env["GT_DEMO_LEARN_ELECTIVES"] == "1" { tab = .learn; learnRoute = [.study] }
+            // GT_DEMO_DAILY_DONE=1 marks today's hand solved; GT_DEMO_DAILY=1 opens it.
+            if env["GT_DEMO_DAILY_DONE"] == "1", env["GT_TEST_STORE_ID"] != nil {
+                tab = .learn
+                model.completeDailyHand(day: model.courseReviewDay, expectedEpoch: model.epoch)
+            }
+            if env["GT_DEMO_DAILY"] == "1" { tab = .learn; learnRoute = [.daily] }
             if env["GT_DEMO_TABLE"] != nil { tab = .play }
             if env["GT_DEMO_REPLAY"] != nil { tab = .learn; learnRoute = [.progress] }
             if let id = env["GT_DEMO_NODE"], let node = Curriculum.node(id: id) { journey.present(.lesson(node)) }

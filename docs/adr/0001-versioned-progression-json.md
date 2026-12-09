@@ -237,3 +237,12 @@ shown, so saved games and custom tables look as before. Both keys are omitted un
 game starts hidden. The archive copies a revealed seat into the active session snapshot so
 the saved table and its archived hand stay equal. The loader preserves the original bytes
 before upgrading and rejects the keys in older files.
+
+## Schema 23 · Daily hand days
+
+Today's hand (D78) is one call-or-fold spot dealt from the date. `ProgressState` gains one
+optional key, `dailyHandDays`: the days whose hand was answered, ascending, at most 60.
+It stores the day only. The answer is not graded into skills, mastery or spaced review.
+An older file has no key, which reads as no solved day. The loader preserves the original
+bytes before upgrading and rejects the key in files older than 23, and in a list that is
+over 60, repeated or out of order.

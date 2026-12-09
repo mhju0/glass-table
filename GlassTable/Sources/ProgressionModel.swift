@@ -662,6 +662,16 @@ final class ProgressionModel {
         return now
     }
 
+    func hasSolvedDailyHand(on day: DayKey) -> Bool { state.solvedDailyHand(on: day) }
+
+    /// Records the day only (D78). The answer is not graded into skills, mastery or review.
+    @discardableResult
+    func completeDailyHand(day: DayKey, expectedEpoch: UUID) -> Bool {
+        guard expectedEpoch == epoch else { return false }
+        if state.solvedDailyHand(on: day) { return true }
+        return commit(startsDetailedTracking: false) { $0.markDailyHandSolved(day) }
+    }
+
     var courseReviewDay: DayKey {
         PairLessonFollowUpProgress.localDay(at: courseReviewNow)
     }

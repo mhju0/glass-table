@@ -100,6 +100,10 @@ struct LearnView: View {
                 LessonResultsView()
             case .study:
                 studyPage
+            case .daily:
+                DailyHandView(day: model.courseReviewDay,
+                              solvedAtOpen: model.hasSolvedDailyHand(on: model.courseReviewDay),
+                              onClose: onReturnToLearn)
             }
         }
         .onAppear {
@@ -186,20 +190,51 @@ struct LearnView: View {
         .contentShape(shape)
     }
 
-    private func todayLimit(_ next: LearnNextStep) -> Int { min(2, next.secondary.count) }
+    /// Today holds two rows at most: Today's hand is always one, so one review fits beside it.
+    private func todayLimit(_ next: LearnNextStep) -> Int { min(1, next.secondary.count) }
 
-    /// The short reviews that can wait on the learner today, at most two. Anything beyond
-    /// that sits on the study page, so no destination is removed.
+    /// Today's hand, then the short review that can wait on the learner, at most two rows.
+    /// Anything beyond that sits on the study page, so no destination is removed.
     @ViewBuilder private func todayItems(_ next: LearnNextStep) -> some View {
         let limit = todayLimit(next)
-        if limit > 0 {
-            VStack(alignment: .leading, spacing: GT.Space.compact) {
-                ForEach(Array(next.secondary.prefix(limit).enumerated()), id: \.offset) { _, item in
-                    secondaryButton(item)
-                }
+        VStack(alignment: .leading, spacing: GT.Space.compact) {
+            dailyHandRow
+            ForEach(Array(next.secondary.prefix(limit).enumerated()), id: \.offset) { _, item in
+                secondaryButton(item)
             }
-            .padding(.top, GT.Space.related)
         }
+        .padding(.top, GT.Space.related)
+    }
+
+    private var dailyHandRow: some View {
+        let solved = model.hasSolvedDailyHand(on: model.courseReviewDay)
+        let shape = RoundedRectangle(cornerRadius: GT.Radius.control, style: .continuous)
+        let title = solved ? language.text("오늘 핸드 풀었어요 · 다시 보기", "Today's hand is done · See it again")
+                           : language.text("오늘의 한 판", "Today's hand")
+        return NavigationLink(value: LearnRoute.daily) {
+            HStack(spacing: GT.Space.related) {
+                Image(systemName: solved ? "checkmark.circle.fill" : "suit.spade.fill").accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).font(GT.semibold(15)).fixedSize(horizontal: false, vertical: true)
+                    if !solved {
+                        Text(language.text("1분이면 끝나요", "Takes about a minute"))
+                            .font(GT.body(13)).foregroundStyle(GT.onFeltSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                Spacer(minLength: GT.Space.compact)
+                Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(GT.onFeltSecondary).accessibilityHidden(true)
+            }
+            .foregroundStyle(GT.onFelt)
+            .padding(.horizontal, GT.Space.related).padding(.vertical, GT.Space.compact)
+            .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+            .background(GT.glass, in: shape)
+            .overlay(shape.strokeBorder(GT.border, lineWidth: 1))
+            .contentShape(shape)
+        }
+        .buttonStyle(GTPress())
+        .accessibilityIdentifier(solved ? "learn-daily-hand-done" : "learn-daily-hand")
     }
 
     private func secondaryButton(_ item: LearnNextStep.Secondary) -> some View {
