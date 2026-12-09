@@ -74,6 +74,17 @@ public enum LearnPathLesson: Hashable, Sendable {
         }
     }
 
+    /// One sentence naming what the learner can do after this lesson.
+    public func outcome(in language: LearningLanguage) -> String {
+        guard let entry = LearnLessonOutcomes.table[id] else { return "" }
+        return language.text(entry.ko, entry.en)
+    }
+
+    /// Whole minutes a lesson takes, assuming about 45 seconds per question, at least one.
+    public var estimatedMinutes: Int {
+        max(1, (questionCount * 45 + 59) / 60)
+    }
+
     /// Scheduled questions, excluding worked examples and optional retries.
     public var questionCount: Int {
         switch self {
