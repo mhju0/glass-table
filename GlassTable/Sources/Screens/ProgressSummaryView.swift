@@ -34,7 +34,7 @@ struct ProgressSummaryView: View {
                     .padding(.top, 8)
                 journal
             } else if overview.hasHistory {
-                Text(language.text("푼 레슨과 복습 문제는 학습 기록에서 볼 수 있어요. 기술 연습을 시작하면 여기에 연습한 날과 기술 단계가 보여요.",
+                Text(language.text("푼 레슨과 복습 문제는 기록에서 볼 수 있어요. 기술 연습을 시작하면 여기에 연습한 날과 기술 단계가 보여요.",
                                    "Your lesson and review answers are in Progress. Play a skill round to see your practice days and skill stages here."))
                     .font(GT.body(16)).foregroundStyle(GT.onFeltSecondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -462,14 +462,7 @@ struct ProgressSummaryView: View {
         skillNames(concept, language: language).lead
     }
 
-    private func stageWord(_ tier: MasteryTier) -> String {
-        switch tier {
-        case .attempted:  language.text("막 시작", "Just started")
-        case .familiar:   language.text("익히는 중", "Getting familiar")
-        case .proficient: language.text("능숙 단계", "Strong in app")
-        case .mastered:   language.text("숙달 단계", "Mastered in app")
-        }
-    }
+    private func stageWord(_ tier: MasteryTier) -> String { tier.stageWord(language) }
 }
 
 /// A skill's stage as filled segments. The count comes from the caller, so another

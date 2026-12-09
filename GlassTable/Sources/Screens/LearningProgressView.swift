@@ -4,9 +4,11 @@ import GlassTableDrills
 
 /// Pages Learn pushes (owner, 2026-12-02: Learn and Progress share one tab).
 enum LearnRoute: Hashable {
+    /// 기록: one screen with three segments (F18).
     case progress
-    case activity
     case lessonResults
+    /// 선택 공부: the optional reviews, electives and older practice.
+    case study
 }
 
 /// The words for `LearnNextStep`, shared by Learn and Progress so both name the same
@@ -92,7 +94,22 @@ struct NextStepCopy {
     }
 }
 
-/// Progress, D70: join course position with the next action and keep the full answer ledger available.
+/// The three segments of 기록 (F18): where you are, what you can do, what you answered.
+enum RecordsSegment: String, CaseIterable, Identifiable {
+    case progress, skills, answers
+    var id: String { rawValue }
+
+    func title(_ language: LearningLanguage) -> String {
+        switch self {
+        case .progress: language.text("진행", "Progress")
+        case .skills: language.text("기술", "Skills")
+        case .answers: language.text("답변", "Answers")
+        }
+    }
+}
+
+/// 기록 (D70, F18): one screen with course position and the next action, the skills with
+/// their stages and habits, and the full answer ledger, in three segments.
 struct LearningProgressView: View {
     @Environment(ProgressionModel.self) private var model
     @Environment(\.learningLanguage) private var language
@@ -102,9 +119,12 @@ struct LearningProgressView: View {
     /// Bumped at midnight and on return to the app, when reviews can become due.
     @State private var clock = 0
     @State private var showsAnswers = false
+    @State private var segment = RecordsSegment.progress
     /// Opens the step the row shows, so the row and its action never disagree.
     let onNext: (LearnNextStep.Primary) -> Void
     let onBrowseReviews: () -> Void
+    var onContinue: () -> Void = {}
+    var onOpenReview: () -> Void = {}
 
     var body: some View {
         let _ = clock
@@ -114,15 +134,22 @@ struct LearningProgressView: View {
         let next = NextStepCopy.primary(primary, path: path, state: model.state, language: language)
         ScrollView {
             GTLandingStack {
-                Text(language.text("학습 기록", "Progress"))
+                Text(language.text("기록", "Records"))
                     .font(GT.title(30)).foregroundStyle(GT.onFelt)
                     .accessibilityAddTraits(.isHeader)
-                VStack(alignment: .leading, spacing: GT.Space.related) {
-                    nextRow(next) { onNext(primary) }
-                    position(evidence)
+                segmentPicker
+                switch segment {
+                case .progress:
+                    VStack(alignment: .leading, spacing: GT.Space.related) {
+                        nextRow(next) { onNext(primary) }
+                        position(evidence)
+                    }
+                    links
+                case .skills:
+                    RecordsView(onContinue: onContinue, onOpenReview: onOpenReview, embedded: true)
+                case .answers:
+                    answers(evidence)
                 }
-                answers(evidence)
-                links
             }
             .padding(.bottom, GT.Space.section)
         }
@@ -136,7 +163,11 @@ struct LearningProgressView: View {
         .accessibilityIdentifier("progress-page")
         #if DEBUG
         .onAppear {
-            if ProcessInfo.processInfo.environment["GT_DEMO_PROGRESS_ANSWERS"] == "1" {
+            let env = ProcessInfo.processInfo.environment
+            if let raw = env["GT_DEMO_RECORDS_SEGMENT"], let demo = RecordsSegment(rawValue: raw) { segment = demo }
+            if env["GT_DEMO_REPLAY"] != nil || ["records", "activity"].contains(env["GT_DEMO_TAB"]) { segment = .skills }
+            if env["GT_DEMO_PROGRESS_ANSWERS"] == "1" {
+                segment = .answers
                 showsAnswers = true
             }
         }
@@ -145,6 +176,29 @@ struct LearningProgressView: View {
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
             clock &+= 1
         }
+    }
+
+    private var segmentPicker: some View {
+        let shape = RoundedRectangle(cornerRadius: GT.Radius.control, style: .continuous)
+        let layout = textSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 4))
+                                                  : AnyLayout(HStackLayout(spacing: 4))
+        return layout {
+            ForEach(RecordsSegment.allCases) { item in
+                let selected = item == segment
+                Button { segment = item } label: {
+                    Text(item.title(language)).font(GT.semibold(15))
+                        .foregroundStyle(selected ? GT.actionInk : GT.onFelt)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .background(selected ? GT.actionFill : Color.clear, in: shape)
+                        .contentShape(shape)
+                }
+                .buttonStyle(GTPress())
+                .accessibilityAddTraits(selected ? .isSelected : [])
+                .accessibilityIdentifier("records-segment-\(item.rawValue)")
+            }
+        }
+        .padding(4)
+        .background(GT.glass, in: RoundedRectangle(cornerRadius: GT.Radius.control + 4, style: .continuous))
     }
 
     private func nextRow(_ next: NextStepCopy, action: @escaping () -> Void) -> some View {
@@ -290,11 +344,6 @@ struct LearningProgressView: View {
             .buttonStyle(GTPress())
             .accessibilityIdentifier("progress-lesson-results")
             linkRow(language.text("복습 둘러보기", "Browse reviews"), id: "progress-course-review", action: onBrowseReviews)
-            NavigationLink(value: LearnRoute.activity) {
-                linkLabel(language.text("활동과 자세한 기록", "Activity and details"))
-            }
-            .buttonStyle(GTPress())
-            .accessibilityIdentifier("progress-activity")
         }
     }
 
@@ -413,7 +462,7 @@ struct LessonResultsView: View {
         .gtTabBarClearance()
         .background(FeltBackground())
         .gtChrome(leading: {
-            ChromeButton.back(language.text("학습 기록으로", "Back to Progress")) { dismiss() }
+            ChromeButton.back(language.text("기록으로", "Back to Records")) { dismiss() }
                 .accessibilityIdentifier("lesson-results-back")
         })
         .sheet(item: $selected) { card in

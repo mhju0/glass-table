@@ -346,6 +346,7 @@ struct UnitBView: View {
                     : checkpoint ? language.text("복습 결과", "Checkpoint results")
                     : language.text("레슨 결과", "Lesson results"))
                 .accessibilityIdentifier("unit-b-title")
+            CompletionHeader(outcome: LearnPathLesson.unitB(progress.lesson).outcome(in: language))
             scoreCard(checkpoint ? language.text("복습 첫 답변", "Checkpoint first answers")
                       : language.text("첫 답변", "First answers"),
                       language.text("\(progress.questionCount)개 중 \(progress.firstRight)개 정답",

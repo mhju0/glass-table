@@ -1,0 +1,71 @@
+// Copyright (c) 2026 Michael Ju (github.com/mhju0)
+import SwiftUI
+import GlassTableDrills
+
+extension MasteryTier {
+    /// The stage words Progress already uses.
+    func stageWord(_ language: LearningLanguage) -> String {
+        switch self {
+        case .attempted: language.text("막 시작", "Just started")
+        case .familiar: language.text("익히는 중", "Getting familiar")
+        case .proficient: language.text("능숙 단계", "Strong in app")
+        case .mastered: language.text("숙달 단계", "Mastered in app")
+        }
+    }
+}
+
+/// A skill whose stage rose while the lesson ran.
+struct StageRise: Equatable {
+    let concept: Concept
+    let from: MasteryTier
+    let to: MasteryTier
+}
+
+/// D73: a passed lesson names the new ability, and the stage that moved when one did.
+/// A short fade and scale of this block only; Reduce Motion shows it at once.
+/// No confetti, mascot, streak or XP.
+struct CompletionHeader: View {
+    @Environment(\.learningLanguage) private var language
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var shown = false
+    let outcome: String
+    var rises: [StageRise] = []
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: GT.Radius.panel, style: .continuous)
+        VStack(alignment: .leading, spacing: GT.Space.compact) {
+            Label {
+                Text(language.text("이제 할 수 있어요", "You can now"))
+                    .font(GT.title(20)).foregroundStyle(GT.onFelt)
+            } icon: {
+                Image(systemName: "checkmark.circle.fill").foregroundStyle(GTBand.spotOnInk)
+            }
+            .accessibilityAddTraits(.isHeader)
+            if !outcome.isEmpty {
+                Text(outcome).font(GT.body(17)).foregroundStyle(GT.onFelt)
+                    .lineSpacing(GT.Typography.bodyLineSpacing)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("completion-outcome")
+            }
+            ForEach(rises, id: \.concept) { rise in
+                Text("\(skillNames(rise.concept, language: language).lead) · \(rise.from.stageWord(language)) → \(rise.to.stageWord(language))")
+                    .font(GT.semibold(15)).foregroundStyle(GT.onFeltSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("completion-stage-\(rise.concept.rawValue)")
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(GT.Space.card)
+        .background(GT.glass, in: shape)
+        .overlay(shape.strokeBorder(GT.border, lineWidth: 1))
+        .opacity(shown ? 1 : 0)
+        .scaleEffect(shown ? 1 : 0.96, anchor: .top)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("completion-header")
+        .onAppear {
+            AppFeedback.lessonCompleted()
+            guard !reduceMotion else { shown = true; return }
+            withAnimation(.easeOut(duration: 0.4)) { shown = true }
+        }
+    }
+}

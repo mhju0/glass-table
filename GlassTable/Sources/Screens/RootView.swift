@@ -389,21 +389,23 @@ struct RootView: View {
             // reach Simulator content, so any screen past the first tab is otherwise
             // unverifiable (spec §10.6).
             //   GT_DEMO_TAB=path|today|progress|records|settings (progress opens Learn's Progress page;
-            //   records and activity open the Activity page under it, which holds the old records view)
+            //   records and activity open the same page on its Skills segment)
             //   GT_DEMO_NODE=<node id>   opens that node's session
             //   GT_DEMO_FREEPLAY=1 · GT_DEMO_SETTINGS=1
             let env = ProcessInfo.processInfo.environment
             switch env["GT_DEMO_TAB"] {
             case "path", "today", "learn": tab = .learn
             case "progress": tab = .learn; learnRoute = [.progress]
+            case "study": tab = .learn; learnRoute = [.study]
             case "lesson-results": tab = .learn; learnRoute = [.progress, .lessonResults]
-            case "records", "activity": tab = .learn; learnRoute = [.progress, .activity]
+            case "records", "activity": tab = .learn; learnRoute = [.progress]
             case "table", "play": tab = .play
             case "settings": tab = .settings
             default: break
             }
+            if env["GT_DEMO_LEARN_ELECTIVES"] == "1" { tab = .learn; learnRoute = [.study] }
             if env["GT_DEMO_TABLE"] != nil { tab = .play }
-            if env["GT_DEMO_REPLAY"] != nil { tab = .learn; learnRoute = [.progress, .activity] }
+            if env["GT_DEMO_REPLAY"] != nil { tab = .learn; learnRoute = [.progress] }
             if let id = env["GT_DEMO_NODE"], let node = Curriculum.node(id: id) { journey.present(.lesson(node)) }
             if env["GT_TEST_STORE_ID"].flatMap(UUID.init(uuidString:)) != nil,
                let start = env["GT_DEMO_UNIT_A"],

@@ -25,6 +25,17 @@ enum LearnPathCopy {
         language.text("문제 \(count)개", count == 1 ? "1 question" : "\(count) questions")
     }
 
+    /// "약 3분": about 45 seconds a question, rounded up to whole minutes.
+    static func minutes(_ lesson: LearnPathLesson, _ language: LearningLanguage) -> String {
+        language.text("약 \(lesson.estimatedMinutes)분", "About \(lesson.estimatedMinutes) min")
+    }
+
+    /// "끝나면: …" before a lesson starts (D73).
+    static func afterThis(_ lesson: LearnPathLesson, _ language: LearningLanguage) -> String? {
+        let outcome = lesson.outcome(in: language)
+        return outcome.isEmpty ? nil : language.text("끝나면: \(outcome)", "After this: \(outcome)")
+    }
+
     static func status(_ status: LearnLessonStatus, _ language: LearningLanguage) -> String {
         switch status {
         case .done: language.text("완료", "Done")
@@ -82,10 +93,13 @@ struct CurrentLessonCard: View {
                      LearnPathCopy.status(card.status, language)]
         if card.lesson.isUnitCheck { parts.append(LearnPathCopy.unitCheck(language)) }
         parts.append(LearnPathCopy.questions(card.lesson.questionCount, language))
+        parts.append(LearnPathCopy.minutes(card.lesson, language))
+        if showsOutcome, let after = LearnPathCopy.afterThis(card.lesson, language) { parts.append(after) }
         return parts.joined(separator: ", ")
     }
 
     private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: GT.Radius.panel, style: .continuous) }
+    private var showsOutcome: Bool { card.status == .current || card.status == .started }
     private var emphasized: Bool { leadsNextAction && (card.status == .current || card.status == .started) }
 
     var body: some View {
@@ -102,10 +116,16 @@ struct CurrentLessonCard: View {
                 .font(GT.title(emphasized ? 25 : 20))
                 .foregroundStyle(GT.ink)
                 .fixedSize(horizontal: false, vertical: true)
+            if showsOutcome, let after = LearnPathCopy.afterThis(card.lesson, language) {
+                Text(after)
+                    .font(GT.body(16))
+                    .foregroundStyle(GT.ink)
+                    .lineSpacing(GT.Typography.bodyLineSpacing)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("learn-lesson-outcome")
+            }
             VStack(alignment: .leading, spacing: 4) {
-                Text(language.text(
-                    "레슨 \(card.number)/\(count) · 문제 \(card.lesson.questionCount)개",
-                    "\(LearnPathCopy.lessonPosition(card, of: count, language)) · \(LearnPathCopy.questions(card.lesson.questionCount, language))"))
+                Text("\(LearnPathCopy.lessonPosition(card, of: count, language)) · \(LearnPathCopy.questions(card.lesson.questionCount, language)) · \(LearnPathCopy.minutes(card.lesson, language))")
                     .font(GT.body(14).monospacedDigit())
                     .foregroundStyle(GT.inkSecondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -265,15 +285,20 @@ struct CourseSheet: View {
         .padding(.bottom, GT.Space.compact)
     }
 
+    /// "1단원 2/5": progress counts the unit in hand, not the whole path (F06).
     private var summary: String {
         let units = path.units.count
-        let lessons = "\(path.scoredLessonCount)/\(path.lessonCount)"
         if path.isComplete {
-            return language.text("\(units)단원 모두 완료 · 레슨 \(lessons)", "All \(units) units done · \(lessons) lessons")
+            return language.text("\(units)단원 모두 완료", "All \(units) units done")
         }
-        let unit = path.currentUnitIndex + 1
-        return language.text("\(units)단원 중 \(unit)단원 · 레슨 \(lessons) 완료",
-                             "Unit \(unit) of \(units) · \(lessons) lessons done")
+        let row = path.currentUnit
+        return language.text("\(row.number)단원 \(row.scoredCount)/\(row.cards.count) · 전체 \(units)단원",
+                             "Unit \(row.number) · \(row.scoredCount)/\(row.cards.count) · \(units) units")
+    }
+
+    /// Why a locked unit is closed: the unit before it comes first.
+    private func lockReason(_ row: LearnPathUnitRow) -> String {
+        language.text("\(row.number - 1)단원을 마치면 열려요", "Opens after Unit \(row.number - 1)")
     }
 
     private func unitRow(_ row: LearnPathUnitRow) -> some View {
@@ -290,8 +315,8 @@ struct CourseSheet: View {
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: GT.Space.compact)
                 if row.isLocked {
-                    Image(systemName: "lock.fill").font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(GT.inkSecondary)
+                    Text(language.text("레슨 \(row.cards.count)개", "\(row.cards.count) lessons"))
+                        .font(GT.semibold(13)).foregroundStyle(GT.inkSecondary)
                 } else {
                     Text(verbatim: "\(row.scoredCount) / \(row.cards.count)")
                         .font(GT.semibold(14).monospacedDigit()).foregroundStyle(GT.inkSecondary)
@@ -303,7 +328,13 @@ struct CourseSheet: View {
                                 : language.text("\(row.cards.count)개 중 \(row.scoredCount)개 완료",
                                                 "\(row.scoredCount) of \(row.cards.count) done"))
             .accessibilityAddTraits(.isHeader)
-            FlowRow(spacing: GT.Space.compact) {
+            if row.isLocked {
+                Label(lockReason(row), systemImage: "lock.fill")
+                    .font(GT.semibold(13)).foregroundStyle(GT.inkSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("course-lock-\(row.id)")
+            }
+            VStack(alignment: .leading, spacing: 0) {
                 ForEach(row.cards) { lesson($0, count: row.cards.count) }
             }
             if row.doneCount == row.cards.count {
@@ -326,15 +357,27 @@ struct CourseSheet: View {
         let label = LearnPathCopy.lessonPosition(card, of: count, language) + ", " + card.lesson.title(in: language)
         let value = LearnPathCopy.status(card.status, language)
             + (card.lesson.isUnitCheck ? ", " + LearnPathCopy.unitCheck(language) : "")
+        let line = HStack(spacing: GT.Space.related) {
+            LessonMiniCard(card: card, width: 28)
+            Text(card.lesson.title(in: language))
+                .font(card.status == .current ? GT.semibold(15) : GT.body(15))
+                .foregroundStyle(card.status == .locked ? GT.inkSecondary : GT.ink)
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+        }
+        .padding(.vertical, 4)
+        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+        .contentShape(Rectangle())
         if card.opens {
-            Button { onOpen(card) } label: { LessonMiniCard(card: card, width: 44) }
+            Button { onOpen(card) } label: { line }
                 .buttonStyle(GTPress())
                 .accessibilityLabel(label)
                 .accessibilityValue(value)
                 .accessibilityHint(LearnPathCopy.action(card, language) ?? "")
                 .accessibilityIdentifier("course-lesson-\(card.id)")
         } else {
-            LessonMiniCard(card: card, width: 44)
+            line
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(label)
                 .accessibilityValue(value)

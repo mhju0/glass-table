@@ -553,19 +553,19 @@ struct FirstLessonView: View {
     private var welcome: some View {
         VStack(spacing: GT.Space.section) {
             if !dynamicTypeSize.isAccessibilitySize {
-                RoundedRectangle(cornerRadius: 13)
-                    .strokeBorder(Color(hex: 0xC8D6D0), lineWidth: 1.5)
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 7)
-                            .strokeBorder(Color(hex: 0x547A70), lineWidth: 1)
-                            .padding(8)
-                    }
-                    .overlay {
-                        Image(systemName: "suit.spade.fill")
-                            .font(.system(size: 44)).foregroundStyle(Color(hex: 0xF4F0E6))
-                    }
-                    .frame(width: 104, height: 146)
-                    .accessibilityHidden(true)
+                // The felt and two hands are the first impression (F01).
+                VStack(spacing: GT.Space.related) {
+                    CardRow(cards: [Card(rank: 12, suit: 2), Card(rank: 12, suit: 3)])
+                    Text("VS").font(GT.semibold(13)).foregroundStyle(Color(hex: 0xC8D6D0))
+                    CardRow(cards: [Card(rank: 14, suit: 0), Card(rank: 13, suit: 1)])
+                }
+                .padding(.vertical, GT.Space.section).padding(.horizontal, GT.Space.screen)
+                .background {
+                    Ellipse().fill(GT.tableFelt)
+                        .overlay(Ellipse().strokeBorder(GT.tableFeltDeep, lineWidth: 3))
+                }
+                .accessibilityHidden(true)
+                .accessibilityIdentifier("firstLesson.welcomeCards")
             }
             Text("Glass Table")
                 .font(GT.semibold(34)).foregroundStyle(Color(hex: 0xF4F0E6))
@@ -578,6 +578,14 @@ struct FirstLessonView: View {
                 .foregroundStyle(Color(hex: 0xC8D6D0))
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
+            // The number comes from the lesson's own question count, never a fixed promise.
+            Text(language.text("첫 레슨은 \(FirstLesson.estimatedMinutes)분이면 끝나요",
+                               "The first lesson takes about \(FirstLesson.estimatedMinutes) minutes"))
+                .font(GT.semibold(15))
+                .foregroundStyle(Color(hex: 0xC8D6D0))
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("firstLesson.timePromise")
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, GT.Space.screen)

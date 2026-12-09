@@ -1364,8 +1364,9 @@ See D70 for the selected layouts and D71 for motion.
 
 ### D70 · Show the next action and keep its evidence nearby
 
-**Status: DEFERRED · owner, 2026-12-04.** The owner delegated layout choices
-and authorized implementation and review in batches.
+**Status: ACTIVE · 2026-12-09.** Learn now shows one next-step card, at most two short
+review items, and three named entrances (전체 과정 · 기록 · 선택 공부); Progress became one
+기록 screen with 진행 · 기술 · 답변 segments. (Owner delegated layout choices 2026-12-04.)
 
 - Learn uses one lesson card. Course and Progress are available from the
   landing. Put optional study behind one named entrance.

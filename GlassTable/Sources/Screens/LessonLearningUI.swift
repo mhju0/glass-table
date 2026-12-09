@@ -122,11 +122,39 @@ struct CompactLessonCue: View {
     @Environment(\.learningLanguage) private var language
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let concept: Concept
-    @State private var expanded = false
+    /// When the header's how-to icon owns the toggle, the cue is only its panel (F08).
+    var external: Binding<Bool>? = nil
+    @State private var expandedLocal = false
+    private var expanded: Bool { external?.wrappedValue ?? expandedLocal }
     var body: some View {
+        if external == nil || expanded { panel }
+    }
+
+    private var panel: some View {
         VStack(alignment: .leading, spacing: 0) {
+            if external == nil { toggle }
+            if expanded {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(lessonCueSentence(concept, language: language))
+                        .font(GT.semibold(15)).foregroundStyle(GT.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(ConceptIntroduction.make(concept, language: language).how)
+                        .font(GT.body(15)).foregroundStyle(GT.inkSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.top, external == nil ? 4 : GT.Space.card).padding(.bottom, GT.Space.card)
+            }
+        }
+        .foregroundStyle(GT.ink)
+        .padding(.horizontal, GT.Space.card).gtPanel()
+        .accessibilityIdentifier("contextual-hint-cue")
+    }
+
+    private var toggle: some View {
+        Group {
             Button {
-                withAnimation(reduceMotion ? nil : GT.Motion.change) { expanded.toggle() }
+                withAnimation(reduceMotion ? nil : GT.Motion.change) { expandedLocal.toggle() }
             } label: {
                 HStack(spacing: 10) {
                     Label(language.text("푸는 방법", "How to work it out"), systemImage: "lightbulb")
@@ -142,22 +170,7 @@ struct CompactLessonCue: View {
             }
             .buttonStyle(GTPress())
             .accessibilityValue(expanded ? language.text("펼침", "Expanded") : language.text("접힘", "Collapsed"))
-            if expanded {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(lessonCueSentence(concept, language: language))
-                        .font(GT.semibold(15)).foregroundStyle(GT.ink)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Text(ConceptIntroduction.make(concept, language: language).how)
-                        .font(GT.body(15)).foregroundStyle(GT.inkSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.top, 4).padding(.bottom, GT.Space.card)
-            }
         }
-        .foregroundStyle(GT.ink)
-        .padding(.horizontal, GT.Space.card).gtPanel()
-        .accessibilityIdentifier("contextual-hint-cue")
     }
 }
 
