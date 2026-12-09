@@ -37,7 +37,7 @@ final class LearnDeckFlowTests: XCTestCase {
         let app = launch(at: "a3")
         let deck = app.learnDeck
         XCTAssertTrue(deck.waitForExistence(timeout: 15))
-        XCTAssertEqual(deck.deckValue, "Lesson 3 of 5, Find a pair, Current lesson, 4 questions, About 3 min, After this: Spot a pair in your cards and the board")
+        XCTAssertEqual(deck.deckValue, "Lesson 3 of 5, Find a pair, Current lesson, 4 questions, About 3 min, After this: Spot a pair in your cards and the shared cards")
         attach(app, "deck-mid-unit-en-light")
 
         app.openCourseLesson("a2")
