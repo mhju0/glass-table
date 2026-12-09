@@ -278,6 +278,9 @@ final class LearningReferenceFlowTests: XCTestCase {
         }
         reach(next, app: app)
         next.tap()
+        let marksToggle = app.descendants(matching: .any)["summary-marks-toggle"]
+        reach(marksToggle, app: app)
+        marksToggle.tap()
         let firstMark = app.descendants(matching: .any)["summary-mark-0"]
         XCTAssertTrue(firstMark.waitForExistence(timeout: 10))
         for index in 0...2 {

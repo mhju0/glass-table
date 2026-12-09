@@ -104,7 +104,7 @@ final class LearnDeckFlowTests: XCTestCase {
         let app = launch(at: "a3", language: "ko", accessible: true)
         let deck = app.learnDeck
         XCTAssertTrue(deck.waitForExistence(timeout: 15))
-        XCTAssertEqual(deck.deckValue, "레슨 3 / 5, 페어 찾기, 지금 할 레슨, 문제 4개")
+        XCTAssertTrue(deck.deckValue.hasPrefix("레슨 3 / 5, 페어 찾기, 지금 할 레슨, 문제 4개, 약 "), deck.deckValue)
         attach(app, "deck-mid-unit-ko-dark-ax5")
         app.reveal(deck, "Current lesson")
         deck.tap()

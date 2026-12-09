@@ -14,6 +14,7 @@ final class BeginnerReleaseTests: XCTestCase {
     func testLearnOffersLessonsWithoutAnExperienceQuestion() {
         let app = app()
         app.launch()
+        app.openStudy()
         XCTAssertTrue(app.buttons["learn-basics-start"].waitForExistence(timeout: 15))
         XCTAssertFalse(app.buttons["learn-level"].exists)
         let first = app.buttons["lesson-u1-showdown"]
@@ -28,6 +29,7 @@ final class BeginnerReleaseTests: XCTestCase {
             if let legacyChoice { app.launchArguments += ["-glassTable.pokerTerms", legacyChoice] }
             app.launchEnvironment["GT_DEMO_TAB"] = "learn"
             app.launch()
+            app.openStudy()
             let row = app.buttons["lesson-u1-showdown"]
             XCTAssertTrue(row.waitForExistence(timeout: 15))
             XCTAssertTrue(row.label.hasPrefix("Who wins?"), row.label)
@@ -67,6 +69,7 @@ final class BeginnerReleaseTests: XCTestCase {
         app.openProgress()
         XCTAssertFalse(app.staticTexts["100%"].exists)
         app.buttons["progress-back"].tap()
+        app.openStudy()
         XCTAssertTrue(app.buttons["lesson-u1-showdown"].waitForExistence(timeout: 10))
     }
 
@@ -88,6 +91,7 @@ final class BeginnerReleaseTests: XCTestCase {
         XCTAssertFalse(app.buttons["placement.level.newToPoker"].exists)
         let skipLesson = app.buttons["firstLesson.skip"]
         skipLesson.tap()
+        app.openStudy()
         let path = app.buttons["lesson-u1-showdown"]
         XCTAssertTrue(path.waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["learn-basics-start"].exists, "A new player is pointed at the basics")
@@ -280,6 +284,7 @@ final class BeginnerReleaseTests: XCTestCase {
     func testLearningPathAndHeadsUpExerciseKeepBackNavigation() {
         let app = app()
         app.launch()
+        app.openStudy()
         XCTAssertTrue(app.buttons["lesson-u1-showdown"].waitForExistence(timeout: 15))
 
         app.tabBars.buttons["Play"].tap()
@@ -714,6 +719,7 @@ final class BeginnerReleaseTests: XCTestCase {
         let app = app()
         app.launchEnvironment["GT_DEMO_TAB"] = "path"
         app.launch()
+        app.openStudy()
         let lesson = app.buttons["lesson-u2-callFold"]
         let challenge = app.buttons["lesson-u2-boss"]
         XCTAssertTrue(lesson.waitForExistence(timeout: 15))

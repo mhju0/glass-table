@@ -43,6 +43,7 @@ final class LearningFlowTests: XCTestCase {
         tap("unit-a-close")
 
         // The original hand-ranks lesson remains reachable from Learn.
+        app.openStudy()
         tap("learn-basics-start")
         XCTAssertTrue(app.descendants(matching: .any)["basics.rank.pair"].waitForExistence(timeout: 10))
         let royal = app.staticTexts.matching(NSPredicate(
@@ -82,6 +83,7 @@ final class LearningFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["firstLesson.skip"].waitForExistence(timeout: 15))
         app.buttons["firstLesson.skip"].tap()
 
+        app.openStudy()
         let start = app.buttons["learn-basics-start"]
         XCTAssertTrue(start.waitForExistence(timeout: 10))
         start.tap()
@@ -796,6 +798,7 @@ final class LearningFlowTests: XCTestCase {
         app.tabBars.buttons["배우기"].tap()
         XCTAssertTrue(core.isHittable, "Returning to Learn should keep the core course in view.")
 
+        app.openStudy()
         let node = app.buttons["lesson-u8-defend"]
         for _ in 0..<16 where !node.isHittable { app.swipeUp() }
         XCTAssertTrue(node.isHittable, "The late lesson remains accessible through Other practice.")

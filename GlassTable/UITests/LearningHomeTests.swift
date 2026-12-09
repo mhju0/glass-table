@@ -31,6 +31,8 @@ final class LearningHomeTests: XCTestCase {
         let ko = code == "ko"
         let app = launch(code, [:], ax: ax)
         app.openProgress()
+        XCTAssertTrue(app.descendants(matching: .any)["progress-next"].exists)
+        app.openRecordsSegment("answers")
         let first = app.descendants(matching: .any)["progress-lesson-first"]
         XCTAssertFalse(first.exists)
         let history = app.buttons["progress-answer-history"]
@@ -41,7 +43,6 @@ final class LearningHomeTests: XCTestCase {
         let zero = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@ OR label CONTAINS %@",
                                                         "0 of 0", "0개 중 0"))
         XCTAssertEqual(zero.count, 0, "A count with no answers never reads 0 of 0")
-        XCTAssertTrue(app.descendants(matching: .any)["progress-next"].exists)
         capture(app, "\(code)-\(ax ? "ax5" : "large")-progress-fresh")
         let lastSkill = app.descendants(matching: .any)["progress-skill-position"]
         app.reveal(lastSkill, "Last skill in answer history")
@@ -57,11 +58,8 @@ final class LearningHomeTests: XCTestCase {
         history.tap()
         XCTAssertTrue(first.waitForNonExistence(timeout: 5))
         XCTAssertFalse(lastSkill.exists)
-        let activity = app.buttons["progress-activity"]
-        app.reveal(activity, "Activity")
-        activity.tap()
+        app.openRecordsSegment("skills")
         XCTAssertTrue(app.buttons["records-details"].waitForExistence(timeout: 10))
-        app.buttons["activity-back"].tap()
         XCTAssertTrue(app.buttons["progress-back"].waitForExistence(timeout: 10))
         app.buttons["progress-back"].tap()
         XCTAssertTrue(app.learnDeck.waitForExistence(timeout: 10))
