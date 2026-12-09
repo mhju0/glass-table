@@ -58,6 +58,7 @@ enum TableSpot: Hashable { case seat(String), chips, board, pot }
 struct TableSurface: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.learningLanguage) private var language
+    @Environment(\.tableFelt) private var tableFelt
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     @ScaledMetric(relativeTo: .body) private var nameLineHeight: CGFloat = 18
     @ScaledMetric(relativeTo: .body) private var statusLineHeight: CGFloat = 16
@@ -168,11 +169,10 @@ struct TableSurface: View {
 
     private var felt: some View {
         RoundedRectangle(cornerRadius: Self.radius, style: .continuous)
-            .fill(LinearGradient(colors: [GT.tableFeltLight, GT.tableFelt, GT.tableFeltDeep],
-                                 startPoint: .topLeading, endPoint: .bottomTrailing))
+            .fill(tableFelt.gradient())
             .overlay {
                 RoundedRectangle(cornerRadius: Self.radius, style: .continuous)
-                    .strokeBorder(GT.tableRail, lineWidth: Self.rail)
+                    .strokeBorder(tableFelt.railColor, lineWidth: Self.rail)
             }
             .overlay {
                 RoundedRectangle(cornerRadius: Self.radius - Self.rail, style: .continuous)
@@ -221,9 +221,9 @@ struct TableSurface: View {
         }
         .gtInset(GT.Space.seat, firstText: .semibold(14))
         .frame(maxWidth: .infinity, minHeight: 60, maxHeight: .infinity, alignment: .leading)
-        .background(GT.tableSeat, in: shape)
+        .background(tableFelt.deepColor, in: shape)
         .overlay {
-            shape.strokeBorder(seat.isActive ? GT.tableSeatActive : GT.tableSeatLine, lineWidth: 2)
+            shape.strokeBorder(seat.isActive ? GT.tableSeatActive : tableFelt.seatLineColor, lineWidth: 2)
         }
         .background {
             GeometryReader { proxy in
@@ -283,10 +283,10 @@ struct TableSurface: View {
         }
         .gtInset(GT.Space.seat, firstText: .semibold(14))
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(seat.isHero ? Color(hex: 0xF3EDE0) : GT.tableSeat, in: shape)
+        .background(seat.isHero ? Color(hex: 0xF3EDE0) : tableFelt.deepColor, in: shape)
         .overlay {
             shape.strokeBorder(seat.isActive ? GT.tableSeatActive
-                : seat.isHero ? Color(hex: 0xE5DCC8) : GT.tableSeatLine, lineWidth: 2)
+                : seat.isHero ? Color(hex: 0xE5DCC8) : tableFelt.seatLineColor, lineWidth: 2)
         }
         .opacity(dim(.seat(seat.id)))
         .overlay(alignment: place == .bottomLeading || place == .bottomTrailing ? .top : .bottom) {
@@ -358,7 +358,7 @@ struct TableSurface: View {
         .foregroundStyle(GT.onTable)
         .padding(.horizontal, 5)
         .padding(.vertical, 2)
-        .background(GT.tableFeltDeep, in: Capsule())
+        .background(tableFelt.deepColor, in: Capsule())
         .gtTablePartTextCap()
         .accessibilityHidden(true)
     }

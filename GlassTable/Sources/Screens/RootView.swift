@@ -9,6 +9,7 @@ struct RootView: View {
     @State private var languageSettings = LanguageSettings()
     @State private var model = ProgressionModel()
     @AppStorage(AppAppearance.storageKey) private var appearance = AppAppearance.system
+    @AppStorage(TableFelt.storageKey) private var feltChoice = TableFelt.green.rawValue
     @State private var tab: Tab = .learn
     @State private var learnRoute: [LearnRoute] = []
     @State private var showFreePlay = false
@@ -25,6 +26,16 @@ struct RootView: View {
     @State private var showRatingNotice = KoreanRating.showsLaunchNotice()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    /// D77: the chosen felt while it is still open to the learner, else 기본 초록.
+    private var tableFelt: TableFelt {
+        #if DEBUG
+        if let demo = ProcessInfo.processInfo.environment["GT_DEMO_FELT"].flatMap(TableFelt.init(rawValue:)) {
+            return demo
+        }
+        #endif
+        return TableFelt.resolved(feltChoice, in: model.state)
+    }
+
     var body: some View {
         Group {
             #if DEBUG
@@ -37,6 +48,7 @@ struct RootView: View {
             rootContent
             #endif
         }
+        .onAppear { FeltAnnouncements.recordBaseline(in: model.state) }
         .onChange(of: model.saveError) { previous, current in
             if previous != nil, current == nil { routeSavedOpeningFinish() }
         }
@@ -58,6 +70,7 @@ struct RootView: View {
         .environment(\.locale, Locale(identifier: language.rawValue))
         .environment(\.simpleQuestions, level != .playRegularly)
         .environment(\.homeIndicatorInset, homeIndicatorInset)
+        .environment(\.tableFelt, tableFelt)
         .tint(GT.onFelt)
         .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom.rounded() } action: {
             homeIndicatorInset = $0

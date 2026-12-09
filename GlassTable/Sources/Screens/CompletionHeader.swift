@@ -27,7 +27,9 @@ struct StageRise: Equatable {
 struct CompletionHeader: View {
     @Environment(\.learningLanguage) private var language
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(ProgressionModel.self) private var model
     @State private var shown = false
+    @State private var feltOpened = false
     let outcome: String
     var rises: [StageRise] = []
 
@@ -50,6 +52,13 @@ struct CompletionHeader: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("completion-outcome")
             }
+            if feltOpened {
+                Text(language.text("새 펠트가 열렸어요 · 설정에서 바꿀 수 있어요",
+                                   "A new felt is open · change it in Settings"))
+                    .font(GT.semibold(15)).foregroundStyle(GT.onFeltSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("completion-new-felt")
+            }
             ForEach(rises, id: \.concept) { rise in
                 Text("\(skillNames(rise.concept, language: language).lead) · \(rise.from.stageWord(language)) → \(rise.to.stageWord(language))")
                     .font(GT.semibold(15)).foregroundStyle(GT.onFeltSecondary)
@@ -66,6 +75,11 @@ struct CompletionHeader: View {
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("completion-header")
         .onAppear {
+            feltOpened = !FeltAnnouncements.newlyOpened(in: model.state).isEmpty
+            #if DEBUG
+            if ProcessInfo.processInfo.environment["GT_DEMO_FELT_NOTICE"] != nil { feltOpened = true }
+            #endif
+            FeltAnnouncements.markTold(in: model.state)
             AppFeedback.lessonCompleted()
             guard !reduceMotion else { shown = true; return }
             withAnimation(.easeOut(duration: 0.4)) { shown = true }

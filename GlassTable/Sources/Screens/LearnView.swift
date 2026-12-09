@@ -435,8 +435,7 @@ struct LearnView: View {
     }
 
     private var coreComplete: Bool {
-        model.state.unitA?.phase == .finished && model.state.unitB?.phase == .finished
-            && TableCourseUnit.corePath.allSatisfy { model.state.progress(in: $0)?.phase == .finished }
+        model.state.coreCourseFinished
     }
 
     private var coreCompleteLine: some View {

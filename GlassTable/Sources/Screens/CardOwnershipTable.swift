@@ -9,6 +9,7 @@ import GlassTableDrills
 /// cards sit at the bottom by their seat. The learner answers by tapping cards.
 struct CardOwnershipTable: View {
     @Environment(\.learningLanguage) private var language
+    @Environment(\.tableFelt) private var tableFelt
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let attempt: CardOwnershipAttempt
     var enabled = true
@@ -54,8 +55,7 @@ struct CardOwnershipTable: View {
 
     private var felt: some View {
         Ellipse()
-            .fill(LinearGradient(colors: [GT.tableFeltLight, GT.tableFelt, GT.tableFeltDeep],
-                                 startPoint: .top, endPoint: .bottom))
+            .fill(tableFelt.gradient(from: .top, to: .bottom))
             .overlay(Ellipse().strokeBorder(GT.diagramCardEdge, lineWidth: 6))
             .accessibilityHidden(true)
     }

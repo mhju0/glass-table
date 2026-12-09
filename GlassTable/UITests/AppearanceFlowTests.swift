@@ -44,6 +44,34 @@ final class AppearanceFlowTests: XCTestCase {
         attach(app, name: "settings-accessibility")
     }
 
+    /// D77: Settings > Table look lists five felts; only the open ones can be chosen.
+    func testTableLookListsFiveFeltsAndLocksTheOnesNotYetEarned() {
+        let app = XCUIApplication()
+        app.launchArguments += ["-AppleLanguages", "(ko)", "-AppleLocale", "ko_KR", "-glassTable.language", "korean"]
+        app.launchEnvironment = ["GT_TEST_STORE_ID": UUID().uuidString, "GT_TEST_FIRST_LESSON": "0",
+                                 "GT_DEMO_SETTINGS": "1"]
+        app.launch()
+        let row = app.buttons["settings-table-look"]
+        XCTAssertTrue(row.waitForExistence(timeout: 15))
+        for _ in 0..<12 where !row.isHittable { app.swipeUp() }
+        row.tap()
+        let green = app.buttons["felt-green"]
+        XCTAssertTrue(green.waitForExistence(timeout: 10))
+        XCTAssertTrue(green.isSelected)
+        XCTAssertTrue(green.label.contains("기본 초록"), green.label)
+        for id in ["midnight", "slate", "oxblood", "plum"] {
+            let felt = app.buttons["felt-\(id)"]
+            XCTAssertTrue(felt.exists, id)
+            XCTAssertFalse(felt.isEnabled, "\(id) is locked on a new install")
+            XCTAssertFalse(felt.isSelected)
+        }
+        XCTAssertTrue(app.buttons["felt-midnight"].label.contains("1단원을 마치면 열려요"),
+                      app.buttons["felt-midnight"].label)
+        app.buttons["felt-plum"].tap()
+        XCTAssertTrue(green.isSelected, "A locked felt cannot be chosen")
+        attach(app, name: "table-look")
+    }
+
     private func revealAppearance(in app: XCUIApplication) {
         let picker = app.buttons["settings-appearance"]
         XCTAssertTrue(picker.waitForExistence(timeout: 15))
