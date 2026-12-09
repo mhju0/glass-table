@@ -1480,6 +1480,8 @@ last 60 days only. There is no streak pressure and no penalty for a missed day: 
 no count of missed days, no XP. The seed is FNV-1a 64 over the day's `yyyy-MM-dd` text
 mixed through `SplitMix64`, so every device deals the same hand. The answer does not feed
 grading, mastery or spaced review (FSRS); only the solved day is kept.
+Learn offers it only after a lesson has asked a call-or-fold question, so a new learner
+meets one clear first step.
 
 ### D79 · Offer a place to stop
 
