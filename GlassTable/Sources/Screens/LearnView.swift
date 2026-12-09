@@ -296,6 +296,7 @@ struct LearnView: View {
             ChromeButton.back(language.text("배우기로", "Back to Learn")) { onReturnToLearn() }
                 .accessibilityIdentifier("study-back")
         })
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("study-page")
     }
 

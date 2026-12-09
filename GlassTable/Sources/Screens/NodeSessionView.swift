@@ -506,6 +506,7 @@ struct NodeSessionView: View {
                         .frame(minHeight: 44, alignment: .leading)
                 }
                 .tint(GT.onFelt)
+                .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("summary-marks-toggle")
                 Text(language.text("푼 답은 기록과 복습에 그대로 남아요.",
                                    "Your answers still count in Records and reviews."))
