@@ -190,15 +190,25 @@ struct LearnView: View {
         .contentShape(shape)
     }
 
-    /// Today holds two rows at most: Today's hand is always one, so one review fits beside it.
-    private func todayLimit(_ next: LearnNextStep) -> Int { min(1, next.secondary.count) }
+    /// Today holds two rows at most: once Today's hand shows, one review fits beside it.
+    private func todayLimit(_ next: LearnNextStep) -> Int {
+        min(showsDailyHand ? 1 : 2, next.secondary.count)
+    }
+
+    /// Today's hand is a call-or-fold decision, so it waits until a lesson has asked one.
+    private var showsDailyHand: Bool {
+        #if DEBUG
+        if ProcessInfo.processInfo.environment["GT_DEMO_DAILY_UNLOCKED"] != nil { return true }
+        #endif
+        return model.record(for: .callFold).total > 0
+    }
 
     /// Today's hand, then the short review that can wait on the learner, at most two rows.
     /// Anything beyond that sits on the study page, so no destination is removed.
     @ViewBuilder private func todayItems(_ next: LearnNextStep) -> some View {
         let limit = todayLimit(next)
         VStack(alignment: .leading, spacing: GT.Space.compact) {
-            dailyHandRow
+            if showsDailyHand { dailyHandRow }
             ForEach(Array(next.secondary.prefix(limit).enumerated()), id: \.offset) { _, item in
                 secondaryButton(item)
             }

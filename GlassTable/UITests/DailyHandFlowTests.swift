@@ -10,7 +10,8 @@ final class DailyHandFlowTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(\(code))", "-glassTable.language", code == "ko" ? "korean" : "english"]
         app.launchEnvironment = ["GT_TEST_STORE_ID": UUID().uuidString, "GT_TEST_FIRST_LESSON": "0",
-                                 "GT_DEMO_LANGUAGE": code, "GT_DEMO_TAB": "learn"]
+                                 "GT_DEMO_LANGUAGE": code, "GT_DEMO_TAB": "learn",
+                                 "GT_DEMO_DAILY_UNLOCKED": "1"]
         app.launch()
         return app
     }
@@ -51,5 +52,16 @@ final class DailyHandFlowTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["A new hand tomorrow"].waitForExistence(timeout: 10))
         app.buttons["daily-hand-finish"].tap()
         XCTAssertTrue(app.buttons["learn-daily-hand-done"].waitForExistence(timeout: 10))
+    }
+
+    /// A learner who has not met a call-or-fold question yet does not see Today's hand.
+    func testTodaysHandWaitsForTheFirstCallFoldQuestion() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(ko)", "-glassTable.language", "korean"]
+        app.launchEnvironment = ["GT_TEST_STORE_ID": UUID().uuidString, "GT_TEST_FIRST_LESSON": "0",
+                                 "GT_DEMO_LANGUAGE": "ko", "GT_DEMO_TAB": "learn"]
+        app.launch()
+        XCTAssertTrue(app.buttons["learn-study"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["learn-daily-hand"].exists)
     }
 }

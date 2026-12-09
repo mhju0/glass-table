@@ -54,7 +54,7 @@ SCREENS=(
   "learn-study:GT_DEMO_TAB=study"
   "daily-hand:GT_DEMO_DAILY=1"
   "daily-hand-done:GT_DEMO_DAILY=1 GT_DEMO_DAILY_DONE=1"
-  "learn-daily-done:GT_DEMO_TAB=learn GT_DEMO_DAILY_DONE=1"
+  "learn-daily-done:GT_DEMO_TAB=learn GT_DEMO_DAILY_DONE=1 GT_DEMO_DAILY_UNLOCKED=1"
   "learn-course:GT_DEMO_LEARN_AT=a3 GT_DEMO_COURSE_SHEET=1"
   "placement:GT_DEMO_PLACEMENT=1"
   "play:GT_DEMO_TAB=play"
