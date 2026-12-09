@@ -306,13 +306,12 @@ struct TableSurface: View {
         }
         .animation(reduceMotion ? nil : GT.Motion.fade, value: seat.status)
         .contentShape(shape)
-        .onTapGesture { if seat.styleHidden { seat.onReveal?() } }
+        .modifier(RevealOnTap(action: seat.styleHidden ? seat.onReveal : nil))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spokenLabel(seat))
         .accessibilityIdentifier(seat.id)
         .accessibilityAddTraits(seat.isActive ? .isSelected : [])
         .accessibilityAddTraits(seat.styleHidden ? .isButton : [])
-        .accessibilityAction { if seat.styleHidden { seat.onReveal?() } }
     }
 
     /// The "?" that stands where the style would be; the seat itself is the tap target.
@@ -593,6 +592,16 @@ struct TableSurface: View {
                 }
             }.allowsHitTesting(false).accessibilityHidden(true)
         }
+    }
+}
+
+/// A hidden-style seat is a button; every other seat keeps its plain element type.
+private struct RevealOnTap: ViewModifier {
+    let action: (() -> Void)?
+    @ViewBuilder func body(content: Content) -> some View {
+        if let action {
+            content.onTapGesture(perform: action)
+        } else { content }
     }
 }
 

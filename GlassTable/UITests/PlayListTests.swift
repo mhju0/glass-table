@@ -43,12 +43,12 @@ final class PlayListTests: XCTestCase {
         XCTAssertFalse(app.buttons["table-start"].waitForExistence(timeout: 2), "Quick start skips setup")
         closeTableGuide(in: app)
         XCTAssertTrue(app.descendants(matching: .any)["practice-table"].waitForExistence(timeout: 10))
-        let seat = app.otherElements["practice-1"]
+        let seat = app.descendants(matching: .any)["practice-1"]
         XCTAssertTrue(seat.waitForExistence(timeout: 10))
         XCTAssertTrue(seat.label.contains(ko ? "스타일은 숨겨져 있어요" : "Style hidden"), seat.label)
         seat.tap()
         XCTAssertFalse(seat.label.contains(ko ? "스타일은 숨겨져 있어요" : "Style hidden"), seat.label)
-        XCTAssertTrue(app.otherElements["practice-2"].label.contains(ko ? "스타일은 숨겨져 있어요" : "Style hidden"))
+        XCTAssertTrue(app.descendants(matching: .any)["practice-2"].label.contains(ko ? "스타일은 숨겨져 있어요" : "Style hidden"))
         attach(app, "\(language)-quick-start-hidden-styles")
     }
 
