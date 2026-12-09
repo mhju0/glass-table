@@ -219,9 +219,11 @@ public struct FirstLessonSnapshot: Codable, Equatable, Sendable {
 /// `NodeSessionSnapshot.levels`, `ReviewSessionSnapshot.levels`,
 /// `DailyPracticeKey.level` and the table's "table" summaries. Schema 6 adds
 /// `pairLesson`. Schema 7 adds `pairLessonFollowUp`. Schema 8 adds `unitA` and schema 9 adds `unitB`.
+/// Schema 22 adds the table's optional hidden-style keys (D75): `stylesStartHidden` and
+/// `revealedStyleSeats` inside `PracticeTableState`.
 /// Any new key or new meaning bumps the schema (ADR 0001).
 public struct ProgressState: Codable, Equatable, Sendable {
-    public static let currentSchemaVersion = 21
+    public static let currentSchemaVersion = 22
     /// Ring-buffer cap for the answer log. Bounded on purpose — an unbounded history
     /// is the one thing that would make a single-file store the wrong choice.
     public static let answerLogCap = 500

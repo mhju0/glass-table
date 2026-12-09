@@ -227,3 +227,13 @@ finished set's independent, assisted and retry counts into `priorPairLessonAnswe
 before replacing it. Older attempts already overwritten have only their saved best
 score. An optional replay now persists its own single-question scope. The loader
 preserves the original bytes before upgrading and rejects these meanings in older files.
+
+## Schema 22 · Hidden table styles
+
+A Quick Game dealt by Quick start hides each computer's style until the learner taps its
+seat (D75). `PracticeTableState` gains two optional keys: `stylesStartHidden` and
+`revealedStyleSeats`. An older file has neither, which reads as a table whose styles are
+shown, so saved games and custom tables look as before. Both keys are omitted unless a
+game starts hidden. The archive copies a revealed seat into the active session snapshot so
+the saved table and its archived hand stay equal. The loader preserves the original bytes
+before upgrading and rejects the keys in older files.
