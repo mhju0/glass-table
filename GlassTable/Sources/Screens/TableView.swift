@@ -14,6 +14,7 @@ struct TableView: View {
     @Environment(ProgressionModel.self) private var model
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.learningLanguage) private var language
+    @Environment(\.tableFelt) private var tableFelt
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var hand: TableHand?
@@ -359,8 +360,8 @@ struct TableView: View {
     /// The same felt and rail as the free table, drawn behind the graded zones.
     private var felt: some View {
         let shape = RoundedRectangle(cornerRadius: TableSurface.radius, style: .continuous)
-        return shape.fill(GT.tableFelt)
-            .overlay { shape.strokeBorder(GT.tableRail, lineWidth: TableSurface.rail) }
+        return shape.fill(tableFelt.feltColor)
+            .overlay { shape.strokeBorder(tableFelt.railColor, lineWidth: TableSurface.rail) }
     }
 
     private func feltLabel(_ text: String) -> some View {

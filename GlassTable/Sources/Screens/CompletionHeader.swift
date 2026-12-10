@@ -75,13 +75,21 @@ struct CompletionHeader: View {
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("completion-header")
         .onAppear {
-            feltOpened = !FeltAnnouncements.newlyOpened(in: model.state).isEmpty
+            announceNewFelt()
             #if DEBUG
             if ProcessInfo.processInfo.environment["GT_DEMO_FELT_NOTICE"] != nil { feltOpened = true }
             #endif
-            FeltAnnouncements.markTold(in: model.state)
             guard !reduceMotion else { shown = true; return }
             withAnimation(.easeOut(duration: 0.4)) { shown = true }
         }
+        .onChange(of: TableFelt.unlocked(in: model.state)) { _, _ in
+            announceNewFelt()
+        }
+    }
+
+    private func announceNewFelt() {
+        guard !FeltAnnouncements.newlyOpened(in: model.state).isEmpty else { return }
+        feltOpened = true
+        FeltAnnouncements.markTold(in: model.state)
     }
 }
