@@ -27,6 +27,7 @@ struct TableSeat: Identifiable {
     var isHero = false
     /// D75: the computer's style is hidden; the seat shows a "?" chip and reveals it when tapped.
     var styleHidden = false
+    var revealedStyle: String?
     var onReveal: (() -> Void)?
 }
 
@@ -253,6 +254,12 @@ struct TableSurface: View {
                 if seat.styleHidden { styleChip }
             }
             .frame(minHeight: nameLineHeight, alignment: .topLeading)
+            if let style = seat.revealedStyle {
+                Text(style)
+                    .font(GT.body(13))
+                    .foregroundStyle(secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             Text(seat.status ?? " ")
                 .font(seat.tone == .action ? GT.semibold(13) : GT.body(13))
                 .foregroundStyle(seat.tone == .action ? actionInk : secondary)
@@ -426,6 +433,7 @@ struct TableSurface: View {
     private func spokenLabel(_ seat: TableSeat) -> String {
         var parts = [seat.name]
         if seat.isDealer { parts.append(language.text("딜러 버튼", "dealer button")) }
+        if let style = seat.revealedStyle { parts.append(language.text("스타일: \(style)", "Style: \(style)")) }
         if let status = seat.status { parts.append(status) }
         if seat.styleHidden { parts.append(language.text("스타일은 숨겨져 있어요. 누르면 보여 줘요", "Style hidden. Activate to show it")) }
         if let detail = seat.detail { parts.append(detail) }

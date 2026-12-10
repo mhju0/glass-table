@@ -23,9 +23,8 @@ struct TableSetupView: View {
     @State private var confirmsReplacement = false
 
     /// `quick` preselects the game length the Play row named. D75: `replacing` also
-    /// prefills the player count and the opponents' styles with that game's (a quick game's
-    /// hidden styles included, since the game that just ended revealed them), unless
-    /// `prefills` is false, as for Play's "Set up a table" link, which keeps the defaults.
+    /// prefills the player count and any visible opponent styles. When the game ends its
+    /// styles are all visible. Play's "Set up a table" link keeps the defaults.
     init(epoch: UUID, quick: Bool = true, replacing table: PracticeTableState? = nil,
          prefills: Bool = true, returnsToTable: Bool = false, onStarted: (() -> Void)? = nil) {
         self.epoch = epoch
@@ -36,7 +35,9 @@ struct TableSetupView: View {
         if prefills, let table {
             _players = State(initialValue: table.seatCount)
             var startingStyles: [Archetype] = [.casual, .casual, .casual]
-            for computer in table.computerSeats { startingStyles[computer.seat - 1] = computer.style }
+            for computer in table.computerSeats where !table.isStyleHidden(seat: computer.seat) {
+                startingStyles[computer.seat - 1] = computer.style
+            }
             _styles = State(initialValue: startingStyles)
         }
     }

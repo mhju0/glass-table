@@ -1454,7 +1454,9 @@ seat's style for the rest of the game, like a hint. Every style is shown when th
 opponents. The setup screen loses its repeated descriptions.
 "새 게임" on the finished game (and the end-of-game new-game button) opens setup prefilled
 with the game just played: player count, length and the same opponent styles, hidden ones
-included because they were revealed at the end. "테이블 직접 만들기" keeps the defaults.
+included because they were revealed at the end. Quick start stays available after the
+game ends. A replacement setup for a game still in progress carries over only visible
+styles. "테이블 직접 만들기" keeps the defaults.
 
 ### D76 · Card faces stay red and black
 
@@ -1525,4 +1527,3 @@ the table shows five dashed empty board slots, a one-line last action near the p
 ("방금: 토마스 콜 2칩") and the learner's two cards about 1.4 times larger (60 instead of 43).
 Lessons, review and every card comparison keep identical footprints. From AX3 the layout
 is unchanged. Card faces still do not scale with Dynamic Type.
-

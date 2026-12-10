@@ -522,7 +522,7 @@ struct FreeTableView: View {
             // and a number with no reason to be there.
             status = language.text("블라인드 \(event.chips)칩", "Blind \(event.chips)")
         } else {
-            status = seat == 0 || hidden ? nil : style?.beginnerTitle(in: language)
+            status = table.hidesStyles ? nil : style?.beginnerTitle(in: language)
         }
         let myTurn = seat == 0 && !isReplaying(table) && table.currentSeat == 0
         return TableSeat(
@@ -539,6 +539,7 @@ struct FreeTableView: View {
             committed: frame.streetCommitted[seat],
             isHero: seat == 0,
             styleHidden: hidden,
+            revealedStyle: table.hidesStyles && !hidden ? style?.beginnerTitle(in: language) : nil,
             onReveal: hidden ? { _ = model.revealTableStyle(seat: seat, handID: table.handID, expectedEpoch: epoch) } : nil)
     }
 
@@ -1222,9 +1223,9 @@ struct FreeTableView: View {
     /// A light card in place of the result body: it never covers a hand in play.
     private func restCard(_ table: PracticeTableState) -> some View {
         let hands = table.handNumber + 1
-        var line = language.text("이번 자리에서 핸드 \(hands)개", "\(hands) hands this sitting")
-        if !countedHands.isEmpty {
-            line += language.text(" · 돌아볼 핸드 \(riskyHandCount)개", " · \(riskyHandCount) to look back on")
+        var line = language.text("이 테이블에서 핸드 \(hands)개", "\(hands) hands at this table")
+        if riskyHandCount > 0 {
+            line += language.text(" · 이번에 돌아볼 핸드 \(riskyHandCount)개", " · \(riskyHandCount) from this visit to look back on")
         }
         return VStack(alignment: .leading, spacing: 10) {
             Text(language.text("여기서 쉬어 가도 좋아요", "A good place to stop"))

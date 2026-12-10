@@ -27,7 +27,7 @@ final class PlayListTests: XCTestCase {
             "GT_DEMO_TAB": "play", "GT_DEMO_PRACTICE": "1", "GT_DEMO_FREE_PHASE": "rest"])
         XCTAssertTrue(app.staticTexts["free-rest-title"].waitForExistence(timeout: 20))
         XCTAssertEqual(app.staticTexts["free-rest-title"].label, "여기서 쉬어 가도 좋아요")
-        XCTAssertTrue(app.staticTexts["free-rest-summary"].label.hasPrefix("이번 자리에서 핸드 20개"))
+        XCTAssertTrue(app.staticTexts["free-rest-summary"].label.hasPrefix("이 테이블에서 핸드 20개"))
         XCTAssertTrue(app.buttons["free-rest-continue"].exists)
         XCTAssertFalse(app.buttons["free-next-hand"].exists, "The rest card stands in for Next hand")
         app.buttons["free-rest-stop"].tap()
@@ -41,6 +41,7 @@ final class PlayListTests: XCTestCase {
             "GT_DEMO_TAB": "play", "GT_DEMO_PLAY_FINISHED": "1", "GT_DEMO_PLAYERS": "3"])
         let newGame = app.buttons["play-finished-new-game"]
         XCTAssertTrue(newGame.waitForExistence(timeout: 60))
+        XCTAssertTrue(app.buttons["play-quick"].exists, "Quick start is available after finishing")
         reveal(newGame, in: app)
         newGame.tap()
         XCTAssertTrue(app.buttons["table-start"].waitForExistence(timeout: 10))
@@ -79,6 +80,7 @@ final class PlayListTests: XCTestCase {
         XCTAssertTrue(seat.label.contains(ko ? "스타일은 숨겨져 있어요" : "Style hidden"), seat.label)
         seat.tap()
         XCTAssertFalse(seat.label.contains(ko ? "스타일은 숨겨져 있어요" : "Style hidden"), seat.label)
+        XCTAssertTrue(seat.label.contains(ko ? "스타일: " : "Style: "), seat.label)
         XCTAssertTrue(app.descendants(matching: .any)["practice-2"].label.contains(ko ? "스타일은 숨겨져 있어요" : "Style hidden"))
         attach(app, "\(language)-quick-start-hidden-styles")
     }
