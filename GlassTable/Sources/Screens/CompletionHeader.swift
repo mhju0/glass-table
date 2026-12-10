@@ -80,7 +80,6 @@ struct CompletionHeader: View {
             if ProcessInfo.processInfo.environment["GT_DEMO_FELT_NOTICE"] != nil { feltOpened = true }
             #endif
             FeltAnnouncements.markTold(in: model.state)
-            AppFeedback.lessonCompleted()
             guard !reduceMotion else { shown = true; return }
             withAnimation(.easeOut(duration: 0.4)) { shown = true }
         }

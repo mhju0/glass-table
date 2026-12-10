@@ -24,12 +24,6 @@ enum AppFeedback {
         play(correct ? "answer-confirm" : "answer-review")
     }
 
-    /// One light success tap when a lesson is passed; it follows the haptics setting.
-    static func lessonCompleted() {
-        guard hapticsEnabled else { return }
-        UINotificationFeedbackGenerator().notificationOccurred(.success)
-    }
-
     static func table(kind: TableFeedbackKind) {
         switch kind {
         case .won: play("answer-confirm")

@@ -1324,6 +1324,7 @@ final class ProgressionModel {
     private func replace(with replacement: ProgressState) throws {
         try store.replace(with: replacement)
         state = replacement
+        FeltAnnouncements.markTold(in: replacement)
         epoch = UUID()
         pendingState = nil
         unreadable = nil
