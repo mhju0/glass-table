@@ -1816,7 +1816,7 @@ enum FreeTableWords {
 
     static func handCategory(_ category: Int, language: LearningLanguage) -> String {
         let korean = ["하이 카드", "원 페어", "투 페어", "트리플", "스트레이트", "플러시",
-                      "풀 하우스", "포카드", "스트레이트 플러시"]
+                      "풀하우스", "포카드", "스트레이트 플러시"]
         let english = ["High card", "One pair", "Two pair", "Three of a kind", "Straight", "Flush",
                        "Full house", "Four of a kind", "Straight flush"]
         return language.text(korean[category], english[category])

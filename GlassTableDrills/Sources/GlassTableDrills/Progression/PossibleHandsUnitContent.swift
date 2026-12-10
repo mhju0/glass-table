@@ -368,7 +368,7 @@ enum PossibleHandsUnitContent {
         Copy("트리플", "three of a kind"),
         Copy("스트레이트", "a straight"),
         Copy("플러시", "a flush"),
-        Copy("풀 하우스", "a full house"),
+        Copy("풀하우스", "a full house"),
         Copy("포카드", "four of a kind"),
         Copy("스트레이트 플러시", "a straight flush"),
     ]

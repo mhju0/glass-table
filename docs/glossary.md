@@ -24,7 +24,8 @@ Its stable IDs are independent of the display language and are not persisted.
    or coaching that advises the current decision use the existing help mark.
 4. 무승부 is the Korean outcome label. Suits do not break a showdown tie. Use
    공용 카드 for the shared-card zone and 내 카드 / 상대 카드 for private-card zones.
-5. Use 원 페어 / 투 페어 with spaces. TAG/LAG remain Latin; they are not 태그/래그.
+5. Use 원 페어 / 투 페어 with spaces and 풀하우스 as one word.
+   TAG/LAG remain Latin; they are not 태그/래그.
 
 ## Canonical lookup IDs and names
 
