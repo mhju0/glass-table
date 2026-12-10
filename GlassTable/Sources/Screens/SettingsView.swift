@@ -267,9 +267,6 @@ struct SettingsView: View {
             if ProcessInfo.processInfo.environment["GT_DEMO_BACKUP"] == "1" {
                 showBackup = true
             }
-            if ProcessInfo.processInfo.environment["GT_DEMO_FELTS"] != nil {
-                showTableLook = true
-            }
             // GT_DEMO_SETTINGS=1 GT_DEMO_GLOSSARY=1 — same reason as every other hook:
             // synthetic taps never reach Simulator content.
             if ProcessInfo.processInfo.environment["GT_DEMO_GLOSSARY"] != nil {

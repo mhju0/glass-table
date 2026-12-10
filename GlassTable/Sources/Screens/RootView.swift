@@ -41,6 +41,11 @@ struct RootView: View {
             #if DEBUG
             if ProcessInfo.processInfo.environment["GT_DEMO_CARD_DECK"] != nil {
                 PlayingCardDeckSpecimen()
+            } else if ProcessInfo.processInfo.environment["GT_DEMO_FELTS"] != nil {
+                NavigationStack {
+                    TableLookView()
+                        .toolbar(.hidden, for: .navigationBar)
+                }
             } else {
                 rootContent
             }
