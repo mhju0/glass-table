@@ -10,7 +10,7 @@ enum LearnRoute: Hashable {
     /// 선택 공부: the optional reviews, electives and older practice.
     case study
     /// 오늘의 한 판 (D78).
-    case daily
+    case daily(DayKey)
 }
 
 /// The words for `LearnNextStep`, shared by Learn and Progress so both name the same

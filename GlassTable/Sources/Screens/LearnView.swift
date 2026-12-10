@@ -100,9 +100,9 @@ struct LearnView: View {
                 LessonResultsView()
             case .study:
                 studyPage
-            case .daily:
-                DailyHandView(day: model.courseReviewDay,
-                              solvedAtOpen: model.hasSolvedDailyHand(on: model.courseReviewDay),
+            case .daily(let day):
+                DailyHandView(day: day,
+                              solvedAtOpen: model.hasSolvedDailyHand(on: day),
                               onClose: onReturnToLearn)
             }
         }
@@ -218,11 +218,12 @@ struct LearnView: View {
     }
 
     private var dailyHandRow: some View {
-        let solved = model.hasSolvedDailyHand(on: model.courseReviewDay)
+        let day = courseReviewDay ?? model.courseReviewDay
+        let solved = model.hasSolvedDailyHand(on: day)
         let shape = RoundedRectangle(cornerRadius: GT.Radius.control, style: .continuous)
         let title = solved ? language.text("오늘 핸드 풀었어요 · 다시 보기", "Today's hand is done · See it again")
                            : language.text("오늘의 한 판", "Today's hand")
-        return NavigationLink(value: LearnRoute.daily) {
+        return NavigationLink(value: LearnRoute.daily(day)) {
             HStack(spacing: GT.Space.related) {
                 Image(systemName: solved ? "checkmark.circle.fill" : "suit.spade.fill").accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {

@@ -422,7 +422,7 @@ struct RootView: View {
                 tab = .learn
                 model.completeDailyHand(day: model.courseReviewDay, expectedEpoch: model.epoch)
             }
-            if env["GT_DEMO_DAILY"] == "1" { tab = .learn; learnRoute = [.daily] }
+            if env["GT_DEMO_DAILY"] == "1" { tab = .learn; learnRoute = [.daily(model.courseReviewDay)] }
             if env["GT_DEMO_TABLE"] != nil { tab = .play }
             if env["GT_DEMO_REPLAY"] != nil { tab = .learn; learnRoute = [.progress] }
             if let id = env["GT_DEMO_NODE"], let node = Curriculum.node(id: id) { journey.present(.lesson(node)) }
