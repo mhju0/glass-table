@@ -339,7 +339,8 @@ struct UnitAView: View {
                     : lastLesson ? language.text("복습 결과", "Checkpoint results")
                     : language.text("레슨 결과", "Lesson results"))
                 .accessibilityIdentifier("unit-a-title")
-            CompletionHeader(outcome: LearnPathLesson.unitA(progress.lesson).outcome(in: language))
+            CompletionHeader(outcome: PassMark.passes(right: progress.firstRight, questions: progress.questionCount)
+                             ? LearnPathLesson.unitA(progress.lesson).outcome(in: language) : "")
             scoreCard(lastLesson ? language.text("복습 첫 답변", "Checkpoint first answers")
                       : language.text("첫 답변", "First answers"),
                       language.text("\(progress.questionCount)개 중 \(progress.firstRight)개 정답",

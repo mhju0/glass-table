@@ -34,18 +34,37 @@ struct CompletionHeader: View {
     var rises: [StageRise] = []
 
     var body: some View {
+        VStack(spacing: 0) {
+            if !outcome.isEmpty || !rises.isEmpty || feltOpened { card }
+        }
+        .onAppear {
+            announceNewFelt()
+            #if DEBUG
+            if ProcessInfo.processInfo.environment["GT_DEMO_FELT_NOTICE"] != nil { feltOpened = true }
+            #endif
+            guard !reduceMotion else { shown = true; return }
+            withAnimation(.easeOut(duration: 0.4)) { shown = true }
+        }
+        .onChange(of: TableFelt.unlocked(in: model.state)) { _, _ in
+            announceNewFelt()
+        }
+    }
+
+    private var card: some View {
         let shape = RoundedRectangle(cornerRadius: GT.Radius.panel, style: .continuous)
         VStack(alignment: .leading, spacing: GT.Space.compact) {
-            Label {
-                Text(outcome.isEmpty
-                     ? language.text("기술 단계가 올랐어요", "A skill moved up")
-                     : language.text("이제 할 수 있어요", "You can now"))
-                    .font(GT.title(20)).foregroundStyle(GT.onFelt)
-                    .multilineTextAlignment(.leading)
-            } icon: {
-                Image(systemName: "checkmark.circle.fill").foregroundStyle(GTBand.spotOnInk)
+            if !outcome.isEmpty || !rises.isEmpty {
+                Label {
+                    Text(outcome.isEmpty
+                         ? language.text("기술 단계가 올랐어요", "A skill moved up")
+                         : language.text("이제 할 수 있어요", "You can now"))
+                        .font(GT.title(20)).foregroundStyle(GT.onFelt)
+                        .multilineTextAlignment(.leading)
+                } icon: {
+                    Image(systemName: "checkmark.circle.fill").foregroundStyle(GTBand.spotOnInk)
+                }
+                .accessibilityAddTraits(.isHeader)
             }
-            .accessibilityAddTraits(.isHeader)
             if !outcome.isEmpty {
                 Text(outcome).font(GT.body(17)).foregroundStyle(GT.onFelt)
                     .lineSpacing(GT.Typography.bodyLineSpacing)
@@ -74,17 +93,6 @@ struct CompletionHeader: View {
         .scaleEffect(shown ? 1 : 0.96, anchor: .top)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("completion-header")
-        .onAppear {
-            announceNewFelt()
-            #if DEBUG
-            if ProcessInfo.processInfo.environment["GT_DEMO_FELT_NOTICE"] != nil { feltOpened = true }
-            #endif
-            guard !reduceMotion else { shown = true; return }
-            withAnimation(.easeOut(duration: 0.4)) { shown = true }
-        }
-        .onChange(of: TableFelt.unlocked(in: model.state)) { _, _ in
-            announceNewFelt()
-        }
     }
 
     private func announceNewFelt() {

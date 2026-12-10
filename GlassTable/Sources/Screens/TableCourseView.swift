@@ -154,7 +154,8 @@ struct TableCourseView: View {
         return VStack(alignment: .leading, spacing: GT.Space.related) {
             heading(finished ? language.text("마쳤어요", "Unit complete")
                              : language.text("레슨 결과", "Lesson results"), id: "table-course-results")
-            CompletionHeader(outcome: LearnPathLesson.table(progress.lesson).outcome(in: language))
+            CompletionHeader(outcome: PassMark.passes(right: progress.firstRight, questions: progress.questionCount)
+                             ? LearnPathLesson.table(progress.lesson).outcome(in: language) : "")
             score(language.text("첫 답변", "First answers"), right: progress.firstRight,
                   total: progress.questionCount, id: "table-course-first-score")
             if progress.retryCount > 0 {
