@@ -22,6 +22,7 @@ final class GuidedHandFlowTests: XCTestCase {
         func stage(_ name: String) {
             XCTAssertTrue(app.staticTexts["guided-hand-stage-\(name)"].waitForExistence(timeout: 5), name)
         }
+        app.openStudy()
         let guidedHand = app.buttons["learn-guided-hand"]
         XCTAssertTrue(guidedHand.waitForExistence(timeout: 15))
         let learnScroll = app.scrollViews.firstMatch
@@ -103,6 +104,7 @@ final class RestoredLessonParityFlowTests: XCTestCase {
         app.terminate()
         app.launchEnvironment = ["GT_TEST_STORE_ID": store, "GT_TEST_FIRST_LESSON": "0"]
         app.launch()
+        app.openStudy()
         let resume = app.buttons["learn-continue"]
         reach(resume); resume.tap()
         let evidence = app.descendants(matching: .any)[identifier].firstMatch
@@ -156,6 +158,7 @@ final class BasicsGuidedHandInvitationTests: XCTestCase {
         tap(app.buttons["firstLesson.next"])
         tap(app.buttons["firstLesson.finish"])
         tap(app.buttons["unit-a-close"])
+        app.openStudy()
         tap(app.buttons["learn-basics-start"])
         XCTAssertTrue(app.buttons["basics.close"].waitForExistence(timeout: 10))
         tap(app.buttons["basics.next"])
@@ -196,6 +199,7 @@ final class BasicsGuidedHandInvitationTests: XCTestCase {
             let secondStep = app.descendants(matching: .any)["walkthrough-step-1"]
             XCTAssertTrue(secondStep.waitForExistence(timeout: 5))
             tap(app.buttons[korean ? "닫기" : "Close"])
+            app.openStudy()
             let resume = app.buttons["learn-continue"]
             XCTAssertTrue(resume.waitForExistence(timeout: 10))
             for _ in 0..<8 where !resume.isHittable { app.swipeDown() }

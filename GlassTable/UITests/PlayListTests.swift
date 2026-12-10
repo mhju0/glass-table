@@ -18,6 +18,90 @@ final class PlayListTests: XCTestCase {
     func testENLongTableBetweenHandsShowsNoCards() { longBetweenHands("en") }
     func testKOLongTableBetweenHandsShowsNoCards() { longBetweenHands("ko") }
 
+    /// D75: Quick start deals at once, hides each computer's style and reveals one on a tap.
+    func testENQuickStartDealsAtOnceAndASeatTapRevealsItsStyle() { quickStart("en") }
+    func testKOQuickStartDealsAtOnceAndASeatTapRevealsItsStyle() { quickStart("ko") }
+    /// D79: the long table offers a place to stop after every twentieth hand.
+    func testRestCardOffersToKeepPlayingOrStop() {
+        let app = launch("ko", ax: false, ["GT_TEST_STORE_ID": UUID().uuidString, "GT_TEST_FIRST_LESSON": "0",
+            "GT_DEMO_TAB": "play", "GT_DEMO_PRACTICE": "1", "GT_DEMO_FREE_PHASE": "rest"])
+        XCTAssertTrue(app.staticTexts["free-rest-title"].waitForExistence(timeout: 20))
+        XCTAssertEqual(app.staticTexts["free-rest-title"].label, "여기서 쉬어 가도 좋아요")
+        XCTAssertTrue(app.staticTexts["free-rest-summary"].label.hasPrefix("이 테이블에서 핸드 20개"))
+        XCTAssertTrue(app.buttons["free-rest-continue"].exists)
+        XCTAssertFalse(app.buttons["free-next-hand"].exists, "The rest card stands in for Next hand")
+        app.buttons["free-rest-stop"].tap()
+        XCTAssertTrue(app.buttons["play-continue"].waitForExistence(timeout: 10) || app.buttons["play-quick"].exists)
+    }
+
+    func testAX5RestCardReachesBothActions() {
+        let app = launch("ko", ax: true, ["GT_TEST_STORE_ID": UUID().uuidString, "GT_TEST_FIRST_LESSON": "0",
+            "GT_DEMO_TAB": "play", "GT_DEMO_PRACTICE": "1", "GT_DEMO_FREE_PHASE": "rest"])
+        let body = app.scrollViews["free-rest-body"]
+        XCTAssertTrue(body.waitForExistence(timeout: 20))
+        let keepPlaying = app.buttons["free-rest-continue"]
+        let stop = app.buttons["free-rest-stop"]
+        for button in [keepPlaying, stop] {
+            for _ in 0..<8 where !button.isHittable { body.swipeUp() }
+            XCTAssertTrue(button.isHittable, button.identifier)
+        }
+        attach(app, "ko-ax5-rest-actions")
+        stop.tap()
+        XCTAssertTrue(app.buttons["play-continue"].waitForExistence(timeout: 10) || app.buttons["play-quick"].exists)
+    }
+
+    /// D75: "New game" on the finished card opens setup with the game just played; Play's
+    /// "Set up a table" link keeps the defaults.
+    func testNewGameFromAFinishedGameOpensSetupPrefilledWithThatGame() {
+        let app = launch("en", ax: false, ["GT_TEST_STORE_ID": UUID().uuidString, "GT_TEST_FIRST_LESSON": "0",
+            "GT_DEMO_TAB": "play", "GT_DEMO_PLAY_FINISHED": "1", "GT_DEMO_PLAYERS": "3"])
+        let newGame = app.buttons["play-finished-new-game"]
+        XCTAssertTrue(newGame.waitForExistence(timeout: 60))
+        XCTAssertTrue(app.buttons["play-quick"].exists, "Quick start is available after finishing")
+        XCTAssertTrue(app.buttons["play-custom"].exists, "Default setup is available after finishing")
+        reveal(newGame, in: app)
+        newGame.tap()
+        XCTAssertTrue(app.buttons["table-start"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["player-count-3"].isSelected, "Three players, as played")
+        XCTAssertFalse(app.buttons["player-count-4"].isSelected)
+        XCTAssertTrue(app.buttons["game-length-quick"].isSelected)
+        XCTAssertTrue(app.buttons["seat-style-1"].label.contains("Selective"), app.buttons["seat-style-1"].label)
+        XCTAssertTrue(app.buttons["seat-style-2"].label.contains("Caller"), app.buttons["seat-style-2"].label)
+        XCTAssertFalse(app.buttons["seat-style-3"].exists)
+        attach(app, "en-setup-prefilled")
+    }
+
+    func testSetUpATableLinkKeepsTheDefaults() {
+        let app = launch("en", ax: false, ["GT_TEST_STORE_ID": UUID().uuidString, "GT_TEST_FIRST_LESSON": "0",
+                                           "GT_DEMO_TAB": "play"])
+        let custom = app.buttons["play-custom"]
+        XCTAssertTrue(custom.waitForExistence(timeout: 15))
+        reveal(custom, in: app)
+        custom.tap()
+        XCTAssertTrue(app.buttons["table-start"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["player-count-4"].isSelected)
+        XCTAssertTrue(app.buttons["seat-style-1"].label.contains("Casual"), app.buttons["seat-style-1"].label)
+    }
+
+    private func quickStart(_ language: String) {
+        let ko = language == "ko"
+        let app = launch(language, ax: false, ["GT_TEST_STORE_ID": UUID().uuidString, "GT_TEST_FIRST_LESSON": "0",
+                                               "GT_DEMO_TAB": "play"])
+        XCTAssertTrue(app.buttons["play-quick"].waitForExistence(timeout: 15))
+        app.buttons["play-quick"].tap()
+        XCTAssertFalse(app.buttons["table-start"].waitForExistence(timeout: 2), "Quick start skips setup")
+        closeTableGuide(in: app)
+        XCTAssertTrue(app.descendants(matching: .any)["practice-table"].waitForExistence(timeout: 10))
+        let seat = app.descendants(matching: .any)["practice-1"]
+        XCTAssertTrue(seat.waitForExistence(timeout: 10))
+        XCTAssertTrue(seat.label.contains(ko ? "스타일은 숨겨져 있어요" : "Style hidden"), seat.label)
+        seat.tap()
+        XCTAssertFalse(seat.label.contains(ko ? "스타일은 숨겨져 있어요" : "Style hidden"), seat.label)
+        XCTAssertTrue(seat.label.contains(ko ? "스타일: " : "Style: "), seat.label)
+        XCTAssertTrue(app.descendants(matching: .any)["practice-2"].label.contains(ko ? "스타일은 숨겨져 있어요" : "Style hidden"))
+        attach(app, "\(language)-quick-start-hidden-styles")
+    }
+
     func testCancelingSetupFromTableReturnsToTheSameHand() {
         let app = launch("en", ax: false, ["GT_TEST_STORE_ID": UUID().uuidString,
             "GT_TEST_FIRST_LESSON": "0", "GT_DEMO_TAB": "play", "GT_DEMO_PLAY_OPEN": "6"])
@@ -48,9 +132,10 @@ final class PlayListTests: XCTestCase {
         XCTAssertTrue(app.staticTexts[ko ? "플레이" : "Play"].exists)
         XCTAssertFalse(app.buttons["play-continue"].exists, "No open table, no Continue row")
         XCTAssertFalse(app.staticTexts[ko ? "이어하기" : "Continue"].exists)
-        XCTAssertTrue(app.staticTexts[ko ? "새 테이블 시작" : "Start a new table"].exists)
-        XCTAssertEqual(quick.label, ko ? "빠른 게임, 각자 40칩. 최대 10핸드예요. 배운 것을 짧게 써 봐요."
-                                       : "Quick game, 40 chips each. Up to 10 hands. A short game to use what you learned.")
+        XCTAssertTrue(app.staticTexts[ko ? "다른 방법" : "Other ways to play"].exists)
+        XCTAssertTrue(quick.label.hasPrefix(ko ? "빠른 게임 시작" : "Start a quick game"), quick.label)
+        XCTAssertTrue(app.buttons["play-custom"].exists)
+        XCTAssertEqual(app.buttons["play-custom"].label, ko ? "테이블 직접 만들기" : "Set up a table")
         let long = app.buttons["play-long"]
         XCTAssertEqual(long.label, ko ? "긴 테이블, 각자 100칩. 그만할 때까지 계속해요. 선택은 채점하지 않아요."
                                       : "Long table, 100 chips each. Play until you stop. Choices aren't graded.")

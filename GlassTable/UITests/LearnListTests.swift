@@ -28,11 +28,12 @@ final class LearnListTests: XCTestCase {
         XCTAssertTrue(course.deckValue.hasPrefix(ko ? "레슨 1 / 5, 내 카드와 공용 카드, 지금 할 레슨"
                                                     : "Lesson 1 of 5, Your cards and shared cards, Current lesson"),
                       course.deckValue)
-        let basics = app.buttons["learn-basics-start"]
-        XCTAssertTrue(basics.exists)
-        XCTAssertEqual(basics.label, ko ? "열기, 홀덤 기초" : "Open, Hold'em basics")
-        XCTAssertLessThan(course.frame.minY, basics.frame.minY, "The core path leads")
         assertNoRemovedEntries(app, ko: ko)
+        // The basics are an option on the study page; the deck alone leads Learn (D70).
+        app.openStudy()
+        let basics = app.buttons["learn-basics-start"]
+        XCTAssertTrue(basics.waitForExistence(timeout: 10))
+        XCTAssertEqual(basics.label, ko ? "열기, 홀덤 기초" : "Open, Hold'em basics")
         attach(app, "\(language)-large-learn-new")
     }
 
@@ -41,12 +42,16 @@ final class LearnListTests: XCTestCase {
         let app = launch(language, ax: ax, ["GT_TEST_STORE_ID": UUID().uuidString, "GT_DEMO_SEED": "1", "GT_DEMO_TAB": "learn"])
         // An open-ended skill review sits beside the lesson and never replaces it (D68).
         let review = app.buttons["learn-skill-review"]
-        XCTAssertTrue(review.waitForExistence(timeout: 15))
-        XCTAssertTrue(review.label.hasPrefix(ko ? "기술 복습" : ""), review.label)
-        XCTAssertTrue(ko || review.label.contains("to review"), review.label)
-        let browse = app.buttons["learn-browse-reviews"]
         let viewCourse = app.buttons["learn-view-course"]
-        XCTAssertTrue(viewCourse.exists)
+        XCTAssertTrue(viewCourse.waitForExistence(timeout: 15))
+        // At most two reviews wait on Learn itself; any more sit on the study page.
+        func checkReview() {
+            XCTAssertTrue(review.waitForExistence(timeout: 10))
+            XCTAssertTrue(review.label.hasPrefix(ko ? "기술 복습" : ""), review.label)
+            XCTAssertTrue(ko || review.label.contains("to review"), review.label)
+        }
+        let reviewOnLearn = review.waitForExistence(timeout: 3)
+        if reviewOnLearn { checkReview() }
         if ax {
             let deck = app.learnDeck
             deck.waitForStableFrame()
@@ -57,6 +62,9 @@ final class LearnListTests: XCTestCase {
         viewCourse.tap()
         XCTAssertTrue(app.staticTexts["course-sheet-title"].waitForExistence(timeout: 5))
         app.buttons["course-sheet-close"].tap()
+        app.openStudy()
+        if !reviewOnLearn { checkReview() }
+        let browse = app.buttons["learn-browse-reviews"]
         reach(browse, app: app)
         browse.tap()
         XCTAssertTrue(app.buttons["review-hub-skill"].waitForExistence(timeout: 5))
@@ -100,10 +108,11 @@ final class LearnListTests: XCTestCase {
         app.terminate()
         app.launchEnvironment = ["GT_TEST_STORE_ID": store, "GT_TEST_FIRST_LESSON": "0"]
         app.launch()
+        // The deck leads Learn; the older practice path keeps its saved lesson on the study page.
+        XCTAssertTrue(app.learnDeck.waitForExistence(timeout: 15))
+        app.openStudy()
         let resume = app.buttons["learn-continue"]
         XCTAssertTrue(resume.waitForExistence(timeout: 15))
-        // The deck leads Learn; the older practice path keeps its saved lesson below it.
-        XCTAssertLessThan(app.learnDeck.frame.minY, resume.frame.minY)
         reach(resume, app: app)
         XCTAssertTrue(resume.label.hasPrefix(ko ? "이어서, " : "Continue, "), resume.label)
         let row = app.buttons["lesson-u1-showdown"]
@@ -141,6 +150,7 @@ final class LearnListTests: XCTestCase {
         app.terminate()
         app.launchEnvironment = ["GT_TEST_STORE_ID": store, "GT_TEST_FIRST_LESSON": "0"]
         app.launch()
+        app.openStudy()
         let start = app.buttons["learn-start"]
         reach(start, app: app)
         let marked = app.buttons[passed ? "lesson-u2-callFold" : "lesson-u2-potOdds"]
@@ -160,6 +170,7 @@ final class LearnListTests: XCTestCase {
         let course = app.learnDeck
         XCTAssertTrue(course.waitForExistence(timeout: 15))
         XCTAssertTrue(course.isHittable)
+        app.openStudy()
         let done = app.buttons["learn-all-done"]
         reach(done, app: app)
         XCTAssertTrue(done.label.hasPrefix(ko ? "연습 레슨을 마쳤어요" : "Practice lessons complete"), done.label)

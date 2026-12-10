@@ -58,9 +58,26 @@ extension XCUIApplication {
     /// The detailed activity history sits one level under Progress.
     func openActivity(file: StaticString = #filePath, line: UInt = #line) {
         openProgress(file: file, line: line)
-        let row = buttons["progress-activity"]
-        reveal(row, "Activity", file: file, line: line)
-        row.tap()
+        let segment = buttons["records-segment-skills"]
+        reveal(segment, "Skills segment", file: file, line: line)
+        segment.tap()
+    }
+
+    /// Records' three segments: progress, skills, answers.
+    func openRecordsSegment(_ name: String, file: StaticString = #filePath, line: UInt = #line) {
+        let segment = buttons["records-segment-\(name)"]
+        reveal(segment, "\(name) segment", file: file, line: line)
+        segment.tap()
+    }
+
+    /// 선택 공부, the page behind Learn's third entrance (D70).
+    func openStudy(file: StaticString = #filePath, line: UInt = #line) {
+        if descendants(matching: .any)["study-page"].exists { return }
+        let entrance = buttons["learn-study"]
+        reveal(entrance, "Extra study", file: file, line: line)
+        entrance.tap()
+        XCTAssertTrue(descendants(matching: .any)["study-page"].waitForExistence(timeout: 10),
+                      "Study page", file: file, line: line)
     }
 
     /// Browse reviews, reached through Progress.

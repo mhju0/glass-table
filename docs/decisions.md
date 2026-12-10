@@ -1364,8 +1364,9 @@ See D70 for the selected layouts and D71 for motion.
 
 ### D70 · Show the next action and keep its evidence nearby
 
-**Status: DEFERRED · owner, 2026-12-04.** The owner delegated layout choices
-and authorized implementation and review in batches.
+**Status: ACTIVE · 2026-12-09.** Learn now shows one next-step card, at most two short
+review items, and three named entrances (전체 과정 · 기록 · 선택 공부); Progress became one
+기록 screen with 진행 · 기술 · 답변 segments. (Owner delegated layout choices 2026-12-04.)
 
 - Learn uses one lesson card. Course and Progress are available from the
   landing. Put optional study behind one named entrance.
@@ -1451,6 +1452,11 @@ styles are hidden. A seat shows its name and a "?" chip, and tapping it reveals 
 seat's style for the rest of the game, like a hint. Every style is shown when the game ends.
 "테이블 직접 만들기" keeps the existing setup for player count, length and chosen
 opponents. The setup screen loses its repeated descriptions.
+"새 게임" on the finished game (and the end-of-game new-game button) opens setup prefilled
+with the game just played: player count, length and the same opponent styles, hidden ones
+included because they were revealed at the end. Quick start stays available after the
+game ends. A replacement setup for a game still in progress carries over only visible
+styles. "테이블 직접 만들기" keeps the defaults.
 
 ### D76 · Card faces stay red and black
 
@@ -1459,22 +1465,41 @@ opponents. The setup screen loses its repeated descriptions.
 The owner keeps the traditional two-colour faces. A coloured card border was considered
 and is not planned, because on a small card the border becomes the largest coloured area.
 
-### D77 · Mastery unlocks felts and card backs
+### D77 · Mastery unlocks felts; one card back for everyone
 
-**Status: ACTIVE · owner, 2026-12-09 (report E2).**
+**Status: ACTIVE · owner, 2026-12-09 (report E2), decided 2026-12-10.**
 
-Five felts and five card backs. Each unlocks from saved mastery evidence that is visible
-in advance: finish Unit 1, 5 skills proficient, 10 skills proficient, finish the core
-course. They are never random, sold or tied to chips. The choice is a device preference,
-like appearance, so importing or resetting progress does not change it. Table text keeps
-at least 4.5:1 contrast on every felt.
+Five felts: 기본 초록 (from the start), 미드나이트 (finish unit 1), 슬레이트 (5 skills at
+능숙 or better), 옥스블러드 (10 skills at 능숙 or better), 플럼 (finish all core course
+lessons). Conditions are visible from the start; opening is never random, sold or tied to
+chips. Unlock status is computed from saved progress, so no new progress key and no schema
+change. The chosen felt is a device preference (`@AppStorage`), like appearance, so
+importing or resetting progress does not change it; a chosen felt that is locked again
+falls back to 기본 초록. The felt colours only the table surface (the free and Play tables
+and table diagrams that draw the felt), never the app background or panels. Selection is
+in Settings, "테이블 꾸미기".
+
+There is one card back for everyone, the double border (이중 테두리), drawn wherever a card
+is face down. It follows the chosen felt's dark shade. There are no back choices and no
+back unlocks. Card faces never change (DESIGN.md: cards are a learning object).
+
+A lesson-complete screen shows one line, "새 펠트가 열렸어요 · 설정에서 바꿀 수 있어요", when
+a felt opened that session: no popup, no animation. Table text #FFF7E5 and the accent
+#FFEDBA keep at least 4.5:1 on every felt's darkest and lightest shade; a unit test
+computes it from the hex values.
 
 ### D78 · A daily hand, the same for everyone
 
 **Status: ACTIVE · owner, 2026-12-09 (report E1).**
 
 One decision a day, seeded from the date, offline. The record of solved days is a new
-persisted key (schema 22). There is no streak pressure and no penalty for a missed day.
+persisted key, `dailyHandDays` (schema 23; schema 22 was taken by hidden table styles), the
+last 60 days only. There is no streak pressure and no penalty for a missed day: no streak,
+no count of missed days, no XP. The seed is FNV-1a 64 over the day's `yyyy-MM-dd` text
+mixed through `SplitMix64`, so every device deals the same hand. The answer does not feed
+grading, mastery or spaced review (FSRS); only the solved day is kept.
+Learn offers it only after a lesson has asked a call-or-fold question, so a new learner
+meets one clear first step.
 
 ### D79 · Offer a place to stop
 
@@ -1490,3 +1515,15 @@ hand. In a quick game the end-of-game summary plays this role.
 
 A bot league felt fake without real players, so it is not planned. D27 stays as it is.
 The red examples (random boxes, near-miss presentation, chip top-ups) are not built.
+
+### D81 · Table practice may enlarge the learner's own cards
+
+**Status: ACTIVE · owner, 2026-12-09 (report F13, option A).**
+
+DESIGN.md says card ownership is not a reason to enlarge a hand. On the practice table
+the learner's cards share a small seat with the opponents' and the middle of the felt is
+empty, so a beginner cannot see where the board will go or what just happened. Below AX3
+the table shows five dashed empty board slots, a one-line last action near the pot
+("방금: 토마스 콜 2칩") and the learner's two cards about 1.4 times larger (60 instead of 43).
+Lessons, review and every card comparison keep identical footprints. From AX3 the layout
+is unchanged. Card faces still do not scale with Dynamic Type.

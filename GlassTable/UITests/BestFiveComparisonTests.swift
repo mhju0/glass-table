@@ -40,6 +40,7 @@ final class BestFiveComparisonTests: XCTestCase {
         environment.removeValue(forKey: "GT_DEMO_NODE")
         app.launchEnvironment = environment
         app.launch()
+        app.openStudy()
         let resume = app.buttons["learn-continue"]
         reach(resume, app: app)
         XCTAssertTrue(app.buttons["lesson-u1-showdown"].label.contains("Passed"))
@@ -249,6 +250,7 @@ final class BestFiveComparisonTests: XCTestCase {
         app.launchEnvironment = ["GT_TEST_STORE_ID": store, "GT_TEST_FIRST_LESSON": "0",
                                  "GT_DEMO_SHOWDOWN_SPOT": Self.example]
         app.launch()
+        app.openStudy()
         let resume = app.buttons["learn-continue"]
         reach(resume, app: app)
         resume.tap()

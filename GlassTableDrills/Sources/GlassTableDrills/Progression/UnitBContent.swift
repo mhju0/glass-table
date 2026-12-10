@@ -181,7 +181,7 @@ enum UnitBContentV1 {
     private static let fullHouse = [
         worked("B7-example", "9h9d4hKh2h", "9s4c", "Ah8c", .fullHouse, .flush, .learner,
                Copy("세 장과 두 장", "Three cards plus a pair"),
-               Copy("같은 숫자나 글자 세 장과 다른 원 페어가 풀 하우스예요.",
+               Copy("같은 숫자나 글자 세 장과 다른 원 페어가 풀하우스예요.",
                     "Three of one rank, two of another."),
                Copy("내 9 세 장과 4 두 장이 상대의 하트 플러시를 이겨요.",
                     "Three nines and a pair beat a flush.")),
@@ -189,7 +189,7 @@ enum UnitBContentV1 {
                 Copy("둘 다 Q 세 장이지만 상대에게 8 페어도 있어요.",
                      "Both have three queens. The opponent also has a pair of eights.")),
         compare("B7-02", "8c8d4d4cJs", "8s2s", "AsKd", .fullHouse, .twoPair, .learner,
-                Copy("내 8이 공용 카드의 8 두 장과 만나 풀 하우스가 돼요.",
+                Copy("내 8이 공용 카드의 8 두 장과 만나 풀하우스가 돼요.",
                      "Your eight joins the two shared eights, making a full house with the fours.")),
         compare("B7-03", "AhAd9h5h5d", "KhJh", "AcTd", .flush, .fullHouse, .opponent,
                 Copy("상대의 A 세 장과 5 두 장이 내 하트 플러시보다 강해요.",
@@ -204,13 +204,13 @@ enum UnitBContentV1 {
                Copy("내 7 네 장이 상대의 7 세 장과 J 두 장을 이겨요.",
                     "Four sevens beat a full house.")),
         compare("B8-01", "TdThTc4d9c", "4cAs", "Ts2h", .fullHouse, .quads, .opponent,
-                Copy("상대는 10이 네 장이에요. 포카드가 풀 하우스보다 강해요.",
+                Copy("상대는 10이 네 장이에요. 포카드가 풀하우스보다 강해요.",
                      "The opponent has four tens. Four of a kind beats a full house.")),
         compare("B8-02", "2c2h2sQs7h", "2dKd", "KhKc", .quads, .fullHouse, .learner,
                 Copy("내 2 네 장이 상대의 2 세 장과 K 두 장을 이겨요.",
                      "Your four twos beat the opponent's full house of twos and kings.")),
         compare("B8-03", "6c6d6sAh4h", "AcJs", "6hQd", .fullHouse, .quads, .opponent,
-                Copy("상대의 6 네 장이 내 6과 A로 만든 풀 하우스보다 강해요.",
+                Copy("상대의 6 네 장이 내 6과 A로 만든 풀하우스보다 강해요.",
                      "The opponent's four sixes beat your full house of sixes and aces."))
     ]
 
@@ -235,7 +235,7 @@ enum UnitBContentV1 {
     private static let bestFive = [
         five("B10-example", "JcJd5h5s2c", "Js7d", .fullHouse, using: 1, example: true,
              Copy("내 카드 한 장을 써요", "One private card plays"),
-             Copy("내 J와 공용 카드의 J 두 장, 5 두 장을 합치면 풀 하우스예요.",
+             Copy("내 J와 공용 카드의 J 두 장, 5 두 장을 합치면 풀하우스예요.",
                   "Your jack joins the two shared jacks and two fives for a full house.")),
         five("B10-01", "6h7h8h9hTh", "4c7d", .straightFlush, using: 0,
              pickFive, Copy("하트 6부터 10까지 모두 공용 카드예요. 그 다섯 장이 가장 강해요.",
@@ -268,7 +268,7 @@ enum UnitBContentV1 {
                 Copy("투 페어는 높은 쪽 페어부터 봐요. K 페어가 Q 페어보다 높아요.",
                      "With two pair, compare the higher pairs first. Kings beat queens."), showFives: false),
         compare("B11-04", "QcQd4h4s2d", "4cAs", "Qh9h", .fullHouse, .fullHouse, .opponent,
-                Copy("풀 하우스는 세 장을 먼저 봐요. Q 세 장이 4 세 장보다 높아요.",
+                Copy("풀하우스는 세 장을 먼저 봐요. Q 세 장이 4 세 장보다 높아요.",
                      "With a full house, compare the three matching cards first. Three queens beat three fours."), showFives: false)
     ]
 

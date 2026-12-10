@@ -6,6 +6,7 @@ import GlassTableDrills
 struct PlayingCardView: View {
     @Environment(\.learningLanguage) private var language
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.tableFelt) private var felt
     static let canonicalSize: CGFloat = 68
     static func cornerRadius(for size: CGFloat) -> CGFloat { size * 0.07 }
 
@@ -31,14 +32,22 @@ struct PlayingCardView: View {
                             : "\(card.spoken(in: language))\(dead ? language.text(", 제외", ", excluded") : "")")
     }
 
+    /// D77: the one card back for everyone, a double border in the table felt's dark shade.
+    /// Only the back changes with the felt; faces never do.
     private var back: some View {
-        RoundedRectangle(cornerRadius: Self.cornerRadius(for: size))
-            .fill(GT.feltDeep)
-            .overlay(RoundedRectangle(cornerRadius: Self.cornerRadius(for: size))
-                .strokeBorder(GT.tableHairline, lineWidth: 1.5))
-            .overlay(Image(systemName: "suit.spade.fill")
-                .font(.system(size: size * 0.28))
-                .foregroundStyle(GT.onTable.opacity(0.32)))
+        let radius = Self.cornerRadius(for: size)
+        let height = size
+        let line = max(0.75, height * 0.0128)
+        return RoundedRectangle(cornerRadius: radius)
+            .fill(felt.deepColor)
+            .overlay(RoundedRectangle(cornerRadius: radius)
+                .strokeBorder(felt.hairlineColor, lineWidth: line))
+            .overlay(RoundedRectangle(cornerRadius: height * 0.043)
+                .strokeBorder(GT.onTable.opacity(0.35), lineWidth: line)
+                .padding(height * 0.06))
+            .overlay(RoundedRectangle(cornerRadius: height * 0.026)
+                .strokeBorder(GT.onTable.opacity(0.18), lineWidth: max(0.5, line * 0.67))
+                .padding(height * 0.103))
             .frame(width: size * 0.72, height: size)
     }
 

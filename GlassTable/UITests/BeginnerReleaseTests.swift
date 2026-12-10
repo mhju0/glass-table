@@ -14,6 +14,7 @@ final class BeginnerReleaseTests: XCTestCase {
     func testLearnOffersLessonsWithoutAnExperienceQuestion() {
         let app = app()
         app.launch()
+        app.openStudy()
         XCTAssertTrue(app.buttons["learn-basics-start"].waitForExistence(timeout: 15))
         XCTAssertFalse(app.buttons["learn-level"].exists)
         let first = app.buttons["lesson-u1-showdown"]
@@ -28,6 +29,7 @@ final class BeginnerReleaseTests: XCTestCase {
             if let legacyChoice { app.launchArguments += ["-glassTable.pokerTerms", legacyChoice] }
             app.launchEnvironment["GT_DEMO_TAB"] = "learn"
             app.launch()
+            app.openStudy()
             let row = app.buttons["lesson-u1-showdown"]
             XCTAssertTrue(row.waitForExistence(timeout: 15))
             XCTAssertTrue(row.label.hasPrefix("Who wins?"), row.label)
@@ -67,6 +69,7 @@ final class BeginnerReleaseTests: XCTestCase {
         app.openProgress()
         XCTAssertFalse(app.staticTexts["100%"].exists)
         app.buttons["progress-back"].tap()
+        app.openStudy()
         XCTAssertTrue(app.buttons["lesson-u1-showdown"].waitForExistence(timeout: 10))
     }
 
@@ -88,6 +91,7 @@ final class BeginnerReleaseTests: XCTestCase {
         XCTAssertFalse(app.buttons["placement.level.newToPoker"].exists)
         let skipLesson = app.buttons["firstLesson.skip"]
         skipLesson.tap()
+        app.openStudy()
         let path = app.buttons["lesson-u1-showdown"]
         XCTAssertTrue(path.waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["learn-basics-start"].exists, "A new player is pointed at the basics")
@@ -99,6 +103,7 @@ final class BeginnerReleaseTests: XCTestCase {
         app.launchEnvironment = ["GT_TEST_STORE_ID": UUID().uuidString, "GT_TEST_FIRST_LESSON": "0",
                                  "GT_TEST_PATH_CURRENT_NODE": "u1-potMath"]
         app.launch()
+        app.openStudy()
         XCTAssertTrue(path.waitForExistence(timeout: 15))
         app.swipeUp()
         XCTAssertFalse(app.buttons["placement-row"].exists)
@@ -115,7 +120,7 @@ final class BeginnerReleaseTests: XCTestCase {
         let long = app.buttons["play-long"]
         let graded = app.buttons["play-graded"]
         XCTAssertTrue(quick.waitForExistence(timeout: 5))
-        XCTAssertTrue(quick.label.hasPrefix("Quick game"), quick.label)
+        XCTAssertTrue(quick.label.hasPrefix("Start a quick game"), quick.label)
         XCTAssertTrue(long.label.hasPrefix("Long table"), long.label)
         XCTAssertTrue(graded.label.hasPrefix("Graded 1:1 practice"), graded.label)
         XCTAssertTrue(quick.isHittable && long.isHittable && graded.isHittable)
@@ -147,7 +152,7 @@ final class BeginnerReleaseTests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.tabBars.buttons["Play"].waitForExistence(timeout: 15))
         app.tabBars.buttons["Play"].tap()
-        app.buttons["play-quick"].tap()
+        app.buttons["play-custom"].tap()
         let title = app.staticTexts["Set up the table"]
         XCTAssertTrue(title.waitForExistence(timeout: 5))
         // The app's own Back control, with the title starting clear below it.
@@ -207,7 +212,7 @@ final class BeginnerReleaseTests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.tabBars.buttons["Play"].waitForExistence(timeout: 15))
         app.tabBars.buttons["Play"].tap()
-        app.buttons["play-quick"].tap()
+        app.buttons["play-custom"].tap()
         XCTAssertTrue(app.buttons["seat-style-3"].waitForExistence(timeout: 5))
         app.buttons["2 players"].tap()
         XCTAssertTrue(app.buttons["player-count-2"].isSelected)
@@ -259,6 +264,7 @@ final class BeginnerReleaseTests: XCTestCase {
         chooseLanguage("korean", in: app)
         XCTAssertTrue(app.tabBars.buttons["설정"].isSelected)
         app.tabBars.buttons["배우기"].tap()
+        app.openStudy()
         app.buttons["learn-continue"].tap()
         XCTAssertTrue(app.firstLessonChoice.waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["1/3"].exists)
@@ -271,6 +277,7 @@ final class BeginnerReleaseTests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.tabBars.buttons["Learn"].waitForExistence(timeout: 15))
         app.tabBars.buttons["Learn"].tap()
+        app.openStudy()
         app.buttons["learn-continue"].tap()
         XCTAssertTrue(app.firstLessonChoice.waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["1/3"].exists)
@@ -280,6 +287,7 @@ final class BeginnerReleaseTests: XCTestCase {
     func testLearningPathAndHeadsUpExerciseKeepBackNavigation() {
         let app = app()
         app.launch()
+        app.openStudy()
         XCTAssertTrue(app.buttons["lesson-u1-showdown"].waitForExistence(timeout: 15))
 
         app.tabBars.buttons["Play"].tap()
@@ -348,6 +356,7 @@ final class BeginnerReleaseTests: XCTestCase {
         app.terminate()
         app.launchEnvironment = ["GT_TEST_STORE_ID": storeID, "GT_TEST_FIRST_LESSON": "0"]
         app.launch()
+        app.openStudy()
         XCTAssertTrue(app.buttons["learn-continue"].waitForExistence(timeout: 15))
         app.buttons["learn-continue"].tap()
         XCTAssertTrue(app.staticTexts[answerID].waitForExistence(timeout: 5))
@@ -455,6 +464,7 @@ final class BeginnerReleaseTests: XCTestCase {
         app.launchEnvironment = ["GT_TEST_STORE_ID": storeID, "GT_TEST_FIRST_LESSON": "0",
                                  "GT_DEMO_LEVEL": "playRegularly"]
         app.launch()
+        app.openStudy()
         XCTAssertTrue(app.buttons["learn-continue"].waitForExistence(timeout: 15))
         app.buttons["learn-continue"].tap()
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "43")).firstMatch.waitForExistence(timeout: 5))
@@ -466,7 +476,7 @@ final class BeginnerReleaseTests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.tabBars.buttons["Play"].waitForExistence(timeout: 15))
         app.tabBars.buttons["Play"].tap()
-        app.buttons["play-quick"].tap()
+        app.buttons["play-custom"].tap()
         XCTAssertTrue(app.buttons["game-length-quick"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["game-length-quick"].isSelected)
         XCTAssertEqual(app.staticTexts["game-length-detail"].label,
@@ -566,7 +576,7 @@ final class BeginnerReleaseTests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.tabBars.buttons["Play"].waitForExistence(timeout: 15))
         app.tabBars.buttons["Play"].tap()
-        app.buttons["play-quick"].tap()
+        app.buttons["play-custom"].tap()
         XCTAssertTrue(app.buttons["table-start"].waitForExistence(timeout: 5))
         app.buttons["table-start"].tap()
         let close = app.buttons["free-info-close"]
@@ -714,6 +724,7 @@ final class BeginnerReleaseTests: XCTestCase {
         let app = app()
         app.launchEnvironment["GT_DEMO_TAB"] = "path"
         app.launch()
+        app.openStudy()
         let lesson = app.buttons["lesson-u2-callFold"]
         let challenge = app.buttons["lesson-u2-boss"]
         XCTAssertTrue(lesson.waitForExistence(timeout: 15))

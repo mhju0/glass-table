@@ -290,6 +290,57 @@ struct FeltBackground: View {
     }
 }
 
+/// D77: the felt colours only the table surface and the card back. It is set once at the
+/// root from the device preference and the saved progress; every other colour in the app
+/// ignores it.
+private struct TableFeltKey: EnvironmentKey { static let defaultValue = TableFelt.green }
+
+extension EnvironmentValues {
+    var tableFelt: TableFelt {
+        get { self[TableFeltKey.self] }
+        set { self[TableFeltKey.self] = newValue }
+    }
+}
+
+extension TableFelt {
+    /// The device preference. It never lives in the progress file.
+    static let storageKey = "tableFelt"
+
+    var feltColor: Color { Color(hex: shades.felt) }
+    var lightColor: Color { Color(hex: shades.light) }
+    var deepColor: Color { Color(hex: shades.deep) }
+    var hairlineColor: Color { Color(hex: shades.hairline) }
+    var railColor: Color { Color(hex: shades.rail) }
+    var seatLineColor: Color { Color(hex: shades.seatLine) }
+
+    func gradient(from start: UnitPoint = .topLeading, to end: UnitPoint = .bottomTrailing) -> LinearGradient {
+        LinearGradient(colors: [lightColor, feltColor, deepColor], startPoint: start, endPoint: end)
+    }
+}
+
+/// D77: the lesson-complete line "새 펠트가 열렸어요" names a felt once. Which felts were
+/// already told about is a device preference, like the choice itself, so no progress key
+/// is added. The first launch of a build that has felts records the felts already open as
+/// told, so a learner who qualified earlier is not greeted by an old unlock.
+enum FeltAnnouncements {
+    static let key = "tableFeltsAnnounced"
+
+    static func recordBaseline(in state: ProgressState, defaults: UserDefaults = .standard) {
+        guard defaults.object(forKey: key) == nil else { return }
+        defaults.set(TableFelt.unlocked(in: state).map(\.rawValue), forKey: key)
+    }
+
+    static func newlyOpened(in state: ProgressState, defaults: UserDefaults = .standard) -> [TableFelt] {
+        let told = Set(defaults.stringArray(forKey: key) ?? [])
+        return TableFelt.unlocked(in: state).filter { !told.contains($0.rawValue) }
+    }
+
+    static func markTold(in state: ProgressState, defaults: UserDefaults = .standard) {
+        let told = Set(defaults.stringArray(forKey: key) ?? []).union(TableFelt.unlocked(in: state).map(\.rawValue))
+        defaults.set(told.sorted(), forKey: key)
+    }
+}
+
 extension Color {
     init(hex: UInt32) {
         self.init(.sRGB,

@@ -13,6 +13,8 @@ struct PlayView: View {
     /// The game length setup opens with: the row that was tapped.
     @State private var setupQuick = true
     @State private var setupTable: PracticeTableState?
+    /// D75: only "New game" and the open game's own new-table action carry the game over.
+    @State private var setupPrefills = true
     @State private var returnToTableAfterSetup = false
     @State private var showStyles = false
     @State private var showGraded = false
@@ -107,8 +109,8 @@ struct PlayView: View {
                         continueRow(table, emphasized: !hasReplayToResume)
                     }
                 }
-                sectionHeader(language.text("새 테이블 시작", "Start a new table"))
                 if let table, !table.isGameOver {
+                    sectionHeader(language.text("새 테이블 시작", "Start a new table"))
                     row(title: language.text("새 테이블 만들기", "Set up a new table"),
                         detail: language.text("시작하기 전까지 하던 게임을 이어갈 수 있어요.",
                                               "Your current game stays available until the new table starts."),
@@ -117,21 +119,14 @@ struct PlayView: View {
                     }
                     .disabled(model.saveError != nil)
                 } else {
-                    VStack(spacing: 0) {
-                        if table?.isGameOver != true {
-                            row(title: language.text("빠른 게임", "Quick game"),
-                                detail: language.text("각자 \(TableSetupView.quickStack)칩으로 최대 \(TableSetupView.quickHands)핸드를 해요.",
-                                                      "\(TableSetupView.quickStack) chips each, up to \(TableSetupView.quickHands) hands."),
-                                id: "play-quick", featured: !hasReplayToResume,
-                                open: { startNewTable(quick: true) }) { PlayGlyph(kind: .quick) }
-                                .disabled(model.saveError != nil)
-                        }
-                        row(title: language.text("긴 테이블", "Long table"),
-                            detail: language.text("각자 100칩. 그만할 때까지 계속해요. 선택은 채점하지 않아요.",
-                                                  "100 chips each. Play until you stop. Choices aren't graded."),
-                            id: "play-long", open: { startNewTable(quick: false) }) { PlayGlyph(kind: .long) }
-                            .disabled(model.saveError != nil)
-                    }
+                    quickStartBlock(showPreview: table == nil)
+                    sectionHeader(table?.isGameOver == true ? language.text("새 테이블 시작", "Start a new table")
+                                                           : language.text("다른 방법", "Other ways to play"))
+                    row(title: language.text("긴 테이블", "Long table"),
+                        detail: language.text("각자 100칩. 그만할 때까지 계속해요. 선택은 채점하지 않아요.",
+                                              "100 chips each. Play until you stop. Choices aren't graded."),
+                        id: "play-long", open: { startNewTable(quick: false, prefills: false) }) { PlayGlyph(kind: .long) }
+                        .disabled(model.saveError != nil)
                 }
                 row(title: language.text("1:1 채점 연습", "Graded 1:1 practice"),
                     detail: language.text("선택마다 평가를 받아요. 레슨 기록과는 따로 세요.",
@@ -156,7 +151,7 @@ struct PlayView: View {
         .gtTabBarClearance()
         .navigationDestination(isPresented: $showSetup) {
             TableSetupView(epoch: epoch ?? model.epoch, quick: setupQuick, replacing: setupTable,
-                           returnsToTable: returnToTableAfterSetup) {
+                           prefills: setupPrefills, returnsToTable: returnToTableAfterSetup) {
                 returnToTableAfterSetup = false
                 var instant = Transaction()
                 instant.disablesAnimations = true
@@ -217,6 +212,13 @@ struct PlayView: View {
                 Self.demoTableOpened = true
                 configureQuickReview(stopAtHand: hands)
             }
+            // A quick game played to its end: Play shows the finished card with "New game".
+            if ProcessInfo.processInfo.environment["GT_DEMO_PLAY_FINISHED"] != nil,
+               ProcessInfo.processInfo.environment["GT_TEST_STORE_ID"].flatMap(UUID.init(uuidString:)) != nil,
+               !Self.demoTableOpened {
+                Self.demoTableOpened = true
+                configureQuickReview()
+            }
             if ProcessInfo.processInfo.environment["GT_DEMO_PRACTICE"] != nil {
                 if ProcessInfo.processInfo.environment["GT_DEMO_QUICK_REVIEW"] == "1",
                    ProcessInfo.processInfo.environment["GT_TEST_STORE_ID"].flatMap(UUID.init(uuidString:)) != nil {
@@ -236,7 +238,13 @@ struct PlayView: View {
                     } else {
                         let players = environment["GT_DEMO_PLAYERS"].flatMap(Int.init) ?? 4
                         let styles = Array([Archetype.tag, .station, .lag].prefix(max(1, min(3, players - 1))))
-                        perform { try model.startTable(seed: 97, styles: styles, expectedEpoch: model.epoch) }
+                        let hidden = environment["GT_DEMO_HIDDEN_STYLES"] != nil
+                        perform {
+                            try model.startTable(seed: 97, styles: styles,
+                                                 startingStack: hidden ? TableSetupView.quickStack : nil,
+                                                 handLimit: hidden ? TableSetupView.quickHands : nil,
+                                                 hidingStyles: hidden, expectedEpoch: model.epoch)
+                        }
                     }
                 }
                 showTable = model.state.tableState != nil
@@ -287,7 +295,9 @@ struct PlayView: View {
         }
         do {
             if model.state.tableState == nil {
-                guard try model.startTable(seed: 97, styles: [.tag, .station, .lag],
+                let players = ProcessInfo.processInfo.environment["GT_DEMO_PLAYERS"].flatMap(Int.init) ?? 4
+                guard try model.startTable(seed: 97,
+                    styles: Array([Archetype.tag, .station, .lag].prefix(max(1, min(3, players - 1)))),
                     startingStack: 40, handLimit: 10, expectedEpoch: model.epoch) else { return }
             }
             for _ in 0..<200 {
@@ -342,6 +352,18 @@ struct PlayView: View {
             Text(FreeTableWords.standing(table, language: language) + " · " + language.text(
                 "\(table.handNumber + 1)핸드", table.handNumber == 0 ? "1 hand" : "\(table.handNumber + 1) hands"))
                 .font(GT.body(15)).foregroundStyle(GT.inkSecondary)
+            // D75: the game is over, so every hidden style is named.
+            VStack(alignment: .leading, spacing: 2) {
+                Text(language.text("상대 스타일", "Opponent styles"))
+                    .font(GT.semibold(13)).foregroundStyle(GT.inkSecondary)
+                ForEach(table.computerSeats, id: \.seat) { entry in
+                    Text("\(FreeTableWords.seatName(entry.seat, language: language)): \(entry.style.beginnerTitle(in: language))")
+                        .font(GT.body(14))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("play-finished-styles")
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 8) { finishedActions }
                     .fixedSize(horizontal: true, vertical: false)
@@ -361,7 +383,9 @@ struct PlayView: View {
 
     private var finishedActions: some View {
         Group {
-            Button(language.text("새 게임", "New game")) { startNewTable(quick: true) }
+            Button(language.text("새 게임", "New game")) {
+                startNewTable(quick: model.state.tableState?.handLimit != nil)
+            }
                 .buttonStyle(GTOutlinedAction())
                 .accessibilityIdentifier("play-finished-new-game")
                 .disabled(model.saveError != nil)
@@ -375,8 +399,55 @@ struct PlayView: View {
         }
     }
 
-    private func startNewTable(quick: Bool) {
+    /// D75: a table to look at, one action, and a quieter way to set the table up yourself.
+    private func quickStartBlock(showPreview: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if showPreview { QuickTablePreview() }
+            quickStartButton
+            Button { startNewTable(quick: true, prefills: false) } label: {
+                Text(language.text("테이블 직접 만들기", "Set up a table"))
+                    .font(GT.semibold(15)).underline()
+                    .foregroundStyle(GT.onFelt)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(GTPress())
+            .disabled(model.saveError != nil)
+            .accessibilityIdentifier("play-custom")
+        }
+        .padding(.top, GT.Space.related)
+    }
+
+    private var quickStartButton: some View {
+        PrimaryCTAButton(title: language.text("빠른 게임 시작", "Start a quick game"),
+                         detail: language.text("각자 \(TableSetupView.quickStack)칩 · \(TableSetupView.quickHands)핸드 · 상대는 무작위",
+                                               "\(TableSetupView.quickStack) chips each · \(TableSetupView.quickHands) hands · random opponents"),
+                         action: quickStart)
+            .disabled(model.saveError != nil)
+            .accessibilityIdentifier("play-quick")
+    }
+
+    /// Three distinct random styles, 40 chips, ten hands; the styles stay hidden (D75).
+    private func quickStart() {
+        let current = model.state.tableState
+        let styles = Archetype.randomOpponents(seed: UInt64.random(in: 0..<UInt64.max))
+        do {
+            if try model.startTable(seed: UInt64.random(in: 0..<UInt64.max), styles: styles,
+                                    startingStack: TableSetupView.quickStack,
+                                    handLimit: TableSetupView.quickHands, hidingStyles: true,
+                                    replacing: current?.handID, expectedEpoch: epoch ?? model.epoch) {
+                replayFromStart = true
+                showTable = true
+            } else if model.saveError == nil {
+                failure = true
+            }
+        } catch { failure = true }
+    }
+
+    private func startNewTable(quick: Bool, prefills: Bool = true) {
         setupTable = model.state.tableState
+        setupPrefills = prefills
         setupQuick = quick
         showSetup = true
     }
@@ -500,6 +571,59 @@ struct PlayView: View {
     private func perform(_ operation: () throws -> Bool) {
         do { if try !operation(), model.saveError == nil { failure = true } }
         catch { failure = true }
+    }
+}
+
+/// A small table with three hidden opponents, so the first sight of Play is a table.
+private struct QuickTablePreview: View {
+    @Environment(\.learningLanguage) private var language
+    @Environment(\.tableFelt) private var tableFelt
+
+    var body: some View {
+        VStack(spacing: 10) {
+            HStack(spacing: 10) { seat(1); seat(2) }
+            HStack(spacing: 6) {
+                ChipStack()
+                Text(language.text("빠른 게임 · 4명", "Quick game · 4 players"))
+                    .font(GT.semibold(13)).foregroundStyle(GT.onTable)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            HStack(spacing: 10) { seat(3); seat(0) }
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity)
+        .background {
+            RoundedRectangle(cornerRadius: GT.Radius.panel, style: .continuous)
+                .fill(tableFelt.gradient())
+                .overlay(RoundedRectangle(cornerRadius: GT.Radius.panel, style: .continuous)
+                    .strokeBorder(tableFelt.railColor, lineWidth: 3))
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(language.text("네 명이 앉는 테이블. 상대 세 명의 스타일은 숨겨져 있어요.",
+                                          "A table for four. The three opponents' styles are hidden."))
+    }
+
+    private func seat(_ index: Int) -> some View {
+        let hero = index == 0
+        return VStack(alignment: .leading, spacing: 4) {
+            Text(FreeTableWords.seatName(index, language: language))
+                .font(GT.semibold(14)).foregroundStyle(hero ? Color(hex: 0x1D221F) : GT.onTable)
+                .fixedSize(horizontal: false, vertical: true)
+            if hero {
+                HStack(spacing: 3) {
+                    PlayingCardView(card: Card(rank: 2, suit: 0), size: 34, faceDown: true)
+                    PlayingCardView(card: Card(rank: 2, suit: 0), size: 34, faceDown: true)
+                }
+            } else {
+                Text("?").font(GT.semibold(13)).foregroundStyle(GT.tableStatus)
+                    .padding(.horizontal, 10).padding(.vertical, 2)
+                    .overlay(Capsule().strokeBorder(tableFelt.seatLineColor, lineWidth: 1))
+            }
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
+        .background(hero ? Color(hex: 0xF3EDE0) : tableFelt.deepColor,
+                    in: RoundedRectangle(cornerRadius: GT.Radius.control, style: .continuous))
     }
 }
 

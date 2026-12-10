@@ -14,6 +14,8 @@ struct RecordsView: View {
     @State private var detailsExpanded = false
     var onContinue: () -> Void = {}
     var onOpenReview: () -> Void = {}
+    /// Inside the 기술 segment of Records: no title, scroll view or back button of its own.
+    var embedded = false
     @State private var replay: Concept?
     @State private var replaySeed: UInt64 = 0
     @State private var selectedPracticeConcept: Concept?
@@ -25,46 +27,19 @@ struct RecordsView: View {
     }
 
     var body: some View {
-        ScrollView {
-            TimelineView(.everyMinute) { _ in
-                let _ = clockRefresh
-                let now = Date()
-                VStack(alignment: .leading, spacing: GT.Space.section) {
-                    Text(language.text("활동과 자세한 기록", "Activity and details"))
-                        .font(GT.title(30))
-                        .foregroundStyle(GT.onFelt)
-                        .accessibilityAddTraits(.isHeader)
-                        .fixedSize(horizontal: false, vertical: true)
-                    ProgressSummaryView(overview: ProgressOverview(state: model.state, now: now, calendar: .current),
-                                        onContinue: onContinue, onOpenReview: onOpenReview)
-                    DisclosureGroup(isExpanded: $detailsExpanded) {
-                        VStack(alignment: .leading, spacing: GT.Space.section) {
-                            practiceCard(now: now)
-                            styleCard
-                            calibrationCard
-                            evLossCard
-                            if studied.isEmpty { emptyState } else { conceptList(now: now) }
-                        }.padding(.top, 12)
-                    } label: {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(language.text("더 살펴볼 곳", "Where to look next"))
-                            Text(language.text("목표 안 비율, 테이블 습관", "On target, table habits"))
-                                .font(GT.body(12)).foregroundStyle(GT.onFeltSecondary)
-                        }
-                        .fixedSize(horizontal: false, vertical: true)
-                    }
-                    .font(GT.semibold(16)).tint(GT.onFelt)
-                    .accessibilityIdentifier("records-details")
-                }
-                .padding(.horizontal, GT.Space.edge)
+        Group {
+            if embedded {
+                content
+            } else {
+                ScrollView { content }
+                    .gtTabBarClearance()
+                    .background(FeltBackground())
+                    .gtChrome(leading: {
+                        ChromeButton.back(language.text("기록으로", "Back to Records")) { dismiss() }
+                            .accessibilityIdentifier("activity-back")
+                    })
             }
         }
-        .gtTabBarClearance()
-        .background(FeltBackground())
-        .gtChrome(leading: {
-            ChromeButton.back(language.text("학습 기록으로", "Back to Progress")) { dismiss() }
-                .accessibilityIdentifier("activity-back")
-        })
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { clockRefresh += 1 }
         }
@@ -102,6 +77,43 @@ struct RecordsView: View {
                 })
             }
             .gtSheetSurface()
+        }
+    }
+
+    private var content: some View {
+        TimelineView(.everyMinute) { _ in
+            let _ = clockRefresh
+            let now = Date()
+            VStack(alignment: .leading, spacing: GT.Space.section) {
+                if !embedded {
+                    Text(language.text("기록", "Records"))
+                        .font(GT.title(30))
+                        .foregroundStyle(GT.onFelt)
+                        .accessibilityAddTraits(.isHeader)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                ProgressSummaryView(overview: ProgressOverview(state: model.state, now: now, calendar: .current),
+                                    onContinue: onContinue, onOpenReview: onOpenReview)
+                DisclosureGroup(isExpanded: $detailsExpanded) {
+                    VStack(alignment: .leading, spacing: GT.Space.section) {
+                        practiceCard(now: now)
+                        styleCard
+                        calibrationCard
+                        evLossCard
+                        if studied.isEmpty { emptyState } else { conceptList(now: now) }
+                    }.padding(.top, 12)
+                } label: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(language.text("더 살펴볼 곳", "Where to look next"))
+                        Text(language.text("목표 안 비율, 테이블 습관", "On target, table habits"))
+                            .font(GT.body(12)).foregroundStyle(GT.onFeltSecondary)
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                }
+                .font(GT.semibold(16)).tint(GT.onFelt)
+                .accessibilityIdentifier("records-details")
+            }
+            .padding(.horizontal, embedded ? 0 : GT.Space.edge)
         }
     }
 

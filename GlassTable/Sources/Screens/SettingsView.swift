@@ -13,6 +13,8 @@ struct SettingsView: View {
     @AppStorage(AppFeedback.hapticsKey) private var hapticsOn = true
     @State private var showGlossary = false
     @State private var showBackup = false
+    @State private var showTableLook = false
+    @AppStorage(TableFelt.storageKey) private var feltChoice = TableFelt.green.rawValue
     @AccessibilityFocusState(for: .voiceOver) private var glossaryButtonFocused: Bool
     @State private var showGuide = false
     @State private var showFirstLesson = false
@@ -45,6 +47,32 @@ struct SettingsView: View {
                     selection
                 }
                 .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                chevron
+            }
+        }
+        .frame(maxWidth: .infinity, minHeight: 44)
+        .multilineTextAlignment(.leading)
+        .contentShape(Rectangle())
+    }
+
+    private var tableLookRow: some View {
+        let title = Text(language.text("테이블 꾸미기", "Table look")).font(GT.semibold(15))
+        let value = Text(TableFelt.resolved(feltChoice, in: model.state).title(in: language))
+            .foregroundStyle(GT.inkSecondary)
+        let chevron = Image(systemName: "chevron.right")
+            .font(.system(size: 12, weight: .semibold))
+            .accessibilityHidden(true)
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: GT.Space.related) {
+                title.fixedSize()
+                Spacer(minLength: GT.Space.compact)
+                value.fixedSize()
+                chevron
+            }
+            HStack(spacing: GT.Space.related) {
+                VStack(alignment: .leading, spacing: 3) { title; value }
+                    .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
                 chevron
             }
@@ -98,6 +126,12 @@ struct SettingsView: View {
                     } label: {
                         preferenceRow(language.text("화면 모드", "Appearance"), appearance.title(in: language))
                     }.accessibilityIdentifier("settings-appearance")
+                    Divider()
+                    Button { showTableLook = true } label: {
+                        tableLookRow
+                    }
+                    .buttonStyle(GTPress())
+                    .accessibilityIdentifier("settings-table-look")
                 }
                 .font(GT.body(15)).foregroundStyle(GT.ink).tint(GT.ink)
                 .gtInset(GT.Space.card).gtCard()
@@ -217,6 +251,7 @@ struct SettingsView: View {
         // Apply the saved choice to Settings and its presented detail sheets.
         .preferredColorScheme(appearance.colorScheme)
         .navigationDestination(isPresented: $showBackup) { BackupRestoreView() }
+        .navigationDestination(isPresented: $showTableLook) { TableLookView() }
         .sheet(isPresented: $showGlossary, onDismiss: { glossaryButtonFocused = true }) { GlossaryView() }
         .sheet(isPresented: $showGuide) { NavigationStack { LearningGuideView() } }
         .sheet(isPresented: $showLicense) { NavigationStack { OpenSourceLicenseView() } }

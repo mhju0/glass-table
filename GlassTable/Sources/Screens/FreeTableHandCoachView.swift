@@ -327,7 +327,9 @@ struct FreeTableHandCoachView: View {
                                           "\(name) put in \(pressure.chips) chips.")
             }
         }
-        let style = table.computerSeats.first { $0.seat == pressure.seat }?.style
+        // A hidden style is never read out while the game is live (D75).
+        let hidden = model.isStyleHidden(seat: pressure.seat, in: table)
+        let style = hidden ? nil : table.computerSeats.first { $0.seat == pressure.seat }?.style
         switch pressure.label {
         case "fold": return language.text("\(KO.topic(name)) 포기했어요.", "\(name) folded.")
         case "check": return language.text("\(KO.topic(name)) 체크했어요. 강한 패라면 보통 벳했을 거예요.",
@@ -336,6 +338,7 @@ struct FreeTableHandCoachView: View {
                                           "\(name) called \(pressure.chips). They have something worth continuing with.")
         default:
             let amount = language.text("\(KO.topic(name)) \(pressure.chips)칩을 걸었어요.", "\(name) put in \(pressure.chips).")
+            if hidden, street != .preflop { return amount }
             guard street != .preflop, let style else {
                 return amount + " " + language.text("시작 패가 좋다는 뜻이에요.", "That says their starting hand is good.")
             }

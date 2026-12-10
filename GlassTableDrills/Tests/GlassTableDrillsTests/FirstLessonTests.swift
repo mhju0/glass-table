@@ -151,4 +151,10 @@ final class FirstLessonTests: XCTestCase {
         }
     }
 
+
+    func testTimePromiseMatchesTheRequiredComparisonCount() {
+        let questions = FirstLesson.requiredComparisons(seed: 1).count
+        XCTAssertEqual(questions, FirstLesson.Rule.allCases.count)
+        XCTAssertEqual(FirstLesson.estimatedMinutes, Int((Double(questions) * 45 / 60).rounded(.up)))
+    }
 }

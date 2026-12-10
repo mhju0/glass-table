@@ -142,10 +142,10 @@ final class BilingualConsistencyB20Tests: XCTestCase {
             Fixture(name: "opening-third", environment: ["GT_DEMO_FIRST_LESSON": "comparison-2"], ready: "firstLesson.question", pairedHeadingID: "firstLesson.heading", primaryActionID: "firstLesson.help"),
             Fixture(name: "opening-fourth", environment: ["GT_DEMO_FIRST_LESSON": "comparison-3"], ready: "firstLesson.question", pairedHeadingID: "firstLesson.heading", primaryActionID: "firstLesson.help"),
             Fixture(name: "opening-fifth", environment: ["GT_DEMO_FIRST_LESSON": "comparison-4"], ready: "firstLesson.question", pairedHeadingID: "firstLesson.heading", primaryActionID: "firstLesson.help"),
-            Fixture(name: "learn", environment: ["GT_DEMO_TAB": "learn"], ready: "lesson-u1-showdown", rootHeading: ["Learn", "배우기"]),
+            Fixture(name: "learn", environment: ["GT_DEMO_TAB": "learn"], ready: "learn-study", rootHeading: ["Learn", "배우기"]),
             Fixture(name: "play", environment: ["GT_DEMO_TAB": "play"], ready: "play-quick", rootHeading: ["Play", "플레이"]),
-            Fixture(name: "progress", environment: ["GT_DEMO_TAB": "progress"], ready: "progress-next", rootHeading: ["Progress", "학습 기록"]),
-            Fixture(name: "activity", environment: ["GT_DEMO_TAB": "activity"], ready: "records-details", rootHeading: ["Activity and details", "활동과 자세한 기록"]),
+            Fixture(name: "progress", environment: ["GT_DEMO_TAB": "progress"], ready: "progress-next", rootHeading: ["Records", "기록"]),
+            Fixture(name: "activity", environment: ["GT_DEMO_TAB": "activity"], ready: "records-details", rootHeading: ["Records", "기록"]),
             Fixture(name: "settings", environment: ["GT_DEMO_SETTINGS": "1"], ready: "settings-language", rootHeading: ["Settings", "설정"]),
             Fixture(name: "showdown", environment: ["GT_DEMO_NODE": "u1-showdown"], ready: "drill-question-"),
             Fixture(name: "pot", environment: ["GT_DEMO_NODE": "u1-potMath", "GT_DEMO_POT_STATE": "question", "GT_DEMO_POT_PLAYERS": "4:4"], ready: "pot-table-replay"),
@@ -275,7 +275,7 @@ final class BilingualConsistencyB20Tests: XCTestCase {
         XCTAssertFalse(app.buttons["firstLesson.finish"].exists)
         XCTAssertFalse(app.buttons["firstLesson.preference"].exists)
         tap(app.buttons["firstLesson.skip"], app: app)
-        XCTAssertTrue(app.buttons["lesson-u1-showdown"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["learn-study"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.tabBars.firstMatch.exists)
         print("B20_AX_FLOW opening-show-me-checkpoint \(code) \(appearance) passed")
         app.terminate()

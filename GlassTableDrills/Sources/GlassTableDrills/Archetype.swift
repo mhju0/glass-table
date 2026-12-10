@@ -18,6 +18,12 @@ public enum Archetype: String, CaseIterable, Sendable {
 
     public static let allCases: [Archetype] = [.nit, .tag, .lag, .station, .maniac]
 
+    /// The computers of a quick-start table (D75): `count` distinct styles in a seeded order.
+    public static func randomOpponents(count: Int = 3, seed: UInt64) -> [Archetype] {
+        var rng = SplitMix64(seed: seed)
+        return Array(allCases.shuffled(using: &rng).prefix(count))
+    }
+
     /// Voluntarily put money in pot — everything it plays, raised or called.
     public var vpip: Double {
         switch self {

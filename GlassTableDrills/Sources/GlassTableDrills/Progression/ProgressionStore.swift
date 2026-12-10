@@ -170,6 +170,10 @@ public struct ProgressionStore {
                 upgraded.scheduleMasteryReview(for: progress, now: now)
             }
         }
+        // 22 → 23 adds `dailyHandDays` (D78); an older file has none, which reads as no
+        // solved daily hand.
+        // 21 → 22 adds the table's optional hidden-style keys (D75); an older file has none,
+        // which reads as a table whose styles are shown.
         // 16 → 17 adds the optional quest for the open Free Play table.
         // 19 → 20 adds `reviewHistory` and `replayReturn`; older files have neither,
         // and reviews closed before the upgrade cannot be rebuilt. A review still open
@@ -332,6 +336,11 @@ public struct ProgressionStore {
                       $0.handLimit > QuickPlaySession.maximumHandLimit || $0.hands.contains(where: \.usesKnockouts)
                   }
                   && !state.recentHands.contains { $0.rulesVersion == PracticeTableState.knockoutRulesVersion }),
+              state.schemaVersion >= 22 || (state.tableState?.usesHiddenStyleKeys != true
+                  && !state.quickPlaySessions.contains { $0.hands.contains(where: \.usesHiddenStyleKeys) }),
+              state.dailyHandDays.map({
+                  state.schemaVersion >= 23 && $0.count <= DailyHand.solvedDaysCap && $0 == Set($0).sorted()
+              }) ?? true,
               state.reviewHistory.map({
                   state.schemaVersion >= 20 && $0.count <= ProgressState.reviewHistoryCap && $0.allSatisfy { $0.isValid(schema: state.schemaVersion) }
               }) ?? true,

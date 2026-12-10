@@ -14,6 +14,12 @@ public enum FirstLesson {
         public let spot: ShowdownSpot
     }
 
+    /// Whole minutes the required comparisons take, about 45 seconds a question.
+    public static var estimatedMinutes: Int {
+        let questions = Rule.allCases.count
+        return max(1, (questions * 45 + 59) / 60)
+    }
+
     /// Rank and card-use changes provide transfer practice, rather than suit-only changes.
     public static func bank(for rule: Rule, version: Int = currentComparisonVersion) -> [ShowdownSpot] {
         precondition((1...currentComparisonVersion).contains(version))

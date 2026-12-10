@@ -319,6 +319,7 @@ final class WelcomeFirstFlowTests: XCTestCase {
         retrySave(in: app)
         XCTAssertTrue(app.buttons["unit-a-close"].waitForExistence(timeout: 10))
         tap("unit-a-close", in: app)
+        app.openStudy()
         XCTAssertTrue(app.buttons["lesson-u1-showdown"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["learn-resume-opening"].exists)
     }

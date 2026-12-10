@@ -320,11 +320,29 @@ private struct DrillExplainKey: EnvironmentKey {
     static let defaultValue: Concept? = nil
 }
 
+/// A reveal that ends its flow rather than moving to a next question (Today's hand):
+/// its own button words and one closing line above the button.
+struct DrillCompletion: Equatable {
+    let buttonTitle: String
+    let note: String
+    let noteIdentifier: String
+    let buttonIdentifier: String
+}
+
+private struct DrillCompletionKey: EnvironmentKey {
+    static let defaultValue: DrillCompletion? = nil
+}
+
 private struct DrillQuestionIDKey: EnvironmentKey {
     static let defaultValue = "unknown"
 }
 
 extension EnvironmentValues {
+    var drillCompletion: DrillCompletion? {
+        get { self[DrillCompletionKey.self] }
+        set { self[DrillCompletionKey.self] = newValue }
+    }
+
     fileprivate var glossaryTerm: String? {
         get { self[GlossaryTermKey.self] }
         set { self[GlossaryTermKey.self] = newValue }
@@ -420,6 +438,7 @@ struct DrillShell<Content: View, Sheet: View>: View {
     @State private var gradedBand: GradeBand?
     @State private var hasEvidenceStart = false
     @State private var explaining = false
+    @State private var showsHow = false
     let title: String
     let progressText: String
     /// The graded sheet opens folded to its verdict and Next, for a reveal whose
@@ -434,26 +453,7 @@ struct DrillShell<Content: View, Sheet: View>: View {
                 GeometryReader { geometry in
                     ScrollView {
                         VStack(alignment: .leading, spacing: GT.Space.section) {
-                            VStack(alignment: .leading, spacing: 10) {
-                                titleText.fixedSize(horizontal: false, vertical: true)
-                                stepLine
-                                HStack(alignment: .top, spacing: 16) {
-                                    if explainConcept != nil {
-                                        Button { explaining = true } label: {
-                                            ChromeGlyph(symbol: "info.circle")
-                                        }
-                                        .buttonStyle(GTPress())
-                                        .accessibilityLabel(language.text("개념 설명", "Explain this skill"))
-                                        .accessibilityIdentifier("drill-explain")
-                                    }
-                                    Text(progressText).font(GT.semibold(14).monospacedDigit())
-                                        .foregroundStyle(GT.onFeltSecondary)
-                                        .fixedSize(horizontal: false, vertical: true)
-                                        .frame(maxWidth: .infinity, alignment: .leading)
-                                        .accessibilityIdentifier("drill-question-\(questionID)")
-                                }
-                            }.padding(.bottom, 12)
-                            if let hintConcept { CompactLessonCue(concept: hintConcept) }
+                            header.padding(.bottom, 0)
                             content().frame(maxWidth: .infinity, alignment: .leading)
                             VStack(alignment: .leading, spacing: GT.Space.related) { sheet() }
                                 .padding(GT.Space.sheet).frame(maxWidth: .infinity, alignment: .leading)
@@ -471,12 +471,11 @@ struct DrillShell<Content: View, Sheet: View>: View {
                     ScrollView {
                         VStack(alignment: .leading, spacing: GT.Space.related) {
                             let revealFirst = foldsOnReveal && gradedBand != nil
+                            let _ = revealFirst
                             header
-                            if let hintConcept, !revealFirst { CompactLessonCue(concept: hintConcept) }
                             content()
                             // A new river can wrap the comparison onto another line.
                             Color.clear.frame(height: revealFirst ? GT.Space.section : 1).id(Self.contentEnd)
-                            if let hintConcept, revealFirst { CompactLessonCue(concept: hintConcept) }
                         }.padding(.horizontal, 18).padding(.bottom, 24)
                     }
                     .accessibilityIdentifier("drill-content-scroll")
@@ -516,15 +515,67 @@ struct DrillShell<Content: View, Sheet: View>: View {
         gradedBand.map { "graded-sheet-\($0)" } ?? "answer-sheet"
     }
 
-    /// The title stays on one line beside the explain button and counter when it fits.
-    /// Otherwise it takes a full row, so a large text size wraps it between words.
+    /// Two rows (F08): progress with its n/N, then the title with the info and how-to icons.
+    /// The how-to panel opens under them.
     private var header: some View {
         VStack(alignment: .leading, spacing: 10) {
-            titleText.fixedSize(horizontal: false, vertical: true)
+            progressRow
+            if dynamicTypeSize.isAccessibilitySize {
+                titleText.fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: 16) { iconButtons }
+            } else {
+                HStack(alignment: .top, spacing: 12) {
+                    titleText.fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 8)
+                    iconButtons
+                }
+            }
             stepLine
-            HStack(alignment: .center, spacing: 16) { headerControls }
+            if let hintConcept { CompactLessonCue(concept: hintConcept, external: $showsHow) }
         }
         .padding(.bottom, 12)
+    }
+
+    /// "2/5" draws as segments with the count beside them; other text stands alone.
+    private var progressFraction: (number: Int, total: Int)? {
+        let parts = progressText.split(separator: "/")
+        guard parts.count == 2, let number = Int(parts[0]), let total = Int(parts[1]),
+              total > 0, (1...total).contains(number) else { return nil }
+        return (number, total)
+    }
+
+    private var progressRow: some View {
+        HStack(spacing: 12) {
+            if let fraction = progressFraction {
+                let done = fraction.number - 1 + (gradedBand != nil ? 1 : 0)
+                LessonProgressSegments(total: fraction.total, current: fraction.number - 1,
+                                       completed: Set(0..<min(fraction.total, done)))
+            }
+            Text(progressText).font(GT.semibold(14).monospacedDigit())
+                .foregroundStyle(GT.onFeltSecondary)
+                .fixedSize(horizontal: progressFraction != nil, vertical: true)
+                .accessibilityIdentifier("drill-question-\(questionID)")
+            if progressFraction == nil { Spacer(minLength: 0) }
+        }
+        .frame(minHeight: 20)
+    }
+
+    @ViewBuilder private var iconButtons: some View {
+        if explainConcept != nil {
+            Button { explaining = true } label: { ChromeGlyph(symbol: "info.circle") }
+                .buttonStyle(GTPress())
+                .accessibilityLabel(language.text("개념 설명", "Explain this skill"))
+                .accessibilityIdentifier("drill-explain")
+        }
+        if hintConcept != nil {
+            Button {
+                withAnimation(reduceMotion ? nil : GT.Motion.change) { showsHow.toggle() }
+            } label: { ChromeGlyph(symbol: "lightbulb") }
+                .buttonStyle(GTPress())
+                .accessibilityLabel(language.text("푸는 방법", "How to work it out"))
+                .accessibilityValue(showsHow ? language.text("펼침", "Expanded") : language.text("접힘", "Collapsed"))
+                .accessibilityIdentifier("drill-howto")
+        }
     }
 
     /// What is new at this step (D53), above the first step only.
@@ -543,25 +594,6 @@ struct DrillShell<Content: View, Sheet: View>: View {
                 GlossaryChip(term: term).accessibilityIdentifier("drill-term-lookup")
             }
         }
-    }
-
-    @ViewBuilder private var headerControls: some View {
-        if explainConcept != nil {
-            Button { explaining = true } label: {
-                ChromeGlyph(symbol: "info.circle")
-            }
-            .buttonStyle(GTPress())
-            // The 44 pt target overhangs the row, so the row is as tall as the title
-            // whether or not this button is shown.
-
-            .accessibilityLabel(language.text("개념 설명", "Explain this skill"))
-            .accessibilityIdentifier("drill-explain")
-        }
-        Spacer(minLength: 12)
-        Text(progressText).font(GT.semibold(14).monospacedDigit())
-            .foregroundStyle(GT.onFeltSecondary)
-            .fixedSize()
-            .accessibilityIdentifier("drill-question-\(questionID)")
     }
 
     private var localizedTitle: String {
@@ -584,6 +616,7 @@ private struct RevealSheet: View {
     @Environment(\.drillQuestionID) private var questionID
     @Environment(\.glossaryTerm) private var term
     @Environment(\.drillCommit) private var onCommit
+    @Environment(\.drillCompletion) private var completion
     @Environment(\.revealCollapsed) private var collapsed
     @Environment(ProgressionModel.self) private var model
     @Environment(\.simpleQuestions) private var simple
@@ -605,6 +638,12 @@ private struct RevealSheet: View {
                              openerEquityPct: interval?.truth, language: language, namesRange: !simple)
     }
 
+    static func firstSentence(_ text: String) -> String {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let end = trimmed.range(of: #"[.!?](\s|$)"#, options: .regularExpression) else { return trimmed }
+        return String(trimmed[..<end.upperBound]).trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
     private var positionLabels: (mine: String, correct: String)? {
         guard let replayContext, replayContext.concept == .position else { return nil }
         let spot = PositionSpotGenerator.spot(baseSeed: replayContext.seed, index: replayContext.index,
@@ -620,6 +659,14 @@ private struct RevealSheet: View {
                             practiceFeedbackTitle($0.concept, band: band, language: language)
                        },
                        correctTitle: correctTitle)
+            if collapsed, band == .spotOn, let why = reveal?.why, !why.isEmpty {
+                // A folded correct reveal still says why, in one line (F09).
+                Text(Self.firstSentence(why))
+                    .font(GT.body(15)).foregroundStyle(GT.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityIdentifier("reveal-why-line")
+            }
             if !collapsed {
                 // A showdown's why is the sentence under the best-five rows; saying it
                 // again here only repeats it.
@@ -643,9 +690,17 @@ private struct RevealSheet: View {
                 }
                 .accessibilityIdentifier("drill-worked-example")
             }
-            PrimaryCTAButton(title: language.text("다음 문제", "Next question"), action: onNext)
+            if let completion {
+                Text(completion.note)
+                    .font(GT.semibold(15)).foregroundStyle(GT.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityIdentifier(completion.noteIdentifier)
+            }
+            PrimaryCTAButton(title: completion?.buttonTitle ?? language.text("다음 문제", "Next question"),
+                             action: onNext)
                 .disabled(!saved)
-                .accessibilityIdentifier("drill-completion-\(questionID)")
+                .accessibilityIdentifier(completion?.buttonIdentifier ?? "drill-completion-\(questionID)")
             if !saved {
                 SecondaryCTAButton(title: language.text("저장 다시 시도", "Retry saving")) {
                     model.retrySave()

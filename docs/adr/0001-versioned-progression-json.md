@@ -227,3 +227,22 @@ finished set's independent, assisted and retry counts into `priorPairLessonAnswe
 before replacing it. Older attempts already overwritten have only their saved best
 score. An optional replay now persists its own single-question scope. The loader
 preserves the original bytes before upgrading and rejects these meanings in older files.
+
+## Schema 22 · Hidden table styles
+
+A Quick Game dealt by Quick start hides each computer's style until the learner taps its
+seat (D75). `PracticeTableState` gains two optional keys: `stylesStartHidden` and
+`revealedStyleSeats`. An older file has neither, which reads as a table whose styles are
+shown, so saved games and custom tables look as before. Both keys are omitted unless a
+game starts hidden. The archive copies a revealed seat into the active session snapshot so
+the saved table and its archived hand stay equal. The loader preserves the original bytes
+before upgrading and rejects the keys in older files.
+
+## Schema 23 · Daily hand days
+
+Today's hand (D78) is one call-or-fold spot dealt from the date. `ProgressState` gains one
+optional key, `dailyHandDays`: the days whose hand was answered, ascending, at most 60.
+It stores the day only. The answer is not graded into skills, mastery or spaced review.
+An older file has no key, which reads as no solved day. The loader preserves the original
+bytes before upgrading and rejects the key in files older than 23, and in a list that is
+over 60, repeated or out of order.

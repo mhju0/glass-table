@@ -7,6 +7,7 @@ final class AdvancedElectiveFlowTests: XCTestCase {
 
     func testBothElectivesOpenFromLearn() {
         let app = launch(nil, language: .english)
+        app.openStudy()
         let browse = app.buttons["learn-elective-lessons"]
         app.reveal(browse, "Browse elective lessons")
         browse.tap()

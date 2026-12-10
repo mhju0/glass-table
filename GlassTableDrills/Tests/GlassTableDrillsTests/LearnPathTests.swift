@@ -369,4 +369,16 @@ final class LearnPathTests: XCTestCase {
             XCTAssertTrue(progress.apply(action))
         }
     }
+
+    func testEveryPathLessonHasAnOutcomeInBothLanguages() {
+        for unit in LearnPathUnit.path {
+            for lesson in unit.lessons {
+                for language in [LearningLanguage.korean, .english] {
+                    XCTAssertFalse(lesson.outcome(in: language).isEmpty, "\(lesson.id) \(language)")
+                }
+                XCTAssertGreaterThanOrEqual(lesson.estimatedMinutes, 1)
+            }
+        }
+        XCTAssertEqual(LearnLessonOutcomes.table.count, LearnPathUnit.path.reduce(0) { $0 + $1.lessons.count })
+    }
 }

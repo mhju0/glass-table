@@ -82,6 +82,9 @@ struct NodeSessionView: View {
     @State private var pendingDraft: PendingDraftWrite?
     @State private var explaining = false
     @State private var showdownPractice: ShowdownKickerPractice?
+    /// Stages when the lesson opened, to show what rose by its end.
+    @State private var tiersAtStart: [Concept: MasteryTier]?
+    @State private var showsMarks = false
 
     private var questionReadyAt: TimeInterval? {
         get { timing.startedAt }
@@ -140,6 +143,9 @@ struct NodeSessionView: View {
         })
         .onAppear {
             if sessionEpoch == nil { sessionEpoch = model.epoch }
+            if tiersAtStart == nil {
+                tiersAtStart = Dictionary(uniqueKeysWithValues: Concept.allCases.map { ($0, model.record(for: $0).tier) })
+            }
             guard sessionSeed == nil else { return }
             if let savedSession {
                 restore(savedSession)
@@ -438,11 +444,15 @@ struct NodeSessionView: View {
             restore(updated)
         })
         .safeAreaInset(edge: .top, spacing: 0) {
-            LessonProgressSegments(total: itemCount, current: index,
-                                   completed: Set(0..<(savedSession?.answers.count ?? 0)))
-                .padding(.horizontal, GT.Space.edge)
-                .padding(.vertical, GT.Space.compact)
-                .background(GT.felt)
+            // The drill header draws its own segments beside the count (F08); only the
+            // one-off "once more, with the hint" question keeps this bar.
+            if isHelpedQuestion {
+                LessonProgressSegments(total: itemCount, current: index,
+                                       completed: Set(0..<(savedSession?.answers.count ?? 0)))
+                    .padding(.horizontal, GT.Space.edge)
+                    .padding(.vertical, GT.Space.compact)
+                    .background(GT.felt)
+            }
         }
         .task(id: "\(savedSession?.id ?? ""):\(index):\(savedSession?.phase.rawValue ?? "")") {
             guard questionReadyAt == nil else { return }
@@ -469,6 +479,11 @@ struct NodeSessionView: View {
                     .font(GT.title(24)).foregroundStyle(GT.onFelt)
                 Text(learningNodeTitle(node, language: language))
                     .font(GT.title(20)).foregroundStyle(GT.onFelt)
+                if passed {
+                    if !completionOutcome.isEmpty || !stageRises.isEmpty {
+                        CompletionHeader(outcome: completionOutcome, rises: stageRises)
+                    }
+                }
                 Text(summaryDetail(right: right, passed: passed, passedBefore: passedBefore))
                     .font(GT.body(16)).foregroundStyle(GT.onFeltSecondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -478,11 +493,21 @@ struct NodeSessionView: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("summary-missed")
                 }
-                VStack(alignment: .leading, spacing: 6) {
-                    ForEach(Array(marks.enumerated()), id: \.offset) { ordinal, mark in
-                        markRow(mark, ordinal: ordinal)
+                DisclosureGroup(isExpanded: $showsMarks) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        ForEach(Array(marks.enumerated()), id: \.offset) { ordinal, mark in
+                            markRow(mark, ordinal: ordinal)
+                        }
                     }
+                    .padding(.top, 6)
+                } label: {
+                    Text(language.text("문제별 결과 보기", "See each question"))
+                        .font(GT.semibold(16)).foregroundStyle(GT.onFelt)
+                        .frame(minHeight: 44, alignment: .leading)
                 }
+                .tint(GT.onFelt)
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("summary-marks-toggle")
                 Text(language.text("푼 답은 기록과 복습에 그대로 남아요.",
                                    "Your answers still count in Records and reviews."))
                     .font(GT.body(14)).foregroundStyle(GT.onFeltSecondary)
@@ -585,6 +610,32 @@ struct NodeSessionView: View {
         }
         .sheet(item: $showdownPractice) { practice in
             ShowdownKickerPracticeView(spot: practice.spot)
+        }
+    }
+
+    /// The sentence under "이제 할 수 있어요". A node lesson has no authored outcome, so it
+    /// names the skill it taught.
+    private var completionOutcome: String {
+        // Node lessons have no authored outcome; their skill names are questions, which
+        // would read oddly after "You can now". The header then shows only stage rises.
+        Curriculum.taughtConcept(of: node) == nil
+            ? language.text("여러 기술을 섞어 써 봤어요.", "You used several skills together.")
+            : ""
+    }
+
+    /// Skills whose stage rose since the lesson opened.
+    private var stageRises: [StageRise] {
+        #if DEBUG
+        if ProcessInfo.processInfo.environment["GT_DEMO_SESSION_TIER"] != nil {
+            return [StageRise(concept: Curriculum.taughtConcept(of: node) ?? .potOdds, from: .attempted, to: .familiar)]
+        }
+        #endif
+        guard let before = tiersAtStart else { return [] }
+        return Curriculum.concepts(of: node).reduce(into: [StageRise]()) { rises, concept in
+            let now = model.record(for: concept).tier
+            if let old = before[concept], now > old, !rises.contains(where: { $0.concept == concept }) {
+                rises.append(StageRise(concept: concept, from: old, to: now))
+            }
         }
     }
 
@@ -1353,7 +1404,6 @@ struct ReviewSessionView: View {
     }
 
     private var summary: some View {
-        let topics = queue.map { skillNames($0, language: language).lead }
         return ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 Text(queue.isEmpty
@@ -1362,10 +1412,21 @@ struct ReviewSessionView: View {
                     .font(GT.title(24)).foregroundStyle(GT.onFelt)
                 Text(queue.isEmpty
                      ? language.text("지금 복습할 개념이 없어요.", "No skills are due right now.")
-                     : language.text("\(topics.joined(separator: " · ")) 복습을 했어요. 다른 상황에서도 다시 만나봐요.",
-                                     "You revisited \(topics.joined(separator: " · ").lowercased()). Try these topics in another spot anytime."))
-                    .font(GT.body(13)).foregroundStyle(GT.onFeltSecondary)
+                     : language.text("복습한 기술 \(queue.count)개예요.",
+                                     "\(queue.count) \(queue.count == 1 ? "skill" : "skills") reviewed."))
+                    .font(GT.body(15)).foregroundStyle(GT.onFeltSecondary)
                     .fixedSize(horizontal: false, vertical: true)
+                if !queue.isEmpty {
+                    VStack(alignment: .leading, spacing: 0) {
+                        ForEach(Array(queue.enumerated()), id: \.offset) { position, concept in
+                            reviewResultRow(concept)
+                            if position < queue.count - 1 { Divider().overlay(GT.border) }
+                        }
+                    }
+                    .padding(GT.Space.card)
+                    .background(GT.glass, in: RoundedRectangle(cornerRadius: GT.Radius.panel, style: .continuous))
+                    .accessibilityIdentifier("review-results")
+                }
                 PrimaryCTAButton(title: language.text("학습으로 돌아가기", "Back to Learn")) {
                     if let savedSession, savedSession.phase == .finished {
                         guard model.dismissFinishedReviewSession(sessionID: savedSession.id,
@@ -1379,6 +1440,38 @@ struct ReviewSessionView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
     }
+
+    /// One reviewed skill: how it went and when it is due again (F12).
+    private func reviewResultRow(_ concept: Concept) -> some View {
+        let right = outcomes[concept] == .spotOn
+        let helped = helpedConcepts.contains(concept)
+        let result = helped ? language.text("힌트와 함께", "With the hint")
+            : right ? language.text("맞힘", "Right") : language.text("틀림", "Wrong")
+        let symbol = helped ? "questionmark.circle.fill" : right ? "checkmark.circle.fill" : "xmark.circle.fill"
+        let ink = helped ? GT.onFeltSecondary : right ? GTBand.spotOnInk : GTBand.offInk
+        let due = model.record(for: concept).review.due.flatMap { $0 > Date() ? $0 : nil }.map {
+            language.text("다음 복습: \($0.formatted(Self.dueStyle.locale(Locale(identifier: "ko"))))",
+                          "Next review: \($0.formatted(Self.dueStyle.locale(Locale(identifier: "en"))))")
+        }
+        return VStack(alignment: .leading, spacing: 2) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Image(systemName: symbol).foregroundStyle(ink).accessibilityHidden(true)
+                Text(skillNames(concept, language: language).lead).font(GT.semibold(16)).foregroundStyle(GT.onFelt)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 8)
+                Text(result).font(GT.title(15)).foregroundStyle(ink)
+            }
+            if let due {
+                Text(due).font(GT.body(14)).foregroundStyle(GT.onFeltSecondary)
+                    .padding(.leading, 28)
+            }
+        }
+        .padding(.vertical, 10)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("review-result-\(concept.rawValue)")
+    }
+
+    private static let dueStyle = Date.FormatStyle().month(.wide).day()
 
     private func reviewSeed(_ concepts: [Concept]) -> UInt64 {
         var hash: UInt64 = 0xcbf2_9ce4_8422_2325

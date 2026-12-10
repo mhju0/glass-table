@@ -22,18 +22,22 @@ struct TableSetupView: View {
     @State private var failure = false
     @State private var confirmsReplacement = false
 
-    /// `quick` preselects the game length the Play row named.
+    /// `quick` preselects the game length the Play row named. D75: `replacing` also
+    /// prefills the player count and any visible opponent styles. When the game ends its
+    /// styles are all visible. Play's "Set up a table" link keeps the defaults.
     init(epoch: UUID, quick: Bool = true, replacing table: PracticeTableState? = nil,
-         returnsToTable: Bool = false, onStarted: (() -> Void)? = nil) {
+         prefills: Bool = true, returnsToTable: Bool = false, onStarted: (() -> Void)? = nil) {
         self.epoch = epoch
         self.onStarted = onStarted
         previousTable = table
         self.returnsToTable = returnsToTable
         _quick = State(initialValue: quick)
-        if let table {
+        if prefills, let table {
             _players = State(initialValue: table.seatCount)
             var startingStyles: [Archetype] = [.casual, .casual, .casual]
-            for computer in table.computerSeats { startingStyles[computer.seat - 1] = computer.style }
+            for computer in table.computerSeats where !table.isStyleHidden(seat: computer.seat) {
+                startingStyles[computer.seat - 1] = computer.style
+            }
             _styles = State(initialValue: startingStyles)
         }
     }
@@ -42,13 +46,7 @@ struct TableSetupView: View {
         VStack(spacing: 0) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text(language.text("테이블 만들기", "Set up the table")).font(GT.title(28))
-                        Text(language.text("인원과 컴퓨터마다 스타일을 골라요. 스타일은 실력이 아니라 들어오고 올리는 습관이에요.",
-                                           "Pick the players and each computer's style. A style is how often it plays and raises, not a skill level."))
-                            .font(GT.body(15)).foregroundStyle(GT.inkSecondary)
-                            .lineSpacing(GT.Typography.bodyLineSpacing)
-                    }
+                    Text(language.text("테이블 만들기", "Set up the table")).font(GT.title(28))
                     VStack(alignment: .leading, spacing: 8) {
                         Text(language.text("인원", "Players")).font(GT.semibold(15))
                         // App choice buttons rather than the system segmented control,
@@ -88,21 +86,23 @@ struct TableSetupView: View {
                                 .accessibilityIdentifier("game-length-long")
                         }
                         Text(quick
-                             ? language.text("각자 \(Self.quickStack)칩 · \(Self.quickHands)핸드까지 · 칩을 모두 잃으면 탈락 · 블라인드 1칩/2칩",
+                             ? language.text("각자 \(Self.quickStack)칩 · \(Self.quickHands)핸드까지 · 칩을 모두 잃으면 탈락 · 블라인드 1칩\u{2060}/\u{2060}2칩",
                                              "\(Self.quickStack) chips each · up to \(Self.quickHands) hands · zero chips means out · blinds 1 and 2 chips")
-                             : language.text("각자 100칩 · 끝없이 계속해요 · 블라인드 1칩/2칩",
+                             : language.text("각자 100칩 · 끝없이 계속해요 · 블라인드 1칩\u{2060}/\u{2060}2칩",
                                              "100 chips each · plays on · blinds 1 and 2 chips"))
                             .font(GT.body(14)).foregroundStyle(GT.inkSecondary)
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityIdentifier("game-length-detail")
                     }
                     VStack(spacing: 10) {
+                        Text(language.text("상대 스타일", "Opponent styles")).font(GT.semibold(15))
+                            .frame(maxWidth: .infinity, alignment: .leading)
                         ForEach(0..<(players - 1), id: \.self) { seat in seatRow(seat) }
                     }
                     Button { showGuide = true } label: {
                         TapCardLabel(title: language.text("스타일 자세히 보기", "About the styles"),
-                                     detail: language.text("기본 스타일과 다섯 스타일의 습관을 비교해요.",
-                                                           "Compare the habits of the default style and the five others."))
+                                     detail: language.text("스타일은 실력이 아니라 들어오고 올리는 습관이에요.",
+                                                           "A style is how often it plays and raises, not a skill level."))
                     }
                     .buttonStyle(GTPress())
                     .accessibilityIdentifier("style-guide")
@@ -154,13 +154,8 @@ struct TableSetupView: View {
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
             : AnyLayout(HStackLayout(spacing: 12))
         return layout {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(FreeTableWords.seatName(seat + 1, language: language)).font(GT.semibold(16))
-                Text(styles[seat].beginnerDescription(in: language))
-                    .font(GT.body(13)).foregroundStyle(GT.inkSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            Text(FreeTableWords.seatName(seat + 1, language: language)).font(GT.semibold(16))
+                .frame(maxWidth: .infinity, alignment: .leading)
             Menu {
                 // The open menu names the seat it edits: an inline picker shows no title.
                 let title = language.text("\(FreeTableWords.seatName(seat + 1, language: language)) 스타일",

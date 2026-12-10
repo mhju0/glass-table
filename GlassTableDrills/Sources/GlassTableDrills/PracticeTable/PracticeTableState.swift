@@ -151,6 +151,10 @@ public struct PracticeTableState: Codable, Equatable, Sendable {
     private let quickStack: Int?
     /// A quick game ends after this many hands. A long table has no ending.
     public let handLimit: Int?
+    /// D75: a quick-start game hides each computer's style until its seat is tapped.
+    /// Both keys are absent in saves before schema 22 and on custom tables, which show styles.
+    private var stylesStartHidden: Bool?
+    private var revealedStyleSeats: [Int]?
 
     public var settlementID: String? { review?.settlementID }
     var currentStreetBet: Int { currentBet }
@@ -166,6 +170,29 @@ public struct PracticeTableState: Codable, Equatable, Sendable {
     /// Chips each seat starts with, and the amount a busted seat is topped up to.
     public var startingStack: Int { quickStack ?? 100 }
     public var usesKnockouts: Bool { storedRulesVersion == Self.knockoutRulesVersion }
+
+    /// True when this game began with hidden styles (quick start).
+    public var hidesStyles: Bool { stylesStartHidden == true }
+    /// Computer seats whose style the learner revealed, in seat order.
+    public var revealedSeats: [Int] { revealedStyleSeats ?? [] }
+    /// A hidden style stays hidden until its seat is revealed or the game ends.
+    public func isStyleHidden(seat: Int) -> Bool {
+        hidesStyles && !isGameOver && !revealedSeats.contains(seat)
+    }
+    /// True once any key of the hidden-style feature is stored; such a table needs schema 22.
+    public var usesHiddenStyleKeys: Bool { stylesStartHidden != nil || revealedStyleSeats != nil }
+
+    /// Style visibility is a learner choice outside the replayed rules; archive checks copy it.
+    mutating func adoptStyleVisibility(of other: PracticeTableState) {
+        stylesStartHidden = other.stylesStartHidden
+        revealedStyleSeats = other.revealedStyleSeats
+    }
+
+    public mutating func revealStyle(seat: Int) throws {
+        guard hidesStyles, (1..<seatCount).contains(seat) else { throw PracticeTableError.invalidState }
+        guard !revealedSeats.contains(seat) else { return }
+        revealedStyleSeats = (revealedSeats + [seat]).sorted()
+    }
 
     /// A seat can be all-in during a hand without having been eliminated.
     public func isOut(_ seat: Int, settled: Bool) -> Bool {
@@ -246,8 +273,12 @@ public struct PracticeTableState: Codable, Equatable, Sendable {
         }
         // Imported state must be reachable by the versioned rules, not merely add
         // up. Replaying also verifies private deck order and every payout/review row.
+        guard stylesStartHidden != false, revealedStyleSeats == nil || stylesStartHidden == true,
+              revealedSeats.allSatisfy({ (1..<seatCount).contains($0) }),
+              Set(revealedSeats).count == revealedSeats.count else { throw PracticeTableError.invalidState }
         var replay = Self(seed: seed, styles: styles.compactMap(Archetype.init(rawValue:)), handID: handID,
                           startingStack: quickStack, handLimit: handLimit, knockouts: usesKnockouts)
+        replay.adoptStyleVisibility(of: self)
         replay.dealer = dealer
         replay.handNumber = handNumber
         replay.refills = refills
@@ -287,7 +318,8 @@ public struct PracticeTableState: Codable, Equatable, Sendable {
 
     /// `startingStack` nil seats a long table: 100 chips each.
     public init(seed: UInt64, styles: [Archetype] = [.tag, .station, .lag], handID: String = "hand-0",
-                startingStack: Int? = nil, handLimit: Int? = nil, knockouts: Bool = false) {
+                startingStack: Int? = nil, handLimit: Int? = nil, knockouts: Bool = false,
+                hidingStyles: Bool = false) {
         precondition((1...3).contains(styles.count), "Practice seats one to three bots")
         precondition(startingStack.map { $0 >= 2 } ?? true && handLimit.map { $0 >= 1 } ?? true)
         precondition(!knockouts || handLimit != nil)
@@ -306,6 +338,8 @@ public struct PracticeTableState: Codable, Equatable, Sendable {
         lastActedFacing = Array(repeating: nil, count: count); currentBet = 0; fullRaise = 2
         startingStacks = Array(repeating: startingStack ?? 100, count: count)
         revealedCount = 0
+        stylesStartHidden = hidingStyles ? true : nil
+        revealedStyleSeats = nil
         deal()
     }
 

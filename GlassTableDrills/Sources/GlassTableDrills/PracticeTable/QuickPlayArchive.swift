@@ -29,6 +29,12 @@ public struct QuickPlaySession: Codable, Equatable, Sendable, Identifiable {
         hands.append(table)
     }
 
+    /// A reveal after the hand settled changes the saved table, so its snapshot follows.
+    mutating func refreshLast(with table: PracticeTableState) {
+        guard let last = hands.last, last.handID == table.handID, last.settlementID == table.settlementID else { return }
+        hands[hands.count - 1] = table
+    }
+
     public mutating func finish(table: PracticeTableState) {
         endReason = table.isGameOver
             ? (table.seats[0].stack == 0 ? .learnerBusted : .completed) : .endedEarly
@@ -70,6 +76,7 @@ public struct QuickPlaySession: Codable, Equatable, Sendable, Identifiable {
             var replay = PracticeTableState(seed: table.seed,
                 styles: table.styles.compactMap(Archetype.init(rawValue:)), handID: table.handID,
                 startingStack: startingStack, handLimit: table.handLimit, knockouts: table.usesKnockouts)
+            replay.adoptStyleVisibility(of: table)
             guard replay.events == Array(table.events.prefix(2)) else { return false }
             for event in table.events.dropFirst(2) {
                 guard replay.currentSeat == event.seat, let action = event.action else { return false }
@@ -86,6 +93,7 @@ public struct QuickPlaySession: Codable, Equatable, Sendable, Identifiable {
     static func validateTransition(from previous: PracticeTableState, to next: PracticeTableState) throws {
         var replay = previous
         try replay.nextHand(handID: next.handID)
+        replay.adoptStyleVisibility(of: next)
         guard replay.events == Array(next.events.prefix(2)) else { throw PracticeTableError.invalidState }
         for event in next.events.dropFirst(2) {
             guard replay.currentSeat == event.seat, let action = event.action else { throw PracticeTableError.invalidState }
@@ -160,6 +168,12 @@ extension ProgressState {
         }
         guard let index = quickPlaySessions.firstIndex(where: { $0.id == activeQuickPlaySessionID }) else { return }
         quickPlaySessions[index].capture(table)
+    }
+
+    /// Keeps the active game's newest snapshot equal to the saved table after a style reveal.
+    public mutating func refreshQuickPlaySnapshot(_ table: PracticeTableState) {
+        guard let index = quickPlaySessions.firstIndex(where: { $0.id == activeQuickPlaySessionID }) else { return }
+        quickPlaySessions[index].refreshLast(with: table)
     }
 
     public mutating func saveQuickPlaySnapshot(_ table: PracticeTableState) {

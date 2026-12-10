@@ -53,10 +53,10 @@ final class DeviceFeedbackSettingsTests: XCTestCase {
         let tabs: [String], settings: String, learn: String
         static let english = Words(tabs: ["Learn", "Play", "Settings"],
                                    settings: "Language and display",
-                                   learn: "Browse elective lessons")
+                                   learn: "Extra study")
         static let korean = Words(tabs: ["배우기", "플레이", "설정"],
                                   settings: "언어와 화면",
-                                  learn: "선택 레슨 보기")
+                                  learn: "선택 공부")
     }
 
     /// The whole app follows the switch at once: the tab bar, the Settings screen and
@@ -76,7 +76,7 @@ final class DeviceFeedbackSettingsTests: XCTestCase {
         capture("settings-after-switch-to-\(name)", app)
         let tabs = app.tabBars.buttons
         tabs.element(boundBy: 0).tap()
-        let elective = app.buttons["learn-elective-lessons"]
+        let elective = app.buttons["learn-study"]
         let learnSwitched = elective.waitForExistence(timeout: 5) && elective.label == now.learn
         capture("learn-after-switch-to-\(name)", app)
         XCTAssertTrue(settingsSwitched, "Settings did not switch to \(name)", file: file, line: line)

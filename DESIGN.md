@@ -137,7 +137,9 @@ the learner to repeatedly read labels. Use 상대 카드 / 공용 카드 / 내 �
 Card faces use consistent geometry across teaching and practice: separate rank and
 monochrome suit areas, one rank size including 10, and consistent suit placement.
 Highlight with an inset border and contrast, not scale. Card ownership is not a
-reason to enlarge a hand relative to the board.
+reason to enlarge a hand relative to the board. Lessons keep this rule. The one
+exception is the practice table below AX3 (D81): the learner's own two cards may be
+drawn about 1.4 times larger, with dashed empty board slots and a one-line last action.
 
 Hints belong to stable header chrome. Opening a hint must not reflow the question
 or cards. Reserve real space for answers and explanations; scroll when needed,

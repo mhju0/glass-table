@@ -138,6 +138,7 @@ final class UXAuditCrawl: XCTestCase {
         tap(app.buttons["firstLesson.finish"], "한 판 따라가기")
         rec.shot("첫 레슨 · 내 카드와 공용 카드", after: "‘한 판 따라가기’ 탭")
         tap(app.buttons["unit-a-close"], "첫 레슨 닫기")
+        app.openStudy()
         tap(app.buttons["learn-basics-start"], "홀덤 기초 열기")
         rec.shot("홀덤 기초 1/3 족보 사다리", after: "‘홀덤 기초’ 탭")
         tap(app.buttons["basics.next"], "basics next")
@@ -181,6 +182,7 @@ final class UXAuditCrawl: XCTestCase {
         if app.buttons["firstLesson.finish"].waitForExistence(timeout: 5) {
             tap(app.buttons["firstLesson.finish"], "한 판 따라가기")
             tap(app.buttons["unit-a-close"], "첫 레슨 닫기")
+            app.openStudy()
             tap(app.buttons["learn-basics-start"], "홀덤 기초 열기")
             tap(app.buttons["basics.next"], "basics next")
             tap(app.buttons["basics.choice.straight"], "스트레이트 선택")
@@ -195,6 +197,7 @@ final class UXAuditCrawl: XCTestCase {
         tap(button("안내 건너뛰기"), "안내 건너뛰기", timeout: 20)
         pause(1)
         rec.shot("건너뛴 뒤 첫 화면", after: "‘안내 건너뛰기’ 탭")
+        app.openStudy()
         tap(app.buttons["learn-basics-start"], "기초 레슨 시작")
         rec.shot("홀덤 기초 (학습 탭에서 시작)", after: "‘시작’ 탭")
         tap(app.buttons["basics.close"], "기초 닫기")
@@ -311,6 +314,7 @@ final class UXAuditCrawl: XCTestCase {
         rec.flow("learn-returning", section: "배우기 탭", title: "배우기 탭 · 진행 중인 사용자",
                  summary: "몇 레슨을 마치고 복습할 주제가 쌓인 상태(데모 진행 데이터)의 배우기 탭과 복습 한 번이에요.")
         rec.shot("배우기 탭 (진행 중)", after: "앱 실행 (진행 중인 데이터)")
+        app.openStudy()
         let review = app.buttons["learn-browse-reviews"]
         if review.waitForExistence(timeout: 3) {
             let label = review.label
@@ -335,9 +339,9 @@ final class UXAuditCrawl: XCTestCase {
                      title: "자유 대전 · 컴퓨터 \(players - 1)명",
                      summary: "플레이 탭에서 자유 대전을 열고 \(players)명 테이블을 만들어 핸드를 끝까지 쳐요. 1번 핸드는 체크·콜로 쇼다운까지, 2번 핸드는 처음에 올리고 이후 체크·콜\(players == 4 ? ", 3번 핸드는 첫 차례에 폴드해요." : "해요.")")
             rec.shot("플레이 탭", after: "탭 바의 ‘플레이’ 탭")
-            tap(app.buttons["play-quick"], "빠른 게임")
+            tap(app.buttons["play-custom"], "테이블 직접 만들기")
             pause(1)
-            rec.shot("테이블 만들기", after: "‘빠른 게임’ 탭")
+            rec.shot("테이블 만들기", after: "‘테이블 직접 만들기’ 탭")
             if players == 2 { exploreSetup() }
             tap(app.buttons["player-count-\(players)"], "\(players)명")
             rec.shot("\(players)명 선택", after: "‘\(players)명’ 탭")
@@ -365,7 +369,7 @@ final class UXAuditCrawl: XCTestCase {
         tap(app.tabBars.buttons["플레이"], "플레이 탭")
         rec.flow("play-crash", section: "플레이 탭", title: "자유 대전 · 컴퓨터 규칙 펼치기 (2명 테이블)",
                  summary: "2명 테이블에서 테이블 안내를 열고 ‘컴퓨터는 어떻게 고를까요?’를 펼쳐요. 예전에는 여기서 앱이 종료됐어요.")
-        tap(app.buttons["play-quick"], "빠른 게임")
+        tap(app.buttons["play-custom"], "테이블 직접 만들기")
         tap(app.buttons["player-count-2"], "2명")
         tap(app.buttons["table-start"], "이 테이블로 시작")
         pause(1.5)
@@ -787,6 +791,7 @@ final class UXAuditCrawl: XCTestCase {
                             : "같은 레슨을 같은 문제로 다시 풀어요. 첫 풀이에서 맞힌 문제는 일부러 틀리고, 틀린 문제는 정답을 골라요.",
                          group: id, pass: pass == .first ? "a" : "b")
                 if pass == .first { rec.shot("배우기 탭", after: "앱 실행", scroll: false) }
+                app.openStudy()
                 if unit == "t5" {
                     tap(app.buttons["learn-elective-lessons"], "선택 레슨 보기")
                 }

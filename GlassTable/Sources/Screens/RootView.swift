@@ -9,6 +9,7 @@ struct RootView: View {
     @State private var languageSettings = LanguageSettings()
     @State private var model = ProgressionModel()
     @AppStorage(AppAppearance.storageKey) private var appearance = AppAppearance.system
+    @AppStorage(TableFelt.storageKey) private var feltChoice = TableFelt.green.rawValue
     @State private var tab: Tab = .learn
     @State private var learnRoute: [LearnRoute] = []
     @State private var showFreePlay = false
@@ -25,11 +26,26 @@ struct RootView: View {
     @State private var showRatingNotice = KoreanRating.showsLaunchNotice()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    /// D77: the chosen felt while it is still open to the learner, else 기본 초록.
+    private var tableFelt: TableFelt {
+        #if DEBUG
+        if let demo = ProcessInfo.processInfo.environment["GT_DEMO_FELT"].flatMap(TableFelt.init(rawValue:)) {
+            return demo
+        }
+        #endif
+        return TableFelt.resolved(feltChoice, in: model.state)
+    }
+
     var body: some View {
         Group {
             #if DEBUG
             if ProcessInfo.processInfo.environment["GT_DEMO_CARD_DECK"] != nil {
                 PlayingCardDeckSpecimen()
+            } else if ProcessInfo.processInfo.environment["GT_DEMO_FELTS"] != nil {
+                NavigationStack {
+                    TableLookView()
+                        .toolbar(.hidden, for: .navigationBar)
+                }
             } else {
                 rootContent
             }
@@ -37,6 +53,7 @@ struct RootView: View {
             rootContent
             #endif
         }
+        .onAppear { FeltAnnouncements.recordBaseline(in: model.state) }
         .onChange(of: model.saveError) { previous, current in
             if previous != nil, current == nil { routeSavedOpeningFinish() }
         }
@@ -58,6 +75,7 @@ struct RootView: View {
         .environment(\.locale, Locale(identifier: language.rawValue))
         .environment(\.simpleQuestions, level != .playRegularly)
         .environment(\.homeIndicatorInset, homeIndicatorInset)
+        .environment(\.tableFelt, tableFelt)
         .tint(GT.onFelt)
         .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom.rounded() } action: {
             homeIndicatorInset = $0
@@ -389,21 +407,29 @@ struct RootView: View {
             // reach Simulator content, so any screen past the first tab is otherwise
             // unverifiable (spec §10.6).
             //   GT_DEMO_TAB=path|today|progress|records|settings (progress opens Learn's Progress page;
-            //   records and activity open the Activity page under it, which holds the old records view)
+            //   records and activity open the same page on its Skills segment)
             //   GT_DEMO_NODE=<node id>   opens that node's session
             //   GT_DEMO_FREEPLAY=1 · GT_DEMO_SETTINGS=1
             let env = ProcessInfo.processInfo.environment
             switch env["GT_DEMO_TAB"] {
             case "path", "today", "learn": tab = .learn
             case "progress": tab = .learn; learnRoute = [.progress]
+            case "study": tab = .learn; learnRoute = [.study]
             case "lesson-results": tab = .learn; learnRoute = [.progress, .lessonResults]
-            case "records", "activity": tab = .learn; learnRoute = [.progress, .activity]
+            case "records", "activity": tab = .learn; learnRoute = [.progress]
             case "table", "play": tab = .play
             case "settings": tab = .settings
             default: break
             }
+            if env["GT_DEMO_LEARN_ELECTIVES"] == "1" { tab = .learn; learnRoute = [.study] }
+            // GT_DEMO_DAILY_DONE=1 marks today's hand solved; GT_DEMO_DAILY=1 opens it.
+            if env["GT_DEMO_DAILY_DONE"] == "1", env["GT_TEST_STORE_ID"] != nil {
+                tab = .learn
+                model.completeDailyHand(day: model.courseReviewDay, expectedEpoch: model.epoch)
+            }
+            if env["GT_DEMO_DAILY"] == "1" { tab = .learn; learnRoute = [.daily(model.courseReviewDay)] }
             if env["GT_DEMO_TABLE"] != nil { tab = .play }
-            if env["GT_DEMO_REPLAY"] != nil { tab = .learn; learnRoute = [.progress, .activity] }
+            if env["GT_DEMO_REPLAY"] != nil { tab = .learn; learnRoute = [.progress] }
             if let id = env["GT_DEMO_NODE"], let node = Curriculum.node(id: id) { journey.present(.lesson(node)) }
             if env["GT_TEST_STORE_ID"].flatMap(UUID.init(uuidString:)) != nil,
                let start = env["GT_DEMO_UNIT_A"],
