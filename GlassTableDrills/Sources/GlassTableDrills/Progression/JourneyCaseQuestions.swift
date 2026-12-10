@@ -2,8 +2,17 @@
 import GlassTableEngine
 
 extension JourneyCaseContent {
-    static func worked(_ id: String, _ deal: Deal) -> TableCourseActivity {
-        MasteryCourseContent.scenario(id, Copy("플랍까지 낸 칩 따라가기", "Trace the chips through the flop"),
+    static func worked(_ id: String, _ deal: Deal, revised: Bool) -> TableCourseActivity {
+        if revised, id == "S2-example" {
+            return MasteryCourseContent.scenario(id, Copy("플랍까지 낸 칩 따라가기", "Trace the chips through the flop"),
+                Copy("예를 들어 프리플랍 뒤 팟이 15이고 플랍에서 4를 벳해 콜을 받았다고 해 봐요.",
+                     "Suppose the preflop pot is 15 and a flop bet of 4 gets called."),
+                [], answer: 0,
+                Copy("벳 4와 콜 4를 모두 더해요. 플랍 뒤 팟은 15 + 4 + 4 = 23이에요.",
+                     "Add the bet of 4 and the call of 4. The pot after the flop is 15 + 4 + 4 = 23."),
+                evidence: deal.evidence(3), example: true)
+        }
+        return MasteryCourseContent.scenario(id, Copy("플랍까지 낸 칩 따라가기", "Trace the chips through the flop"),
             deal.streets, [], answer: 0,
             Copy("두 사람의 프리플랍 납입액에 폴드한 스몰 블라인드 1을 더해요. 플랍에 벳과 콜이 있었다면 그 두 금액도 더해요.",
                  "Add the two preflop totals and the folded small blind’s 1. If the flop was bet and called, add those two contributions."),

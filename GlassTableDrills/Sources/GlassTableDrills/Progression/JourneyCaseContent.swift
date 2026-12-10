@@ -95,7 +95,7 @@ enum JourneyCaseContent {
         let questions = [early(code + "-01", deal, revised: revised), range(code + "-02", deal),
                          boardChange(code + "-03", deal, revised: revised), price(code + "-04", deal, revised: revised),
                          decision(code + "-05", deal, revised: revised), showdown(code + "-06", deal)]
-        return lesson == .s11 ? questions : [worked(code + "-example", deal)] + questions
+        return lesson == .s11 ? questions : [worked(code + "-example", deal, revised: revised)] + questions
     }
 
     static let deals: [TableCourseLesson: Deal] = [

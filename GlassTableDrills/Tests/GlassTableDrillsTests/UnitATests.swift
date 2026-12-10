@@ -6,7 +6,13 @@ import XCTest
 
 final class UnitATests: XCTestCase {
     func testCatalogueUsesDistinctCardsAndMatchesItsDisplayedEvidence() throws {
-        let lessons = UnitALesson.allCases.map { UnitAContentV1.activities(for: $0) }
+        for version in 1...2 {
+            try verifyCatalogue(version: version)
+        }
+    }
+
+    private func verifyCatalogue(version: Int) throws {
+        let lessons = UnitALesson.allCases.map { UnitAContentV1.activities(for: $0, version: version) }
         let activities = lessons.flatMap { $0 }
         XCTAssertEqual(Set(activities.map(\.id)).count, activities.count)
         for activity in activities {
