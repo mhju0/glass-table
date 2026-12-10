@@ -96,11 +96,10 @@ struct TableLookView: View {
             .overlay(shape.strokeBorder(selected ? GT.green : GT.border, lineWidth: selected ? 2 : 1))
         }
         .buttonStyle(GTPress())
-        .disabled(!open)
-        .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(felt.title(in: language)), \(state)")
-        .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
+        .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityIdentifier("felt-\(felt.rawValue)")
+        .disabled(!open)
     }
 
     private func swatch(_ felt: TableFelt) -> some View {
