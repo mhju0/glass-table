@@ -16,6 +16,22 @@ enum UnitAContentV1 {
         }
     }
 
+    static func activities(for lesson: UnitALesson, version: Int) -> [UnitAActivity] {
+        if version >= 2 && lesson == .endings { return revisedEndings }
+        return activities(for: lesson)
+    }
+
+    private static let revisedEndings = Array(endings.dropLast()) + [
+        question("A5-04", Copy("쇼다운에서 승자 가리기", "Decide the winner at showdown"),
+                 [group(.mine, "3c7h"), group(.shared, "6h9sTdKs2c")],
+                 [Copy("가장 강한 다섯 장을 비교해요", "Compare each player's best five cards"),
+                  Copy("마지막에 벳한 사람이 이겨요", "Award the pot to the last bettor")], right: 0,
+                 body: Copy("리버 베팅이 끝나고 두 사람이 남았어요. 어떻게 승자를 정할까요?",
+                            "Two players remain after river betting ends. How do you decide the winner?"),
+                 feedback: Copy("쇼다운에서는 각자의 베스트 파이브를 비교해요. 두 패의 순위가 같으면 팟을 나눠요.",
+                                "At showdown, compare the two best five-card hands. If they tie, split the pot."))
+    ]
+
     private typealias Copy = UnitACopy
     private typealias Group = UnitACardGroup
 

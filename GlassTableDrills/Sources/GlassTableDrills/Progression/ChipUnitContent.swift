@@ -5,9 +5,14 @@ public enum ChipUnitContent {
     public static let coachHand = playedPot(8, flopBet: 5, turnBet: 7, seed: 57)
 
     static func activities(for lesson: TableCourseLesson) -> [TableCourseActivity] {
+        activities(for: lesson, revised: true)
+    }
+
+    static func activities(for lesson: TableCourseLesson, revised: Bool) -> [TableCourseActivity] {
         switch lesson {
         case .d1:
             let example = play([.call])
+            let calledRaise = play([.raise(to: 8), .call])
             return [
                 TableCourseActivity(id: "D1-example", title: t("내 칩과 팟", "Your stack and the pot"),
                                     prompt: t("A에게는 칩 98개가 남아 있어요. A와 B가 이미 낸 칩 4개는 팟에 있어요.",
@@ -15,7 +20,8 @@ public enum ChipUnitContent {
                                     evidence: evidence(example, showPot: true)),
                 stack("D1-01", hand: play([]), seat: 0),
                 stack("D1-02", hand: play([.raise(to: 6)]), seat: 0),
-                stack("D1-03", hand: play([.raise(to: 8), .call]), seat: 1)
+                revised ? stackAndPot("D1-03", hand: calledRaise, seat: 1)
+                        : stack("D1-03", hand: calledRaise, seat: 1)
             ]
         case .d2:
             let example = playedPot(6, flopBet: 4, turnBet: 6)
@@ -198,6 +204,23 @@ public enum ChipUnitContent {
                        distractors: [hand.seats[seat].committed, hand.startingStack],
                        explanation: t("\(name)의 스택에는 아직 낼 수 있는 칩 \(count)개가 있어요. 이미 낸 칩은 팟에 들어갔어요.",
                                       "\(name) has \(count) chips available to play. Their earlier payments are in the pot."))
+    }
+
+    private static func stackAndPot(_ id: String, hand: PracticeTableState, seat: Int) -> TableCourseActivity {
+        let paid = hand.seats[seat].committed
+        let stack = hand.startingStack - paid
+        let name = letters[seat]
+        func amounts(_ behind: Int, _ pot: Int) -> TableCourseText {
+            t("스택 \(behind) · 팟 \(pot)", "Stack \(behind) · pot \(pot)")
+        }
+        return TableCourseActivity(id: id, title: t("스택과 팟", "Stack and pot"),
+            prompt: t("\(name)에게 남은 칩과 지금 팟에 있는 칩은 각각 몇 개인가요?",
+                      "How many chips does \(name) have behind, and how many are in the pot?"),
+            evidence: evidence(hand),
+            choices: [amounts(stack, paid), amounts(stack, hand.pot), amounts(hand.startingStack, hand.pot)],
+            correctChoice: 1,
+            explanation: t("\(name)는 \(paid)개를 내서 \(stack)개가 남았어요. 두 사람이 낸 칩을 더하면 팟은 \(hand.pot)개예요.",
+                           "\(name) paid \(paid) and has \(stack) left. Both players’ payments total \(hand.pot)."))
     }
 
     private static func pot(_ id: String, hand: PracticeTableState, after actions: Int? = nil) -> TableCourseActivity {

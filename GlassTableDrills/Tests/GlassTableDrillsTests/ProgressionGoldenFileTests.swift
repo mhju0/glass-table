@@ -33,7 +33,8 @@ final class ProgressionGoldenFileTests: XCTestCase {
                                    "schema14-mastery-review-draft", "schema15-spaced-review-draft",
                                    "schema16-journey-review-draft", "schema17-free-play-quest",
                                    "schema18-card-ownership-draft", "schema19-quick-game-knockouts",
-                                   "schema20-review-history", "schema21-pair-evidence", "schema22-hidden-styles", "schema23-daily-hand"]
+                                   "schema20-review-history", "schema21-pair-evidence", "schema22-hidden-styles", "schema23-daily-hand",
+                                   "schema24-revised-lesson-drafts"]
 
     private func fixture(_ name: String) throws -> Data {
         let url = try XCTUnwrap(Bundle.module.url(forResource: name, withExtension: "json",
@@ -52,8 +53,65 @@ final class ProgressionGoldenFileTests: XCTestCase {
             .filter { $0.lastPathComponent.contains(marker) }
     }
 
-    func testCurrentSchemaVersionIsTwentyThree() {
-        XCTAssertEqual(ProgressState.currentSchemaVersion, 23)
+    func testCurrentSchemaVersionIsTwentyFour() {
+        XCTAssertEqual(ProgressState.currentSchemaVersion, 24)
+    }
+
+    func testLessonDraftsResumeAndRetryUsingTheirSavedCatalogue() throws {
+        let current = try fixture("schema24-revised-lesson-drafts")
+        let file = try store(with: current)
+        for version in [1, 2] {
+            var json = try XCTUnwrap(JSONSerialization.jsonObject(with: current) as? [String: Any])
+            var unit = try XCTUnwrap(json["unitA"] as? [String: Any])
+            var tables = try XCTUnwrap(json["tableCourse"] as? [String: [String: Any]])
+            unit["contentVersion"] = version
+            tables["chips"]?["contentVersion"] = version
+            json["unitA"] = unit
+            json["tableCourse"] = tables
+            json["schemaVersion"] = version == 1 ? 23 : 24
+            let state = try file.importData(JSONSerialization.data(withJSONObject: json))
+            var endings = try XCTUnwrap(state.unitA)
+            let question = try XCTUnwrap(endings.activity)
+            XCTAssertEqual(question.options(in: .english)[1],
+                           version == 1 ? "River" : "Award the pot to the last bettor")
+            XCTAssertEqual(endings.selection, 1)
+            XCTAssertTrue(endings.apply(.submit))
+            XCTAssertTrue(endings.apply(.advance))
+            XCTAssertEqual(endings.phase, .retry)
+            XCTAssertEqual(endings.activity, question)
+
+            var chips = try XCTUnwrap(state.progress(in: .chips))
+            let chipQuestion = try XCTUnwrap(chips.activity)
+            XCTAssertEqual(chipQuestion.choices(in: .english)[1],
+                           version == 1 ? "92 chips" : "Stack 92 · pot 16")
+            XCTAssertTrue(chips.apply(.submit))
+            XCTAssertTrue(chips.apply(.advance))
+            XCTAssertEqual(chips.phase, .retry)
+            XCTAssertEqual(chips.activity, chipQuestion)
+        }
+    }
+
+    func testSavedJourneyLessonKeepsItsBoardQuestionUntilTheNextLesson() throws {
+        let bytes = try fixture("schema16-journey-review-draft")
+        let file = try store(with: bytes)
+        var progress = try XCTUnwrap(try file.importData(bytes).progress(in: .readHands))
+        XCTAssertEqual(progress.lesson, .r2)
+        while progress.phase == .lesson {
+            let question = try XCTUnwrap(progress.activity)
+            if let right = question.correctChoice {
+                if question.id == "R2-03" {
+                    XCTAssertEqual(question.choices(in: .english)[right], "Neither condition holds")
+                }
+                XCTAssertTrue(progress.apply(.select(right)))
+                XCTAssertTrue(progress.apply(.submit))
+            }
+            XCTAssertTrue(progress.apply(.advance))
+        }
+        XCTAssertEqual(progress.phase, .results)
+        XCTAssertTrue(progress.apply(.advance))
+        XCTAssertEqual(progress.lesson, .r3)
+        XCTAssertEqual(progress.contentVersion, 2)
+        XCTAssertTrue(progress.isValid)
     }
 
     func testSchemaTwentyThreeDailyHandDaysRoundTripAndOlderFileRejectsThem() throws {
@@ -65,13 +123,13 @@ final class ProgressionGoldenFileTests: XCTestCase {
         XCTAssertFalse(state.solvedDailyHand(on: DayKey(raw: "2026-12-09")!))
         XCTAssertEqual(try s.importData(bytes), state)
         XCTAssertEqual(try s.importData(s.exportData()), state)
-        XCTAssertTrue(try files(containing: "schema-").isEmpty)
-        XCTAssertEqual(try Data(contentsOf: s.url), bytes)
+        XCTAssertEqual(try files(containing: "schema-23-").map { try Data(contentsOf: $0) }, [bytes])
+        let upgradedBytes = try Data(contentsOf: s.url)
 
         var invalid = state
         invalid.schemaVersion = 22
         XCTAssertThrowsError(try s.importData(JSONEncoder().encode(invalid)))
-        XCTAssertEqual(try Data(contentsOf: s.url), bytes)
+        XCTAssertEqual(try Data(contentsOf: s.url), upgradedBytes)
         // The same file saved as schema 22 cannot be read back either.
         try freshDirectory()
         let rolledBack = try store(with: JSONEncoder().encode(invalid))
@@ -83,7 +141,7 @@ final class ProgressionGoldenFileTests: XCTestCase {
         let upgraded = try store(with: previous)
         guard case let .loaded(old) = upgraded.load() else { return XCTFail("schema 22 must upgrade") }
         XCTAssertNil(old.dailyHandDays)
-        XCTAssertEqual(old.schemaVersion, 23)
+        XCTAssertEqual(old.schemaVersion, ProgressState.currentSchemaVersion)
         XCTAssertEqual(try files(containing: "schema-22-").map { try Data(contentsOf: $0) }, [previous])
     }
 
@@ -300,7 +358,8 @@ final class ProgressionGoldenFileTests: XCTestCase {
                                    "schema12-expanded-course", "schema13-elective-drafts",
                                    "schema14-mastery-review-draft", "schema15-spaced-review-draft", "schema16-journey-review-draft",
                                    "schema17-free-play-quest", "schema18-card-ownership-draft", "schema19-quick-game-knockouts",
-                                   "schema20-review-history", "schema21-pair-evidence", "schema22-hidden-styles", "schema23-daily-hand"].contains(name) ? 0 : 3
+                                   "schema20-review-history", "schema21-pair-evidence", "schema22-hidden-styles", "schema23-daily-hand",
+                                   "schema24-revised-lesson-drafts"].contains(name) ? 0 : 3
             XCTAssertEqual(regraded, expectedRegrades, name)
 
             // No key the old build wrote is lost when the current build saves it.
@@ -595,7 +654,7 @@ final class ProgressionGoldenFileTests: XCTestCase {
         guard case let .loaded(state) = s.load() else { return XCTFail("schema 21 must load") }
         XCTAssertEqual(try s.importData(bytes), state)
         XCTAssertEqual(try s.importData(s.exportData()), state)
-        XCTAssertEqual(state.schemaVersion, 23)
+        XCTAssertEqual(state.schemaVersion, ProgressState.currentSchemaVersion)
         XCTAssertEqual(try files(containing: "schema-21-").map { try Data(contentsOf: $0) }, [bytes])
         let evidence = LearningEvidence(state: state)
         XCTAssertEqual(evidence.lessonFirstAnswers, .init(right: 14, total: 14))

@@ -111,7 +111,7 @@ public struct UnitALessonResult: Codable, Equatable, Sendable {
 /// One ordered unit with a versioned catalogue. The saved position and answer refer
 /// to the same authored cards and choice order after a close, language change or relaunch.
 public struct UnitAProgress: Codable, Equatable, Sendable {
-    private var contentVersion = UnitAContentV1.version
+    private(set) var contentVersion = 2
     public private(set) var lesson: UnitALesson = .privateCards
     private var activityIndex = 0
     private var firstAnswers: [Int] = []
@@ -123,7 +123,7 @@ public struct UnitAProgress: Codable, Equatable, Sendable {
 
     public init() {}
 
-    private var activities: [UnitAActivity] { UnitAContentV1.activities(for: lesson) }
+    private var activities: [UnitAActivity] { UnitAContentV1.activities(for: lesson, version: contentVersion) }
     private var choiceActivities: [UnitAActivity] { activities.filter { $0.kind != .example } }
     private var missedActivities: [UnitAActivity] {
         zip(choiceActivities, firstAnswers).compactMap { activity, answer in
@@ -221,7 +221,7 @@ public struct UnitAProgress: Codable, Equatable, Sendable {
         let expected = UnitALesson.allCases.prefix(lesson.index)
         guard prior.count == expected.count else { return false }
         return zip(prior, expected).allSatisfy { result, lesson in
-            let count = UnitAContentV1.activities(for: lesson).filter { $0.kind == .question }.count
+            let count = UnitAContentV1.activities(for: lesson, version: contentVersion).filter { $0.kind == .question }.count
             return result.lesson == lesson && result.questionCount == count
                 && (0...count).contains(result.firstRight)
                 && result.retryCount == count - result.firstRight
@@ -230,7 +230,7 @@ public struct UnitAProgress: Codable, Equatable, Sendable {
     }
 
     public var isValid: Bool {
-        guard contentVersion == UnitAContentV1.version, priorResultsAreValid,
+        guard (1...2).contains(contentVersion), priorResultsAreValid,
               (0...activities.count).contains(activityIndex),
               firstAnswers.count <= choiceActivities.count,
               zip(choiceActivities, firstAnswers).allSatisfy({ $0.choices.indices.contains($1) })
@@ -288,6 +288,7 @@ public struct UnitAProgress: Codable, Equatable, Sendable {
                 } else {
                     priorResults = completedResults
                     lesson = UnitALesson.allCases[lesson.index + 1]
+                    contentVersion = 2
                     activityIndex = 0
                     firstAnswers = []
                     retryIndex = 0

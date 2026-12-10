@@ -23,6 +23,10 @@ public enum TableCourseUnit: String, CaseIterable, Codable, Identifiable, Sendab
         self == .allIns || self == .tableContexts || self == .independentHands
     }
 
+    fileprivate var currentContentVersion: Int {
+        usesSpacedReview || self == .chips || Self.completionPractice.contains(self) ? 2 : 1
+    }
+
     public static let completionPractice: [Self] = [.readHands, .decideHands]
 
     public static let electives: [Self] = [.combinations, .expectedValue, .boardPatterns]
@@ -71,16 +75,18 @@ public enum TableCourseUnit: String, CaseIterable, Codable, Identifiable, Sendab
     }
 
     public func activities(for lesson: TableCourseLesson) -> [TableCourseActivity] {
-        activities(for: lesson, version: usesSpacedReview ? 2 : 1)
+        activities(for: lesson, version: currentContentVersion)
     }
 
     fileprivate func activities(for lesson: TableCourseLesson, version: Int) -> [TableCourseActivity] {
         guard lesson.unit == self else { return [] }
         switch self {
-        case .readHands, .decideHands: return JourneyCaseContent.activities(for: lesson)
+        case .readHands, .decideHands: return JourneyCaseContent.activities(for: lesson, revised: version == 2)
         case .allIns, .tableContexts, .independentHands: return MasteryCourseContent.activities(for: lesson, revised: version == 2)
         case .turns: return Self.turnsActivities[lesson, default: []]
-        case .chips: return Self.chipActivities[lesson, default: []]
+        case .chips:
+            if version == 1, lesson == .d1 { return Self.originalChipLesson }
+            return Self.chipActivities[lesson, default: []]
         case .milestone: return ChipUnitContent.milestone
         case .startingHands: return Self.startingHandActivities[lesson, default: []]
         case .possibleHands: return Self.possibleHandActivities[lesson, default: []]
@@ -94,6 +100,7 @@ public enum TableCourseUnit: String, CaseIterable, Codable, Identifiable, Sendab
     }
 
     private static let turnsActivities = TableCourseUnit.turns.catalog(using: BettingUnitContent.activities(for:))
+    private static let originalChipLesson = ChipUnitContent.activities(for: .d1, revised: false)
     private static let chipActivities = TableCourseUnit.chips.catalog(using: ChipUnitContent.activities(for:))
     private static let startingHandActivities =
         TableCourseUnit.startingHands.catalog(using: StartingHandUnitContent.activities(for:))
@@ -211,7 +218,7 @@ public enum TableCourseLesson: String, CaseIterable, Codable, Identifiable, Send
         case .g4: language.text("무승부와 팟 나누기", "Ties split the pot")
         case .g5: language.text("남은 카드 중 몇 장?", "How many cards are left?")
         case .g6: language.text("레인지와 승산", "Equity against a range")
-        case .g7: language.text("리버 카드 종합 연습", "One card left")
+        case .g7: language.text("리버 카드 종합 연습", "Mixed river practice")
         case .h1: language.text("콜 가격", "Find the call price")
         case .h2: language.text("콜한 뒤의 팟", "Pot after calling")
         case .h3: language.text("본전에 필요한 몫", "Find the break-even share")
@@ -424,7 +431,7 @@ public struct TableCourseLessonResult: Codable, Equatable, Sendable {
 /// Saved indices refer to the authored activity and option order for this version.
 /// Staged examples and retries use the same cursor contract as ordinary questions.
 public struct TableCourseProgress: Codable, Equatable, Sendable {
-    let contentVersion: Int
+    private(set) var contentVersion: Int
     public let unit: TableCourseUnit
     public private(set) var lesson: TableCourseLesson
     private var activityIndex = 0
@@ -436,7 +443,7 @@ public struct TableCourseProgress: Codable, Equatable, Sendable {
     private var priorResults: [TableCourseLessonResult] = []
 
     public init(unit: TableCourseUnit) {
-        contentVersion = unit.usesSpacedReview ? 2 : 1
+        contentVersion = unit.currentContentVersion
         self.unit = unit
         lesson = unit.lessons[0]
     }
@@ -513,7 +520,7 @@ public struct TableCourseProgress: Codable, Equatable, Sendable {
     private var currentResult: TableCourseLessonResult {
         let misses = TableCourseUnit.completionPractice.contains(unit)
             ? CourseReviewSkill.journeySkills.filter { skill in
-                missedActivities.contains { JourneyCaseContent.skill(for: $0.id) == skill }
+                missedActivities.contains { JourneyCaseContent.skill(for: $0.id, revised: contentVersion == 2) == skill }
             } : nil
         return TableCourseLessonResult(lesson: lesson, firstRight: firstRight, questionCount: questionCount,
                                        retryRight: retryRight, retryCount: retryCount, missedJourneySkills: misses)
@@ -544,7 +551,7 @@ public struct TableCourseProgress: Codable, Equatable, Sendable {
     }
 
     public var isValid: Bool {
-        guard contentVersion == 1 || (contentVersion == 2 && unit.usesSpacedReview),
+        guard (1...unit.currentContentVersion).contains(contentVersion),
               lesson.unit == unit,
               !finished || lesson == unit.lessons.last,
               priorResultsAreValid,
@@ -637,6 +644,7 @@ public struct TableCourseProgress: Codable, Equatable, Sendable {
     private mutating func moveToNextLesson() {
         priorResults.append(currentResult)
         lesson = unit.lessons[lesson.indexInUnit + 1]
+        if !unit.usesSpacedReview { contentVersion = unit.currentContentVersion }
         activityIndex = 0
         firstAnswers = []
         retryIndex = 0

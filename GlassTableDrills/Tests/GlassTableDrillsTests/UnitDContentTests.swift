@@ -7,7 +7,7 @@ import XCTest
 final class UnitDContentTests: XCTestCase {
     func testLessonsAndFreshReviewsContainUniqueBilingualQuestionsWithCorrectAmounts() throws {
         let expected: [(TableCourseLesson, [Int], [Int])] = [
-            (.d1, [99, 94, 92], [33, 54, 68]),
+            (.d1, [99, 94], [33, 54, 68]),
             (.d2, [3, 25, 29], [18, 28, 48]),
             (.d3, [7, 12, 13], [11, 16, 19]),
             (.d4, [2, 8, 10], [7, 12, 14]),
@@ -23,7 +23,8 @@ final class UnitDContentTests: XCTestCase {
             XCTAssertTrue(fresh.allSatisfy { !$0.isExample }, lesson.rawValue)
             let taughtEvidence = taught.map(\.evidence)
             XCTAssertTrue(fresh.allSatisfy { !taughtEvidence.contains($0.evidence) }, lesson.rawValue)
-            try assertAmounts(taught.filter { !$0.isExample }, taughtAnswers)
+            let numericQuestions = taught.filter { !$0.isExample && $0.id != "D1-03" }
+            try assertAmounts(numericQuestions, taughtAnswers)
             try assertAmounts(fresh, reviewAnswers)
             for activity in taught + fresh {
                 XCTAssertTrue(ids.insert(activity.id).inserted)
@@ -38,6 +39,14 @@ final class UnitDContentTests: XCTestCase {
                 }
             }
         }
+    }
+
+    func testStackAndPotQuestionKeepsTheSavedCorrectIndexAndPricesBothAmounts() throws {
+        let lesson = TableCourseUnit.chips.activities(for: .d1)
+        let question = try XCTUnwrap(lesson.first { $0.id == "D1-03" })
+        XCTAssertEqual(question.correctChoice, 1)
+        XCTAssertEqual(question.choices(in: .english)[1], "Stack 92 · pot 16")
+        XCTAssertEqual(question.choices(in: .korean)[1], "스택 92 · 팟 16")
     }
 
     func testReplayPreservesWhatEachSeatPaidThisRoundAndAcrossTheHand() throws {

@@ -224,7 +224,7 @@ public struct FirstLessonSnapshot: Codable, Equatable, Sendable {
 /// whose daily hand was solved (D78).
 /// Any new key or new meaning bumps the schema (ADR 0001).
 public struct ProgressState: Codable, Equatable, Sendable {
-    public static let currentSchemaVersion = 23
+    public static let currentSchemaVersion = 24
     /// Ring-buffer cap for the answer log. Bounded on purpose — an unbounded history
     /// is the one thing that would make a single-file store the wrong choice.
     public static let answerLogCap = 500

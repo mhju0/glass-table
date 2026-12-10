@@ -128,6 +128,30 @@ final class TableCourseFlowTests: XCTestCase {
         attach(app, "starting-revealed-cell-ko-dark-ax5")
     }
 
+    func testSplitPotCalculationCanBeReadAndSubmittedInKoreanAX5() {
+        verifySplitPotCalculation(language: "ko", ax: true)
+    }
+
+    func testSplitPotCalculationCanBeReadAndSubmittedInEnglish() {
+        verifySplitPotCalculation(language: "en", ax: false)
+    }
+
+    private func verifySplitPotCalculation(language: String, ax: Bool) {
+        let app = launch("s5", language: language, ax: ax)
+        tap("next", app)
+        for _ in 0..<4 { answer(0, app) }
+        XCTAssertTrue(element("activity-S5-05", app).exists)
+        let correct = app.buttons["table-course-choice-1"]
+        reveal(correct, in: app)
+        XCTAssertTrue(correct.label.contains("(1 + 12 ÷ 2) ÷ 44 < 8 ÷ 39"))
+        attach(app, "split-pot-calculation-\(language)")
+        tap("choice-1", app)
+        tap("submit", app)
+        XCTAssertTrue(element("feedback", app).exists)
+        tap("next", app)
+        XCTAssertTrue(element("activity-S5-06", app).exists)
+    }
+
     private func launch(_ lesson: String, language: String = "en", ax: Bool = false,
                         coreBefore: String? = nil) -> XCUIApplication {
         let app = XCUIApplication()

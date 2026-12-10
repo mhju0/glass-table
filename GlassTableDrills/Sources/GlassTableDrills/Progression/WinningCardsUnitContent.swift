@@ -29,7 +29,7 @@ enum WinningCardsUnitContent {
                         reason: Copy("내 플러시도 완성되고, 상대는 9 세 장과 2 두 장으로 풀하우스를 만들어요.",
                                      "You make a flush and the opponent makes a full house, nines over twos.")),
                 improvingLossChoice("G2-02", Deal("AhQh", "8d8s", "8c3h6hAd"), candidates: "Kh3cJc",
-                        reason: Copy("나는 A와 3으로 투페어가 돼요. 상대의 8과 3 풀하우스가 더 강해요.",
+                        reason: Copy("나는 A와 3으로 투 페어가 돼요. 상대의 8과 3 풀하우스가 더 강해요.",
                                      "You make two pair, aces and threes. The opponent's full house, eights over threes, is stronger.")),
                 outcome("G2-03", Deal("KhTh", "AhAd", "2h7hJc4s"), river: "Qh",
                         reason: Copy("내 하트 플러시가 상대의 A 페어를 이겨요.", "Your heart flush beats the opponent's pair of aces.")),
