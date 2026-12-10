@@ -64,6 +64,7 @@ final class DailyHandFlowTests: XCTestCase {
         entry.tap()
         let call = app.buttons["콜"]
         app.reveal(call, "Call at AX5")
+        capture(app, name: "ax5-daily-hand-choices")
         call.tap()
         let finish = app.buttons["daily-hand-finish"]
         app.reveal(finish, "Finish after answering")
@@ -71,10 +72,19 @@ final class DailyHandFlowTests: XCTestCase {
         finish.tap()
         let done = app.buttons["learn-daily-hand-done"]
         app.reveal(done, "Solved daily hand")
+        capture(app, name: "ax5-learn-daily-done")
         done.tap()
         app.reveal(finish, "Close after reopening the solved hand")
+        capture(app, name: "ax5-daily-hand-reopened")
         finish.tap()
         XCTAssertTrue(done.waitForExistence(timeout: 10))
+    }
+
+    private func capture(_ app: XCUIApplication, name: String) {
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
     }
 
     /// A learner who has not met a call-or-fold question yet does not see Today's hand.

@@ -34,6 +34,22 @@ final class PlayListTests: XCTestCase {
         XCTAssertTrue(app.buttons["play-continue"].waitForExistence(timeout: 10) || app.buttons["play-quick"].exists)
     }
 
+    func testAX5RestCardReachesBothActions() {
+        let app = launch("ko", ax: true, ["GT_TEST_STORE_ID": UUID().uuidString, "GT_TEST_FIRST_LESSON": "0",
+            "GT_DEMO_TAB": "play", "GT_DEMO_PRACTICE": "1", "GT_DEMO_FREE_PHASE": "rest"])
+        let body = app.scrollViews["free-rest-body"]
+        XCTAssertTrue(body.waitForExistence(timeout: 20))
+        let keepPlaying = app.buttons["free-rest-continue"]
+        let stop = app.buttons["free-rest-stop"]
+        for button in [keepPlaying, stop] {
+            for _ in 0..<8 where !button.isHittable { body.swipeUp() }
+            XCTAssertTrue(button.isHittable, button.identifier)
+        }
+        attach(app, "ko-ax5-rest-actions")
+        stop.tap()
+        XCTAssertTrue(app.buttons["play-continue"].waitForExistence(timeout: 10) || app.buttons["play-quick"].exists)
+    }
+
     /// D75: "New game" on the finished card opens setup with the game just played; Play's
     /// "Set up a table" link keeps the defaults.
     func testNewGameFromAFinishedGameOpensSetupPrefilledWithThatGame() {
