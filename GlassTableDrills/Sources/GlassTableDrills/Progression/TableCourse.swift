@@ -526,6 +526,13 @@ public struct TableCourseProgress: Codable, Equatable, Sendable {
         }
     }
 
+    /// H4 introduces the scored call-or-fold decision after its worked example.
+    public var hasSeenCallFoldQuestion: Bool {
+        guard unit == .priceChance else { return false }
+        return priorResults.contains { $0.lesson == .h4 }
+            || (lesson == .h4 && activities.prefix(activityIndex + 1).contains { !$0.isExample })
+    }
+
     public var completedLessons: Int { completedResults.count }
     public var stepCount: Int { phase == .retry ? retryCount : activities.count }
     public var stepNumber: Int {

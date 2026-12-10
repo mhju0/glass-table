@@ -63,5 +63,11 @@ final class DailyHandFlowTests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.buttons["learn-study"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.buttons["learn-daily-hand"].exists)
+
+        app.terminate()
+        app.launchEnvironment["GT_TEST_STORE_ID"] = UUID().uuidString
+        app.launchEnvironment["GT_DEMO_LEARN_AT"] = "h7"
+        app.launch()
+        app.reveal(app.buttons["learn-daily-hand"], "Today's hand after the course asked call or fold")
     }
 }

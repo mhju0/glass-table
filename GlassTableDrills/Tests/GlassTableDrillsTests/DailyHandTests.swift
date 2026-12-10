@@ -5,6 +5,22 @@ import XCTest
 final class DailyHandTests: XCTestCase {
     private func day(_ raw: String) -> DayKey { DayKey(raw: raw)! }
 
+    func testCoreCourseUnlocksAtTheFirstCallOrFoldQuestion() throws {
+        var progress = TableCourseProgress(unit: .priceChance)
+        while progress.lesson != .h4 {
+            if let correct = progress.activity?.correctChoice, !progress.revealed {
+                XCTAssertTrue(progress.apply(.select(correct)))
+                XCTAssertTrue(progress.apply(.submit))
+            }
+            guard progress.apply(.advance) else { return XCTFail("Could not reach H4") }
+        }
+        XCTAssertFalse(progress.hasSeenCallFoldQuestion, "A worked example is not a question")
+        XCTAssertTrue(progress.apply(.advance))
+        XCTAssertTrue(progress.hasSeenCallFoldQuestion)
+        let reopened = try JSONDecoder().decode(TableCourseProgress.self, from: JSONEncoder().encode(progress))
+        XCTAssertTrue(reopened.hasSeenCallFoldQuestion)
+    }
+
     func testSeedHashIsStableAcrossRuns() {
         XCTAssertEqual(DailyHand.fnv1a64("2026-12-10"), 0x185e1b4c1342f7a5)
         XCTAssertEqual(DailyHand.seed(for: day("2026-12-10")), 2802059853834926204)

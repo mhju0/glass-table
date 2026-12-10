@@ -201,6 +201,7 @@ struct LearnView: View {
         if ProcessInfo.processInfo.environment["GT_DEMO_DAILY_UNLOCKED"] != nil { return true }
         #endif
         return model.record(for: .callFold).total > 0
+            || model.state.progress(in: .priceChance)?.hasSeenCallFoldQuestion == true
     }
 
     /// Today's hand, then the short review that can wait on the learner, at most two rows.
