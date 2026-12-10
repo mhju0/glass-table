@@ -119,8 +119,8 @@ extension JourneyCaseContent {
         }
         if revised, id == "S3-03" {
             return MasteryCourseContent.scenario(id, Copy("겹치는 아웃 세기", "Count overlapping outs"),
-                Copy("상대는 K♦ K♥예요. 리버에서 내 스트레이트나 플러시를 완성하는 서로 다른 카드는 몇 장일까요?",
-                     "Your opponent has K♦ K♥. How many distinct river cards complete your straight or flush?"),
+                Copy("상대에게는 스페이드도, 6이나 J도 없어요. 리버에서 내 스트레이트나 플러시를 완성하는 서로 다른 카드는 몇 장일까요?",
+                     "Your opponent holds no spades, sixes or jacks. How many distinct river cards complete your straight or flush?"),
                 ["15", "17", "9", "8"].map(same), answer: 0,
                 Copy("스페이드 9장과 6 또는 J 8장 중 6♠와 J♠가 겹쳐요. 9 + 8 − 2 = 15장이에요.",
                      "Nine spades and eight sixes or jacks include 6♠ and J♠ twice. Count 9 + 8 − 2 = 15."),
