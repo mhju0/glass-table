@@ -219,6 +219,21 @@ final class FreeDockFlowTests: XCTestCase {
         }
     }
 
+    func testAX5ShowsTheFullCallPriceAndPotAboveTheActions() {
+        let app = fixtureApp(phase: nil, code: "ko", accessibility: true)
+        let call = app.buttons["free-call"]
+        let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isEnabled == true"), object: call)
+        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 20), .completed)
+        let header = app.scrollViews["free-turn-content"]
+        XCTAssertTrue(header.waitForExistence(timeout: 5))
+        let facts = app.descendants(matching: .any)["free-turn-facts"]
+        XCTAssertTrue(facts.exists)
+        facts.waitForStableFrame()
+        XCTAssertGreaterThanOrEqual(facts.frame.minY, header.frame.minY - 0.5)
+        XCTAssertLessThanOrEqual(facts.frame.maxY, header.frame.maxY + 0.5)
+        XCTAssertTrue(call.isHittable)
+    }
+
     func testAX5DragFromFoldKeepsTheDecisionAvailable() {
         let app = fixtureApp(phase: "all-in-call", accessibility: true)
         let fold = app.buttons["free-fold"]

@@ -317,7 +317,9 @@ struct FreeTableView: View {
             let hintIsOpen = hint.face(at: PracticeHintPanel.decision(table)) != .closed
             let limit = availableHeight * 0.62 - 40
             let canPinActions = !raising && !isReplaying(table) && table.review == nil && table.currentSeat == 0
-            let actionLimit = min(availableHeight - 48, max(hintIsOpen ? 480 : 410, limit))
+            // AX5 needs room for the full price and pot line above the pinned actions.
+            let factsClearance: CGFloat = !hintIsOpen && typeSize == .accessibility5 ? 44 : 0
+            let actionLimit = min(availableHeight - 48, max(hintIsOpen ? 480 : 410, limit) + factsClearance)
             let dockLimit: CGFloat? = typeSize.isAccessibilitySize
                 ? max(0, canPinActions ? actionLimit : limit)
                 : hintIsOpen ? max(0, availableHeight - 160) : nil
