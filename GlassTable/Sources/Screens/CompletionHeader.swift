@@ -52,7 +52,7 @@ struct CompletionHeader: View {
 
     private var card: some View {
         let shape = RoundedRectangle(cornerRadius: GT.Radius.panel, style: .continuous)
-        VStack(alignment: .leading, spacing: GT.Space.compact) {
+        return VStack(alignment: .leading, spacing: GT.Space.compact) {
             if !outcome.isEmpty || !rises.isEmpty {
                 Label {
                     Text(outcome.isEmpty
