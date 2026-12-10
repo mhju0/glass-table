@@ -548,14 +548,16 @@ struct FreeTableView: View {
         for step in table.replaySteps.prefix(shownCount(table)).reversed() {
             guard case let .action(index) = step else { continue }
             let event = table.events[index]
-            guard event.action != nil else { continue }
+            guard let action = event.action else { continue }
             let name = seatName(event.seat)
-            let what = switch event.label {
-            case "fold": language.text("폴드", "folded")
-            case "check": language.text("체크", "checked")
-            case "call": language.text("콜 \(event.chips)칩", "called \(event.chips)")
-            case "bet": language.text("벳 \(event.chips)칩", "bet \(event.chips)")
-            default: language.text("레이즈 \(event.chips)칩", "raised \(event.chips)")
+            let what = switch action {
+            case .fold: language.text("폴드", "folded")
+            case .check: language.text("체크", "checked")
+            case .call: language.text("콜 \(event.chips)칩", "called \(event.chips)")
+            case .raise where event.label == "bet":
+                language.text("벳 \(event.chips)칩", "bet \(event.chips)")
+            case .raise(let total):
+                language.text("\(total)칩까지 레이즈", "raised to \(total)")
             }
             return language.text("방금: \(name) \(what)", "Just now: \(name) \(what)")
         }

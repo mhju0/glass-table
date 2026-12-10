@@ -119,8 +119,7 @@ struct PlayView: View {
                     }
                     .disabled(model.saveError != nil)
                 } else {
-                    if table?.isGameOver == true { quickStartButton }
-                    else { quickStartBlock }
+                    quickStartBlock(showPreview: table == nil)
                     sectionHeader(table?.isGameOver == true ? language.text("새 테이블 시작", "Start a new table")
                                                            : language.text("다른 방법", "Other ways to play"))
                     row(title: language.text("긴 테이블", "Long table"),
@@ -401,9 +400,9 @@ struct PlayView: View {
     }
 
     /// D75: a table to look at, one action, and a quieter way to set the table up yourself.
-    private var quickStartBlock: some View {
+    private func quickStartBlock(showPreview: Bool) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            QuickTablePreview()
+            if showPreview { QuickTablePreview() }
             quickStartButton
             Button { startNewTable(quick: true, prefills: false) } label: {
                 Text(language.text("테이블 직접 만들기", "Set up a table"))

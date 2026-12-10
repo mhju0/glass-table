@@ -42,6 +42,7 @@ final class PlayListTests: XCTestCase {
         let newGame = app.buttons["play-finished-new-game"]
         XCTAssertTrue(newGame.waitForExistence(timeout: 60))
         XCTAssertTrue(app.buttons["play-quick"].exists, "Quick start is available after finishing")
+        XCTAssertTrue(app.buttons["play-custom"].exists, "Default setup is available after finishing")
         reveal(newGame, in: app)
         newGame.tap()
         XCTAssertTrue(app.buttons["table-start"].waitForExistence(timeout: 10))
