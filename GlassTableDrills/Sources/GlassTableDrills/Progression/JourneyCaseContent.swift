@@ -75,19 +75,28 @@ enum JourneyCaseContent {
         deals[lesson]?.name.text(in: language) ?? lesson.rawValue
     }
 
-    static func activities(for lesson: TableCourseLesson) -> [TableCourseActivity] {
-        catalog[lesson, default: []]
+    static func activities(for lesson: TableCourseLesson, revised: Bool = true) -> [TableCourseActivity] {
+        if !revised, let original = originalActivities[lesson] { return original }
+        return catalog[lesson, default: []]
     }
 
     static func same(_ text: String) -> Copy { Copy(text, text) }
 
     private static let catalog = Dictionary(uniqueKeysWithValues: deals.map { lesson, deal in
-            let code = lesson.id.uppercased()
-            let questions = [early(code + "-01", deal), range(code + "-02", deal),
-                             boardChange(code + "-03", deal), price(code + "-04", deal),
-                             decision(code + "-05", deal), showdown(code + "-06", deal)]
-            return (lesson, lesson == .s11 ? questions : [worked(code + "-example", deal)] + questions)
+        (lesson, makeActivities(lesson, deal, revised: true))
     })
+    private static let originalActivities: [TableCourseLesson: [TableCourseActivity]] = Dictionary(uniqueKeysWithValues: deals.compactMap { lesson, deal in
+        guard [.r2, .r6, .s2, .s3, .s5, .s10].contains(lesson) else { return nil }
+        return (lesson, makeActivities(lesson, deal, revised: false))
+    })
+
+    private static func makeActivities(_ lesson: TableCourseLesson, _ deal: Deal, revised: Bool) -> [TableCourseActivity] {
+        let code = lesson.id.uppercased()
+        let questions = [early(code + "-01", deal, revised: revised), range(code + "-02", deal),
+                         boardChange(code + "-03", deal, revised: revised), price(code + "-04", deal, revised: revised),
+                         decision(code + "-05", deal, revised: revised), showdown(code + "-06", deal)]
+        return lesson == .s11 ? questions : [worked(code + "-example", deal, revised: revised)] + questions
+    }
 
     static let deals: [TableCourseLesson: Deal] = [
         .r1: .init("플러시 드로우와 오버페어", "Flush draw against an overpair", "AhJh", "KdKs", "Th5h2c7d9h", button: true, open: 5, flop: 3, shove: 8, task: .position),
@@ -105,7 +114,7 @@ enum JourneyCaseContent {
         .s3: .init("드로우 두 가지가 겹칠 때", "Two draws with overlapping outs", "9s8s", "KdKh", "Ts7s4d2c5c", button: false, open: 8, flop: 3, shove: 14, task: .position),
         .s4: .init("싱글 레이즈 팟의 큰 올인", "A large shove in a single-raised pot", "KdJd", "AsAc", "Kc8d2d3h9s", button: true, open: 5, flop: 0, shove: 20, task: .match),
         .s5: .init("무승부 몫까지 계산하기", "Include a split pot in equity", "2c2d", "7h7d", "AsKsQsJsTs", button: false, open: 7, flop: 4, shove: 8, task: .legal),
-        .s6: .init("강한 패와 보드 변화", "A strong hand on a changing board", "ThTc", "AcQh", "Td8h3h6h3s", button: true, open: 9, flop: 7, shove: 15, task: .position),
+        .s6: .init("턴에 하트가 몇 장일까?", "How many hearts are on the turn?", "ThTc", "AcQh", "Td8h3h6h3s", button: true, open: 9, flop: 7, shove: 15, task: .position),
         .s7: .init("콜에 더 낼 금액", "Chips still needed to call", "6c5c", "QdQs", "4h3cKd9c2h", button: false, open: 6, flop: 6, shove: 18, task: .match),
         .s8: .init("리버 한 장과 장기 손익", "One river and the long-run decision", "Js9s", "AhAd", "Jh7s4c2s6s", button: true, open: 8, flop: 2, shove: 17, task: .legal),
         .s9: .init("턴에서 페어가 난 보드", "A paired board on the turn", "AhKh", "JcJs", "Kc8h4s8sTd", button: false, open: 5, flop: 5, shove: 17, task: .position),

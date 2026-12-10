@@ -197,7 +197,7 @@ public struct ProgressionStore {
            let activity = review.activity, activity.pick != nil {
             upgraded.courseReviewCardDraft = CardOwnershipDraft(legacyChoiceActivityID: activity.id)
         }
-        if let table = upgraded.tableState, table.isGameOver {
+        if state.schemaVersion < 23, let table = upgraded.tableState, table.isGameOver {
             var archived = upgraded
             archived.finishQuickPlay(table)
             let previousIDs = Set(upgraded.quickPlaySessions.map(\.id))
@@ -301,7 +301,7 @@ public struct ProgressionStore {
               state.pairLessonFollowUp.map({
                   state.schemaVersion >= 7 && state.pairLesson?.bestFirstRight != nil && $0.isValid
               }) ?? true,
-              state.unitA.map({ state.schemaVersion >= 8 && $0.isValid }) ?? true,
+              state.unitA.map({ state.schemaVersion >= ($0.contentVersion == 1 ? 8 : 24) && $0.isValid }) ?? true,
               state.unitACardDraft.map({ draft in
                   guard state.schemaVersion >= 18, let progress = state.unitA,
                         let activity = progress.activity, let pick = activity.pick else { return false }
@@ -315,7 +315,7 @@ public struct ProgressionStore {
                       && $0.allSatisfy {
                           $0.key == $0.value.unit.rawValue
                               && state.schemaVersion >= $0.value.unit.minimumSchemaVersion
-                              && (state.schemaVersion >= 15 || $0.value.contentVersion == 1) && $0.value.isValid
+                              && ($0.value.contentVersion == 1 || state.schemaVersion >= ($0.value.unit.usesSpacedReview ? 15 : 24)) && $0.value.isValid
                       }
               }) ?? true,
               state.hasValidMasteryReview,

@@ -2,15 +2,40 @@
 import GlassTableEngine
 
 extension JourneyCaseContent {
-    static func worked(_ id: String, _ deal: Deal) -> TableCourseActivity {
-        MasteryCourseContent.scenario(id, Copy("플랍까지 낸 칩 따라가기", "Trace the chips through the flop"),
+    static func worked(_ id: String, _ deal: Deal, revised: Bool) -> TableCourseActivity {
+        if revised, id == "S2-example" {
+            return MasteryCourseContent.scenario(id, Copy("플랍까지 낸 칩 따라가기", "Trace the chips through the flop"),
+                Copy("예를 들어 프리플랍 뒤 팟이 15이고 플랍에서 4를 벳해 콜을 받았다고 해 봐요.",
+                     "Suppose the preflop pot is 15 and a flop bet of 4 gets called."),
+                [], answer: 0,
+                Copy("벳 4와 콜 4를 모두 더해요. 플랍 뒤 팟은 15 + 4 + 4 = 23이에요.",
+                     "Add the bet of 4 and the call of 4. The pot after the flop is 15 + 4 + 4 = 23."),
+                evidence: deal.evidence(3), example: true)
+        }
+        return MasteryCourseContent.scenario(id, Copy("플랍까지 낸 칩 따라가기", "Trace the chips through the flop"),
             deal.streets, [], answer: 0,
             Copy("두 사람의 프리플랍 납입액에 폴드한 스몰 블라인드 1을 더해요. 플랍에 벳과 콜이 있었다면 그 두 금액도 더해요.",
                  "Add the two preflop totals and the folded small blind’s 1. If the flop was bet and called, add those two contributions."),
             evidence: deal.evidence(3, rows: deal.potHistory), example: true)
     }
 
-    static func early(_ id: String, _ deal: Deal) -> TableCourseActivity {
+    static func early(_ id: String, _ deal: Deal, revised: Bool = false) -> TableCourseActivity {
+        if revised, id == "R6-01" {
+            return MasteryCourseContent.scenario(id, Copy("최소 오픈 금액", "Minimum opening raise"),
+                Copy("블라인드는 1/2이고 아직 레이즈는 없어요. 칩이 충분할 때 첫 레이즈의 최소 총액은?",
+                     "Blinds are 1/2 and nobody has raised. With enough chips, what is the smallest full opening raise total?"),
+                ["4", "3", "8"].map(same), answer: 0,
+                Copy("빅 블라인드 2에 최소 2를 더해 총 4예요.", "Add at least 2 to the big blind of 2, for a total of 4."),
+                evidence: deal.evidence(0))
+        }
+        if revised, id == "S2-01" {
+            return MasteryCourseContent.scenario(id, Copy("플랍 뒤 팟", "Pot after the flop"),
+                Copy("프리플랍 뒤 팟은 15예요. 플랍에서 6을 벳하고 상대가 콜하면 팟은 몇 개가 될까요?",
+                     "The preflop pot is 15. A player bets 6 on the flop and gets called. How many chips are now in the pot?"),
+                [deal.turnPot, deal.preflopPot + deal.flopBet, deal.preflopPot].map { same(String($0)) }, answer: 0,
+                Copy("벳과 콜을 모두 더해요. 15 + 6 + 6 = 27이에요.", "Count both payments. 15 + 6 + 6 = 27."),
+                evidence: deal.evidence(0))
+        }
         switch deal.task {
         case .position:
             return MasteryCourseContent.scenario(id, Copy("플랍 이후 누가 나중에 행동할까요?", "Who acts last after the flop?"),
@@ -83,7 +108,24 @@ extension JourneyCaseContent {
             evidence: deal.evidence(3))
     }
 
-    static func boardChange(_ id: String, _ deal: Deal) -> TableCourseActivity {
+    static func boardChange(_ id: String, _ deal: Deal, revised: Bool = false) -> TableCourseActivity {
+        if revised, id == "R2-03" {
+            return MasteryCourseContent.scenario(id, Copy("스트레이트를 완성하는 리버", "Rivers that complete a straight"),
+                Copy("내 8과 7로 스트레이트를 완성할 수 있는 리버 랭크를 모두 고른 답은?",
+                     "Which answer lists every river rank that completes your straight with the 8 and 7?"),
+                [Copy("5와 10", "5 and 10"), same("5"), same("10"), Copy("4와 9", "4 and 9")], answer: 0,
+                Copy("6, 7, 8, 9가 이어져 있어요. 5나 10이 나오면 다섯 장이 이어져요.",
+                     "You have 6, 7, 8, 9. Either a 5 or a 10 completes five in a row."), evidence: deal.evidence(4))
+        }
+        if revised, id == "S3-03" {
+            return MasteryCourseContent.scenario(id, Copy("겹치는 아웃 세기", "Count overlapping outs"),
+                Copy("상대에게는 스페이드도, 6이나 J도 없어요. 리버에서 내 스트레이트나 플러시를 완성하는 서로 다른 카드는 몇 장일까요?",
+                     "Your opponent holds no spades, sixes or jacks. How many distinct river cards complete your straight or flush?"),
+                ["15", "17", "9", "8"].map(same), answer: 0,
+                Copy("스페이드 9장과 6 또는 J 8장 중 6♠와 J♠가 겹쳐요. 9 + 8 − 2 = 15장이에요.",
+                     "Nine spades and eight sixes or jacks include 6♠ and J♠ twice. Count 9 + 8 − 2 = 15."),
+                evidence: deal.evidence(4))
+        }
         let turn = deal.turn[3]
         let pairs = deal.flop.contains { $0.rank == turn.rank }
         let flush = deal.turn.filter { $0.suit == turn.suit }.count >= 3
@@ -100,7 +142,15 @@ extension JourneyCaseContent {
             evidence: deal.evidence(4))
     }
 
-    static func price(_ id: String, _ deal: Deal) -> TableCourseActivity {
+    static func price(_ id: String, _ deal: Deal, revised: Bool = false) -> TableCourseActivity {
+        if revised, id == "S10-04" {
+            return MasteryCourseContent.scenario(id, Copy("최종 팟으로 콜 가격 구하기", "Price the call using the final pot"),
+                Copy("턴 시작 팟은 29예요. 상대가 10을 올인했고 내가 콜할 칩은 충분해요. 콜에 필요한 팟 몫을 구하는 식은?",
+                     "The turn starts with 29 in the pot. Your opponent shoves 10 and you cover. Which calculation gives the break-even share?"),
+                ["10 ÷ (29 + 10 + 10)", "10 ÷ (29 + 10)", "10 ÷ (29 + 29 + 10 + 10)"].map(same), answer: 0,
+                Copy("턴 시작 팟에 올인과 내 콜을 한 번씩 더해요. 최종 팟 49에서 내 콜은 10이에요.",
+                     "Count the starting pot, shove and call once each. Your call costs 10 of the final 49."), evidence: deal.evidence(4))
+        }
         let options = arranged([same("\(deal.shove) ÷ \(deal.finalPot)"),
                                 same("\(deal.shove) ÷ \(deal.turnPot + deal.shove)"),
                                 same("\(deal.shove) ÷ \(deal.turnPot)")], rotate: deal.open % 3)
@@ -116,11 +166,22 @@ extension JourneyCaseContent {
             ])
     }
 
-    static func decision(_ id: String, _ deal: Deal) -> TableCourseActivity {
+    static func decision(_ id: String, _ deal: Deal, revised: Bool = false) -> TableCourseActivity {
         let visible = Set(deal.hero + deal.opponent + deal.turn)
         let rivers = Deck.all.filter { !visible.contains($0) }
         let outcomes = rivers.map { compareHands(hero: deal.hero + deal.turn + [$0], villain: deal.opponent + deal.turn + [$0]) }
         let wins = outcomes.count { $0 == 0 }, ties = outcomes.count { $0 == 2 }
+        if revised, id == "S5-05" {
+            return MasteryCourseContent.scenario(id, Copy("무승부를 포함한 콜 계산", "Price a call with ties"),
+                Copy("리버 \(rivers.count)장 중 승리는 \(wins)장, 무승부는 \(ties)장이에요. 팟 23에 상대가 8을 올인했어요. 무승부 몫까지 계산하면 어떤 판단이 맞을까요?",
+                     "There are \(rivers.count) possible rivers, with \(wins) winning river and \(ties) ties. Your opponent shoves 8 into 23. Which calculation and decision are correct?"),
+                [Copy("콜 · (\(wins) + \(ties)) ÷ 44 > 8 ÷ 39", "Call · (\(wins) + \(ties)) ÷ 44 > 8 ÷ 39"),
+                 Copy("폴드 · (\(wins) + \(ties) ÷ 2) ÷ 44 < 8 ÷ 39", "Fold · (\(wins) + \(ties) ÷ 2) ÷ 44 < 8 ÷ 39"),
+                 Copy("폴드 · \(wins) ÷ 44 < 8 ÷ 39", "Fold · \(wins) ÷ 44 < 8 ÷ 39")], answer: 1,
+                Copy("무승부면 둘이 팟을 나눠요. 무승부 한 장을 승리 절반으로 세면 평균 몫은 본전 기준보다 작아서 폴드해요.",
+                     "Each tie pays half a pot. Counting each tie as half a win puts your share below break-even, so fold."),
+                evidence: deal.evidence(4, showOpponent: true))
+        }
         let comparison = (2 * wins + ties) * deal.finalPot - 2 * deal.shove * rivers.count
         let best = comparison > 0 ? 0 : comparison < 0 ? 1 : 2
         return MasteryCourseContent.scenario(id, Copy("가능한 리버를 모두 고려한 결정", "Decide across all possible rivers"),

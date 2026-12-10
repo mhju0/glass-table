@@ -47,6 +47,30 @@ final class JourneyCompletionTests: XCTestCase {
         }
     }
 
+    func testRevisedQuestionsKeepSavedAnswerIndicesAndMatchTheirDeals() throws {
+        let expected: [(TableCourseLesson, String, Int, Int, String)] = [
+            (.r2, "R2-03", 4, 0, "5 and 10"),
+            (.r6, "R6-01", 3, 0, "4"),
+            (.s2, "S2-01", 3, 0, "27"),
+            (.s3, "S3-03", 4, 0, "15"),
+            (.s5, "S5-05", 3, 1, "Fold · (1 + 12 ÷ 2) ÷ 44 < 8 ÷ 39"),
+            (.s10, "S10-04", 3, 0, "10 ÷ (29 + 10 + 10)")
+        ]
+        for (lesson, id, count, index, answer) in expected {
+            let question = try XCTUnwrap(lesson.unit.activities(for: lesson).first { $0.id == id })
+            XCTAssertEqual(question.optionCount, count, id)
+            XCTAssertEqual(question.correctChoice, index, id)
+            XCTAssertEqual(question.choices(in: .english)[index], answer, id)
+        }
+
+        let draw = try XCTUnwrap(JourneyCaseContent.deals[.s3])
+        let unseen = Deck.all.filter { !(draw.hero + draw.opponent + draw.turn).contains($0) }
+        let winning = unseen.filter {
+            compareHands(hero: draw.hero + draw.turn + [$0], villain: draw.opponent + draw.turn + [$0]) == 0
+        }
+        XCTAssertEqual(winning.count, 15)
+    }
+
     func testExactCorrectionAndTwoFreshQuestionsForOnlyTheMissedTopic() throws {
         let unit = TableCourseUnit.readHands
         var course = TableCourseProgress(unit: unit)

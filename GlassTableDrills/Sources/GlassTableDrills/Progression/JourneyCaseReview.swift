@@ -1,8 +1,9 @@
 // Copyright (c) 2026 Michael Ju (github.com/mhju0)
 
 extension JourneyCaseContent {
-    static func skill(for activityID: String) -> CourseReviewSkill? {
-        switch activityID.suffix(2) {
+    static func skill(for activityID: String, revised: Bool = true) -> CourseReviewSkill? {
+        if revised, activityID == "S2-01" { return .journeyPrice }
+        return switch activityID.suffix(2) {
         case "01": .journeyPosition
         case "02", "03": .journeyRange
         case "04", "05": .journeyPrice
