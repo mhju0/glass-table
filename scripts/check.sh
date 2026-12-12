@@ -51,8 +51,8 @@ part_unit() {
   test_simulator=$(first_iphone)
   xcodebuild -project GlassTable.xcodeproj -scheme GlassTable \
     -destination "platform=iOS Simulator,id=$test_simulator" \
-    -only-testing:GlassTableTests CODE_SIGNING_ALLOWED=NO test > app-tests.log 2>&1 || { cat app-tests.log; exit 1; }
-  tail -30 app-tests.log
+    -only-testing:GlassTableTests CODE_SIGNING_ALLOWED=NO test > "$logs/app-tests.log" 2>&1 || { cat "$logs/app-tests.log"; exit 1; }
+  tail -30 "$logs/app-tests.log"
 }
 
 part_focused_ui() {
@@ -93,9 +93,9 @@ print(next((d["udid"] for d in devices if d["name"] == os.environ["TEST_DEVICE"]
     -only-testing:GlassTableUITests/BeginnerReleaseTests/testLegacyTerminologyPreferencesUseOneLearningPolicy \
     -only-testing:GlassTableUITests/TerminologyLearningFlowTests/testKoreanAXComparisonKeepsBothSeatIdentitiesAfterRestore \
     -only-testing:GlassTableUITests/LearningReferenceFlowTests \
-    -resultBundlePath focused-ui.xcresult \
-    CODE_SIGNING_ALLOWED=NO test > focused-ui.log 2>&1 || { tail -100 focused-ui.log; exit 1; }
-  tail -30 focused-ui.log
+    -resultBundlePath "$logs/focused-ui.xcresult" \
+    CODE_SIGNING_ALLOWED=NO test > "$logs/focused-ui.log" 2>&1 || { tail -100 "$logs/focused-ui.log"; exit 1; }
+  tail -30 "$logs/focused-ui.log"
 }
 
 part_release() {
@@ -103,13 +103,22 @@ part_release() {
   xcodebuild -project GlassTable.xcodeproj -scheme GlassTableReleaseSmoke \
     -configuration Release -destination "platform=iOS Simulator,id=$test_simulator" \
     -derivedDataPath .build/ci-release-smoke -only-testing:GlassTableUITests/ReleaseSmokeTests \
-    ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO test > release-smoke.log 2>&1 || { tail -100 release-smoke.log; exit 1; }
-  tail -30 release-smoke.log
+    ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO test > "$logs/release-smoke.log" 2>&1 || { tail -100 "$logs/release-smoke.log"; exit 1; }
+  tail -30 "$logs/release-smoke.log"
   xcodebuild -project GlassTable.xcodeproj -scheme GlassTable \
     -configuration Release -destination 'generic/platform=iOS' \
-    -derivedDataPath .build/ci-release CODE_SIGNING_ALLOWED=NO build > release-build.log 2>&1 || { tail -100 release-build.log; exit 1; }
+    -derivedDataPath .build/ci-release CODE_SIGNING_ALLOWED=NO build > "$logs/release-build.log" 2>&1 || { tail -100 "$logs/release-build.log"; exit 1; }
   python3 tools/verify_release.py .build/ci-release/Build/Products/Release-iphoneos/GlassTable.app
 }
+
+logs=.
+if ! in_ci && [ "$fast" -eq 0 ]; then
+  need_local_simulator
+  mkdir -p .build/gates
+  logs=$(mktemp -d .build/gates/run.XXXXXX)
+  echo "Gate logs: $logs"
+  xcodegen generate
+fi
 
 if [ "$fast" -eq 1 ]; then
   run_fast_checks
