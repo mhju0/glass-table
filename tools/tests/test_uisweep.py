@@ -15,7 +15,7 @@ root = pathlib.Path(os.environ['FAKE_ROOT'])
 with (root / 'calls').open('a') as log:
     log.write(json.dumps([name] + args) + '\\n')
 stage = args[1] if name == 'xcrun' else name
-if stage == os.environ.get('FAIL_STAGE') and args != ['-version']:
+if stage == os.environ.get('FAIL_STAGE') and args[0] not in ('-version', '--version'):
     sys.exit(1)
 if name == 'xcodebuild':
     if args[0] == '-version':
@@ -71,6 +71,8 @@ class UISweepTests(unittest.TestCase):
             with self.subTest(stage=stage):
                 result = self.run_sweep('--screen', 'today', fail=stage)
                 self.assertNotEqual(result.returncode, 0)
+                self.assertEqual(self.calls()[-1][0], stage)
+                self.assertEqual(self.calls()[-1][-1], 'generate' if stage == 'xcodegen' else 'build')
                 self.assertFalse(any(c[0] == 'xcrun' for c in self.calls()))
 
     def test_launch_and_capture_failures_delete_only_the_disposable_device(self):
