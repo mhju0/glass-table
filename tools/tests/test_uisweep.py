@@ -18,7 +18,7 @@ stage = args[1] if name == 'xcrun' else name
 if stage == os.environ.get('FAIL_STAGE') and args != ['-version']:
     sys.exit(1)
 if name == 'xcodebuild':
-    if args == ['-version']:
+    if args[0] == '-version':
         print('Xcode 26.6')
     else:
         derived = pathlib.Path(args[args.index('-derivedDataPath') + 1])
@@ -164,7 +164,23 @@ class UISweepTests(unittest.TestCase):
         result = self.run_sweep('--no-build', '--screen', 'today')
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('No matching sweep build', result.stderr)
-        self.assertEqual(self.calls()[len(before):], [['xcodebuild', '-version']])
+        self.assertEqual(self.calls()[len(before):], [
+            ['xcodebuild', '-version'], ['xcodebuild', '-version', '-sdk', 'iphonesimulator'],
+            ['xcodegen', '--version']])
+
+    def test_matrix_and_modified_product(self):
+        result = self.run_sweep('--matrix', '--screen', 'today')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        calls = self.calls()
+        self.assertEqual(sum(c[-1] == 'build' for c in calls), 1)
+        self.assertEqual(sum(c[2:3] == ['create'] for c in calls), 1)
+        self.assertEqual(sum(c[2:3] == ['uninstall'] for c in calls), 7)
+        captures = next((self.root / '.uisweep').glob('*/captured.txt'))
+        self.assertEqual(set(captures.read_text().splitlines()), {
+            f'{lang}/{theme}/{size}/today' for lang in ('ko', 'en')
+            for theme in ('light', 'dark') for size in ('large', 'accessibility-extra-extra-extra-large')})
+        (next(self.root.rglob('GlassTable.app')) / 'changed').touch()
+        self.assertNotEqual(self.run_sweep('--no-build', '--screen', 'today').returncode, 0)
 
     def test_invalid_screen_fails_before_building(self):
         self.assertEqual(self.run_sweep('--screen', 'typo').returncode, 2)

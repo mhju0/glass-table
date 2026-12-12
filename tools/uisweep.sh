@@ -1,6 +1,7 @@
 #!/bin/bash
 # Capture DEBUG demo hooks on a disposable simulator. Never touches a user's app data.
-# tools/uisweep.sh [--no-build] [--screen NAME ...] | --list
+# tools/uisweep.sh [--matrix] [--no-build] [--screen NAME ...] | --list
+# --matrix uses ko/en and light/dark on the same disposable device.
 # GT_SIM selects an available device name (default: iPhone 17).
 # Default: capture large and AX5. GT_CONTENT_SIZE selects a single category instead.
 # GT_APPEARANCE selects light or dark (default: dark).
@@ -30,11 +31,13 @@ for content_size in "${CONTENT_SIZES[@]}"; do
     *) echo "unknown content size: $content_size" >&2; exit 2 ;;
   esac
 done
+MATRIX=0
 BUILD=1
 LIST=0
 SELECTED=()
 while [ $# -gt 0 ]; do
   case "$1" in
+    --matrix) MATRIX=1 ;;
     --no-build) BUILD=0 ;;
     --list) LIST=1 ;;
     --screen)
@@ -345,24 +348,44 @@ for package in ('GlassTableEngine', 'GlassTableDrills'):
 for folder in ('GlassTable/Sources', 'GlassTable/Resources',
                'GlassTableEngine/Sources', 'GlassTableDrills/Sources'):
     files.extend(p for p in (root / folder).rglob('*') if p.is_file())
-h = hashlib.sha256()
+h = hashlib.sha256(str(root.resolve()).encode())
 for p in sorted(files):
     h.update(str(p.relative_to(root)).encode() + b'\0' + p.read_bytes())
 print(h.hexdigest())
 PYHASH
 )
-xcodebuild -version >"$OUT/xcode.txt"
+{
+  xcodebuild -version
+  xcode-select -p
+  xcodebuild -version -sdk iphonesimulator
+  xcodegen --version
+  uname -m
+  echo "${DEVELOPER_DIR:-} ${TOOLCHAINS:-} ${SDKROOT:-}"
+} >"$OUT/xcode.txt"
+artifact_hash() {
+  python3 - "$APP" <<'PYAPP'
+from pathlib import Path
+import hashlib, sys
+app = Path(sys.argv[1])
+h = hashlib.sha256()
+for f in sorted(app.rglob('*')):
+    if f.is_file():
+        h.update(str(f.relative_to(app)).encode() + b'\0' + hashlib.sha256(f.read_bytes()).digest())
+print(h.hexdigest())
+PYAPP
+}
 fingerprint="$fingerprint $(shasum -a 256 "$OUT/xcode.txt" | cut -d' ' -f1)"
 if [ "$BUILD" = 1 ]; then
+  rm -f "$DERIVED/source-fingerprint"
   echo "Building; log: $OUT/build.log"
   (cd "$ROOT" && xcodegen generate) >"$OUT/build.log" 2>&1
   xcodebuild -project "$ROOT/GlassTable.xcodeproj" -scheme GlassTable \
     -configuration Debug -destination 'generic/platform=iOS Simulator' \
     -derivedDataPath "$DERIVED" CODE_SIGNING_ALLOWED=NO build >>"$OUT/build.log" 2>&1
-  echo "$fingerprint" >"$DERIVED/source-fingerprint"
+  echo "$fingerprint $(artifact_hash)" >"$DERIVED/source-fingerprint"
 else
   if [ ! -d "$APP" ] || [ ! -f "$DERIVED/source-fingerprint" ] || \
-     [ "$(cat "$DERIVED/source-fingerprint")" != "$fingerprint" ]; then
+     [ "$(cat "$DERIVED/source-fingerprint")" != "$fingerprint $(artifact_hash)" ]; then
     echo "No matching sweep build for this source/Xcode. Run tools/uisweep.sh without --no-build." >&2
     exit 1
   fi
@@ -387,6 +410,9 @@ DEV=$(xcrun simctl create "Audit Glass Table sweep $(basename "$OUT")" "$TYPE" "
 echo "Starting disposable simulator; logs and captures: $OUT"
 printf 'device=%s\nruntime=%s\nsource=%s\n' "$DEV" "$RUNTIME" "$fingerprint" >"$OUT/run.txt"
 printf 'content_size=%s\n' "${CONTENT_SIZES[@]}" >>"$OUT/run.txt"
+if [ "$MATRIX" = 1 ]; then
+  printf 'matrix=ko,en light,dark\n' >>"$OUT/run.txt"
+fi
 printf 'appearance=%s\n' "$APPEARANCE" >>"$OUT/run.txt"
 printf 'language=%s\ninitial_language_preference=%s\n' "$LANGUAGE" "$LANGUAGE_PREFERENCE" >>"$OUT/run.txt"
 printf 'bold_text=%s\n' "${GT_BOLD_TEXT:-0}" >>"$OUT/run.txt"
@@ -430,33 +456,45 @@ xcrun simctl status_bar "$DEV" override --time '9:41' --batteryState charged --b
 # First-boot system announcements can cover the first app frame.
 sleep 8
 
-for content_size in "${CONTENT_SIZES[@]}"; do
-  capture_dir="$OUT/$content_size"
-  mkdir -p "$capture_dir"
-  xcrun simctl ui "$DEV" content_size "$content_size" >>"$OUT/simulator.log" 2>&1
-  for entry in "${SCREENS[@]}"; do
-    name="${entry%%:*}"
-    rest="${entry#*:}"
-    slp="${rest##*:}"
-    if [[ "$slp" =~ ^[0-9.]+$ ]]; then envs="${rest%:*}"; else envs="$rest"; slp=${GT_CAPTURE_DELAY:-8}; fi
-    args=("SIMCTL_CHILD_GT_DEMO_LANGUAGE=$LANGUAGE" "SIMCTL_CHILD_GT_TEST_STORE_ID=$(uuidgen)")
-    for kv in $envs; do args+=("SIMCTL_CHILD_$kv"); done
-    # Uninstall clears progress written by the preceding demo. Empty-state captures
-    # remain empty regardless of the requested order.
-    if [ -f "$OUT/installed" ]; then
-      xcrun simctl uninstall "$DEV" "$BUNDLE" >>"$OUT/simulator.log" 2>&1
-    fi
-    xcrun simctl install "$DEV" "$APP" >>"$OUT/simulator.log" 2>&1
-    touch "$OUT/installed"
-    if ! run_with_timeout 60 env "${args[@]}" xcrun simctl launch "$DEV" "$BUNDLE" -glassTable.language "$LANGUAGE_PREFERENCE" >>"$capture_dir/$name.log" 2>&1; then
-      echo "Launch failed for $name; restarting the disposable device once."
-      restart_device
-      xcrun simctl ui "$DEV" content_size "$content_size" >>"$OUT/simulator.log" 2>&1
-      run_with_timeout 60 env "${args[@]}" xcrun simctl launch "$DEV" "$BUNDLE" -glassTable.language "$LANGUAGE_PREFERENCE" >>"$capture_dir/$name.log" 2>&1
-    fi
-    sleep "$slp"
-    xcrun simctl io "$DEV" screenshot "$capture_dir/$name.png" >>"$capture_dir/$name.log" 2>&1
-    echo "$content_size/$name" | tee -a "$OUT/captured.txt"
+variants=("$LANGUAGE/$APPEARANCE")
+if [ "$MATRIX" = 1 ]; then variants=(ko/light ko/dark en/light en/dark); fi
+for variant in "${variants[@]}"; do
+  LANGUAGE=${variant%/*}
+  APPEARANCE=${variant#*/}
+  if [ "$LANGUAGE" = ko ]; then LANGUAGE_PREFERENCE=korean; else LANGUAGE_PREFERENCE=english; fi
+  prefix=""
+  if [ "$MATRIX" = 1 ]; then
+    prefix="$variant/"
+    xcrun simctl ui "$DEV" appearance "$APPEARANCE" >>"$OUT/simulator.log" 2>&1
+  fi
+  for content_size in "${CONTENT_SIZES[@]}"; do
+    capture_dir="$OUT/$prefix$content_size"
+    mkdir -p "$capture_dir"
+    xcrun simctl ui "$DEV" content_size "$content_size" >>"$OUT/simulator.log" 2>&1
+    for entry in "${SCREENS[@]}"; do
+      name="${entry%%:*}"
+      rest="${entry#*:}"
+      slp="${rest##*:}"
+      if [[ "$slp" =~ ^[0-9.]+$ ]]; then envs="${rest%:*}"; else envs="$rest"; slp=${GT_CAPTURE_DELAY:-8}; fi
+      args=("SIMCTL_CHILD_GT_DEMO_LANGUAGE=$LANGUAGE" "SIMCTL_CHILD_GT_TEST_STORE_ID=$(uuidgen)")
+      for kv in $envs; do args+=("SIMCTL_CHILD_$kv"); done
+      # Uninstall clears progress written by the preceding demo. Empty-state captures
+      # remain empty regardless of the requested order.
+      if [ -f "$OUT/installed" ]; then
+        xcrun simctl uninstall "$DEV" "$BUNDLE" >>"$OUT/simulator.log" 2>&1
+      fi
+      xcrun simctl install "$DEV" "$APP" >>"$OUT/simulator.log" 2>&1
+      touch "$OUT/installed"
+      if ! run_with_timeout 60 env "${args[@]}" xcrun simctl launch "$DEV" "$BUNDLE" -glassTable.language "$LANGUAGE_PREFERENCE" >>"$capture_dir/$name.log" 2>&1; then
+        echo "Launch failed for $name; restarting the disposable device once."
+        restart_device
+        xcrun simctl ui "$DEV" content_size "$content_size" >>"$OUT/simulator.log" 2>&1
+        run_with_timeout 60 env "${args[@]}" xcrun simctl launch "$DEV" "$BUNDLE" -glassTable.language "$LANGUAGE_PREFERENCE" >>"$capture_dir/$name.log" 2>&1
+      fi
+      sleep "$slp"
+      xcrun simctl io "$DEV" screenshot "$capture_dir/$name.png" >>"$capture_dir/$name.log" 2>&1
+      echo "$prefix$content_size/$name" | tee -a "$OUT/captured.txt"
+    done
   done
 done
 rm "$OUT/installed"
