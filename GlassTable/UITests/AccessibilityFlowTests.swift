@@ -90,12 +90,12 @@ final class AccessibilityFlowTests: XCTestCase {
             add(popupCapture)
             print("Free table popup \(code) \(category): end=\(endGame.frame), new=\(newGame.frame)")
             let viewport = app.frame
-            let dismissal = CGPoint(x: viewport.minX + 2, y: viewport.midY)
+            let dismissal = CGPoint(x: viewport.minX + 24, y: viewport.maxY - 56)
             let popupBounds = endGame.frame.union(newGame.frame).insetBy(dx: -10, dy: -10)
             let safeDismissal = viewport.contains(dismissal) && !popupBounds.contains(dismissal)
                 && !menu.frame.contains(dismissal)
             if !safeDismissal { captureMenuFailure(app, code: code, category: category) }
-            XCTAssertTrue(safeDismissal, "Dismiss outside the popup on the noninteractive screen margin")
+            XCTAssertTrue(safeDismissal, "Dismiss outside the popup above the home indicator")
             print("Free table menu dismissal \(code) \(category): \(dismissal), popup=\(popupBounds)")
             app.coordinate(withNormalizedOffset: .zero)
                 .withOffset(CGVector(dx: dismissal.x - viewport.minX, dy: dismissal.y - viewport.minY)).tap()

@@ -198,13 +198,13 @@ final class LearningReferenceFlowTests: XCTestCase {
             app.buttons["glossary-clear"].tap()
             search.tap(); search.typeText("EV\n")
             XCTAssertTrue(app.buttons["glossary-entry-ev"].waitForExistence(timeout: 5))
-            app.buttons["glossary-close"].tap()
-            // QUARANTINED (https://github.com/mhju0/glass-table/issues/89): once in CI
-            // the close tap reached the button and the sheet stayed open; not reproduced locally.
-            // A failure here is recorded as expected, not hidden by a retry; everything above still gates.
-            XCTExpectFailure("Quarantined: glossary close sometimes does not dismiss (#89)", options: .nonStrict()) {
-                XCTAssertTrue(search.waitForNonExistence(timeout: 5), "Closing the glossary must dismiss search")
-            }
+            // The return key starts a keyboard and sheet layout transition.
+            XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
+            let close = app.buttons["glossary-close"]
+            close.waitForStableFrame()
+            XCTAssertTrue(close.isHittable)
+            close.tap()
+            XCTAssertTrue(search.waitForNonExistence(timeout: 5), "Closing the glossary must dismiss search")
             app.terminate()
         }
     }

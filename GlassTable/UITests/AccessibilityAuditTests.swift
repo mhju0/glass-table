@@ -50,7 +50,7 @@ final class AccessibilityAuditTests: XCTestCase {
         hierarchyAttachment.name = "AUDIT \(name) settled hierarchy"
         hierarchyAttachment.lifetime = .keepAlways
         add(hierarchyAttachment)
-        let screenshotAttachment = XCTAttachment(screenshot: app.screenshot())
+        let screenshotAttachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         screenshotAttachment.name = "AUDIT \(name) settled screenshot"
         screenshotAttachment.lifetime = .keepAlways
         add(screenshotAttachment)

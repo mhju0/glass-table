@@ -280,10 +280,16 @@ final class FreePlayQuestFlowTests: XCTestCase {
     /// The quest lives in the game menu; only a waiting answer shows on the table.
     private func openQuestFromMenu(_ app: XCUIApplication) {
         let menu = app.buttons["free-game-menu"]
-        wait(menu)
+        // SwiftUI can expose the hit point on the scoped glyph instead of the Menu.
+        let glyph = menu.images["ellipsis"]
+        let ready = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            menu.exists && menu.isEnabled && (menu.isHittable || (glyph.exists && glyph.isHittable))
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 20), .completed)
+        menu.waitForStableFrame()
         let item = app.buttons["free-menu-quest"]
         for _ in 0..<20 {
-            menu.tap()
+            (menu.isHittable ? menu : glyph).tap()
             if item.waitForExistence(timeout: 3), item.isEnabled { break }
             // Still replaying: dismiss the menu and try again.
             app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).tap()

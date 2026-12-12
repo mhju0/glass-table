@@ -116,6 +116,11 @@ final class PairLessonFlowTests: XCTestCase {
         attach(app, "pair-lesson-en-fresh-hand")
         try tap(winner(of: freshDeal).button, app)
         tap("close", app)
+        // A resumed follow-up is the primary action on Learn, outside Extra study.
+        let back = app.buttons["study-back"]
+        XCTAssertTrue(back.waitForExistence(timeout: 10))
+        back.tap()
+        XCTAssertTrue(back.waitForNonExistence(timeout: 10))
         openFromLearn("learn-pair-fresh", app, towardsTop: true)
         XCTAssertEqual(try deal(in: app), freshDeal)
         XCTAssertTrue(button("submit", app).isEnabled)
@@ -248,7 +253,7 @@ final class PairLessonFlowTests: XCTestCase {
     }
 
     private func reachLearn(_ row: XCUIElement, in app: XCUIApplication, towardsTop: Bool) {
-        XCTAssertTrue(row.waitForExistence(timeout: 15), row.identifier)
+        XCTAssertTrue(row.waitForExistence(timeout: 15), "Expected a Learn destination")
         let scroll = app.scrollViews.firstMatch
         for direction in [towardsTop, !towardsTop] {
             for _ in 0..<8 {
