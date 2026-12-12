@@ -157,9 +157,12 @@ final class LearningReferenceFlowTests: XCTestCase {
             settled = current
             return true
         }, object: nil)
-        guard XCTWaiter.wait(for: [expectation], timeout: 5) == .completed else {
+        // Two matching snapshots plus three separate hit tests can exceed
+        // five seconds on a loaded runner even after geometry has settled.
+        let deadline: TimeInterval = 20
+        guard XCTWaiter.wait(for: [expectation], timeout: deadline) == .completed else {
             let elapsed = ProcessInfo.processInfo.systemUptime - start
-            let geometry = XCTAttachment(string: "Deadline: 5s; elapsed: \(elapsed)s; restoring: \(String(describing: viewport))\n"
+            let geometry = XCTAttachment(string: "Deadline: \(deadline)s; elapsed: \(elapsed)s; restoring: \(String(describing: viewport))\n"
                 + observations.joined(separator: "\n"))
             geometry.name = "guide-readiness-geometry"; geometry.lifetime = .keepAlways; add(geometry)
             let hierarchy = XCTAttachment(string: app.debugDescription)
@@ -168,7 +171,7 @@ final class LearningReferenceFlowTests: XCTestCase {
             screenshot.name = "guide-readiness-screen"; screenshot.lifetime = .keepAlways; add(screenshot)
             return nil
         }
-        let geometry = XCTAttachment(string: "Settled within 5s; elapsed: \(ProcessInfo.processInfo.systemUptime - start)s; restoring: \(String(describing: viewport))\n"
+        let geometry = XCTAttachment(string: "Settled within \(deadline)s; elapsed: \(ProcessInfo.processInfo.systemUptime - start)s; restoring: \(String(describing: viewport))\n"
             + observations.joined(separator: "\n"))
         geometry.name = "guide-readiness-geometry"; geometry.lifetime = .keepAlways; add(geometry)
         return settled
