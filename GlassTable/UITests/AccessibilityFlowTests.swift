@@ -38,6 +38,12 @@ final class AccessibilityFlowTests: XCTestCase {
             XCTAssertEqual(app.staticTexts.matching(NSPredicate(format: "label == %@", title)).count, 1,
                            "The hand-count title must remain one accessible StaticText")
             XCTAssertTrue(app.buttons[code == "ko" ? "닫기" : "Close"].firstMatch.isHittable)
+            // Replay changes the menu's enabled actions. Open it on the settled hand.
+            let fold = app.buttons["free-fold"]
+            let settled = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+                fold.exists && fold.isEnabled
+            }, object: nil)
+            XCTAssertEqual(XCTWaiter.wait(for: [settled], timeout: 20), .completed)
             let menus = app.buttons.matching(identifier: "free-game-menu")
             let menu = app.buttons["free-game-menu"]
             let glyphs = menu.images.matching(identifier: "ellipsis")
@@ -90,15 +96,26 @@ final class AccessibilityFlowTests: XCTestCase {
             add(popupCapture)
             print("Free table popup \(code) \(category): end=\(endGame.frame), new=\(newGame.frame)")
             let viewport = app.frame
-            let dismissal = CGPoint(x: viewport.minX + 24, y: viewport.maxY - 56)
-            let popupBounds = endGame.frame.union(newGame.frame).insetBy(dx: -10, dy: -10)
+            // AX menus scroll. The last action's frame can extend well below
+            // the visible popup. Use the enclosing surface, away from system edges.
+            let ancestors = app.otherElements.containing(.button, identifier: "free-menu-quest")
+            guard let surface = ancestors.allElementsBoundByIndex.first(where: {
+                $0.frame.width < viewport.width && $0.frame.contains(app.buttons["free-menu-quest"].frame)
+            }) else {
+                captureMenuFailure(app, code: code, category: category)
+                return XCTFail("Missing visible game menu surface")
+            }
+            surface.waitForStableFrame()
+            let popupBounds = surface.frame
+            let dismissal = CGPoint(x: viewport.midX, y: (popupBounds.maxY + viewport.maxY - 34) / 2)
             let safeDismissal = viewport.contains(dismissal) && !popupBounds.contains(dismissal)
                 && !menu.frame.contains(dismissal)
             if !safeDismissal { captureMenuFailure(app, code: code, category: category) }
-            XCTAssertTrue(safeDismissal, "Dismiss outside the popup above the home indicator")
+            XCTAssertTrue(safeDismissal, "Dismiss outside the visible menu above the home indicator")
             print("Free table menu dismissal \(code) \(category): \(dismissal), popup=\(popupBounds)")
             app.coordinate(withNormalizedOffset: .zero)
-                .withOffset(CGVector(dx: dismissal.x - viewport.minX, dy: dismissal.y - viewport.minY)).tap()
+                .withOffset(CGVector(dx: dismissal.x - viewport.minX, dy: dismissal.y - viewport.minY))
+                .press(forDuration: 0.2)
             let dismissed = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
                 !endGame.exists && !newGame.exists && header.exists
             }, object: nil)
