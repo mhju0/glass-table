@@ -57,25 +57,25 @@ struct SettingsView: View {
     }
 
     private var tableLookRow: some View {
-        let title = Text(language.text("테이블 꾸미기", "Table look")).font(GT.semibold(15))
-        let value = Text(TableFelt.resolved(feltChoice, in: model.state).title(in: language))
-            .foregroundStyle(GT.inkSecondary)
-        let chevron = Image(systemName: "chevron.right")
-            .font(.system(size: 12, weight: .semibold))
-            .accessibilityHidden(true)
-        return ViewThatFits(in: .horizontal) {
-            HStack(spacing: GT.Space.related) {
-                title.fixedSize()
-                Spacer(minLength: GT.Space.compact)
-                value.fixedSize()
-                chevron
+        // Keep both labels in the accessibility tree when the row stacks.
+        let stacked = dynamicTypeSize.isAccessibilitySize
+        let layout = stacked
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 3))
+            : AnyLayout(HStackLayout(spacing: GT.Space.related))
+        return HStack(spacing: GT.Space.related) {
+            layout {
+                Text(language.text("테이블 꾸미기", "Table look"))
+                    .font(GT.semibold(15))
+                if !stacked { Spacer(minLength: GT.Space.compact) }
+                Text(TableFelt.resolved(feltChoice, in: model.state).title(in: language))
+                    .font(GT.body(15))
+                    .foregroundStyle(GT.inkSecondary)
             }
-            HStack(spacing: GT.Space.related) {
-                VStack(alignment: .leading, spacing: 3) { title; value }
-                    .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 0)
-                chevron
-            }
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Image(systemName: "chevron.right")
+                .font(.system(size: 12, weight: .semibold))
+                .accessibilityHidden(true)
         }
         .frame(maxWidth: .infinity, minHeight: 44)
         .multilineTextAlignment(.leading)
