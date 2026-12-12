@@ -17,6 +17,8 @@ def output(*args):
 
 
 def inputs():
+    if os.getenv('GT_WRITE_LEARN_GOLDENS') == '1':
+        raise ValueError('Golden regeneration cannot verify a candidate')
     if output('git', 'status', '--porcelain', '--untracked-files=all'):
         raise ValueError('Gate evidence requires a clean checkout')
     if os.getenv('CI') or os.getenv('GITHUB_ACTIONS'):

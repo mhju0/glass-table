@@ -2,10 +2,16 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from tools.gate_evidence import digest, verify
+from unittest.mock import patch
+from tools.gate_evidence import digest, inputs, verify
 
 
 class EvidenceTests(unittest.TestCase):
+    @patch.dict('os.environ', GT_WRITE_LEARN_GOLDENS='1')
+    def test_regeneration_is_not_verification(self):
+        with self.assertRaisesRegex(ValueError, 'Golden regeneration'):
+            inputs()
+
     def test_fail_closed(self):
         with tempfile.TemporaryDirectory() as directory:
             log = Path(directory) / 'gate.log'
