@@ -382,10 +382,14 @@ if [ "$BUILD" = 1 ]; then
   xcodebuild -project "$ROOT/GlassTable.xcodeproj" -scheme GlassTable \
     -configuration Debug -destination 'generic/platform=iOS Simulator' \
     -derivedDataPath "$DERIVED" CODE_SIGNING_ALLOWED=NO build >>"$OUT/build.log" 2>&1
-  echo "$fingerprint $(artifact_hash)" >"$DERIVED/source-fingerprint"
+fi
+digest=$(artifact_hash)
+[[ "$digest" =~ ^[0-9a-f]{64}$ ]] || { echo "Invalid sweep digest" >&2; exit 1; }
+if [ "$BUILD" = 1 ]; then
+  echo "$fingerprint $digest" >"$DERIVED/source-fingerprint"
 else
   if [ ! -d "$APP" ] || [ ! -f "$DERIVED/source-fingerprint" ] || \
-     [ "$(cat "$DERIVED/source-fingerprint")" != "$fingerprint $(artifact_hash)" ]; then
+     [ "$(cat "$DERIVED/source-fingerprint")" != "$fingerprint $digest" ]; then
     echo "No matching sweep build for this source/Xcode. Run tools/uisweep.sh without --no-build." >&2
     exit 1
   fi

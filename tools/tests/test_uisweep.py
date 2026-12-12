@@ -182,6 +182,16 @@ class UISweepTests(unittest.TestCase):
         (next(self.root.rglob('GlassTable.app')) / 'changed').touch()
         self.assertNotEqual(self.run_sweep('--no-build', '--screen', 'today').returncode, 0)
 
+    def test_hash_failure_stops_build_and_reuse(self):
+        self.assertEqual(self.run_sweep('--screen', 'today').returncode, 0)
+        script = self.root / 'tools/uisweep.sh'
+        script.write_text(script.read_text().replace('artifact_hash() {', 'artifact_hash() { return 9;'))
+        before = len(self.calls())
+        for args in [('--no-build',), ()]:
+            self.assertEqual(self.run_sweep(*args, '--screen', 'today').returncode, 9)
+        self.assertFalse(any(c[0] == 'xcrun' for c in self.calls()[before:]))
+        self.assertFalse((self.root / '.build/uisweep/source-fingerprint').exists())
+
     def test_invalid_screen_fails_before_building(self):
         self.assertEqual(self.run_sweep('--screen', 'typo').returncode, 2)
         self.assertEqual(self.calls(), [])
