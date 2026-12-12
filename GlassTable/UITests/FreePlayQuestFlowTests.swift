@@ -290,17 +290,20 @@ final class FreePlayQuestFlowTests: XCTestCase {
         ))
         XCTAssertTrue(controls.firstMatch.waitForExistence(timeout: 30))
         // SwiftUI can expose the hit point on the scoped glyph instead of the Menu.
+        XCTAssertTrue(menu.waitForExistence(timeout: 15))
+        menu.waitForStableFrame()
+        let viewport = app.frame
         let glyph = menu.images["ellipsis"]
         func activationTarget() -> XCUIElement? {
             guard menu.exists, menu.isEnabled else { return nil }
             let bounds = menu.frame
-            guard !bounds.isEmpty, app.frame.contains(bounds) else { return nil }
+            guard !bounds.isEmpty, viewport.contains(bounds) else { return nil }
             // The virtual Menu can report an invalid activation point even when
             // its scoped ellipsis is already actionable.
             if glyph.exists {
                 let frame = glyph.frame
                 if !frame.isEmpty, bounds.contains(CGPoint(x: frame.midX, y: frame.midY)),
-                   app.frame.contains(frame), glyph.isHittable { return glyph }
+                   viewport.contains(frame), glyph.isHittable { return glyph }
             }
             return menu.isHittable ? menu : nil
         }
