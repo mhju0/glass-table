@@ -106,7 +106,12 @@ final class RestoredLessonParityFlowTests: XCTestCase {
         app.launch()
         app.openStudy()
         let resume = app.buttons["learn-continue"]
-        reach(resume); resume.tap()
+        reach(resume)
+        resume.waitForStableFrame()
+        XCTAssertTrue(resume.isHittable)
+        resume.tap()
+        // Wait for the restored drill before any swipe can scroll Extra Study.
+        XCTAssertTrue(completion.waitForExistence(timeout: 15), "Restored answer did not open")
         let evidence = app.descendants(matching: .any)[identifier].firstMatch
         reach(evidence)
         if range {
