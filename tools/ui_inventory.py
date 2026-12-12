@@ -17,8 +17,9 @@ def inventory(folder):
     return methods
 
 
-def reconcile(methods, selected, lines):
+def reconcile(methods, selected, lines, retry=(), allow_audit_skip=True):
     expected = {(name, test) for name in selected for test in methods[name]}
+    pending = set(retry)
     seen = collections.Counter()
     skipped = []
     durations = []
@@ -28,12 +29,16 @@ def reconcile(methods, selected, lines):
             continue
         name, test, status, seconds = match.groups()
         seen[name, test] += 1
-        if status == 'skipped' and name == 'UXAuditCrawl':
+        if status == 'failed' and (name, test) in pending:
+            pending.remove((name, test))
+        elif status == 'skipped' and name == 'UXAuditCrawl' and allow_audit_skip:
             skipped.append(test)
         elif status != 'passed':
             raise ValueError(f'{name}/{test} {status}')
         durations.append((float(seconds), name, test))
     extra = {key for key, count in seen.items() if count > 1 or key not in expected}
+    if pending:
+        raise ValueError(f'Retry list does not match first failures: {pending}')
     if not expected or expected != set(seen) or extra:
         raise ValueError(f'Missing {expected - set(seen)}, unexpected or repeated {extra}')
     print(f'Inventory {len(expected)}, audit skips {len(skipped)}, slowest {max(durations)}')
@@ -42,5 +47,12 @@ def reconcile(methods, selected, lines):
 
 if __name__ == '__main__':
     classes = [line.split('/')[-1] for line in Path('only-testing.txt').read_text().splitlines()]
+    retry = [tuple(item.split('/')) for item in sys.argv[3:]]
     with open(sys.argv[1], errors='replace') as log:
-        reconcile(inventory(Path('GlassTable/UITests')), classes, log)
+        reconcile(inventory(Path('GlassTable/UITests')), classes, log, retry)
+    if len(sys.argv) > 2:
+        subset = collections.defaultdict(set)
+        for name, test in retry:
+            subset[name].add(test)
+        with open(sys.argv[2], errors='replace') as log:
+            reconcile(subset, subset, log, allow_audit_skip=False)

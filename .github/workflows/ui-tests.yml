@@ -244,6 +244,7 @@ jobs:
             grep -E "error: -\[|^Test Case .* failed \(" ui-tests-retry.log | sed 's/^/::error::/' || true
             exit "$status"
           fi
+          python3 tools/ui_inventory.py ui-tests.log ui-tests-retry.log $failed
           tail -30 ui-tests-retry.log || true
           # A test that failed once and passed on its retry is flaky: name it, don't fail.
           printf '%s\n' $failed | sed 's/^/::warning::Flaky, passed on retry: /'

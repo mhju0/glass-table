@@ -12,3 +12,20 @@ class InventoryTests(unittest.TestCase):
                       [passed.replace('passed', 'skipped')], [passed.replace('One', 'Two')]):
             with self.subTest(lines=lines), self.assertRaises(ValueError):
                 reconcile(methods, ['Flow'], lines)
+
+    def test_retry_requires_matching_failure_and_complete_first_attempt(self):
+        failed = "Test Case '-[GlassTableUITests.Flow testOne]' failed (1.234 seconds)."
+        passed = failed.replace('failed', 'passed')
+        methods = {'Flow': {'testOne'}}
+        retry = [('Flow', 'testOne')]
+        reconcile(methods, methods, [failed], retry)
+        reconcile(methods, methods, [passed], allow_audit_skip=False)
+        for lines in ([passed], [], [failed, failed]):
+            with self.assertRaises(ValueError):
+                reconcile(methods, methods, lines, retry)
+        with self.assertRaises(ValueError):
+            reconcile({'Flow': {'testOne', 'testTwo'}}, ['Flow'], [failed], retry)
+        with self.assertRaises(ValueError):
+            reconcile({'UXAuditCrawl': {'testOne'}}, ['UXAuditCrawl'],
+                      [passed.replace('Flow', 'UXAuditCrawl').replace('passed', 'skipped')],
+                      allow_audit_skip=False)
