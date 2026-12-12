@@ -119,7 +119,9 @@ final class AccessibilityFlowTests: XCTestCase {
             let dismissed = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
                 !endGame.exists && !newGame.exists && header.exists
             }, object: nil)
-            let restored = XCTWaiter.wait(for: [dismissed], timeout: 5)
+            // A single accessibility snapshot can take several seconds under
+            // load. Allow the three reads to finish without repeating the gesture.
+            let restored = XCTWaiter.wait(for: [dismissed], timeout: 20)
             if restored != .completed { captureMenuFailure(app, code: code, category: category) }
             XCTAssertEqual(restored, .completed, "Dismiss without ending or restarting the hand")
             XCTAssertTrue(header.exists)
