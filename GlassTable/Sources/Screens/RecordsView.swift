@@ -122,9 +122,8 @@ struct RecordsView: View {
     }
 
     private var practiceConcepts: [Concept] {
-        Concept.allCases.filter { concept in
-            model.state.dailySummaries.contains { $0.key.concept == concept.rawValue }
-        }
+        let recorded = Set(model.state.dailySummaries.lazy.map { $0.key.concept })
+        return Concept.allCases.filter { recorded.contains($0.rawValue) }
     }
 
     @ViewBuilder
@@ -152,20 +151,13 @@ struct RecordsView: View {
                 }
                 .accessibilityLabel(language.text("연습 주제: \(conceptName(concept))", "Practice topic: \(conceptName(concept))"))
 
-                let comparable = model.state.dailySummaries.filter {
-                    $0.key.concept == latest.key.concept &&
-                    $0.key.mode == latest.key.mode &&
-                    $0.key.formatVersion == latest.key.formatVersion &&
-                    $0.key.language == latest.key.language
-                }
-                let today = DayKey(now)
-                let todayTotals = totals(comparable, from: 0, through: 0, today: today)
-                let recent = totals(comparable, from: 0, through: 6, today: today)
-                let earlier = totals(comparable, from: 7, through: 13, today: today)
+                let periods = PracticePeriods(model.state.dailySummaries, lane: latest.key, today: DayKey(now))
+                let recent = periods.recent
+                let earlier = periods.earlier
                 Text(practiceLane(latest.key))
                     .font(GT.body(12)).foregroundStyle(GT.inkMuted)
                     .fixedSize(horizontal: false, vertical: true)
-                practiceRow(language.text("오늘", "Today"), todayTotals)
+                practiceRow(language.text("오늘", "Today"), periods.today)
                 practiceRow(language.text("최근 7일", "Last 7 days"), recent)
                 practiceRow(language.text("그 전 7일", "Previous 7 days"), earlier)
                 if concept == .evLoss, recent.decisionLossCount > 0 {
@@ -229,24 +221,6 @@ struct RecordsView: View {
         let lang = key.language == "ko" ? language.text("한국어", "Korean")
                     : language.text("영어", "English")
         return "\(mode) · \(lang) · \(language.text("같은 문제 유형", "Same question format"))"
-    }
-
-    private func totals(_ summaries: [DailyPracticeSummary], from firstAge: Int,
-                        through lastAge: Int, today: DayKey) -> PracticeTotals {
-        var result = PracticeTotals()
-        for summary in summaries {
-            guard let age = summary.key.day.daysBetween(today),
-                  (firstAge...lastAge).contains(age) else { continue }
-            result.exact += summary.exact
-            result.near += summary.near
-            result.miss += summary.miss
-            result.eligibleCorrectSeconds += summary.eligibleCorrectSeconds
-            result.eligibleCorrectCount += summary.eligibleCorrectCount
-            if summary.eligibleCorrectCount > 0 { result.eligibleDays += 1 }
-            result.decisionLossBB += summary.decisionLossBB
-            result.decisionLossCount += summary.decisionLossCount
-        }
-        return result
     }
 
     private func practiceRow(_ period: String, _ totals: PracticeTotals) -> some View {
@@ -549,7 +523,24 @@ struct RecordsView: View {
     }
 }
 
-private struct PracticeTotals {
+struct PracticePeriods {
+    private(set) var today = PracticeTotals()
+    private(set) var recent = PracticeTotals()
+    private(set) var earlier = PracticeTotals()
+
+    init(_ summaries: [DailyPracticeSummary], lane: DailyPracticeKey, today: DayKey) {
+        for summary in summaries {
+            let key = summary.key
+            guard key.concept == lane.concept, key.mode == lane.mode,
+                  key.formatVersion == lane.formatVersion, key.language == lane.language,
+                  let age = key.day.daysBetween(today), (0...13).contains(age) else { continue }
+            if age == 0 { self.today.add(summary) }
+            if age < 7 { recent.add(summary) } else { earlier.add(summary) }
+        }
+    }
+}
+
+struct PracticeTotals {
     var exact = 0
     var near = 0
     var miss = 0
@@ -559,4 +550,15 @@ private struct PracticeTotals {
     var decisionLossBB = 0.0
     var decisionLossCount = 0
     var total: Int { exact + near + miss }
+
+    mutating func add(_ summary: DailyPracticeSummary) {
+        exact += summary.exact
+        near += summary.near
+        miss += summary.miss
+        eligibleCorrectSeconds += summary.eligibleCorrectSeconds
+        eligibleCorrectCount += summary.eligibleCorrectCount
+        if summary.eligibleCorrectCount > 0 { eligibleDays += 1 }
+        decisionLossBB += summary.decisionLossBB
+        decisionLossCount += summary.decisionLossCount
+    }
 }
