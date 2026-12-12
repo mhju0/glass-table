@@ -217,7 +217,9 @@ final class FreePlayQuestFlowTests: XCTestCase {
         capture(app, "ko-reduced-next-bot-fold")
         XCTAssertTrue(title.label.contains("2번째 핸드"))
         wait(next)
-        next.tap()
+        next.waitForStableFrame()
+        XCTAssertTrue(app.frame.contains(next.frame), "Next hand must be fully on screen")
+        next.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         let thirdHand = app.staticTexts.matching(NSPredicate(
             format: "identifier == %@ AND label CONTAINS %@", "free-table-title", "3번째 핸드"
         )).firstMatch
@@ -280,15 +282,22 @@ final class FreePlayQuestFlowTests: XCTestCase {
     /// The quest lives in the game menu; only a waiting answer shows on the table.
     private func openQuestFromMenu(_ app: XCUIApplication) {
         let menu = app.buttons["free-game-menu"]
-        wait(menu)
+        // Replay disables Quest. Wait for an actionable decision or a settled
+        // result before opening the system menu, which snapshots its actions.
+        let controls = app.buttons.matching(NSPredicate(
+            format: "identifier IN %@ AND enabled == true",
+            ["free-fold", "free-check", "free-call", "free-next-hand", "free-new-game"]
+        ))
+        XCTAssertTrue(controls.firstMatch.waitForExistence(timeout: 30))
+        // SwiftUI can expose the hit point on the scoped glyph instead of the Menu.
+        let glyph = menu.images["ellipsis"]
+        let ready = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            menu.exists && menu.isEnabled && (menu.isHittable || (glyph.exists && glyph.isHittable))
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 20), .completed)
+        menu.waitForStableFrame()
+        (menu.isHittable ? menu : glyph).tap()
         let item = app.buttons["free-menu-quest"]
-        for _ in 0..<20 {
-            menu.tap()
-            if item.waitForExistence(timeout: 3), item.isEnabled { break }
-            // Still replaying: dismiss the menu and try again.
-            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).tap()
-            RunLoop.current.run(until: Date().addingTimeInterval(0.5))
-        }
         wait(item)
         item.tap()
     }
@@ -298,7 +307,10 @@ final class FreePlayQuestFlowTests: XCTestCase {
         openQuestFromMenu(app)
         wait(app.staticTexts["free-quest-progress"])
         XCTAssertEqual(app.staticTexts["free-quest-progress"].label, label)
-        app.buttons["free-progress-close"].tap()
+        let close = app.buttons["free-progress-close"]
+        close.tap()
+        XCTAssertTrue(close.waitForNonExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["free-quest-progress"].waitForNonExistence(timeout: 10))
     }
 
     private func join(_ app: XCUIApplication) {

@@ -3,8 +3,6 @@ import XCTest
 final class DeviceFeedbackLessonTests: XCTestCase {
     override func setUpWithError() throws { continueAfterFailure = false }
     func testEnglishLightPositionExampleFinishes() { example("en", "light", false) }
-    // Flaky at AX5: a walkthrough button did not appear within 10 s (the waitForExistence assert in tap).
-    // Tracked in https://github.com/mhju0/glass-table/issues/92.
     func testKoreanDarkPositionExampleFinishesAX5() { example("ko", "dark", true) }
     private func example(_ code: String, _ appearance: String, _ ax: Bool) {
         let app = XCUIApplication()
@@ -15,10 +13,24 @@ final class DeviceFeedbackLessonTests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.buttons["walkthrough-next"].waitForExistence(timeout: 8))
         snapshot(app, "position-intro-\(code)-\(appearance)")
-        tap(app.buttons["walkthrough-next"], app)
-        tap(app.buttons["walkthrough-previous"], app)
+        // Position orientation reuses index zero. Its spoken step changes on each
+        // transition, while the practice reveal changes only the action label.
+        let header = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier BEGINSWITH 'walkthrough-step-'")).firstMatch
+        let next = app.buttons["walkthrough-next"]
+        func advance(_ control: XCUIElement) {
+            XCTAssertTrue(header.waitForExistence(timeout: 10))
+            let step = header.label
+            let action = next.label
+            tap(control, app)
+            let changed = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+                header.exists && next.exists && (header.label != step || next.label != action)
+            }, object: nil)
+            XCTAssertEqual(XCTWaiter.wait(for: [changed], timeout: 10), .completed, step)
+        }
+        advance(next)
+        advance(app.buttons["walkthrough-previous"])
         for _ in 0..<40 {
-            let next = app.buttons["walkthrough-next"]
             if next.label == (code == "ko" ? "예시 마치기" : "Finish example") {
                 snapshot(app, "position-last-\(code)-\(appearance)")
                 tap(next, app)
@@ -27,15 +39,15 @@ final class DeviceFeedbackLessonTests: XCTestCase {
                 app.terminate()
                 return
             }
-            if !next.isEnabled { tap(app.buttons["walkthrough-reveal"], app) }
-            tap(next, app)
+            advance(next)
         }
         XCTFail("Worked example did not finish")
     }
     private func tap(_ element: XCUIElement, _ app: XCUIApplication) {
         XCTAssertTrue(element.waitForExistence(timeout: 10))
         for _ in 0..<12 where !element.isHittable { app.swipeUp() }
-        XCTAssertTrue(element.isHittable)
+        element.waitForStableFrame()
+        XCTAssertTrue(element.isEnabled && element.isHittable)
         element.tap()
     }
     private func snapshot(_ app: XCUIApplication, _ name: String) {

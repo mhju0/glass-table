@@ -75,6 +75,8 @@ extension XCUIApplication {
         if descendants(matching: .any)["study-page"].exists { return }
         let entrance = buttons["learn-study"]
         reveal(entrance, "Extra study", file: file, line: line)
+        entrance.waitForStableFrame()
+        XCTAssertTrue(entrance.isHittable, "Extra study after scrolling", file: file, line: line)
         entrance.tap()
         XCTAssertTrue(descendants(matching: .any)["study-page"].waitForExistence(timeout: 10),
                       "Study page", file: file, line: line)

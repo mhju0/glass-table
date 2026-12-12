@@ -43,11 +43,10 @@ final class NumericalRevealFlowTests: XCTestCase {
         let next = app.buttons[code == "ko" ? "다음 문제" : "Next question"].firstMatch
         for _ in 0..<5 {
             if next.isHittable && explanation.isHittable { break }
-            app.swipeUp()
+            // Keep the reveal at rest when the next question becomes reachable.
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.72))
+                .slowDrag(by: CGVector(dx: 0, dy: -app.frame.height * 0.32))
         }
-        // The swipe can still be decelerating when `next` first reads hittable; a tap then
-        // can miss, and Call never returns (CI run 39653967431, line `call.waitForExistence`).
-        // Inferred cause, tracked in https://github.com/mhju0/glass-table/issues/88.
         next.waitForStableFrame()
         XCTAssertTrue(explanation.isHittable)
         XCTAssertTrue(next.isHittable)

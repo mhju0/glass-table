@@ -157,9 +157,12 @@ final class LearningReferenceFlowTests: XCTestCase {
             settled = current
             return true
         }, object: nil)
-        guard XCTWaiter.wait(for: [expectation], timeout: 5) == .completed else {
+        // Two matching snapshots plus three separate hit tests can exceed
+        // five seconds on a loaded runner even after geometry has settled.
+        let deadline: TimeInterval = 20
+        guard XCTWaiter.wait(for: [expectation], timeout: deadline) == .completed else {
             let elapsed = ProcessInfo.processInfo.systemUptime - start
-            let geometry = XCTAttachment(string: "Deadline: 5s; elapsed: \(elapsed)s; restoring: \(String(describing: viewport))\n"
+            let geometry = XCTAttachment(string: "Deadline: \(deadline)s; elapsed: \(elapsed)s; restoring: \(String(describing: viewport))\n"
                 + observations.joined(separator: "\n"))
             geometry.name = "guide-readiness-geometry"; geometry.lifetime = .keepAlways; add(geometry)
             let hierarchy = XCTAttachment(string: app.debugDescription)
@@ -168,7 +171,7 @@ final class LearningReferenceFlowTests: XCTestCase {
             screenshot.name = "guide-readiness-screen"; screenshot.lifetime = .keepAlways; add(screenshot)
             return nil
         }
-        let geometry = XCTAttachment(string: "Settled within 5s; elapsed: \(ProcessInfo.processInfo.systemUptime - start)s; restoring: \(String(describing: viewport))\n"
+        let geometry = XCTAttachment(string: "Settled within \(deadline)s; elapsed: \(ProcessInfo.processInfo.systemUptime - start)s; restoring: \(String(describing: viewport))\n"
             + observations.joined(separator: "\n"))
         geometry.name = "guide-readiness-geometry"; geometry.lifetime = .keepAlways; add(geometry)
         return settled
@@ -198,13 +201,13 @@ final class LearningReferenceFlowTests: XCTestCase {
             app.buttons["glossary-clear"].tap()
             search.tap(); search.typeText("EV\n")
             XCTAssertTrue(app.buttons["glossary-entry-ev"].waitForExistence(timeout: 5))
-            app.buttons["glossary-close"].tap()
-            // QUARANTINED (https://github.com/mhju0/glass-table/issues/89): once in CI
-            // the close tap reached the button and the sheet stayed open; not reproduced locally.
-            // A failure here is recorded as expected, not hidden by a retry; everything above still gates.
-            XCTExpectFailure("Quarantined: glossary close sometimes does not dismiss (#89)", options: .nonStrict()) {
-                XCTAssertTrue(search.waitForNonExistence(timeout: 5), "Closing the glossary must dismiss search")
-            }
+            // The return key starts a keyboard and sheet layout transition.
+            XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
+            let close = app.buttons["glossary-close"]
+            close.waitForStableFrame()
+            XCTAssertTrue(close.isHittable)
+            close.tap()
+            XCTAssertTrue(search.waitForNonExistence(timeout: 5), "Closing the glossary must dismiss search")
             app.terminate()
         }
     }
