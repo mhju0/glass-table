@@ -172,6 +172,9 @@ jobs:
                 echo 'Glass Table 1.1 (42) is available for internal testing in Me.'
                 exit 0
               fi
+            else
+              echo 'App Store Connect verification request failed after upload. Verify build 42 read-only.'
+              exit 1
             fi
             sleep 30
           done
