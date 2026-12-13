@@ -1,3 +1,6 @@
+# Builds 40 and 41 use an isolated internal-only export. The ordinary v* tag
+# triggers a separate upload without testFlightInternalTestingOnly. Pin the
+# internal tag on main without starting a second distribution workflow.
 name: Internal TestFlight build 42
 on:
   push:
@@ -30,6 +33,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GT_SOURCE"
+          test "$(git ls-remote origin refs/tags/internal/v1.1-42 | cut -f1)" = "$GT_SOURCE"
           test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GT_SOURCE"
           verify_run() {
             local run="$1" workflow="$2" branch="${3:-}"
@@ -133,6 +137,7 @@ jobs:
               --data-urlencode "filter[cfBundleVersion]=$build")
             printf '%s' "$uploads" | jq -e '.data | type == "array" and all(.[]; .attributes.state.state == "FAILED")' >/dev/null ||
               { echo 'An upload appeared while archiving. Stopping before transfer.'; exit 1; }
+            test "$(git ls-remote origin refs/tags/internal/v1.1-42 | cut -f1)" = "$GT_SOURCE"
             xcodebuild -exportArchive -archivePath "$archive" -exportOptionsPlist "$options" \
               -exportPath "$RUNNER_TEMP/export" -allowProvisioningUpdates \
               -authenticationKeyPath "$key_path" -authenticationKeyID "$ASC_KEY_ID" \
@@ -140,8 +145,6 @@ jobs:
                 { grep -E 'error:|EXPORT FAILED' "$RUNNER_TEMP/export.log" | tail -20; exit 1; }
             grep -E 'EXPORT SUCCEEDED|Uploaded|Delivery UUID' "$RUNNER_TEMP/export.log" | tail -12 || true
             echo 'Apple accepted the upload for Glass Table 1.1 (42).'
-          elif [ "$GITHUB_RUN_ATTEMPT" -gt 1 ]; then
-            echo 'Build 42 already has an upload. Resuming verification.'
           else
             echo 'Build 42 already has an upload. Stopping before transfer.'
             exit 1
@@ -160,7 +163,7 @@ jobs:
                 exit 1
               fi
               if printf '%s' "$response" | jq -e --arg version "$version" '
-                any(.data[]; .attributes.processingState == "VALID"
+                (.data | length) == 1 and any(.data[]; .attributes.processingState == "VALID"
                   and .attributes.buildAudienceType == "INTERNAL_ONLY")
                 and any(.included[]?; .type == "preReleaseVersions" and .attributes.version == $version)
                 and any(.included[]?; .type == "buildBetaDetails" and .attributes.internalBuildState == "IN_BETA_TESTING")
