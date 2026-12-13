@@ -96,12 +96,24 @@ jobs:
               --header "Authorization: Bearer $token" "$@"
           }
 
+          # The verified export in run 49085043773 reserved this ID at
+          # 08:07:57 UTC. Read-only check 49085639018 confirmed no transfer.
+          reservation=200781c9-aac7-47d6-b570-6cb7e21488a5
+          untransferred() {
+            jq -e --arg id "$reservation" --arg version "$version" --arg build "$build" '
+              (.data | type == "array" and length == 1)
+              and .data[0].id == $id
+              and (.data[0].attributes | .cfBundleVersion == $build
+                   and .cfBundleShortVersionString == $version
+                   and .uploadedDate == null and .state.state == "AWAITING_UPLOAD")
+            ' >/dev/null
+          }
           app_id=6818035006
           build=42
           version=1.1
           uploads=$(asc_get "https://api.appstoreconnect.apple.com/v1/apps/$app_id/buildUploads" \
             --data-urlencode "filter[cfBundleVersion]=$build")
-          if printf '%s' "$uploads" | jq -e '.data | type == "array" and length == 0' >/dev/null; then
+          if printf '%s' "$uploads" | untransferred; then
             test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GT_SOURCE"
             test "$(plutil -extract CFBundleShortVersionString raw GlassTable/Info.plist)" = "$version"
             test "$(plutil -extract CFBundleVersion raw GlassTable/Info.plist)" = "$build"
@@ -132,9 +144,10 @@ jobs:
             test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GT_SOURCE"
             uploads=$(asc_get "https://api.appstoreconnect.apple.com/v1/apps/$app_id/buildUploads" \
               --data-urlencode "filter[cfBundleVersion]=$build")
-            printf '%s' "$uploads" | jq -e '.data | type == "array" and length == 0' >/dev/null ||
+            printf '%s' "$uploads" | untransferred ||
               { echo 'An upload appeared while archiving. Stopping before transfer.'; exit 1; }
             test "$(git ls-remote origin refs/tags/internal/v1.1-42 | cut -f1)" = "$GT_SOURCE"
+            export_start=$(date -u +%s)
             xcodebuild -exportArchive -archivePath "$archive" -exportOptionsPlist "$options" \
               -exportPath "$RUNNER_TEMP/export" -allowProvisioningUpdates \
               -authenticationKeyPath "$key_path" -authenticationKeyID "$ASC_KEY_ID" \
@@ -155,7 +168,25 @@ jobs:
             test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GT_SOURCE"
             test "$(git ls-remote origin refs/tags/internal/v1.1-42 | cut -f1)" = "$GT_SOURCE"
             asc_get "https://api.appstoreconnect.apple.com/v1/apps/$app_id/buildUploads" \
-              --data-urlencode "filter[cfBundleVersion]=$build" | jq -e '.data | type == "array" and length == 0' >/dev/null
+              --data-urlencode "filter[cfBundleVersion]=$build" > "$RUNNER_TEMP/reservations.json"
+            # Xcode may create a second, unsigned-transfer reservation at export.
+            # Exclude only the known pending record, then require at most one
+            # new reservation created during this export with no uploaded bytes.
+            python3 - "$RUNNER_TEMP/reservations.json" "$reservation" "$export_start" <<'PYTHON'
+          import datetime, json, sys
+          path, known, start = sys.argv[1:]
+          with open(path) as stream:
+              rows = json.load(stream)["data"]
+          if not 1 <= len(rows) <= 2 or known not in {row["id"] for row in rows}:
+              sys.exit("Unexpected reservation count or identity")
+          for row in rows:
+              attrs = row["attributes"]
+              if (attrs["state"]["state"] != "AWAITING_UPLOAD" or attrs.get("uploadedDate") is not None
+                      or attrs["cfBundleVersion"] != "42" or attrs["cfBundleShortVersionString"] != "1.1"):
+                  sys.exit("Transfer or unexpected version detected")
+              if row["id"] != known and datetime.datetime.fromisoformat(attrs["createdDate"]).timestamp() < int(start):
+                  sys.exit("Unexpected earlier reservation")
+          PYTHON
             API_PRIVATE_KEYS_DIR="$RUNNER_TEMP" xcrun altool --upload-package "${packages[0]}" \
               --api-key "$ASC_KEY_ID" --api-issuer "$ASC_ISSUER_ID" > "$RUNNER_TEMP/upload.log" 2>&1 ||
               { echo 'Apple package transfer failed. Inspect build status before any further attempt.'; exit 1; }
@@ -169,9 +200,9 @@ jobs:
             upload_state=$(asc_get "https://api.appstoreconnect.apple.com/v1/apps/$app_id/buildUploads" \
               --data-urlencode "filter[cfBundleVersion]=$build") ||
               { echo 'Could not verify the upload record.'; exit 1; }
-            printf '%s' "$upload_state" | jq -e '.data | type == "array" and length <= 1' >/dev/null ||
+            printf '%s' "$upload_state" | jq -e '.data | type == "array" and length >= 1 and ([.[] | select(.attributes.state.state != "AWAITING_UPLOAD")] | length <= 1)' >/dev/null ||
               { echo 'Unexpected build 42 upload records.'; exit 1; }
-            if printf '%s' "$upload_state" | jq -e '.data[0].attributes.state.state == "FAILED"' >/dev/null; then
+            if printf '%s' "$upload_state" | jq -e 'any(.data[]; .attributes.state.state == "FAILED")' >/dev/null; then
               echo 'Apple rejected the build 42 upload.'
               printf '%s' "$upload_state" | jq -r '.data[0].attributes.state.errors[]? | .code'
               exit 1
