@@ -122,6 +122,13 @@ final class FreeRaiseFlowTests: XCTestCase {
         let app = app(phase: "raise-open")
         let amount = app.staticTexts["free-raise-amount"]
         let plus = app.buttons["free-raise-plus"]
+        XCTAssertTrue(plus.waitForExistence(timeout: 15))
+        plus.waitForStableFrame()
+        let ready = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            plus.isEnabled && app.frame.contains(plus.frame) && plus.isHittable
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 20), .completed)
+        XCTAssertEqual(amount.label, "Raise to 4")
         plus.press(forDuration: 2)
         let held = amount.label
         XCTAssertGreaterThan(Int(held.split(separator: " ").last ?? "0") ?? 0, 5)

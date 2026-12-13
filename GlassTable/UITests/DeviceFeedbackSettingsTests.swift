@@ -15,17 +15,29 @@ final class DeviceFeedbackSettingsTests: XCTestCase {
         let sound = app.switches["settings-sound"]
         let haptics = app.switches["settings-haptics"]
         XCTAssertTrue(sound.waitForExistence(timeout: 15))
+        XCTAssertTrue(haptics.waitForExistence(timeout: 15))
         let expectedSound = (sound.value as? String) == "1" ? "0" : "1"
         let expectedHaptics = (haptics.value as? String) == "1" ? "0" : "1"
-        for element in [sound, haptics] {
+        for (element, expected) in [(sound, expectedSound), (haptics, expectedHaptics)] {
             XCTAssertTrue(element.waitForExistence(timeout: 15))
             for _ in 0..<12 {
                 if element.isHittable, element.frame.maxY <= app.tabBars.firstMatch.frame.minY { break }
                 app.swipeUp()
             }
+            element.waitForStableFrame()
             XCTAssertTrue(element.isHittable)
             XCTAssertLessThanOrEqual(element.frame.maxY, app.tabBars.firstMatch.frame.minY)
-            element.tap()
+            // SwiftUI can expose the entire label row as the switch. Tap the
+            // trailing control itself in both supported left-to-right locales.
+            let frame = element.frame
+            let center = element.coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 0.5))
+                .withOffset(CGVector(dx: -min(25, frame.width / 2), dy: 0))
+            // Keep contact through a render frame on loaded simulators.
+            XCTAssertTrue(element.isEnabled)
+            center.press(forDuration: 0.15)
+            let changed = XCTNSPredicateExpectation(
+                predicate: NSPredicate(format: "value == %@", expected), object: element)
+            XCTAssertEqual(XCTWaiter.wait(for: [changed], timeout: 5), .completed, element.identifier)
         }
         XCTAssertEqual(sound.value as? String, expectedSound)
         XCTAssertEqual(haptics.value as? String, expectedHaptics)

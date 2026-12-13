@@ -106,7 +106,12 @@ final class RestoredLessonParityFlowTests: XCTestCase {
         app.launch()
         app.openStudy()
         let resume = app.buttons["learn-continue"]
-        reach(resume); resume.tap()
+        reach(resume)
+        resume.waitForStableFrame()
+        XCTAssertTrue(resume.isHittable)
+        resume.tap()
+        // Wait for the restored drill before any swipe can scroll Extra Study.
+        XCTAssertTrue(completion.waitForExistence(timeout: 15), "Restored answer did not open")
         let evidence = app.descendants(matching: .any)[identifier].firstMatch
         reach(evidence)
         if range {
@@ -146,12 +151,15 @@ final class BasicsGuidedHandInvitationTests: XCTestCase {
         func tap(_ element: XCUIElement) {
             XCTAssertTrue(element.waitForExistence(timeout: 15))
             for _ in 0..<16 where !element.isHittable { app.swipeUp() }
-            XCTAssertTrue(element.isHittable)
+            element.waitForStableFrame()
+            XCTAssertTrue(element.isEnabled && element.isHittable)
             element.tap()
         }
         tap(app.buttons["firstLesson.start"])
         tap(app.buttons["firstLesson.next"])
-        for _ in 0..<5 {
+        for index in 1...5 {
+            let step = korean ? "비교 \(index)/5" : "Comparison \(index)/5"
+            XCTAssertTrue(app.staticTexts[step].waitForExistence(timeout: 15), step)
             tap(app.buttons["firstLesson.choice.0"])
             tap(app.buttons["firstLesson.next"])
         }

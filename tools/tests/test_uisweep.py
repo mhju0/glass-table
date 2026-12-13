@@ -15,10 +15,10 @@ root = pathlib.Path(os.environ['FAKE_ROOT'])
 with (root / 'calls').open('a') as log:
     log.write(json.dumps([name] + args) + '\\n')
 stage = args[1] if name == 'xcrun' else name
-if stage == os.environ.get('FAIL_STAGE') and args != ['-version']:
+if stage == os.environ.get('FAIL_STAGE') and args[0] not in ('-version', '--version'):
     sys.exit(1)
 if name == 'xcodebuild':
-    if args == ['-version']:
+    if args[0] == '-version':
         print('Xcode 26.6')
     else:
         derived = pathlib.Path(args[args.index('-derivedDataPath') + 1])
@@ -71,6 +71,8 @@ class UISweepTests(unittest.TestCase):
             with self.subTest(stage=stage):
                 result = self.run_sweep('--screen', 'today', fail=stage)
                 self.assertNotEqual(result.returncode, 0)
+                self.assertEqual(self.calls()[-1][0], stage)
+                self.assertEqual(self.calls()[-1][-1], 'generate' if stage == 'xcodegen' else 'build')
                 self.assertFalse(any(c[0] == 'xcrun' for c in self.calls()))
 
     def test_launch_and_capture_failures_delete_only_the_disposable_device(self):
@@ -164,7 +166,41 @@ class UISweepTests(unittest.TestCase):
         result = self.run_sweep('--no-build', '--screen', 'today')
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('No matching sweep build', result.stderr)
-        self.assertEqual(self.calls()[len(before):], [['xcodebuild', '-version']])
+        self.assertEqual(self.calls()[len(before):], [
+            ['xcodebuild', '-version'], ['xcodebuild', '-version', '-sdk', 'iphonesimulator'],
+            ['xcodegen', '--version']])
+
+    def test_matrix_and_modified_product(self):
+        result = self.run_sweep('--matrix', '--screen', 'today')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        calls = self.calls()
+        self.assertEqual(sum(c[-1] == 'build' for c in calls), 1)
+        self.assertEqual(sum(c[2:3] == ['create'] for c in calls), 1)
+        self.assertEqual(sum(c[2:3] == ['uninstall'] for c in calls), 7)
+        captures = next((self.root / '.uisweep').glob('*/captured.txt'))
+        self.assertEqual(set(captures.read_text().splitlines()), {
+            f'{lang}/{theme}/{size}/today' for lang in ('ko', 'en')
+            for theme in ('light', 'dark') for size in ('large', 'accessibility-extra-extra-extra-large')})
+        (next(self.root.rglob('GlassTable.app')) / 'changed').touch()
+        self.assertNotEqual(self.run_sweep('--no-build', '--screen', 'today').returncode, 0)
+
+    def test_hash_failure_stops_build_and_reuse(self):
+        self.assertEqual(self.run_sweep('--screen', 'today').returncode, 0)
+        script = self.root / 'tools/uisweep.sh'
+        script.write_text(script.read_text().replace('artifact_hash() {', 'artifact_hash() { return 9;'))
+        before = len(self.calls())
+        for args in [('--no-build',), ()]:
+            self.assertEqual(self.run_sweep(*args, '--screen', 'today').returncode, 9)
+        self.assertFalse(any(c[0] == 'xcrun' for c in self.calls()[before:]))
+        self.assertFalse((self.root / '.build/uisweep/source-fingerprint').exists())
+
+    def test_external_override_blocks_generation_and_reuse(self):
+        self.env['XCODE_XCCONFIG_FILE'] = str(self.root / 'external.xcconfig')
+        for args in [(), ('--no-build',)]:
+            result = self.run_sweep(*args, '--screen', 'today')
+            self.assertEqual(result.returncode, 2)
+            self.assertIn('External Xcode configuration', result.stderr)
+        self.assertEqual(self.calls(), [])
 
     def test_invalid_screen_fails_before_building(self):
         self.assertEqual(self.run_sweep('--screen', 'typo').returncode, 2)
