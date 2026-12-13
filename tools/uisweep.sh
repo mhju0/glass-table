@@ -301,6 +301,11 @@ if [ ${#SELECTED[@]} -gt 0 ]; then
   SCREENS=("${captures[@]}")
 fi
 
+if [ -n "${XCODE_XCCONFIG_FILE:-}" ]; then
+  echo "External Xcode configuration overrides are unsupported for sweeps." >&2
+  exit 2
+fi
+
 mkdir -p "$ROOT/.uisweep"
 OUT=$(mktemp -d "$ROOT/.uisweep/$(date +%Y%m%d-%H%M%S)-XXXXXX")
 DERIVED="$ROOT/.build/uisweep"

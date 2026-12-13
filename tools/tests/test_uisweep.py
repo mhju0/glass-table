@@ -194,6 +194,14 @@ class UISweepTests(unittest.TestCase):
         self.assertFalse(any(c[0] == 'xcrun' for c in self.calls()[before:]))
         self.assertFalse((self.root / '.build/uisweep/source-fingerprint').exists())
 
+    def test_external_override_blocks_generation_and_reuse(self):
+        self.env['XCODE_XCCONFIG_FILE'] = str(self.root / 'external.xcconfig')
+        for args in [(), ('--no-build',)]:
+            result = self.run_sweep(*args, '--screen', 'today')
+            self.assertEqual(result.returncode, 2)
+            self.assertIn('External Xcode configuration', result.stderr)
+        self.assertEqual(self.calls(), [])
+
     def test_invalid_screen_fails_before_building(self):
         self.assertEqual(self.run_sweep('--screen', 'typo').returncode, 2)
         self.assertEqual(self.calls(), [])
