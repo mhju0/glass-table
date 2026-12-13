@@ -32,7 +32,9 @@ final class DeviceFeedbackSettingsTests: XCTestCase {
             let frame = element.frame
             let center = element.coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 0.5))
                 .withOffset(CGVector(dx: -min(25, frame.width / 2), dy: 0))
-            center.tap()
+            // Keep contact through a render frame on loaded simulators.
+            XCTAssertTrue(element.isEnabled)
+            center.press(forDuration: 0.15)
             let changed = XCTNSPredicateExpectation(
                 predicate: NSPredicate(format: "value == %@", expected), object: element)
             XCTAssertEqual(XCTWaiter.wait(for: [changed], timeout: 5), .completed, element.identifier)
