@@ -22,12 +22,7 @@ final class BilingualConsistencyB20Tests: XCTestCase {
     func testNormalDarkCaptureMatrixAndPairedRootHeadings() { captureMatrix(appearance: "dark", ax: false) }
     func testAX5LightCaptureMatrix() { captureMatrix(appearance: "light", ax: true) }
     func testAX5DarkCaptureMatrix() { captureMatrix(appearance: "dark", ax: true) }
-    /// The capture matrix already covers the teaching page itself; this adds its AX5 Next.
-    func testTeachPairAX5NextOpensQuestion() {
-        for appearance in ["light", "dark"] {
-            captureMatrix(appearance: appearance, ax: true, fixtureName: "opening-pair")
-        }
-    }
+
     func testExplanationAutomaticallyVisibleAllModes() {
         for ax in [false, true] {
             for appearance in ["light", "dark"] {
@@ -176,8 +171,12 @@ final class BilingualConsistencyB20Tests: XCTestCase {
         return app
     }
 
-    private func captureMatrix(appearance: String, ax: Bool, fixtureName: String? = nil) {
-        for fixture in fixtures where fixtureName == nil || fixture.name == fixtureName {
+    private func captureMatrix(appearance: String, ax: Bool) {
+        if ax {
+            XCTAssertEqual(fixtures.filter { $0.name == "opening-pair" }.count, 1,
+                           "Each AX5 matrix must exercise the teaching page’s Next button")
+        }
+        for fixture in fixtures {
             var headingHeights: [CGFloat] = []
             var pairedTextHeights: [String: [CGFloat]] = [:]
             for (index, code) in ["en", "ko"].enumerated() {
@@ -218,7 +217,14 @@ final class BilingualConsistencyB20Tests: XCTestCase {
                     }
                 }
                 capture(app, "b20-\(fixture.name)-\(code)-\(appearance)-\(ax ? "AX5" : "normal")")
-                if fixtureName == "opening-pair", ax {
+                if ax, fixture.name == "play" {
+                    let quick = app.buttons["play-quick"]
+                    XCTAssertTrue(quick.isHittable)
+                    XCTAssertLessThanOrEqual(quick.frame.maxY, app.tabBars.firstMatch.frame.minY,
+                                             "Show all quick-game terms above the tabs in \(code) \(appearance)")
+                }
+                // Reuse the captured teaching page before terminating this language's app.
+                if ax, fixture.name == "opening-pair" {
                     let next = app.buttons["firstLesson.next"]
                     tap(next, app: app)
                     XCTAssertTrue(app.staticTexts["firstLesson.question"].waitForExistence(timeout: 5),

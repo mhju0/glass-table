@@ -40,6 +40,22 @@ GT_SIM='Audit Glass Table Learning Home 13 mini' ~/.agents/bin/heavy xcode -- to
 ~/.agents/bin/heavy xcode -- scripts/check.sh --part release
 ```
 
+### Preparing a UI workflow change
+
+When a PR changes `.github/workflows/ui-tests.yml`, every new revision of
+that PR qualifies for all five shards, even if the latest commit only edits
+a test. Stabilize the affected interactions and run the local gate before
+pushing the workflow change. Batch related edits and check for an existing
+run at the same head before dispatching manually. Keep automatic PR,
+nightly and release checks intact.
+
+The AX5 light and dark matrices exercise Next on the opening pair immediately
+after capturing it. Verify the four `B20_AX_FLOW teach-pair-next` results
+(English and Korean in each appearance) when comparing test inventories.
+The former standalone test relaunched those four identical fixtures.
+
+### Screenshot matrix
+
 The matrix runs eight captures per screen by default. Each launch gets a new store
 and a clean installation. Output is under the printed directory by language,
 appearance and text size. A single variant still uses GT_LANGUAGE and GT_APPEARANCE.
