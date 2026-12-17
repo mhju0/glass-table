@@ -307,6 +307,7 @@ struct ProgressSummaryView: View {
 
     private func skillRow(_ skill: ProgressOverview.Skill) -> some View {
         let name = skillName(skill.concept)
+        let stage = skill.tier.map(stageWord) ?? language.text("시작 전", "Not started")
         let refresh = language.text("복습", "refresh")
         let layout = stacks ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
                             : AnyLayout(HStackLayout(alignment: .center, spacing: 10))
@@ -324,14 +325,18 @@ struct ProgressSummaryView: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            StageBar(filled: skill.stage, of: skill.stageCount)
-                .frame(width: stacks ? nil : 92)
-                .frame(maxWidth: stacks ? .infinity : nil)
+            VStack(alignment: stacks ? .leading : .trailing, spacing: 5) {
+                Text(stage).font(GT.body(13)).foregroundStyle(GT.onFeltSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                StageBar(filled: skill.stage, of: skill.stageCount)
+            }
+            .frame(width: stacks ? nil : 112)
+            .frame(maxWidth: stacks ? .infinity : nil)
         }
         .padding(.vertical, 8)
         .overlay(alignment: .bottom) { Rectangle().fill(GT.border).frame(height: 1) }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel([name, skill.tier.map(stageWord) ?? language.text("시작 전", "Not started"),
+        .accessibilityLabel([name, stage,
                              skill.isDue ? language.text("다시 볼 때예요", "Ready for a refresh") : nil]
             .compactMap { $0 }.joined(separator: ", "))
         .accessibilityIdentifier("progress-skill-\(skill.concept.rawValue)")
@@ -474,11 +479,12 @@ struct StageBar: View {
     var body: some View {
         HStack(spacing: 2) {
             ForEach(0..<of, id: \.self) { index in
-                UnevenRoundedRectangle(cornerRadii: .init(topLeading: index == 0 ? 4 : 0,
+                let segment = UnevenRoundedRectangle(cornerRadii: .init(topLeading: index == 0 ? 4 : 0,
                                                           bottomLeading: index == 0 ? 4 : 0,
                                                           bottomTrailing: index == of - 1 ? 4 : 0,
                                                           topTrailing: index == of - 1 ? 4 : 0))
-                    .fill(index < filled ? GT.green : GT.surface)
+                segment.fill(index < filled ? GT.green : GT.surface)
+                    .overlay(segment.strokeBorder(GT.onFeltSecondary, lineWidth: index < filled ? 0 : 1))
             }
         }
         .frame(height: 8)

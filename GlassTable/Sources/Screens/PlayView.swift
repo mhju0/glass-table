@@ -402,8 +402,9 @@ struct PlayView: View {
     /// D75: a table to look at, one action, and a quieter way to set the table up yourself.
     private func quickStartBlock(showPreview: Bool) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            if showPreview { QuickTablePreview() }
+            if showPreview && !stacks { QuickTablePreview() }
             quickStartButton
+            if showPreview && stacks { QuickTablePreview() }
             Button { startNewTable(quick: true, prefills: false) } label: {
                 Text(language.text("테이블 직접 만들기", "Set up a table"))
                     .font(GT.semibold(15)).underline()
@@ -420,9 +421,13 @@ struct PlayView: View {
     }
 
     private var quickStartButton: some View {
-        PrimaryCTAButton(title: language.text("빠른 게임 시작", "Start a quick game"),
-                         detail: language.text("각자 \(TableSetupView.quickStack)칩 · \(TableSetupView.quickHands)핸드 · 상대는 무작위",
-                                               "\(TableSetupView.quickStack) chips each · \(TableSetupView.quickHands) hands · random opponents"),
+        let terms = [
+            language.text("각자 \(TableSetupView.quickStack)칩", "\(TableSetupView.quickStack) chips each"),
+            language.text("\(TableSetupView.quickHands)핸드", "\(TableSetupView.quickHands) hands"),
+            language.text("상대는 무작위", "Random opponents")
+        ]
+        return PrimaryCTAButton(title: language.text("빠른 게임 시작", "Start a quick game"),
+                         detail: terms.joined(separator: stacks ? "\n" : " · "),
                          action: quickStart)
             .disabled(model.saveError != nil)
             .accessibilityIdentifier("play-quick")

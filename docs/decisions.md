@@ -1527,3 +1527,18 @@ the table shows five dashed empty board slots, a one-line last action near the p
 ("방금: 토마스 콜 2칩") and the learner's two cards about 1.4 times larger (60 instead of 43).
 Lessons, review and every card comparison keep identical footprints. From AX3 the layout
 is unchanged. Card faces still do not scale with Dynamic Type.
+
+### D82 · Read progress and game terms before acting
+
+**Status: ACTIVE · owner, 2026-12-17.**
+
+Learn labels the completed lesson count separately from the current lesson number.
+The card shows the learning outcome directly and retains D73's introduction in the
+spoken description. At accessibility sizes, Start or Continue follows the goal.
+Quick game puts the terms and action above the preview at those sizes. A saved
+game still leads. Each skill in Records names its stage, including an unstarted
+skill, and outlines the empty segments. Scoring and review rules stay the same.
+
+D81 remains in force. The compact player seat is a debug preview only. Use
+`tools/uisweep.sh --screen play-hand --screen play-hand-compact` to compare it
+with the regular seat at AX3 and larger before deciding on adoption.

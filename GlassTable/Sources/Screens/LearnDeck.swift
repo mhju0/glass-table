@@ -116,22 +116,39 @@ struct CurrentLessonCard: View {
                 .font(GT.title(emphasized ? 25 : 20))
                 .foregroundStyle(GT.ink)
                 .fixedSize(horizontal: false, vertical: true)
-            if showsOutcome, let after = LearnPathCopy.afterThis(card.lesson, language) {
-                Text(after)
+            let outcome = card.lesson.outcome(in: language)
+            if showsOutcome, !outcome.isEmpty {
+                Text(outcome)
                     .font(GT.body(16))
                     .foregroundStyle(GT.ink)
                     .lineSpacing(GT.Typography.bodyLineSpacing)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("learn-lesson-outcome")
             }
+            if dynamicTypeSize.isAccessibilitySize { actionFace }
             VStack(alignment: .leading, spacing: 4) {
-                Text("\(LearnPathCopy.lessonPosition(card, of: count, language)) · \(LearnPathCopy.questions(card.lesson.questionCount, language)) · \(LearnPathCopy.minutes(card.lesson, language))")
+                let position = LearnPathCopy.lessonPosition(card, of: count, language)
+                let questions = LearnPathCopy.questions(card.lesson.questionCount, language)
+                let minutes = LearnPathCopy.minutes(card.lesson, language)
+                ViewThatFits(in: .horizontal) {
+                    Text("\(position) · \(questions) · \(minutes)").fixedSize()
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(position)
+                        ViewThatFits(in: .horizontal) {
+                            Text("\(questions) · \(minutes)").fixedSize()
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(questions)
+                                Text(minutes)
+                            }
+                        }
+                    }
+                }
                     .font(GT.body(14).monospacedDigit())
                     .foregroundStyle(GT.inkSecondary)
                     .fixedSize(horizontal: false, vertical: true)
                 badge
             }
-            actionFace
+            if !dynamicTypeSize.isAccessibilitySize { actionFace }
         }
         .multilineTextAlignment(.leading)
         .padding(GT.Space.card)

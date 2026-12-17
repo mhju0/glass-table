@@ -373,7 +373,9 @@ struct LearnView: View {
         }
         let completion = language.text("\(row.cards.count)개 중 \(row.scoredCount)개 완료",
                                        "\(row.scoredCount) of \(row.cards.count) lessons done")
-        let count = Text(verbatim: stacks ? completion : "\(row.scoredCount) / \(row.cards.count)")
+        let shortCompletion = language.text("\(row.cards.count)개 중 \(row.scoredCount)개 완료",
+                                            "\(row.scoredCount) of \(row.cards.count) done")
+        let count = Text(verbatim: shortCompletion)
             .font(GT.semibold(15).monospacedDigit()).foregroundStyle(GT.onFelt)
             .fixedSize(horizontal: false, vertical: true)
         return layoutStack(spacing: 4) {
