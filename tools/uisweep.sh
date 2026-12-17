@@ -69,6 +69,7 @@ SCREENS=(
   "play-setup:GT_DEMO_TAB=play GT_DEMO_PLAY_SETUP=1"
   "opponent-details:GT_DEMO_TAB=play GT_DEMO_PLAY_SETUP=1 GT_DEMO_OPPONENT=tag"
   "play-hand:GT_DEMO_TAB=play GT_DEMO_PRACTICE=1"
+  "play-hand-compact:GT_DEMO_TAB=play GT_DEMO_PRACTICE=1 GT_DEMO_COMPACT_PLAYER=1"
   "play-hand-midnight:GT_DEMO_TAB=play GT_DEMO_PRACTICE=1 GT_DEMO_FELT=midnight"
   "play-hand-hidden:GT_DEMO_TAB=play GT_DEMO_PRACTICE=1 GT_DEMO_HIDDEN_STYLES=1"
   "play-rest:GT_DEMO_TAB=play GT_DEMO_PRACTICE=1 GT_DEMO_FREE_PHASE=rest"

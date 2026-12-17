@@ -240,6 +240,15 @@ struct TableSurface: View {
         .accessibilityAddTraits(seat.isActive ? .isSelected : [])
     }
 
+    private func compactPlayer(_ seat: TableSeat) -> Bool {
+        #if DEBUG
+        isFreeTable && seat.isHero && typeSize >= .accessibility3 &&
+            ProcessInfo.processInfo.environment["GT_DEMO_COMPACT_PLAYER"] == "1"
+        #else
+        false
+        #endif
+    }
+
     private func practiceSeat(_ seat: TableSeat, place: TableSeat.Place?) -> some View {
         let shape = seatShape
         let ink = seat.isHero ? Color(hex: 0x1D221F) : GT.onTable
@@ -269,7 +278,7 @@ struct TableSurface: View {
                 .scaleEffect(reduceMotion ? 1 : 1 + 0.12 * sin(.pi * (freeVisuals?.checkProgress[Int(seat.id.replacingOccurrences(of: "practice-", with: "")) ?? -1] ?? 0)))
                 .id(seat.status)
                 .transition(.opacity)
-            if typeSize.isAccessibilitySize {
+            if typeSize.isAccessibilitySize && !compactPlayer(seat) {
                 VStack(alignment: .leading, spacing: 4) {
                     practiceCards(seat).frame(height: seat.isHero ? heroCardSize : 43, alignment: .bottom)
                     stackLabel(seat, ink: ink).frame(maxWidth: .infinity, alignment: .trailing)
