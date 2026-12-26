@@ -1545,8 +1545,8 @@ with the regular seat at AX3 and larger before deciding on adoption.
 
 ### D83 · Two runners share the focused UI flows
 
-**Status: PROPOSED · 2026-12-26.** Accepted when the owner merges the pull request that
-adds it. Amends D60: four macOS jobs run side by side instead of three.
+**Status: ACTIVE · owner, 2026-12-26.** Merged as PR #136 on the owner's instruction.
+Amends D60: four macOS jobs run side by side instead of three.
 
 `focused-ui` set the length of every pull request's CI: 33–44 minutes in the six runs
 measured, of which 27–36 were its 26 tests. Two runners now take half of those tests each,
