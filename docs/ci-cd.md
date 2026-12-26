@@ -8,14 +8,17 @@ for iOS SDK 27 or later before upload.
 
 | Workflow | Runs on | What it checks | Time |
 | --- | --- | --- | --- |
-| `ci.yml` | pushes to `main`, pull requests, by hand | three parallel jobs: `unit` (tool tests, Drills tests, app build + unit tests), `focused-ui` (focused teaching/recovery/control UI flows), `release` (Release launch smoke test, device Release build checked by `tools/verify_release.py`) | about 30 min, set by `focused-ui` (was 45–55 min in one job) |
+| `ci.yml` | pushes to `main`, pull requests, by hand | three parallel jobs: `unit` (tool tests, Drills tests, app build + unit tests), `focused-ui` (focused teaching/recovery/control UI flows, shared by two `focused-ui-half` runners), `release` (Release launch smoke test, device Release build checked by `tools/verify_release.py`) | about 25 min, estimated from test times; about 40 min while one runner ran every focused UI flow |
 | `engine-gate.yml` | Engine changes, Sundays, by hand | `swift test -c release` for GlassTableEngine | — |
 | `ui-tests.yml` | nightly on `main` (03:00 KST) when `main` has a commit without a finished run, pull requests that edit it, by hand; a newer push cancels an older branch run | the full UI flow suite, split across five balanced shards; a failed test is retried once only if `.github/flaky-tests.txt` lists it with an open `flaky-test` issue (D63) | about 87 min for the slowest shard in a timing replay (plus runner queue and setup) |
 | `release.yml` | a pushed `v*` tag | requires a passing `ui-tests.yml` run on the tagged commit, then archives, signs and uploads to TestFlight | about 20 min |
 
 `ci.yml` is the gate that has to pass before merging. Its jobs always run and report, so the
 required checks never go missing; when only `docs/`, Markdown files or issue templates
-changed, each job's `changes` step (`.github/actions/changes`) skips the build and tests (D60). It includes the focused
+changed, each job's `changes` step (`.github/actions/changes`) skips the build and tests (D60).
+The required `focused-ui` job runs no tests itself: it passes only when both halves passed (D83).
+`scripts/check.sh` lists which flows each half runs, and `FOCUSED_UI_HALF=1` or `2` runs one of
+them. The gate includes the focused
 `GradedTableRecoveryFlowTests`, `ReviewTeachingFollowupTests`, and AX postflop
 chart/Continue regression, with result bundles retained on failure. The full UI suite
 runs nightly on `main` and by hand, not on every merge (D62). The nightly run skips a commit that already passed and fails fast, on Linux, on one that already failed; a newer commit cancels an older run on a feature or release branch, never on `main` or a tag; `release.yml` refuses a tag
