@@ -55,7 +55,38 @@ part_unit() {
   tail -30 "$logs/app-tests.log"
 }
 
+# The focused UI flows in two halves of equal length (737 s each in full UI run 50117616267),
+# so that CI can run them side by side. FOCUSED_UI_HALF picks half 1 or 2; unset runs both.
+focused_ui_half_1=(
+  ReviewTeachingFollowupTests
+  GradedTableRecoveryFlowTests
+  FreeTableBackFlowTests/testAXENMathRulesReachable
+  UnitAFlowTests/testPrivateCardsResumeAndRetrySameDeal
+  FreePlayQuestFlowTests/testKoreanReduceMotionAnswerRepeatTapAndReopen
+  NavigationChromeTests/testEnglishLightNavigationControls
+  BeginnerReleaseTests/testLegacyTerminologyPreferencesUseOneLearningPolicy
+  FreeRaiseFlowTests/testOneChipTapHoldLimitsCancelAndOddCommit
+  FreeRaiseFlowTests/testDraggingAwayAfterRepeatStopsAndLowerLimitHolds
+)
+focused_ui_half_2=(
+  LearningReferenceFlowTests
+  NavigationChromeTests/testKoreanDarkAXNavigationControls
+  TerminologyLearningFlowTests/testKoreanAXComparisonKeepsBothSeatIdentitiesAfterRestore
+  FreeRaiseFlowTests/testRaiseAXPanFromAdjustmentCancelsStepAndScrolls
+  FreeRaiseFlowTests/testBackgroundAndReopeningDoNotReviveReleasedRepeat
+  GradedLearningFlowTests/testAXPostflopChartIsExplicitlyAStartingHandReference
+  FreeDockFlowTests/testFixedSlotsCancelPressAndPreserveHeightThroughRaiseAndFold
+  LearningFlowTests/testLessonTitleAlignsWithCloseAndClearsTheProgressStrip
+)
+
 part_focused_ui() {
+  local tests
+  case "${FOCUSED_UI_HALF:-}" in
+    "") tests=("${focused_ui_half_1[@]}" "${focused_ui_half_2[@]}") ;;
+    1) tests=("${focused_ui_half_1[@]}") ;;
+    2) tests=("${focused_ui_half_2[@]}") ;;
+    *) echo "FOCUSED_UI_HALF must be 1 or 2, not '$FOCUSED_UI_HALF'" >&2; exit 2 ;;
+  esac
   if in_ci; then
     TEST_DEVICE="${TEST_DEVICE:-iPhone 17}"
     TEST_RUNTIME="${TEST_RUNTIME:-com.apple.CoreSimulator.SimRuntime.iOS-26-2}"
@@ -76,23 +107,7 @@ print(next((d["udid"] for d in devices if d["name"] == os.environ["TEST_DEVICE"]
   fi
   xcodebuild -project GlassTable.xcodeproj -scheme GlassTable \
     -destination "platform=iOS Simulator,id=$test_simulator" \
-    -only-testing:GlassTableUITests/GradedTableRecoveryFlowTests \
-    -only-testing:GlassTableUITests/ReviewTeachingFollowupTests \
-    -only-testing:GlassTableUITests/FreeRaiseFlowTests/testOneChipTapHoldLimitsCancelAndOddCommit \
-    -only-testing:GlassTableUITests/FreeRaiseFlowTests/testRaiseAXPanFromAdjustmentCancelsStepAndScrolls \
-    -only-testing:GlassTableUITests/FreeRaiseFlowTests/testDraggingAwayAfterRepeatStopsAndLowerLimitHolds \
-    -only-testing:GlassTableUITests/FreeRaiseFlowTests/testBackgroundAndReopeningDoNotReviveReleasedRepeat \
-    -only-testing:GlassTableUITests/FreeDockFlowTests/testFixedSlotsCancelPressAndPreserveHeightThroughRaiseAndFold \
-    -only-testing:GlassTableUITests/FreeTableBackFlowTests/testAXENMathRulesReachable \
-    -only-testing:GlassTableUITests/FreePlayQuestFlowTests/testKoreanReduceMotionAnswerRepeatTapAndReopen \
-    -only-testing:GlassTableUITests/NavigationChromeTests/testEnglishLightNavigationControls \
-    -only-testing:GlassTableUITests/NavigationChromeTests/testKoreanDarkAXNavigationControls \
-    -only-testing:GlassTableUITests/LearningFlowTests/testLessonTitleAlignsWithCloseAndClearsTheProgressStrip \
-    -only-testing:GlassTableUITests/UnitAFlowTests/testPrivateCardsResumeAndRetrySameDeal \
-    -only-testing:GlassTableUITests/GradedLearningFlowTests/testAXPostflopChartIsExplicitlyAStartingHandReference \
-    -only-testing:GlassTableUITests/BeginnerReleaseTests/testLegacyTerminologyPreferencesUseOneLearningPolicy \
-    -only-testing:GlassTableUITests/TerminologyLearningFlowTests/testKoreanAXComparisonKeepsBothSeatIdentitiesAfterRestore \
-    -only-testing:GlassTableUITests/LearningReferenceFlowTests \
+    "${tests[@]/#/-only-testing:GlassTableUITests/}" \
     -resultBundlePath "$logs/focused-ui.xcresult" \
     CODE_SIGNING_ALLOWED=NO test > "$logs/focused-ui.log" 2>&1 || { tail -100 "$logs/focused-ui.log"; exit 1; }
   tail -30 "$logs/focused-ui.log"

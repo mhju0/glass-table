@@ -1542,3 +1542,17 @@ skill, and outlines the empty segments. Scoring and review rules stay the same.
 D81 remains in force. The compact player seat is a debug preview only. Use
 `tools/uisweep.sh --screen play-hand --screen play-hand-compact` to compare it
 with the regular seat at AX3 and larger before deciding on adoption.
+
+### D83 · Two runners share the focused UI flows
+
+**Status: PROPOSED · 2026-12-26.** Accepted when the owner merges the pull request that
+adds it. Amends D60: four macOS jobs run side by side instead of three.
+
+`focused-ui` set the length of every pull request's CI: 33–44 minutes in the six runs
+measured, of which 27–36 were its 26 tests. Two runners now take half of those tests each,
+split by the times in full UI run 50117616267 (737 s per half). The same 26 tests run, and
+a local `scripts/check.sh` still runs them all.
+
+`focused-ui` stays the required check, so branch protection does not change. It is now a
+small job that passes only when both halves passed. It uses `always()` because GitHub
+counts a skipped job as a success: without it, a failed half would not block a merge.

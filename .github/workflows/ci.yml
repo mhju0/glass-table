@@ -17,7 +17,8 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-# Three jobs run side by side (D60); the focused UI flows set the wall time.
+# The checks run side by side (D60). The focused UI flows take the longest, so two runners
+# share them.
 jobs:
   unit:
     runs-on: macos-26
@@ -40,9 +41,13 @@ jobs:
           name: unit-logs
           path: app-tests.log
 
-  focused-ui:
+  focused-ui-half:
     runs-on: macos-26
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        half: [1, 2]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -54,6 +59,7 @@ jobs:
       - name: Gate (focused-ui)
         if: steps.changes.outputs.code == 'true'
         env:
+          FOCUSED_UI_HALF: ${{ matrix.half }}
           TEST_DEVICE: iPhone 17
           TEST_RUNTIME: com.apple.CoreSimulator.SimRuntime.iOS-26-2
         run: scripts/check.sh --part focused-ui
@@ -61,10 +67,25 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: focused-ui-logs
+          name: focused-ui-logs-${{ matrix.half }}
           path: |
             focused-ui.log
             focused-ui.xcresult
+
+  # The required check. always() matters: GitHub counts a skipped job as a success, so
+  # without it a failed half would not block the merge.
+  focused-ui:
+    needs: focused-ui-half
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Both halves passed
+        env:
+          RESULT: ${{ needs.focused-ui-half.result }}
+        run: |
+          echo "focused-ui-half: $RESULT"
+          [ "$RESULT" = success ]
 
   release:
     runs-on: xcode-27
