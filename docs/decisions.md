@@ -1654,7 +1654,7 @@ the learner's own cards at the moment they mattered most. Below the accessibilit
 At accessibility sizes the panel covers most of the table, so the list and stacked buttons
 stay. D82's compact seat is still a preview.
 
-### D86 · Every set of cards lies on the learner's felt
+### D86 · Card questions and hand reviews lie on the learner's felt
 
 **Status: ACTIVE · 2026-12-28, awaiting the owner's test.** Extends D77, which kept the
 felt colours to the practice table.
@@ -1663,8 +1663,40 @@ Card questions, the hand review, the river comparison and the first lesson drew 
 pale panel or none. Cream cards on a cream page had weak edges in Light, and the felt a
 learner earned was visible only at the practice table. They now share one surface with the
 table: the chosen felt, its rail and one stitched line. Card regions keep their size and
-spacing. Charts, text panels and the app background stay off the felt. D77's contrast test
-covers the new places because they use the same label colours.
+spacing. Charts, text panels and the app background stay off the felt. The Hold'em basics
+lesson and the concept walkthroughs keep their paper background; this release did not change
+them. D77's contrast test covers the new places because they use the same label colours.
 
 On an iPhone SE a call-or-fold or outs question puts both hands in one row above the shared
 cards. Stacked in three rows, the learner's cards or the price sat under the answer panel.
+
+### D87 · A release needs CI, and a failed run leaves its evidence
+
+**Status: ACTIVE · 2026-12-28, from the CI check the owner asked for with 1.2.** Extends
+D60, D62 and D83. No check was removed and no required check changed its name.
+
+- `release.yml` asks for a CI run that tested the tagged commit as well as the full UI suite,
+  and for a green engine gate. Until now a tag could be uploaded with red unit tests, because
+  the UI suite does not run them. A passing CI run is not enough: a documentation push passes
+  with every gate skipped (run 52011522900), so the check looks for gates that ran.
+- Each release step gets only the signing secrets it uses. Every action is pinned by commit;
+  Dependabot still proposes updates once a month.
+- Every gate step stops before its job does, and a UI test that hangs is stopped after ten
+  minutes and named. A job killed at its own limit uploads nothing, which is why two hung
+  release jobs on 2026-12-17 were never explained.
+- No test starts before the simulator has opened an app. Two runs on 2026-12-28 failed on the
+  first launch after a start: in 52368449071 Xcode gave up on it after a minute, in
+  52374299954 the simulator lost it, and the same app then opened four times in a row.
+- One that is not ready after twelve minutes is started again, once. In run 52358692834 it
+  never answered: the release check spent 37 minutes and ran no test. This is not a retry of a
+  failed test (D63); at that point none has started.
+- The simulator starts after the build, not beside it. Side by side was tried on the same day
+  (run 52390274996) and dropped: the build took five and a half minutes instead of about
+  three, and 13 of the 65 tool tests ran out of time.
+- `focused-ui` gains one *Run it again* flow, the main path of 1.2.
+- The nightly suite and the weekly engine gate no longer start on the full hour, when GitHub
+  runs schedules latest. The suite had been 5.5 hours late in the median.
+- The shard table is printed by `tools/ui_shard_minutes.py` instead of being added up by hand.
+
+Left for the owner: skipping CI on `main` for a tree that already passed as a pull request,
+and the nightly run for commits that change only CI. Both save runner time and weaken a check.

@@ -188,3 +188,19 @@ This index is newly consolidated. Earlier records remain intact; missing install
   screenshots and review notes for this build: PRs #80, #81.
 - Candidate for App Store review once the owner files GRAC's content-change report,
   enters the RCN in App Store Connect and gives the go (D23).
+
+## 1.1 (43), December 18
+
+- Tag `v1.1-43` on `f7aaedb` (PR #135). CI `50115891522` and full UI run `50117616267`
+  passed on that commit; signed upload `50199175726`. Builds 39–42 were internal TestFlight
+  candidates for the same version.
+- Public in Korea and the US since 2026-12-19 KST. Progress schema 24.
+
+## 1.2 (44), December 28
+
+- Tag `v1.2-44` on `9634fcf` (PR #138). Adds *Run it again*, tells a finished hand on the
+  table and puts the learner's felt behind card questions and hand reviews (D84–D86). No
+  schema change, so it installs over 1.1 and keeps the progress.
+- CI `52374299954`, full UI run `52374465904` and `scripts/check.sh` passed on that commit;
+  signed upload `52394920677`. TestFlight only: it was not submitted for App Store review.
+- [Release and CI record](records/2026-12-28-run-it-again-and-ci.md).

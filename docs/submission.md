@@ -90,6 +90,34 @@ Switch between English and Korean in Settings. No accounts, ads, analytics or in
 
 No real money or prizes. The practice table includes simulated betting for learning. The app does not certify skill or promise winnings.
 
+## What's New in 1.2 (draft, not entered in App Store Connect)
+
+**한국어**
+
+끝난 핸드를 다시 돌려 볼 수 있어요
+카드를 모두 공개한 핸드를 프리플랍, 플랍, 턴부터 다시 돌려 보고 몇 번이나 이기는지 확인해 보세요.
+
+결과를 테이블에서 바로 보여 줘요
+카드 옆에 저마다 만든 패가 나오고, 핸드가 끝나도 테이블이 그대로 보여요.
+
+카드 문제도 내가 고른 펠트 위에서 풀어요
+첫 레슨과 카드 문제, 핸드 돌아보기에도 설정에서 고른 펠트가 깔려요.
+
+작은 아이폰에서 가려지던 가격과 내 카드도 잘 보여요.
+
+**English**
+
+Run a finished hand again
+After a showdown, run the hand again from preflop, the flop or the turn and see how often it wins.
+
+See the result at the table
+Each seat shows the hand it made beside its cards, and the table stays in view when a hand ends.
+
+Card questions on your felt
+The first lesson, card questions and hand reviews now use the felt you picked in Settings.
+
+On smaller iPhones, the price and your own cards are no longer covered.
+
 ## Age rating questionnaire (must be completed on the final build)
 
 Use the live [Apple questionnaire](https://developer.apple.com/help/app-store-connect/manage-app-information/set-an-app-age-rating)

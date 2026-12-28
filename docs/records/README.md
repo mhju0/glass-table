@@ -34,6 +34,8 @@ No images, base64, HTML, secrets or personal data.
 
 | Record | Title | Kind |
 | --- | --- | --- |
+| [2026-12-28-run-it-again-and-ci.md](2026-12-28-run-it-again-and-ci.md) | 1.2 (44) release and CI check | report |
+| [2026-12-12-delivery-reconciliation.md](2026-12-12-delivery-reconciliation.md) | Glass Table delivery notes, December 12 | audit |
 | [2026-12-09-design-research-report.md](2026-12-09-design-research-report.md) | Design research report (UI/UX, art, learning, engagement) | research |
 | [2026-11-09-grac-content-change-submitted.md](2026-11-09-grac-content-change-submitted.md) | Build 38 GRAC content-change submission | verification |
 | [2026-11-09-testflight-grac-build38.md](2026-11-09-testflight-grac-build38.md) | Build 38 external TestFlight approval | verification |

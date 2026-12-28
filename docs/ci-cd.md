@@ -8,62 +8,96 @@ for iOS SDK 27 or later before upload.
 
 | Workflow | Runs on | What it checks | Time |
 | --- | --- | --- | --- |
-| `ci.yml` | pushes to `main`, pull requests, by hand | three parallel jobs: `unit` (tool tests, Drills tests, app build + unit tests), `focused-ui` (focused teaching/recovery/control UI flows, shared by two `focused-ui-half` runners), `release` (Release launch smoke test, device Release build checked by `tools/verify_release.py`) | about 25 min, estimated from test times; about 40 min while one runner ran every focused UI flow |
-| `engine-gate.yml` | Engine changes, Sundays, by hand | `swift test -c release` for GlassTableEngine | — |
-| `ui-tests.yml` | nightly on `main` (03:00 KST) when `main` has a commit without a finished run, pull requests that edit it, by hand; a newer push cancels an older branch run | the full UI flow suite, split across five balanced shards; a failed test is retried once only if `.github/flaky-tests.txt` lists it with an open `flaky-test` issue (D63) | about 87 min for the slowest shard in a timing replay (plus runner queue and setup) |
-| `release.yml` | a pushed `v*` tag | requires a passing `ui-tests.yml` run on the tagged commit, then archives, signs and uploads to TestFlight | about 20 min |
+| `ci.yml` | pushes to `main`, pull requests, by hand | three parallel jobs: `unit` (tool tests, Drills tests, app build + unit tests), `focused-ui` (focused teaching, recovery, table and control flows, shared by two `focused-ui-half` runners), `release` (Release launch smoke test, device Release build checked by `tools/verify_release.py`) | 22 to 27 min with four free runners |
+| `engine-gate.yml` | Engine changes, Sundays, by hand | `swift test -c release` for GlassTableEngine | about 5 min |
+| `ui-tests.yml` | nightly on `main` (due 03:23 KST, often hours late) when `main` has a commit without a finished run, pull requests that edit it, by hand; a newer push cancels an older branch run | the full UI flow suite, split across five balanced shards; a failed test is retried once only if `.github/flaky-tests.txt` lists it with an open `flaky-test` issue (D63) | about 95 min alone, 111 to 135 beside CI, before the shards were balanced again on 2026-12-28 |
+| `release.yml` | a pushed `v*` tag | requires a CI run that tested the tagged commit, a passing UI suite on it and a green engine gate, then archives, signs and uploads to TestFlight | 8 to 10 min |
 
-`ci.yml` is the gate that has to pass before merging. Its jobs always run and report, so the
-required checks never go missing; when only `docs/`, Markdown files or issue templates
-changed, each job's `changes` step (`.github/actions/changes`) skips the build and tests (D60).
-The required `focused-ui` job runs no tests itself: it passes only when both halves passed (D83).
-`scripts/check.sh` lists which flows each half runs, and `FOCUSED_UI_HALF=1` or `2` runs one of
-them. The gate includes the focused
-`GradedTableRecoveryFlowTests`, `ReviewTeachingFollowupTests`, and AX postflop
-chart/Continue regression, with result bundles retained on failure. The full UI suite
-runs nightly on `main` and by hand, not on every merge (D62). The nightly run skips a commit that already passed and fails fast, on Linux, on one that already failed; a newer commit cancels an older run on a feature or release branch, never on `main` or a tag; `release.yml` refuses a tag
-whose commit has no passing run. A failed test is run a second time only if
-`.github/flaky-tests.txt` lists it with an open `flaky-test` issue (D63); any other failure
-fails the shard on its first attempt. The retry uses `test-without-building` in a fresh
-runner process; a listed test that passes then is named in a `Flaky, passed on retry`
-warning instead of failing the run. The list is checked against open issues before the
-shards start, so a closed issue still on the list fails the run. Xcode’s automatic retry
-re-ran every class in the shard in run 41166542595, doubling the run to 2h8m. Review
-screenshots attach only with `TEST_RUNNER_GT_CAPTURE_EVIDENCE=1`. The five shards use
-class durations from [run 45156656980](https://github.com/mhju0/glass-table/actions/runs/45156656980),
-summing first-attempt test cases in the `ui-observer` artifacts. Replaying those
-durations across the new assignments brings the slowest shard from 131 to about 87
-test minutes. Runner queue time, setup, and test timing variations can change the
-actual wall time.
-A new UI test class runs without editing the
-workflow: it is estimated from its test count and flagged with a warning until its
-measured minutes are added. The shard step fails if any `XCTestCase` class in
-`GlassTable/UITests` is not assigned to a shard. To run the UI suite on a branch before merging:
-Actions → UI tests → Run workflow → pick the branch.
+Dependabot proposes action updates once a month. Actions are pinned by commit, with the
+version in a comment, so a moved tag cannot change what a release run executes.
 
-First full run (2026-10-15, run 38664206149): shards 2 and 3 passed in about 51 and
-54 min; shard 1 took about 94 min and failed only `AccessibilityAuditTests/testPlayTable`
-(contrast, partial Dynamic Type), which fails the same way on `main` before CI existed.
+## The gate before a merge
 
-First run with time-balanced shards (2026-10-18, run 39088052141): all four shards
-passed, with test steps of 74, 74, 68 and 72 min (tests alone 69, 65, 63 and 65 min).
+`ci.yml` has to pass before merging. Its jobs always run and report, so the required checks
+never go missing; when only `docs/`, Markdown files or issue templates changed, each job's
+`changes` step (`.github/actions/changes`) skips the build and tests (D60). The required
+`focused-ui` job runs no tests itself: it passes only when both halves passed (D83).
+`scripts/check.sh` lists which flows each half runs, and `FOCUSED_UI_HALF=1` or `2` runs one
+of them.
 
-Build 35 (`d910f99`) passed [CI](https://github.com/mhju0/glass-table/actions/runs/39126165684)
-and [TestFlight upload](https://github.com/mhju0/glass-table/actions/runs/39126186102).
-Its [full UI run](https://github.com/mhju0/glass-table/actions/runs/39126165724)
-had an unresolved AX postflop Continue-button failure in `GradedLearningFlowTests`.
-Passing an older full suite does not clear a later candidate's failure.
+Every job gets a new machine, and the first start of its simulator takes minutes. So a part
+builds, starts the simulator, waits until it has opened an app, and then tests. A stalled
+simulator is started again, once. It does not start beside the build, because that was slower
+(D87). A failed job keeps its logs, result bundle and `simulator-boot.log` as an artifact.
+Every gate step stops a few minutes before its job would, because a job killed at its own
+limit uploads nothing.
 
-Build 36 (`6ea894f`, tag `v1.0-36`) passed [main CI](https://github.com/mhju0/glass-table/actions/runs/39222312223)
-and [signed upload](https://github.com/mhju0/glass-table/actions/runs/39227091437).
-Its exact source tree matches `bb65365`, which passed [all four UI shards](https://github.com/mhju0/glass-table/actions/runs/39212298756)
-and the Engine release gate. That corrected suite clears the open follow-up validation
-from build 35; it does not change the historical failed run. Apple processing and
-internal Me group assignment were verified separately. See the
-[release record](records/2026-10-19-build36-release.md).
+## The full UI suite
 
-The focused PR UI gate uses the same iPhone 17/iOS 26.2 destination as the full
-workflow. Local follow-up checks used iOS 26.5; they do not establish remote success.
+It runs nightly on `main` and by hand, not on every merge (D62). The nightly run skips a
+commit that already passed and fails fast, on Linux, on one that already failed. A newer
+commit cancels an older run on a feature or release branch, never on `main` or a tag.
+
+GitHub starts scheduled runs late when it is busy, most of all on the full hour. Over the 60
+nightly runs to 2026-12-27 the suite started 1.5 to 21 hours late, 5.5 in the median, and the
+engine gate about 3. Both schedules left the full hour on 2026-12-28. Do not plan a release
+around the nightly run: start the suite by hand.
+
+A failed test is run a second time only if `.github/flaky-tests.txt` lists it with an open
+`flaky-test` issue (D63); any other failure fails the shard on its first attempt. The retry
+uses `test-without-building` in a fresh runner process; a listed test that passes then is
+named in a `Flaky, passed on retry` warning instead of failing the run. The list is checked
+against open issues before the shards start, so a closed issue still on the list fails the
+run. Xcode’s automatic retry re-ran every class in the shard in run 41166542595, doubling
+the run to 2h8m. Review screenshots attach only with `TEST_RUNNER_GT_CAPTURE_EVIDENCE=1`,
+which also runs four dark-mode twins of layout tests in `BilingualConsistencyB20Tests`. They
+measure what their light twins measure, so CI skips them.
+
+The five shards are balanced by the class minutes of run 52374465904 (2026-12-28). A new UI
+test class runs without editing the workflow: it is estimated from its test count and flagged
+with a warning. When a run has measured it, print the table again and paste it into the
+workflow:
+
+```sh
+gh run download <run-id> --pattern 'ui-observer-shard-*' --dir /tmp/ui-run
+python3 tools/ui_shard_minutes.py /tmp/ui-run
+```
+
+The shard step fails if any `XCTestCase` class in `GlassTable/UITests` is not assigned to a
+shard.
+
+The account has five macOS runners, `ci.yml` needs four and the suite five. So on a branch:
+cancel a suite run that is still going, push, wait until the four CI jobs are running, then
+start the suite. A suite that is queued first takes all five and CI waits behind it.
+
+To run the suite on a branch before merging: Actions → UI tests → Run workflow → pick the
+branch. A pull request that edits `ui-tests.yml` runs the whole suite on every push, so keep
+workflow edits in a pull request of their own.
+
+### Reading a failure
+
+1. Open the failed shard's `ui-tests-shard-N` artifact. The result bundle holds the screen
+   and its element tree at the moment of the failure.
+2. Run that test alone on a dedicated Audit simulator with `-test-iterations 3`.
+3. Fix the cause. A test that needs a sheet, an animation or a count must wait for it, not
+   for a fixed number of seconds: on a slow runner the first-use table guide rose after a
+   two-second wait and covered the next button (`FreePlayQuestFlowTests`, run 52012382642).
+
+When the screen alone does not explain it, the bundle also holds a recording and the
+simulator's system log:
+
+- `xcrun xcresulttool export attachments --path X.xcresult --output-path OUT` gives the
+  recording. A still screen adds no frames, so pick frames by their own times
+  (`ffprobe -show_entries frame=pts_time`), not by seeking to a second.
+- `xcrun xcresulttool export diagnostics --path X.xcresult --output-path OUT` gives
+  `system.logarchive`. `log show --archive OUT/…/system.logarchive --debug --predicate
+  'process == "GlassTable"'` lists every touch under `com.apple.UIKit:EventDispatch`, which
+  shows whether a tap was delivered, and whether it was cancelled.
+
+A log that ends in `The test runner hung before establishing connection` ran no test: the
+runner's simulator never answered (run 52358692834). Re-run that job alone with
+`gh run rerun --job <job-id>`. `gh run view <run-id> --json jobs --jq '.jobs[] | {name,
+databaseId}'` lists the ids; the number in the browser's address is a different one.
 
 ## One-time setup for TestFlight
 
@@ -104,18 +138,21 @@ Keep one frozen candidate for the checks; record any unresolved failures explici
 
 1. Raise `CFBundleVersion` in `project.yml` (TestFlight refuses a build number it has
    seen). Change `CFBundleShortVersionString` only for a new public version.
-2. Merge to `main` and wait for CI to pass.
-3. Make sure the full UI suite passed on that commit: the nightly run covers the `main`
-   head of that night; otherwise run it by hand on the commit and wait (about 95 min):
-   `gh workflow run ui-tests.yml --ref main` while `main` is still that commit, or after
-   tagging, `gh workflow run ui-tests.yml --ref v1.0-36`.
-4. Tag that commit as `v<version>-<build>` and push the tag:
+2. Open the pull request and wait for CI. Then run the full UI suite once on the branch
+   head and wait (about 95 min when no other macOS job runs):
+   `gh workflow run ui-tests.yml --ref <branch>`.
+3. Merge with a **merge commit**. A squash or rebase makes a new commit that has no UI run.
+4. Tag the branch head you tested, now part of `main`, as `v<version>-<build>` and push the
+   tag:
 
    ```sh
-   git switch main && git pull
-   git tag v1.0-36
-   git push origin v1.0-36
+   git fetch origin
+   git tag v1.2-44 <tested-sha>
+   git push origin v1.2-44
    ```
+
+   Tagging `main` itself also works once the nightly run, or one started by hand, has passed
+   on that commit.
 
 5. Watch Actions → TestFlight and record its run link. Then check the build's
    processing status and tester availability in App Store Connect → TestFlight.
@@ -125,18 +162,23 @@ The workflow refuses to upload when:
 
 - a secret is missing;
 - the tag is not on `main`;
-- no `ui-tests.yml` run passed on the tagged commit (pass it, then re-run the TestFlight run);
+- no CI run tested the tagged commit. A documentation push passes CI with every gate skipped
+  and does not count; run CI by hand on the tag;
+- the UI suite did not pass on it;
+- the newest engine gate is not green, on that commit or else on `main`;
 - the tag does not equal `v` + version + `-` + build from `project.yml`;
 - `tools/verify_release.py` rejects the archived app.
 
+Once a missing check has passed, re-run the TestFlight run.
+
 A refused tag can be deleted and pushed again:
-`git push origin :refs/tags/v1.0-36`.
+`git push origin :refs/tags/v1.2-44`.
 
 ## Evidence boundaries
 
-The release workflow has run end to end for TestFlight builds 31–37; build-35 and
-build-36 upload runs are linked above. Build 37 is recorded in
-[the build-37 release record](records/2026-10-20-build37-release.md). A successful upload is not an App Store submission or
+The release workflow has uploaded TestFlight builds 31–38, 1.1 (43) and 1.2 (44). Runs and
+evidence for each build are in [build-history.md](build-history.md) and the release records
+under [records/](records/README.md). A successful upload is not an App Store submission or
 proof of processing, installation or correct phone behavior. Keep those states in
 the build record. If signing fails, the archive and export logs are kept as a
 workflow artifact named `testflight-logs`.
