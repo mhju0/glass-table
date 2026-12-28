@@ -90,6 +90,17 @@ public struct PotMathSpot: Equatable {
         }
     }
 
+    /// The answer as the verdict states it. The table beside it shows the whole pot, so a
+    /// share says what it is a share of: "29칩의 75%는 약 22칩".
+    public func answerText(in language: LearningLanguage) -> String {
+        let chips = DrillTerms.count(correctAnswer, language.text("칩", " chips"))
+        guard case let .fractionOfPot(fraction) = question else { return chips }
+        let percent = Int((fraction * 100).rounded())
+        let exact = (pot * percent).isMultiple(of: 100)
+        return language.text("\(pot)칩의 \(percent)%는 \(exact ? "" : "약 ")\(chips)",
+                             "\(percent)% of \(pot) is \(exact ? "" : "about ")\(chips)")
+    }
+
     /// The first bet after preflop raises begins the flop. Earlier callers who did
     /// not match the final raise fold before it; their chips stay in the pot. This
     /// transition is attached to that bet, preserving saved replay-step indexes.

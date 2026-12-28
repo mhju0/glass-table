@@ -1020,7 +1020,7 @@ private struct PotMathDrill: View {
                     .padding(.bottom, 12)
                 } sheet: {
                     if let reveal {
-                        PotMathRevealSheet(reveal: reveal) {
+                        PotMathRevealSheet(reveal: reveal, correct: spot.answerText(in: language)) {
                             onAnswer(DrillOutcome(band: reveal.band, interval: nil))
                             self.reveal = nil
                         }
@@ -1186,6 +1186,7 @@ private struct PotMathRevealSheet: View {
     @Environment(ProgressionModel.self) private var model
     @State private var saved = false
     let reveal: PotMathReveal
+    let correct: String
     private var submittedInput: DrillSubmittedInput { .integer(reveal.answer) }
     let onNext: () -> Void
     @State private var calculationExpanded = false
@@ -1200,7 +1201,7 @@ private struct PotMathRevealSheet: View {
         VStack(alignment: .leading, spacing: 12) {
             VerdictRow(band: reveal.band,
                        mine: DrillTerms.count(reveal.answer, language.text("칩", " chips")),
-                       correct: DrillTerms.count(reveal.correct, language.text("칩", " chips")))
+                       correct: correct)
             if !collapsed {
                 if reveal.band != .spotOn {
                     Text(language.text("각 자리가 실제로 더 낸 칩만 한 번씩 세어요.",
@@ -1773,12 +1774,12 @@ private struct CallFoldDrill: View {
     let onAnswer: (DrillOutcome) -> Void
     @State private var reveal: CallFoldReveal?
 
-    /// Bound once per render: the generator runs an exact equity per candidate spot
     /// The price sits on the button, as it does at the practice table.
     private func callTitle(_ price: Int) -> String {
         language.text("콜 \(price)\(simple ? "칩" : "bb")", "Call \(price)\(simple ? "" : "bb")")
     }
 
+    /// Bound once per render: the generator runs an exact equity per candidate spot
     /// and rejects the lopsided ones, and `body` reads it five times.
     private func makeSpot() -> CallFoldSpot {
         CallFoldSpotGenerator.spot(baseSeed: seed, index: index, level: level)
@@ -1822,8 +1823,8 @@ private struct CallFoldDrill: View {
                                            minHeight: 56) {
                                 reveal = gradeCallFold(userCalls: calls, spot: spot, language: language)
                             }
-                        }
                             .accessibilityIdentifier(calls ? "callfold-call" : "callfold-fold")
+                        }
                     }
                 }
             }

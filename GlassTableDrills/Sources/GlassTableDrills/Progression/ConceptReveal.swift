@@ -27,11 +27,10 @@ public struct ConceptReveal: Equatable, Sendable {
             self.init(mine: HandOutcomeCopy.answer(value, in: language),
                       correct: HandOutcomeCopy.answer(result.winner, in: language), why: result.whyText)
         case let (.potMath, .integer(value)):
-            let result = gradePotMath(answer: value,
-                spot: PotMathSpotGenerator.spot(baseSeed: seed, index: index, level: level), language: language)
-            let unit = language.text("칩", " chips")
-            self.init(mine: DrillTerms.count(value, unit), correct: DrillTerms.count(result.correct, unit),
-                      why: result.whyText)
+            let spot = PotMathSpotGenerator.spot(baseSeed: seed, index: index, level: level)
+            self.init(mine: DrillTerms.count(value, language.text("칩", " chips")),
+                      correct: spot.answerText(in: language),
+                      why: gradePotMath(answer: value, spot: spot, language: language).whyText)
         case let (.position, .integer(value)):
             let spot = PositionSpotGenerator.spot(baseSeed: seed, index: index, level: level)
             let result = gradePosition(answer: value, spot: spot, language: language)
