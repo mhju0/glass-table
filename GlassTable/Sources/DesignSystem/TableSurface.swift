@@ -168,10 +168,18 @@ struct TableSurface: View {
             if teachesFromTheTable {
                 // The learner's row is the taller one, so the middle is centred in the
                 // felt between the rows and not on the whole table.
-                centerGroup
-                    .frame(maxWidth: .infinity,
-                           minHeight: centerHeight + 2 * (center.isSettled ? Self.inset : Self.wagerClearance),
-                           maxHeight: fillsHeight ? .infinity : nil)
+                VStack(spacing: 0) {
+                    centerGroup
+                    if center.isSettled {
+                        // The room the last-action line had, so the cards and the pot stay
+                        // put when a hand ends. A tight table takes it back.
+                        Color.clear.frame(maxHeight: 8 + lastActionHeight).accessibilityHidden(true)
+                    }
+                }
+                .padding(.vertical, Self.inset)
+                .frame(maxWidth: .infinity,
+                       minHeight: centerHeight + 2 * (center.isSettled ? Self.inset : Self.wagerClearance),
+                       maxHeight: fillsHeight ? .infinity : nil)
             } else if fillsHeight {
                 Spacer(minLength: centerHeight + 32)
             } else if seats.contains(where: { $0.stack != nil }) {

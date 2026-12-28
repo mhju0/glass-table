@@ -35,6 +35,8 @@ final class FreeDockFlowTests: XCTestCase {
         // under the turn row and come back to the same place (D65).
         let bottom = dock.frame.maxY
         let turnHeight = dock.frame.height
+        let pot = app.descendants(matching: .any)["table-pot"]
+        let potOnTurn = pot.frame.midY
         let slots = fold.frame
         // The table shows the pot and the Call button its price, so the turn row repeats
         // neither on screen and still speaks both (D85).
@@ -64,6 +66,7 @@ final class FreeDockFlowTests: XCTestCase {
         next.waitForStableFrame()
         XCTAssertEqual(dock.frame.maxY, bottom, accuracy: 0.5)
         XCTAssertEqual(dock.frame.height, turnHeight, accuracy: 0.5, "The result must not cover more of the table")
+        XCTAssertEqual(pot.frame.midY, potOnTurn, accuracy: 1, "The pot and the shared cards stay put when a hand ends")
         let attachment = XCTAttachment(screenshot: app.screenshot())
         attachment.name = "fixed-height-result"
         attachment.lifetime = .keepAlways
@@ -85,6 +88,8 @@ final class FreeDockFlowTests: XCTestCase {
         let dock = app.descendants(matching: .any)["free-dock"]
         dock.waitForStableFrame()
         let watching = dock.frame
+        let pot = app.descendants(matching: .any)["table-pot"]
+        let potWhileWatching = pot.frame.midY
         XCTAssertGreaterThanOrEqual(skip.frame.height, 44)
         XCTAssertLessThanOrEqual(skip.frame.maxY, app.buttons["free-fold"].frame.minY + 0.5)
         app.buttons["motion-start"].tap()
@@ -93,6 +98,7 @@ final class FreeDockFlowTests: XCTestCase {
         next.waitForStableFrame()
         XCTAssertEqual(dock.frame.maxY, watching.maxY, accuracy: 0.5)
         XCTAssertEqual(dock.frame.height, watching.height, accuracy: 0.5, "The result must not cover more of the table")
+        XCTAssertEqual(pot.frame.midY, potWhileWatching, accuracy: 1, "The pot and the shared cards stay put when a hand ends")
     }
 
     func testCheckingKeepsDisabledFoldSlot() {
