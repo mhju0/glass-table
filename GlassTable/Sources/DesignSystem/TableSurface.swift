@@ -433,12 +433,14 @@ struct TableSurface: View {
     @ViewBuilder
     private func stackLabel(_ seat: TableSeat, ink: Color) -> some View {
         if let stack = seat.stack {
+            // Once the pot is paid out, a seat without chips has lost them.
+            let isAllIn = stack == 0 && !center.isSettled
             HStack(spacing: 3) {
                 Image(systemName: "circle.fill").font(.system(size: 7))
-                Text(stack == 0 ? language.text("올인", "All in") : "\(stack)")
+                Text(isAllIn ? language.text("올인", "All in") : "\(stack)")
                     .font(GT.semibold(13)).monospacedDigit().fixedSize()
             }
-            .foregroundStyle(stack == 0 ? (seat.isHero ? Color(hex: 0x88600F) : GT.tableSeatActive) : ink)
+            .foregroundStyle(isAllIn ? (seat.isHero ? Color(hex: 0x88600F) : GT.tableSeatActive) : ink)
             .gtTablePartTextCap()
         }
     }
