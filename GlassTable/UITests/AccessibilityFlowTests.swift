@@ -95,27 +95,11 @@ final class AccessibilityFlowTests: XCTestCase {
             popupCapture.lifetime = .keepAlways
             add(popupCapture)
             print("Free table popup \(code) \(category): end=\(endGame.frame), new=\(newGame.frame)")
-            let viewport = app.frame
-            // AX menus scroll. The last action's frame can extend well below
-            // the visible popup. Use the enclosing surface, away from system edges.
-            let ancestors = app.otherElements.containing(.button, identifier: "free-menu-quest")
-            guard let surface = ancestors.allElementsBoundByIndex.first(where: {
-                $0.frame.width < viewport.width && $0.frame.contains(app.buttons["free-menu-quest"].frame)
-            }) else {
+            guard let dismissal = pressBelowGameMenu(in: app) else {
                 captureMenuFailure(app, code: code, category: category)
-                return XCTFail("Missing visible game menu surface")
+                return XCTFail("The open game menu leaves no clear spot below it")
             }
-            surface.waitForStableFrame()
-            let popupBounds = surface.frame
-            let dismissal = CGPoint(x: viewport.midX, y: (popupBounds.maxY + viewport.maxY - 34) / 2)
-            let safeDismissal = viewport.contains(dismissal) && !popupBounds.contains(dismissal)
-                && !menu.frame.contains(dismissal)
-            if !safeDismissal { captureMenuFailure(app, code: code, category: category) }
-            XCTAssertTrue(safeDismissal, "Dismiss outside the visible menu above the home indicator")
-            print("Free table menu dismissal \(code) \(category): \(dismissal), popup=\(popupBounds)")
-            app.coordinate(withNormalizedOffset: .zero)
-                .withOffset(CGVector(dx: dismissal.x - viewport.minX, dy: dismissal.y - viewport.minY))
-                .press(forDuration: 0.2)
+            print("Free table menu dismissal \(code) \(category): \(dismissal)")
             let dismissed = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
                 !endGame.exists && !newGame.exists && header.exists
             }, object: nil)

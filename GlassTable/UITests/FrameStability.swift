@@ -27,6 +27,33 @@ extension XCUICoordinate {
     }
 }
 
+/// Closes the table's game menu by pressing the table below it. Returns the pressed point, or
+/// nil without pressing when the menu leaves no clear spot there.
+///
+/// The point stays away from the screen edges: on a busy runner a tap two points from the left
+/// edge reached the app and the menu stayed open (run 52394922203).
+@discardableResult
+func pressBelowGameMenu(in app: XCUIApplication) -> CGPoint? {
+    let viewport = app.frame
+    let quest = app.buttons["free-menu-quest"]
+    // At the largest text the menu scrolls, and its last action lies far below the part that
+    // shows. So measure the menu's own surface, not its actions.
+    let ancestors = app.otherElements.containing(.button, identifier: "free-menu-quest")
+    guard let surface = ancestors.allElementsBoundByIndex.first(where: {
+        $0.frame.width < viewport.width && $0.frame.contains(quest.frame)
+    }) else { return nil }
+    surface.waitForStableFrame()
+    let bounds = surface.frame
+    // 34 points at the bottom belong to the home indicator.
+    let point = CGPoint(x: viewport.midX, y: (bounds.maxY + viewport.maxY - 34) / 2)
+    guard viewport.contains(point), !bounds.contains(point),
+          !app.buttons["free-game-menu"].frame.contains(point) else { return nil }
+    app.coordinate(withNormalizedOffset: .zero)
+        .withOffset(CGVector(dx: point.x - viewport.minX, dy: point.y - viewport.minY))
+        .press(forDuration: 0.2)
+    return point
+}
+
 /// Returns the recap's detail button with a full tap target above the pinned controls.
 func revealHandReviewDetails(in app: XCUIApplication) -> XCUIElement {
     let body = app.scrollViews["free-review-content"]
