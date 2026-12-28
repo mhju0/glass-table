@@ -119,8 +119,8 @@ struct HandRerunView: View {
     }
 
     private var note: String {
-        let basis = language.text("모두의 카드를 보고, 아무도 폴드하지 않는 걸로 셌어요. 선택할 때는 몰랐던 카드라서 내 선택의 점수는 아니에요.",
-                                  "Every hand is face up and nobody folds. You couldn't see them, so this count doesn't grade your choice.")
+        let basis = language.text("마지막에 공개된 패로, 아무도 폴드하지 않는 걸로 셌어요. 선택할 때는 몰랐던 패라서 내 선택의 점수는 아니에요.",
+                                  "Counted from the hands shown at the end, with no folds. You couldn't see them, so this isn't a grade.")
         guard spot.hasFoldedHand else { return basis }
         return basis + " " + language.text("폴드한 사람의 카드는 모르는 카드로 셌어요.", "Folded cards count as unknown.")
     }

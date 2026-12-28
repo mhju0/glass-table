@@ -219,12 +219,13 @@ struct LearningProgressView: View {
                 .fixedSize(horizontal: false, vertical: true)
             GeometryReader { proxy in
                 ZStack(alignment: .leading) {
-                    Capsule().fill(GT.border)
+                    Rectangle().fill(GT.progressTrack)
                     Rectangle().fill(GT.green).frame(width: proxy.size.width * fraction)
                 }
             }
-            .frame(height: 6)
+            .frame(height: 8)
             .clipShape(Capsule())
+            .overlay(Capsule().strokeBorder(GT.border, lineWidth: 1))
             .accessibilityHidden(true)
             Text(language.text("\(evidence.unitNumber)단원 · \(evidence.unit.title(in: language))",
                                "Unit \(evidence.unitNumber) · \(evidence.unit.title(in: language))"))

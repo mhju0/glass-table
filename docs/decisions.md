@@ -1584,8 +1584,8 @@ last street where they chose with cards still to come.
   an outline for a loss. The fill carries the result, so nothing depends on colour. The
   hand that was really played is gold and sits in the middle of its group, because a place
   at the edge would read as a near miss.
-- It reports counts, not a grade. The page says that everyone's cards are face up here and
-  were not when the learner chose, so the count is not a score for the choice.
+- It reports counts, not a grade. The page says that it counts from the hands shown at the
+  end, with no folds, which the learner could not see when choosing.
 - Nothing is saved, and no progress, review or milestone reads it. While a quest still asks
   the learner to name a hand, the link stays hidden because the page would answer it.
 - D72's river comparison stays. It explains one other river card by card; this page counts
