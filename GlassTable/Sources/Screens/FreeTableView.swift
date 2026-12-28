@@ -669,7 +669,8 @@ struct FreeTableView: View {
         ScrollView { dockFace(table, minimumHeight: height) }
             .showsRaisedEdge()
             .scrollBounceBehavior(.basedOnSize)
-            .scrollIndicatorsFlash(trigger: raising)
+            // Raise opens in a scroll view of its own, so the cue belongs to its appearance.
+            .scrollIndicatorsFlash(onAppear: raising)
             .accessibilityIdentifier("free-dock-content")
     }
 

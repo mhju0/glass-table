@@ -57,8 +57,8 @@ on the App Store since 2026-11-19; dated entries below describe the app as it wa
 - A seat that folded says so for the rest of the hand, on screen and to VoiceOver. The next
   street used to put its style back.
 - The amber button at the end of a scrolling panel shows its whole lower edge.
-- At the largest text sizes the result and the rest card flash their scroll bar once, because
-  their buttons can start below the edge of the panel.
+- At the largest text sizes the result, the rest card, an open hint and Raise flash their
+  scroll bar once, because their buttons can start below the edge of the panel.
 - A seat that lost its last chips shows 0 until the next hand gives it new ones. It used to
   say "All in" after the hand was over.
 - After a hand, the table shows the size of the pot that was won. It used to count down to
