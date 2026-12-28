@@ -138,8 +138,9 @@ Card faces use consistent geometry across teaching and practice: separate rank a
 monochrome suit areas, one rank size including 10, and consistent suit placement.
 Highlight with an inset border and contrast, not scale. Card ownership is not a
 reason to enlarge a hand relative to the board. Lessons keep this rule. The one
-exception is the practice table below AX3 (D81): the learner's own two cards may be
-drawn about 1.4 times larger, with dashed empty board slots and a one-line last action.
+exception is the practice table below AX3 (D81, D85): the learner's own two cards and
+the shared cards are drawn about 1.4 times larger than the opponents', with dashed empty
+board slots and a one-line last action.
 
 Hints belong to stable header chrome. Opening a hint must not reflow the question
 or cards. Reserve real space for answers and explanations; scroll when needed,
@@ -292,3 +293,19 @@ same in Korean and English; switching language must not change its layout.
 - Fit copy by measuring the rendered text, not by counting characters. The
   prototype's `audit-lines.cjs` shows the method; for native, the Vision OCR
   audit in `tools/line-parity/` is the check.
+
+### One felt, and a hand told on the table, 2026-12-28
+
+Every set of cards lies on the felt the learner picked, with the same rail and stitched
+line as the practice table (`TableFeltSurface`, D86). Text, charts and settings stay on
+paper. Do not add a second felt, a second border or a shadow to a card region.
+
+When a practice hand ends, the table tells it: each seat names its own hand beside its
+cards, and the panel below keeps to the chips, two links and one row of buttons (D85).
+Before adding a line to that panel, check whether the table already shows it.
+
+Run it again (D84) is the app's one drawn count. A mark is a small playing card: filled
+for a win, half filled for a tie, outlined for a loss, gold for the hand that was played.
+Reuse those marks for any later count of deals, and never let colour alone carry the
+result. The re-deal is the one motion longer than half a second (0.76 s). It shows where
+the count comes from, plays once per street and does not run with Reduce Motion.

@@ -5,6 +5,28 @@ Notable changes to the Glass Table app. Format follows
 `vMAJOR.MINOR.PATCH` (TestFlight-only builds as `-beta.N`). Version 1.0 has been
 on the App Store since 2026-11-19; dated entries below describe the app as it was then.
 
+## [1.2] - TestFlight, not submitted to the App Store
+
+### Added (2026-12-28)
+- **Run it again.** A finished showdown can be dealt out again from preflop, the flop or
+  the turn. All 44 rivers and all 990 turn and river pairs are counted exactly; from
+  preflop the hand runs 1,000 times. It opens from the result and from the end of the hand
+  review, says how often the hand wins and saves nothing (D84).
+
+### Changed (2026-12-28)
+- A finished hand is told on the table. Each seat names its own hand beside its cards, the
+  chips sit in the panel's header, and the two buttons share a row, so the panel no longer
+  covers the learner's own cards (D85).
+- The shared cards on the practice table are as large as the learner's own. Call and raise
+  buttons state their price in one line. Card backs have a cream margin.
+- Card questions, the hand review, the river comparison and the first lesson lie on the
+  felt the learner picked (D86).
+- Reasons for a call or a fold are full sentences instead of a "vs" and an arrow.
+
+### Fixed (2026-12-28)
+- The review of a quick game that was left early names the opponents' hidden styles.
+- The three entrances on Learn line up when their labels differ in length.
+
 ## [1.0] - on the App Store since 2026-11-19
 
 ### Changed — beginner release, pot lessons and bilingual copy (2026-09-24)

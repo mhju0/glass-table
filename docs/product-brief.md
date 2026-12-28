@@ -74,7 +74,7 @@ Each mode is the same loop pointed at a different skill, and each targets a spec
 | **Range Read** | User sees only betting actions, then paints the 13×13 grid with their estimate of villain's range. Scored vs the bot's actual range. | Thinking in single hands instead of ranges. The purest expression of the thesis. |
 | **Table** | Play a normal hand with progressive disclosure: numbers hidden → decide → reveal + grade. | Integrating everything under realistic pressure. |
 | **Sit In Their Seat** | User sees villain's cards and must play *as* that archetype. Teaches ranges from the inside. | Understanding why a range is constructed the way it is. |
-| **Run It 1000 Times** | Resimulate a completed hand's runout many times. | Outcome bias — conflating a bad result with a bad decision. |
+| **Run It 1000 Times** | Resimulate a completed hand's runout many times. Built for 1.2 as "다시 돌려 보기" (D84). | Outcome bias — conflating a bad result with a bad decision. |
 | **Lab** | Scenario editor: deal exact cards, set board/stacks, play it out. Doubles as a level editor for shareable puzzles. | (Authoring tool, not a drill.) |
 
 ## v1 scope and build order
