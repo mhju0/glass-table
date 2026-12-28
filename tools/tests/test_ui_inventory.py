@@ -1,8 +1,23 @@
+from pathlib import Path
+import re
 import unittest
-from tools.ui_inventory import reconcile
+from tools.ui_inventory import OPT_IN, reconcile
+
+UI_TESTS = Path(__file__).parents[2] / 'GlassTable/UITests'
 
 
 class InventoryTests(unittest.TestCase):
+    def test_only_the_dark_twins_that_ask_for_screenshots_may_skip(self):
+        name = 'BilingualConsistencyB20Tests'
+        source = (UI_TESTS / f'{name}.swift').read_text()
+        asking = set(re.findall(r'func (test\w+)\(\) throws \{\s*try requireScreenshots\(\)', source))
+        self.assertEqual(asking, OPT_IN[name])
+        skipped = "Test Case '-[GlassTableUITests.%s %s]' skipped (0.012 seconds)."
+        for test in asking:
+            reconcile({name: {test}}, [name], [skipped % (name, test)])
+        with self.assertRaises(ValueError):
+            reconcile({name: {'testAX5LightCaptureMatrix'}}, [name], [skipped % (name, 'testAX5LightCaptureMatrix')])
+
     def test_missing_duplicate_failed_and_unexpected_skip(self):
         passed = "Test Case '-[GlassTableUITests.Flow testOne]' passed (1.234 seconds)."
         methods = {'Flow': {'testOne'}, 'UXAuditCrawl': {'testOne'}}
@@ -19,7 +34,7 @@ class InventoryTests(unittest.TestCase):
         methods = {'Flow': {'testOne'}}
         retry = [('Flow', 'testOne')]
         reconcile(methods, methods, [failed], retry)
-        reconcile(methods, methods, [passed], allow_audit_skip=False)
+        reconcile(methods, methods, [passed], allow_opt_in_skip=False)
         for lines in ([passed], [], [failed, failed]):
             with self.assertRaises(ValueError):
                 reconcile(methods, methods, lines, retry)
@@ -28,4 +43,4 @@ class InventoryTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             reconcile({'UXAuditCrawl': {'testOne'}}, ['UXAuditCrawl'],
                       [passed.replace('Flow', 'UXAuditCrawl').replace('passed', 'skipped')],
-                      allow_audit_skip=False)
+                      allow_opt_in_skip=False)
