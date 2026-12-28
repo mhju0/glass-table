@@ -72,7 +72,7 @@ public func callFoldLessonNumbers(spot: CallFoldSpot, language: LearningLanguage
     case .learn: break
     }
     return language.text("끝까지 갔을 때 내 몫 \(pctText(spot.equityPct))% · 콜에 필요한 몫 \(pctText(spot.requiredPct))%",
-                  "Your share at showdown \(pctText(spot.equityPct))% · The call needs \(pctText(spot.requiredPct))%")
+                  "Your pot share \(pctText(spot.equityPct))% · The call needs \(pctText(spot.requiredPct))%")
 }
 
 /// Binary grade: 정확 or 빗나감 — no 근접 band for a two-way decision.

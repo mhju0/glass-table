@@ -51,6 +51,6 @@ final class CallFoldTests: XCTestCase {
         XCTAssertEqual(callFoldLessonNumbers(spot: s, language: .korean),
                        "끝까지 갔을 때 내 몫 30% · 콜에 필요한 몫 25%")
         XCTAssertEqual(callFoldLessonNumbers(spot: s, language: .english),
-                       "Your share at showdown 30% · The call needs 25%")
+                       "Your pot share 30% · The call needs 25%")
     }
 }
