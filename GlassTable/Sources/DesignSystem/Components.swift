@@ -271,7 +271,8 @@ struct ThreeRegionCardTable: View {
 
     private func region(_ title: String, cards: [Card]) -> some View {
         FeltCardRegion(title: title, cards: cards, highlight: highlight)
-            .padding(.vertical, 11)
+            // Three answers one above another fill half of a short screen.
+            .padding(.vertical, GT.shortScreen ? 7 : 11)
             .accessibilityIdentifier(title == language.text("내 카드", "My cards")
                                      ? "three-region-hero-cards" : "card-region-\(title)")
     }

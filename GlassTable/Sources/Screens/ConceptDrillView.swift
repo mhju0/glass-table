@@ -533,7 +533,7 @@ struct DrillShell<Content: View, Sheet: View>: View {
             stepLine
             if let hintConcept { CompactLessonCue(concept: hintConcept, external: $showsHow) }
         }
-        .padding(.bottom, 12)
+        .padding(.bottom, GT.shortScreen ? 0 : 12)
     }
 
     /// "2/5" draws as segments with the count beside them; other text stands alone.

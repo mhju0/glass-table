@@ -46,9 +46,10 @@ on the App Store since 2026-11-19; dated entries below describe the app as it wa
 - Bets that have been paid out no longer stay in front of their seats at the result.
 - The review of a quick game that was left early names the opponents' hidden styles.
 - The three entrances on Learn line up when their labels differ in length.
-- On an iPhone SE, call-or-fold and outs questions put both hands in one row, so the answer
-  panel no longer hides the price or the learner's own cards. The practice table fits above
-  its panel there, and an open hint or Raise keeps the learner's own cards in view.
+- On an iPhone SE, card questions put both hands in one row and sit tighter, so the answer
+  panel no longer hides the shared cards, the price or the learner's own cards. The practice
+  table fits above its panel there, and an open hint or Raise keeps the learner's own cards
+  in view.
 - A seat that folded says so for the rest of the hand, on screen and to VoiceOver. The next
   street used to put its style back.
 - The amber button at the end of a scrolling panel shows its whole lower edge.
