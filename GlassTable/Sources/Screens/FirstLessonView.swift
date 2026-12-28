@@ -1109,16 +1109,18 @@ struct FirstLessonView: View {
         } label: {
             // Both panels look the same and selectable: an empty radio ring, an outline
             // and a "tap to choose" cue. Neither carries a hint of the answer.
-            HStack(alignment: .top, spacing: 10) {
+            handLayout(label: HStack(alignment: .firstTextBaseline, spacing: 10) {
                 Circle().strokeBorder(GT.ink, lineWidth: 2).frame(width: 24, height: 24)
+                    // The ring's centre sits at the middle of the title's capitals.
+                    .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 6 }
                     .accessibilityHidden(true)
-                handLayout(label: VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: 2) {
                     handChoiceLabel(title)
                     Text(language.text("눌러서 고르기", "Tap to choose"))
                         .font(GT.body(13)).foregroundStyle(GT.inkSecondary)
                         .fixedSize(horizontal: false, vertical: true)
-                }, cards: cards)
-            }
+                }
+            }, cards: cards)
                 .gtInset(GT.Space.card, firstText: dynamicTypeSize.isAccessibilitySize ? .title(17) : nil).frame(maxWidth: .infinity, minHeight: 76, alignment: .leading)
                 .background(GT.surface,
                             in: RoundedRectangle(cornerRadius: GT.Radius.control, style: .continuous))
@@ -1249,9 +1251,9 @@ struct FirstLessonView: View {
     private func handLayout(label: some View, cards: [Card], highlighted: [Card] = []) -> some View {
         let evidence = highlighted.filter(cards.contains)
         return ViewThatFits(in: .horizontal) {
-            HStack(spacing: 14) {
+            HStack(spacing: 0) {
                 label.fixedSize(horizontal: true, vertical: false)
-                Spacer(minLength: 6)
+                Spacer(minLength: GT.Space.related)
                 CardRow(cards: cards, highlight: evidence)
             }
             VStack(alignment: .leading, spacing: 8) {
