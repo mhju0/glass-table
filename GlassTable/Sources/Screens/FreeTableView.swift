@@ -2188,7 +2188,9 @@ private struct FreeTableInfoSheet: View {
                     .padding(.top, 4)
                 ForEach(indices, id: \.self) { index in
                     let event = events[index]
-                    Text("\(seatName(event.seat)) · \(FreeTableWords.event(event, language: language))")
+                    let words = FreeTableWords.event(event, language: language)
+                    let allIn = table.isAllIn(eventAt: visibleIndices[index]) ? language.text(" (올인)", " (all in)") : ""
+                    Text("\(seatName(event.seat)) · \(words)\(allIn)")
                         .font(GT.body(14))
                 }
             }

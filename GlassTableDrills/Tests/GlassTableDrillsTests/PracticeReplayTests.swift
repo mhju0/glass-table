@@ -81,6 +81,19 @@ func computerSeatsMatchTheTableSize(computers: Int) {
     #expect(table.computerSeats.map(\.style) == styles)
 }
 
+/// The history marks the action that put in a seat's last chips, during the hand and after it.
+@Test func onlyTheActionWithTheLastChipsIsAllIn() throws {
+    var table = PracticeTableState(seed: 1, styles: [.station, .station, .station])
+    try table.apply(.raise(to: 40), actionID: "1")
+    try table.apply(.raise(to: 100), actionID: "2")
+    #expect(table.events.indices.map { table.isAllIn(eventAt: $0) } == [false, false, false, true])
+    try table.apply(.call, actionID: "3")
+    try table.apply(.fold, actionID: "4")
+    try table.apply(.call, actionID: "5")
+    #expect(table.review != nil)
+    #expect(table.events.indices.map { table.isAllIn(eventAt: $0) } == [false, false, false, true, true, false, true])
+}
+
 /// A hint states facts about the spot and never exists when it isn't the learner's turn.
 @Test func decisionFactsDescribeTheSpotOnly() throws {
     var found = false

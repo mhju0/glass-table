@@ -56,7 +56,8 @@ on the App Store since 2026-11-19; dated entries below describe the app as it wa
   "Main pot · 0, Total 0".
 - "Pot breakdown" is offered after a hand with side pots, a split or an uneven all-in. It
   used to appear whenever a last bet came back because everyone folded.
-- The hand history and the hand review call a fold 폴드 in Korean, like the table.
+- The hand history and the hand review call a fold 폴드 in Korean, like the table, and the
+  history marks an all-in.
 - In English on a narrow iPhone, the first question lays both answers out the same way. The
   second one used to put its cards underneath and look larger.
 - The table guide, the Play rows and the felt list wrap to the same lines in Korean and
