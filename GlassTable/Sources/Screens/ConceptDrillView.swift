@@ -874,8 +874,8 @@ private struct ShowdownDrill: View {
                 opponent: spot.villain, board: spot.board, hero: spot.hero,
                 opponentTitle: reveal?.winner == 1 ? language.text("상대 카드 · 승", "Opponent · won")
                                                     : language.text("상대 카드", "Opponent's cards"),
-                heroTitle: reveal?.winner == 0 ? language.text("내 카드 · 승", "Your cards · won")
-                                            : language.text("내 카드", "Your cards"),
+                heroTitle: reveal?.winner == 0 ? language.text("내 카드 · 승", "My cards · won")
+                                            : language.text("내 카드", "My cards"),
                 highlight: winningFive, sideBySide: true)
                 if reveal != nil {
                     Text(language.text("각자 7장 중 가장 좋은 다섯 장으로 비교해요. 내 카드는 0장, 1장, 2장 모두 가능해요.",
