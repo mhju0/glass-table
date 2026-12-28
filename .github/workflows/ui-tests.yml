@@ -73,7 +73,8 @@ jobs:
     runs-on: macos-26
     # Runner speed varies about 2x: one four-shard run took 47 to 117 min per shard. A job
     # killed at its limit uploads no evidence, so the test step stops first and the upload
-    # below still runs. A hung test is stopped after 15 min (the longest seen took under 6).
+    # below still runs. A hung test is stopped after 20 min: the longest one took 9.5 min in the
+    # runs of December 2026, and a slow runner may double that.
     timeout-minutes: 180
     strategy:
       fail-fast: false
@@ -215,7 +216,7 @@ jobs:
               xcodebuild -project GlassTable.xcodeproj -scheme GlassTable \
               -destination "platform=iOS Simulator,id=$test_simulator" \
               -resultBundlePath "$name.xcresult" \
-              -test-timeouts-enabled YES -default-test-execution-time-allowance 900 \
+              -test-timeouts-enabled YES -default-test-execution-time-allowance 1200 \
               CODE_SIGNING_ALLOWED=NO "$@"
           }
           status=0

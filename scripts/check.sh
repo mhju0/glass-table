@@ -76,8 +76,9 @@ ready_simulator() {
   return 1
 }
 
-# A test that hangs is stopped and named, instead of the job running into its own limit.
-test_limits=(-test-timeouts-enabled YES -default-test-execution-time-allowance 600)
+# A test that hangs is stopped and named, instead of the job running into its own limit. The
+# longest one here took 7.2 minutes in CI, and a slow runner may double that.
+test_limits=(-test-timeouts-enabled YES -default-test-execution-time-allowance 900)
 
 # Builds, waits for the simulator, then tests. $1 log, $2 simulator, then xcodebuild arguments.
 # The result bundle lands beside the log.
