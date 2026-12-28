@@ -1624,8 +1624,8 @@ the learner's own cards at the moment they mattered most. Below the accessibilit
   learner's). A learner compares those seven cards, so they read at one size.
 - An iPhone SE has about 400 points for the table, less than it needs. Those seven cards are
   50 points there. When the panel grows, the table first drops the last-action line, which
-  the seat repeats, and then scrolls, opening on the shared cards, the pot and the learner's
-  own cards.
+  the seats mostly repeat, and then scrolls, opening on the shared cards, the pot and the
+  learner's own cards.
 - A call or raise states its price in the button's line, "콜 2칩". The pot and price are no
   longer repeated above the buttons; VoiceOver still reads both there.
 - The one card back (D77) gains the cream margin of a real deck, so face-down cards read as
