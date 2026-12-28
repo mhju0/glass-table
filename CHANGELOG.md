@@ -37,6 +37,8 @@ on the App Store since 2026-11-19; dated entries below describe the app as it wa
 ### Fixed (2026-12-28)
 - English counts of one read "1 chip", "1 player" and "1 answer" at the table, in
   explanations, in lessons and in the records.
+- Between two flushes the explanation no longer calls the deciding card a kicker. All five
+  cards make a flush, so it compares them from the highest down.
 - Bets that have been paid out no longer stay in front of their seats at the result.
 - The review of a quick game that was left early names the opponents' hidden styles.
 - The three entrances on Learn line up when their labels differ in length.
