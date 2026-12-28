@@ -41,6 +41,8 @@ on the App Store since 2026-11-19; dated entries below describe the app as it wa
 ### Fixed (2026-12-28)
 - Between two flushes the explanation no longer calls the deciding card a kicker. All five
   cards make a flush, so it compares them from the highest down.
+- The first lesson says that a pair beats a hand with nothing. "A hand with no pair" was too
+  wide: a straight or a flush has no pair either, and beats one.
 - English counts of one read "1 chip", "1 player" and "1 answer" at the table, in
   explanations, in lessons and in the records.
 - Bets that have been paid out no longer stay in front of their seats at the result.
