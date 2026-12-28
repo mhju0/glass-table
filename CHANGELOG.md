@@ -30,7 +30,7 @@ on the App Store since 2026-11-19; dated entries below describe the app as it wa
 - Card questions, the hand review, the river comparison and the first lesson lie on the
   felt the learner picked (D86).
 - Reasons for a call or a fold are full sentences instead of a "vs" and an arrow, and say
-  where the needed share comes from: "A call pays 25% of the final pot."
+  where the needed share comes from: "Calling costs 25% of the final pot."
 - The Call button of a call-or-fold question carries its price, like the table's.
 - A pot-size answer says what it is a share of: "75% of 29 is about 22 chips".
 - The hint and the hand history give the share a call needs as a percentage, like the

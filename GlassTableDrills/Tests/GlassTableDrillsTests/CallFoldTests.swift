@@ -32,7 +32,7 @@ final class CallFoldTests: XCTestCase {
         XCTAssertEqual(gradeCallFold(userCalls: true, spot: s).whyText,
                        "콜하면 전체 팟의 25%를 내가 내요. 무승부 몫을 포함한 팟 지분은 30%라서 콜이 맞아요.")
         XCTAssertEqual(gradeCallFold(userCalls: true, spot: s, language: .english).whyText,
-                       "A call pays 25% of the final pot. Your share of the pot, including ties, is 30%, so call.")
+                       "Calling costs 25% of the final pot. Your share of it, including ties, is 30%, so call.")
     }
 
     func testFoldSpotWhy() {

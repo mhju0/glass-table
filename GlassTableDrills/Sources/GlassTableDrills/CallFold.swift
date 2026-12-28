@@ -88,5 +88,5 @@ public func gradeCallFold(userCalls: Bool, spot: CallFoldSpot,
         equityPct: spot.equityPct, requiredPct: spot.requiredPct,
         whyText: language.text(
             "콜하면 전체 팟의 \(required)%를 내가 내요. 무승부 몫을 포함한 팟 지분은 \(equity)%라서 \(correct ? "콜이" : "폴드가") 맞아요.",
-            "A call pays \(required)% of the final pot. Your share of the pot, including ties, is \(equity)%, so \(correct ? "call" : "fold")."))
+            "Calling costs \(required)% of the final pot. Your share of it, including ties, is \(equity)%, so \(correct ? "call" : "fold")."))
 }
