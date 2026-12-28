@@ -1123,10 +1123,11 @@ struct GTStepRow<Action: View>: View {
     }
 }
 
-private struct StepSplit: Layout {
+struct StepSplit: Layout {
     let hasPrevious: Bool
+    /// The grey button's part of the row.
+    var share: CGFloat = 0.36
     private let spacing: CGFloat = 12
-    private let share: CGFloat = 0.36
 
     private func widths(_ total: CGFloat, count: Int) -> [CGFloat] {
         guard hasPrevious else { return Array(repeating: total, count: count) }
@@ -1331,21 +1332,25 @@ struct GTActionButton: View {
                 } else if freeTablePresentation {
                     ZStack {
                         VStack(spacing: 3) {
-                            Group {
-                                if secondaryTitle == nil { GTActionCaption(text: title, weight: .semibold) }
-                                else { Text(title).font(GT.title(15)).foregroundStyle(GT.ink) }
-                            }
-                                .fixedSize(horizontal: false, vertical: true)
-                            if !price.isEmpty {
-                                Text(price).font(GT.title(15).monospacedDigit()).foregroundStyle(GT.ink)
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
                             if let secondaryTitle {
+                                // The price follows the action's name ("콜 2칩"), so all the
+                                // names share a line and each button states its whole cost.
+                                Text(price.isEmpty ? title : "\(title) \(price)")
+                                    .font(GT.title(GT.Typography.buttonSize).monospacedDigit())
+                                    .foregroundStyle(GT.ink).multilineTextAlignment(.center)
+                                    .fixedSize(horizontal: false, vertical: true)
                                 GTActionCaption(text: secondaryTitle)
                                     .fixedSize(horizontal: false, vertical: true)
+                            } else {
+                                GTActionCaption(text: title, weight: .semibold)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                if !price.isEmpty {
+                                    Text(price).font(GT.title(15).monospacedDigit()).foregroundStyle(GT.ink)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
                             }
                         }
-                        .padding(.bottom, price.isEmpty ? 0 : 8)
+                        .padding(.bottom, secondaryTitle == nil && price.isEmpty ? 0 : 8)
                         VStack {
                             Spacer(minLength: 0)
                             Capsule().fill(role.accent).frame(height: 3).padding(.horizontal, 8)

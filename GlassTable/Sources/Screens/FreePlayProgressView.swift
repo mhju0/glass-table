@@ -116,10 +116,19 @@ struct FreePlayQuestSheet: View {
 struct FreePotBreakdown: View {
     @Environment(\.learningLanguage) private var language
     let review: PracticeTableReview
+    /// Held by the result dock, which measures itself with a second copy of its content.
+    var isExpanded: Binding<Bool>?
+    @State private var opened = false
+
+    /// A single pot with one winner says nothing the result has not said already.
+    static func explains(_ review: PracticeTableReview) -> Bool {
+        review.displayedPots.count > 1 || review.refunds.contains { $0 > 0 }
+            || review.pots.contains { $0.winners.count > 1 }
+    }
 
     var body: some View {
         let winners = review.payouts.indices.filter { review.payouts[$0] > 0 }
-        DisclosureGroup(language.text("팟 내역", "Pot breakdown")) {
+        DisclosureGroup(language.text("팟 내역", "Pot breakdown"), isExpanded: isExpanded ?? $opened) {
             let pots = review.displayedPots
             ForEach(pots.indices, id: \.self) { index in
                 let pot = pots[index]

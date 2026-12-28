@@ -61,6 +61,8 @@ struct FreeTableView: View {
     @State private var countedHands: Set<String> = []
     @State private var riskyHandCount = 0
     @ScaledMetric(relativeTo: .body) private var resultProseHeight = 110
+    /// The hand whose pot breakdown is open in the result dock.
+    @State private var openPotsHandID: String?
     @ScaledMetric(relativeTo: .title2) private var raiseAmountHeight = 36
     @ScaledMetric(relativeTo: .body) private var frontTitleMetric = 18
     @ScaledMetric(relativeTo: .body) private var raiseContextHeight = 32
@@ -106,10 +108,10 @@ struct FreeTableView: View {
             if let table = presentationTable {
                 content(table)
             } else {
-                FeltBackground()
+                FeltBackground(showsMark: false)
             }
         }
-        .background(FeltBackground())
+        .background(FeltBackground(showsMark: false))
         .overlay(alignment: .topTrailing) {
             #if DEBUG
             if ProcessInfo.processInfo.environment["GT_DEMO_FREE_MOTION_MANUAL"] != nil, !motionStarted {
@@ -322,7 +324,7 @@ struct FreeTableView: View {
             let actionLimit = min(availableHeight - 48, max(hintIsOpen ? 480 : 410, limit) + factsClearance)
             let dockLimit: CGFloat? = typeSize.isAccessibilitySize
                 ? max(0, canPinActions ? actionLimit : limit)
-                : hintIsOpen ? max(0, availableHeight - 160) : nil
+                : hintIsOpen || showsResult(table) ? max(0, availableHeight - 160) : nil
             Group {
                 if typeSize.isAccessibilitySize {
                     scrollableTable(table)
@@ -439,7 +441,8 @@ struct FreeTableView: View {
             seats: (0..<table.seatCount).map { seat($0, table: table, frame: frame) },
             center: TableCenter(board: board.compactMap(Card.init), reservesBoard: true,
                                 potTotal: potText, potSpoken: potSpoken,
-                                lastAction: frame.settled ? nil : latestAction(table)),
+                                lastAction: frame.settled ? nil : latestAction(table),
+                                isSettled: frame.settled && showsResult(table)),
             freeVisuals: visuals,
             freeReduceMotion: reduceMotion,
             freeHoles: (projection?.transitioning == true ? projection!.visibleHole : table.review?.holeCards ?? [table.learnerHole]).map(\.highCardFirst),
@@ -484,7 +487,8 @@ struct FreeTableView: View {
         let hidden = seat > 0 && table.isStyleHidden(seat: seat)
         let status: String?
         if out {
-            status = language.text("탈락", "Out")
+            let result = alreadyOut ? nil : review.flatMap { seatResult(seat, table: table, review: $0) }
+            status = [result, language.text("탈락", "Out")].compactMap { $0 }.joined(separator: " · ")
         } else if projection?.oddAward.contains(seat) == true {
             status = "+1"
         } else if let amount = projection?.refilling[seat] {
@@ -497,7 +501,10 @@ struct FreeTableView: View {
             // The seat shows the hand's net, the same number as the result headline.
             // A payout includes the winner's own chips, so it read as a second total.
             let net = review.endingStacks[seat] - review.startingStacks[seat]
-            status = net > 0 ? "+\(net)" : net < 0 ? "−\(-net)" : "±0"
+            let amount = net > 0 ? "+\(net)" : net < 0 ? "−\(-net)" : "±0"
+            status = [seatResult(seat, table: table, review: review), amount].compactMap { $0 }.joined(separator: " ")
+        } else if let review, let result = seatResult(seat, table: table, review: review) {
+            status = result
         } else if thinkingSeat == seat {
             status = language.text("생각 중…", "Thinking…")
         } else if frame.stacks[seat] == 0, !frame.folded[seat] {
@@ -545,6 +552,22 @@ struct FreeTableView: View {
             onReveal: hidden ? { _ = model.revealTableStyle(seat: seat, handID: table.handID, expectedEpoch: epoch) } : nil)
     }
 
+    /// D85: at table sizes a settled hand is told on the felt. Each seat names its own hand
+    /// beside its cards and the dock's header carries the chips, so the dock stays short
+    /// enough to leave the whole table in view. Accessibility sizes keep the dock's list,
+    /// because there the dock covers most of the table.
+    private func showsResult(_ table: PracticeTableState) -> Bool {
+        !typeSize.isAccessibilitySize && table.review != nil && !isReplaying(table)
+    }
+
+    /// How this seat finished: the hand it showed, or a fold.
+    private func seatResult(_ seat: Int, table: PracticeTableState, review: PracticeTableReview) -> String? {
+        guard !typeSize.isAccessibilitySize else { return nil }
+        if table.seats[seat].folded { return language.text("폴드", "Folded") }
+        // A quest may still ask the learner to name this hand.
+        return awaitsQuestAnswer(table) ? nil : showdownRank(seat, review: review, table: table)
+    }
+
     /// "방금: 토마스 콜 2칩": the newest action already shown, by anyone.
     private func latestAction(_ table: PracticeTableState) -> String? {
         for step in table.replaySteps.prefix(shownCount(table)).reversed() {
@@ -579,7 +602,7 @@ struct FreeTableView: View {
             default:
                 eventDescription(event)
             }
-            return language.text("이전 행동 · \(action)", "Last action · \(action)")
+            return language.text("내 이전 행동 · \(action)", "Your last action · \(action)")
         }
         return nil
     }
@@ -648,10 +671,8 @@ struct FreeTableView: View {
         if !isReplaying(table), table.review != nil {
             // The result body scrolls, so it has no natural height to measure live.
             VStack(alignment: .leading, spacing: 12) {
-                dockHeader(dockTitle(table), warning: nil)
-                resultBody(netText: language.text("+100칩", "+100 chips"), positive: true,
-                           gameOver: table.isGameOver, onNext: {}, onReview: {}, onChange: {},
-                           quest: awaitsQuestAnswer(table) ? (table.handNumber + 1, {}) : nil) { Color.clear }
+                statusRow(table)
+                if let review = table.review { result(review, table: table) }
             }
         } else {
             controls(table, minimumHeight: 0)
@@ -792,7 +813,21 @@ struct FreeTableView: View {
     }
 
     private func statusRow(_ table: PracticeTableState) -> some View {
-        dockHeader(dockTitle(table), warning: warning(table))
+        dockHeader(dockTitle(table), warning: warning(table),
+                   net: showsResult(table) && restHandID != table.handID ? table.review.map(netChips) : nil)
+    }
+
+    private func netChips(_ review: PracticeTableReview) -> Int {
+        review.endingStacks[0] - review.startingStacks[0]
+    }
+
+    private func netLabel(_ net: Int) -> some View {
+        let text = net > 0 ? language.text("+\(net)칩", "+\(net) chips")
+            : net < 0 ? language.text("−\(-net)칩", "−\(-net) chips") : language.text("±0칩", "±0 chips")
+        return Text(text).font(GT.semibold(15).monospacedDigit())
+            .foregroundStyle(net > 0 ? GT.cta : GT.inkSecondary)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityIdentifier("free-table-net")
     }
 
     /// The hint for the decision on screen, from public facts only. Nil while the learner's
@@ -805,12 +840,17 @@ struct FreeTableView: View {
         return hint.with(winShare: winShare, followsActions: winFollowsActions, sampled: winIsSampled)
     }
 
-    /// "Your turn", the price and the pot on one line, and the Hint button.
+    /// "Your turn" and the Hint button. The table shows the pot and the Call button its
+    /// price, so the header repeats neither (D85). At accessibility sizes the table can be
+    /// scrolled out of sight, and the header keeps both.
     private func turnHeader(warning: String?, price: Int, pot: Int, previousAction: String? = nil,
                             onHint: (() -> Void)?) -> some View {
         let facts = price == 0
             ? language.text("콜할 칩 없음 · 팟 \(pot)칩", "Nothing to call · Pot \(pot)")
             : language.text("콜 \(price)칩 · 팟 \(pot)칩", "Call \(price) · Pot \(pot)")
+        let spokenFacts = price == 0
+            ? language.text("콜할 칩 없음, 팟 \(pot)칩", "Nothing to call, pot \(pot) chips")
+            : language.text("콜하려면 \(price)칩, 팟 \(pot)칩", "To call \(price) chips, pot \(pot) chips")
         // Beside the button a large title is left one letter wide, so it goes above.
         let layout = typeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
@@ -820,14 +860,15 @@ struct FreeTableView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(language.text("선택할 차례", "Your turn")).font(GT.title(18)).foregroundStyle(GT.ink)
                         .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityValue(typeSize.isAccessibilitySize ? "" : spokenFacts)
                         .accessibilityIdentifier("free-table-status")
-                    Text(facts).font(GT.body(14).monospacedDigit()).foregroundStyle(GT.inkSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .gtTablePartTextCap()
-                        .accessibilityLabel(price == 0
-                            ? language.text("콜할 칩 없음, 팟 \(pot)칩", "Nothing to call, pot \(pot) chips")
-                            : language.text("콜하려면 \(price)칩, 팟 \(pot)칩", "To call \(price) chips, pot \(pot) chips"))
-                        .accessibilityIdentifier("free-turn-facts")
+                    if typeSize.isAccessibilitySize {
+                        Text(facts).font(GT.body(14).monospacedDigit()).foregroundStyle(GT.inkSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .gtTablePartTextCap()
+                            .accessibilityLabel(spokenFacts)
+                            .accessibilityIdentifier("free-turn-facts")
+                    }
                     if let previousAction {
                         Text(previousAction).font(GT.body(14)).foregroundStyle(GT.inkSecondary)
                             .fixedSize(horizontal: false, vertical: true)
@@ -844,12 +885,18 @@ struct FreeTableView: View {
         }
     }
 
-    private func dockHeader(_ title: String, warning: String?) -> some View {
+    private func dockHeader(_ title: String, warning: String?, net: Int? = nil) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(title).font(GT.title(18)).foregroundStyle(GT.ink)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(minHeight: 44, alignment: .leading)
-                .accessibilityIdentifier("free-table-status")
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                Text(title).font(GT.title(18)).foregroundStyle(GT.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("free-table-status")
+                if let net {
+                    Spacer(minLength: 0)
+                    netLabel(net)
+                }
+            }
+            .frame(minHeight: 44, alignment: .leading)
             if let warning {
                 Text(warning).font(GT.body(13)).foregroundStyle(GT.cta)
                     .fixedSize(horizontal: false, vertical: true)
@@ -970,8 +1017,8 @@ struct FreeTableView: View {
         let meaning: String = switch role {
         case .fold: language.text("이번 판 포기", "Give up")
         case .passive: title == language.text("올인", "All in")
-            ? language.text("남은 칩 모두", "All remaining chips")
-            : price.isEmpty ? language.text("칩 없이 넘기기", "Pass without chips") : language.text("금액 맞추기", "Match the bet")
+            ? language.text("남은 칩 모두", "All your chips")
+            : price.isEmpty ? language.text("칩 없이 넘기기", "Pass for free") : language.text("금액 맞추기", "Match the bet")
         case .aggressive: title == language.text("벳", "Bet")
             ? language.text("먼저 걸기", "Bet first") : language.text("더 올리기", "Increase")
         }
@@ -1294,18 +1341,21 @@ struct FreeTableView: View {
     }
 
     private func result(_ review: PracticeTableReview, table: PracticeTableState) -> some View {
-        let net = review.endingStacks[0] - review.startingStacks[0]
-        let text = net > 0 ? language.text("+\(net)칩", "+\(net) chips")
-            : net < 0 ? language.text("−\(-net)칩", "−\(-net) chips") : language.text("±0칩", "±0 chips")
-        return resultBody(netText: text, positive: net > 0, gameOver: table.isGameOver, onNext: {
+        resultBody(net: netChips(review), gameOver: table.isGameOver, onNext: {
             continueAfterHand(table)
         }, onReview: {
             requestReview(.recap, table: table)
         }, onChange: onNewTable,
-                          quest: awaitsQuestAnswer(table) ? (table.handNumber + 1, { openQuest(table) }) : nil) {
+                   quest: awaitsQuestAnswer(table) ? (table.handNumber + 1, { openQuest(table) }) : nil) {
             if !awaitsQuestAnswer(table) {
-                quickRanks(review, table: table)
-                FreePotBreakdown(review: review)
+                if typeSize.isAccessibilitySize {
+                    quickRanks(review, table: table)
+                    FreePotBreakdown(review: review)
+                } else if FreePotBreakdown.explains(review) {
+                    FreePotBreakdown(review: review, isExpanded: Binding(
+                        get: { openPotsHandID == table.handID },
+                        set: { openPotsHandID = $0 ? table.handID : nil }))
+                }
             }
             if table.isGameOver {
                 Text(FreeTableWords.standing(table, language: language))
@@ -1384,38 +1434,33 @@ struct FreeTableView: View {
         }
     }
 
-    private func resultBody<Prose: View>(netText: String, positive: Bool, gameOver: Bool = false,
+    private func resultBody<Prose: View>(net: Int, gameOver: Bool,
                                         onNext: @escaping () -> Void, onReview: @escaping () -> Void,
                                         onChange: @escaping () -> Void, quest: (hands: Int, open: () -> Void)?,
                                         @ViewBuilder prose: () -> Prose) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             // F17: the chips are a small fact; the way back to the choices comes first.
             VStack(alignment: .leading, spacing: 4) {
-                Text(netText).font(GT.semibold(15).monospacedDigit())
-                    .foregroundStyle(positive ? GT.cta : GT.inkSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .accessibilityIdentifier("free-table-net")
+                if typeSize.isAccessibilitySize {
+                    netLabel(net).frame(maxWidth: .infinity, alignment: .leading)
+                }
                 Text(language.text("결과와 좋은 결정은 달라요.", "A result and a good decision are different things."))
                     .font(GT.body(14)).foregroundStyle(GT.inkSecondary)
                     .fixedSize(horizontal: false, vertical: true)
-                Button(action: onReview) {
-                    Text(language.text("이번 판 내 선택 돌아보기 ›", "Look back at my choices ›"))
-                        .font(GT.semibold(15)).underline().foregroundStyle(GT.ink)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                        .contentShape(Rectangle())
+                resultLink(language.text("이번 판 내 선택 돌아보기 ›", "Look back at my choices ›"),
+                           id: "free-review", action: onReview)
+            }
+            if typeSize.isAccessibilitySize {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 10, content: prose)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .buttonStyle(GTPress())
-                .accessibilityIdentifier("free-review")
+                // Keep this inner scroller shorter than the compact result dock at large type.
+                .frame(height: min(resultProseHeight, 156))
+                .accessibilityIdentifier("free-result-prose")
+            } else {
+                prose()
             }
-            ScrollView {
-                VStack(alignment: .leading, spacing: 10, content: prose)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            // Keep this inner scroller shorter than the compact result dock at large type.
-            .frame(height: min(resultProseHeight, 156))
-            .accessibilityIdentifier("free-result-prose")
             if let quest {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(language.text("내 패의 가장 높은 족보는 뭘까요?", "Can you name your best hand?"))
@@ -1431,24 +1476,33 @@ struct FreeTableView: View {
                         .accessibilityIdentifier("free-session-count")
                 }
             }
-            PrimaryCTAButton(title: gameOver ? language.text("새 게임", "New game")
-                                             : language.text("다음 핸드", "Next hand"), action: onNext)
+            let next = PrimaryCTAButton(title: gameOver ? language.text("새 게임", "New game")
+                                                        : language.text("다음 핸드", "Next hand"), action: onNext)
                 .disabled(reduceMotion && handAdvanceLocked)
                 .accessibilityIdentifier(gameOver ? "free-new-game" : "free-next-hand")
-            let layout = typeSize.isAccessibilitySize
-                ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
-            layout {
-                if gameOver {
-                    SecondaryCTAButton(title: language.text("게임 돌아보기", "Review game")) {
-                        openGameArchive()
-                    }
-                    .accessibilityIdentifier("free-review-game")
-                } else {
-                    SecondaryCTAButton(title: language.text("새 테이블", "New table"), action: onChange)
-                        .accessibilityIdentifier("free-change-table")
-                }
+            let other = SecondaryCTAButton(title: gameOver ? language.text("게임 돌아보기", "Review game")
+                                                           : language.text("새 테이블", "New table"),
+                                           action: gameOver ? openGameArchive : onChange)
+                .accessibilityIdentifier(gameOver ? "free-review-game" : "free-change-table")
+            if typeSize.isAccessibilitySize {
+                VStack(spacing: 10) { next; other }
+            } else {
+                // The grey button keeps the leading side it has in every other flow.
+                StepSplit(hasPrevious: true, share: 0.42) { other; next }
             }
         }
+    }
+
+    private func resultLink(_ title: String, id: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(GT.semibold(15)).underline().foregroundStyle(GT.ink)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(GTPress())
+        .accessibilityIdentifier(id)
     }
 
     // MARK: Acting

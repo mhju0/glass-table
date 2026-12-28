@@ -35,15 +35,19 @@ final class FreeDockFlowTests: XCTestCase {
         // under the turn row and come back to the same place (D65).
         let bottom = dock.frame.maxY
         let slots = fold.frame
-        let facts = app.descendants(matching: .any)["free-turn-facts"]
-        let beforeDrag = facts.label
-        XCTAssertLessThan(fold.frame.minY - facts.frame.maxY, 30,
+        // The table shows the pot and the Call button its price, so the turn row repeats
+        // neither on screen and still speaks both (D85).
+        let status = app.descendants(matching: .any)["free-table-status"]
+        XCTAssertFalse(app.descendants(matching: .any)["free-turn-facts"].exists)
+        let beforeDrag = status.value as? String
+        XCTAssertEqual(beforeDrag?.contains("To call 2 chips, pot"), true, beforeDrag ?? "nil")
+        XCTAssertLessThan(fold.frame.minY - status.frame.maxY, 30,
                           "No empty band between the turn row and the buttons")
-        fold.press(forDuration: 0.2, thenDragTo: app.descendants(matching: .any)["free-table-status"])
+        fold.press(forDuration: 0.2, thenDragTo: status)
         let enabled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isEnabled == true"), object: fold)
         let settled = XCTWaiter.wait(for: [enabled], timeout: 3)
         XCTAssertEqual(settled, .completed, "Sliding off must leave the same decision available")
-        XCTAssertEqual(facts.label, beforeDrag, "The drag must not change the pot or call price")
+        XCTAssertEqual(status.value as? String, beforeDrag, "The drag must not change the pot or call price")
         XCTAssertFalse(app.buttons["free-next-hand"].exists)
         raise.tap()
         XCTAssertTrue(app.buttons["free-raise-cancel"].waitForExistence(timeout: 5))
@@ -79,7 +83,7 @@ final class FreeDockFlowTests: XCTestCase {
         }
         let check = app.buttons["free-check"]
         XCTAssertTrue(check.exists && check.isEnabled)
-        XCTAssertEqual(check.label, "Check, Pass without chips")
+        XCTAssertEqual(check.label, "Check, Pass for free")
         XCTAssertTrue(app.buttons["free-fold"].exists)
         XCTAssertFalse(app.buttons["free-fold"].isEnabled)
         XCTAssertTrue(app.buttons["free-raise"].exists)
@@ -89,78 +93,109 @@ final class FreeDockFlowTests: XCTestCase {
         let app = tableApp()
         let show = app.buttons["free-hint-show"]
         XCTAssertTrue(show.label.contains("Hint"))
-        XCTAssertTrue(app.descendants(matching: .any)["free-turn-facts"].label.contains("pot"))
+        let status = app.descendants(matching: .any)["free-table-status"]
+        XCTAssertEqual((status.value as? String)?.contains("pot"), true)
         show.tap()
         let hint = app.descendants(matching: .any)["free-hint"]
         XCTAssertTrue(hint.waitForExistence(timeout: 5))
         XCTAssertLessThan(hint.frame.maxY, app.buttons["free-fold"].frame.minY + 0.5)
     }
 
-    func testResultProseScrollsWithoutMovingActionsAtNormalAndAXSizes() {
-        for category in ["UICTContentSizeCategoryL", "UICTContentSizeCategoryAccessibilityXXXL"] {
-            let app = XCUIApplication()
-            app.launchArguments = ["-AppleLanguages", "(en)", "-glassTable.language", "english",
-                                   "-UIPreferredContentSizeCategoryName", category]
-            app.launchEnvironment = ["GT_TEST_STORE_ID": UUID().uuidString,
-                "GT_TEST_FIRST_LESSON": "0", "GT_DEMO_TAB": "play", "GT_DEMO_PRACTICE": "1",
-                "GT_DEMO_FREE_PHASE": "result-tie"]
-            app.launch()
-            let next = app.buttons["free-next-hand"]
-            XCTAssertTrue(next.waitForExistence(timeout: 15))
-            let body = app.scrollViews["free-result-body"]
-            XCTAssertTrue(app.staticTexts["free-table-net"].exists)
-            let nextBefore = next.frame
-            let prose = app.scrollViews["free-result-prose"]
-            bring(prose, into: body)
-            XCTAssertGreaterThanOrEqual(prose.frame.minY, body.frame.minY - 0.5)
-            XCTAssertLessThanOrEqual(prose.frame.maxY, body.frame.maxY + 0.5)
+    /// D85: at table sizes every seat names its own hand, so the dock needs no list and no
+    /// scrolling, and its two buttons share a row. The whole table stays in view above it.
+    func testNormalResultIsToldOnTheTableAboveOneRowOfActions() {
+        let hands = ["en": ["Folded", " high", "One pair", "Two pair", "Three of a kind", "Straight",
+                            "Flush", "Full house", "Four of a kind"],
+                     "ko": ["폴드", "하이", "원 페어", "투 페어", "트리플", "스트레이트", "플러시", "풀하우스", "포카드"]]
+        for (code, phase) in [("en", "result-tie"), ("ko", "result-tie"), ("ko", "result-all-in")] {
+            let app = fixtureApp(phase: phase, code: code, ready: "free-next-hand")
+            let dock = app.descendants(matching: .any)["free-dock"]
+            let next = app.buttons["free-next-hand"], other = app.buttons["free-change-table"]
             next.waitForStableFrame()
-            let nextAtProse = next.frame
-            let first = prose.descendants(matching: .any)["free-result-rank-0"].firstMatch
-            let last = prose.descendants(matching: .any)["free-result-rank-3"].firstMatch
-            XCTAssertTrue(prose.buttons["Pot breakdown"].exists)
-            XCTAssertTrue(first.exists && last.exists)
-            let needsScroll = last.frame.maxY > prose.frame.maxY + 0.5
-            let before = last.frame.minY
-            for _ in 0..<12 where last.frame.maxY > prose.frame.maxY + 0.5 {
-                let travel = max(24, min(prose.frame.height - 30, last.frame.maxY - prose.frame.maxY + 8))
-                prose.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85)).slowDrag(by: CGVector(dx: 0, dy: -travel))
-                last.waitForStableFrame()
+            XCTAssertFalse(app.scrollViews["free-result-prose"].exists)
+            XCTAssertFalse(app.descendants(matching: .any)["free-result-rank-0"].exists)
+            for seat in 0..<4 {
+                let place = app.otherElements["practice-\(seat)"]
+                XCTAssertTrue(hands[code]!.contains { place.label.contains($0) }, "Seat \(seat) must say how it finished: \(place.label)")
+                XCTAssertLessThanOrEqual(place.frame.maxY, dock.frame.minY + 0.5, "Seat \(seat) must stay above the dock")
             }
-            if needsScroll {
-                XCTAssertLessThan(last.frame.minY, before, "The bounded ranks must scroll at \(category)")
-            }
-            XCTAssertLessThanOrEqual(last.frame.maxY, prose.frame.maxY + 0.5)
-            next.waitForStableFrame()
-            XCTAssertEqual(next.frame.minY, nextAtProse.minY, accuracy: 0.5,
-                           "Scrolling winner prose must not move the actions")
+            let net = app.staticTexts["free-table-net"]
+            XCTAssertTrue(net.exists)
+            XCTAssertLessThan(net.frame.maxY, app.buttons["free-review"].frame.minY, "The chips sit in the dock's header")
+            XCTAssertEqual(other.frame.midY, next.frame.midY, accuracy: 0.5)
+            XCTAssertLessThan(other.frame.maxX, next.frame.minX)
+            XCTAssertTrue(other.isHittable && next.isHittable)
             let screenshot = XCTAttachment(screenshot: app.screenshot())
-            screenshot.name = "result-prose-scrolled-\(category)"
+            screenshot.name = "result-on-the-table-\(code)-\(phase)"
             screenshot.lifetime = .keepAlways
             add(screenshot)
-            bring(next, into: body)
-            XCTAssertGreaterThanOrEqual(next.frame.minY, body.frame.minY - 0.5)
-            XCTAssertLessThanOrEqual(next.frame.maxY, body.frame.maxY + 0.5)
-            let nextCapture = XCTAttachment(screenshot: app.screenshot())
-            nextCapture.name = "result-next-control-\(category)"
-            nextCapture.lifetime = .keepAlways
-            add(nextCapture)
-            XCTAssertTrue(next.isHittable)
-            let lastAction = app.buttons["free-change-table"]
-            bring(lastAction, into: body)
-            XCTAssertTrue(lastAction.isHittable)
-            XCTAssertGreaterThanOrEqual(lastAction.frame.minY, body.frame.minY - 0.5)
-            XCTAssertLessThanOrEqual(lastAction.frame.maxY, body.frame.maxY + 0.5,
-                                     "The full last result action remains reachable")
-            print("Result reach \(category): body=\(body.frame), prose=\(prose.frame), last=\(lastAction.frame), initialNext=\(nextBefore)")
-            let lastCapture = XCTAttachment(screenshot: app.screenshot())
-            lastCapture.name = "result-last-controls-\(category)"
-            lastCapture.lifetime = .keepAlways
-            add(lastCapture)
+            if phase == "result-tie" {
+                let breakdown = app.buttons[code == "ko" ? "팟 내역" : "Pot breakdown"]
+                XCTAssertTrue(breakdown.isHittable, "A split pot explains who took what")
+                breakdown.tap()
+                XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", code == "ko" ? "메인 팟" : "Main pot"))
+                    .firstMatch.waitForExistence(timeout: 5))
+                next.waitForStableFrame()
+                XCTAssertTrue(next.isHittable, "Opening the breakdown keeps the next hand in reach")
+            }
             app.terminate()
         }
     }
 
+    func testResultProseScrollsWithoutMovingActionsAtAX5() {
+        let app = fixtureApp(phase: "result-tie", accessibility: true, ready: "free-next-hand")
+        let next = app.buttons["free-next-hand"]
+        let body = app.scrollViews["free-result-body"]
+        XCTAssertTrue(app.staticTexts["free-table-net"].exists)
+        let nextBefore = next.frame
+        let prose = app.scrollViews["free-result-prose"]
+        bring(prose, into: body)
+        XCTAssertGreaterThanOrEqual(prose.frame.minY, body.frame.minY - 0.5)
+        XCTAssertLessThanOrEqual(prose.frame.maxY, body.frame.maxY + 0.5)
+        next.waitForStableFrame()
+        let nextAtProse = next.frame
+        let first = prose.descendants(matching: .any)["free-result-rank-0"].firstMatch
+        let last = prose.descendants(matching: .any)["free-result-rank-3"].firstMatch
+        XCTAssertTrue(prose.buttons["Pot breakdown"].exists)
+        XCTAssertTrue(first.exists && last.exists)
+        let needsScroll = last.frame.maxY > prose.frame.maxY + 0.5
+        let before = last.frame.minY
+        for _ in 0..<12 where last.frame.maxY > prose.frame.maxY + 0.5 {
+            let travel = max(24, min(prose.frame.height - 30, last.frame.maxY - prose.frame.maxY + 8))
+            prose.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85)).slowDrag(by: CGVector(dx: 0, dy: -travel))
+            last.waitForStableFrame()
+        }
+        if needsScroll {
+            XCTAssertLessThan(last.frame.minY, before, "The bounded ranks must scroll")
+        }
+        XCTAssertLessThanOrEqual(last.frame.maxY, prose.frame.maxY + 0.5)
+        next.waitForStableFrame()
+        XCTAssertEqual(next.frame.minY, nextAtProse.minY, accuracy: 0.5,
+                       "Scrolling winner prose must not move the actions")
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = "result-prose-scrolled-ax5"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+        bring(next, into: body)
+        XCTAssertGreaterThanOrEqual(next.frame.minY, body.frame.minY - 0.5)
+        XCTAssertLessThanOrEqual(next.frame.maxY, body.frame.maxY + 0.5)
+        let nextCapture = XCTAttachment(screenshot: app.screenshot())
+        nextCapture.name = "result-next-control-ax5"
+        nextCapture.lifetime = .keepAlways
+        add(nextCapture)
+        XCTAssertTrue(next.isHittable)
+        let lastAction = app.buttons["free-change-table"]
+        bring(lastAction, into: body)
+        XCTAssertTrue(lastAction.isHittable)
+        XCTAssertGreaterThanOrEqual(lastAction.frame.minY, body.frame.minY - 0.5)
+        XCTAssertLessThanOrEqual(lastAction.frame.maxY, body.frame.maxY + 0.5,
+                                 "The full last result action remains reachable")
+        print("Result reach: body=\(body.frame), prose=\(prose.frame), last=\(lastAction.frame), initialNext=\(nextBefore)")
+        let lastCapture = XCTAttachment(screenshot: app.screenshot())
+        lastCapture.name = "result-last-controls-ax5"
+        lastCapture.lifetime = .keepAlways
+        add(lastCapture)
+    }
 
     /// Drags the result body slowly until `target` sits fully inside it, waiting for each
     /// drag to settle. Drags run at the body's trailing margin so the prose scroll inside
@@ -186,7 +221,8 @@ final class FreeDockFlowTests: XCTestCase {
         target.waitForStableFrame()
     }
 
-    private func fixtureApp(phase: String?, code: String = "en", accessibility: Bool = false) -> XCUIApplication {
+    private func fixtureApp(phase: String?, code: String = "en", accessibility: Bool = false,
+                            ready: String = "free-fold") -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(\(code))", "-glassTable.language",
                                code == "ko" ? "korean" : "english"]
@@ -197,7 +233,7 @@ final class FreeDockFlowTests: XCTestCase {
             "GT_TEST_FIRST_LESSON": "0", "GT_DEMO_TAB": "play", "GT_DEMO_PRACTICE": "1"]
         if let phase { app.launchEnvironment["GT_DEMO_FREE_PHASE"] = phase }
         app.launch()
-        XCTAssertTrue(app.buttons["free-fold"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.buttons[ready].waitForExistence(timeout: 15))
         return app
     }
 

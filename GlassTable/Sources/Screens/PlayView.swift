@@ -579,21 +579,23 @@ struct PlayView: View {
     }
 }
 
-/// A small table with three hidden opponents, so the first sight of Play is a table.
+/// A small table with three hidden opponents, so the first sight of Play is a table. Its
+/// seats are drawn like the ones the game opens: a name, a "?" and two face-down cards.
 private struct QuickTablePreview: View {
     @Environment(\.learningLanguage) private var language
     @Environment(\.tableFelt) private var tableFelt
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         VStack(spacing: 10) {
-            HStack(spacing: 10) { seat(1); seat(2) }
+            HStack(spacing: 10) { seat(1); seat(2) }.fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 6) {
                 ChipStack()
                 Text(language.text("빠른 게임 · 4명", "Quick game · 4 players"))
                     .font(GT.semibold(13)).foregroundStyle(GT.onTable)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            HStack(spacing: 10) { seat(3); seat(0) }
+            HStack(spacing: 10) { seat(3); seat(0) }.fixedSize(horizontal: false, vertical: true)
         }
         .padding(14)
         .frame(maxWidth: .infinity)
@@ -610,23 +612,27 @@ private struct QuickTablePreview: View {
 
     private func seat(_ index: Int) -> some View {
         let hero = index == 0
-        return VStack(alignment: .leading, spacing: 4) {
-            Text(FreeTableWords.seatName(index, language: language))
-                .font(GT.semibold(14)).foregroundStyle(hero ? Color(hex: 0x1D221F) : GT.onTable)
-                .fixedSize(horizontal: false, vertical: true)
-            if hero {
-                HStack(spacing: 3) {
-                    PlayingCardView(card: Card(rank: 2, suit: 0), size: 34, faceDown: true)
-                    PlayingCardView(card: Card(rank: 2, suit: 0), size: 34, faceDown: true)
+        let nameRow = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(spacing: 6))
+        return VStack(alignment: .leading, spacing: 8) {
+            nameRow {
+                Text(FreeTableWords.seatName(index, language: language))
+                    .font(GT.semibold(14)).foregroundStyle(hero ? Color(hex: 0x1D221F) : GT.onTable)
+                    .fixedSize(horizontal: false, vertical: true)
+                if !hero {
+                    Text("?").font(GT.semibold(12)).foregroundStyle(GT.tableStatus)
+                        .padding(.horizontal, 8).padding(.vertical, 1)
+                        .overlay(Capsule().strokeBorder(GT.tableStatus.opacity(0.7), lineWidth: 1))
                 }
-            } else {
-                Text("?").font(GT.semibold(13)).foregroundStyle(GT.tableStatus)
-                    .padding(.horizontal, 10).padding(.vertical, 2)
-                    .overlay(Capsule().strokeBorder(tableFelt.seatLineColor, lineWidth: 1))
             }
+            HStack(spacing: 3) {
+                PlayingCardView(card: Card(rank: 2, suit: 0), size: 34, faceDown: true)
+                PlayingCardView(card: Card(rank: 2, suit: 0), size: 34, faceDown: true)
+            }
+            .frame(maxHeight: .infinity, alignment: .bottom)
         }
         .padding(10)
-        .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(hero ? Color(hex: 0xF3EDE0) : tableFelt.deepColor,
                     in: RoundedRectangle(cornerRadius: GT.Radius.control, style: .continuous))
     }

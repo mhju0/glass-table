@@ -44,14 +44,14 @@ struct TableCenter {
     /// F13: the latest action, under the pot ("방금: 토마스 콜 2칩"). Its line is always
     /// reserved at table sizes, so the pot does not move when it appears.
     var lastAction: String?
+    /// The hand is over: nothing is left to bet, so the middle gives up the action line and
+    /// the room for wagers, and the whole table still fits above the result (D85).
+    var isSettled = false
 }
 
 /// A part of the table a guide can point at.
 enum TableSpot: Hashable { case seat(String), chips, board, pot }
 
-/// The one table used wherever seats and actions matter: pot counting and Play.
-///
-/// Geometry is fixed so it reads as one object in every mode: a 3pt rail at a 32pt
 /// The felt that cards lie on: the learner's chosen felt, its rail and one stitched line.
 /// Every panel of cards uses it, so they all read as the same table (D86).
 struct TableFeltSurface: View {
@@ -85,6 +85,9 @@ struct EmptyCardPlace: View {
     }
 }
 
+/// The one table used wherever seats and actions matter: pot counting and Play.
+///
+/// Geometry is fixed so it reads as one object in every mode: a 3pt rail at a 32pt
 /// radius, seats inset 10pt from its inner edge, and each seat's outward corner at
 /// 32 - 3 - 10 = 19pt. Active and resting seats both draw a 2pt border, so the
 /// highlight changes colour and never size. Seat captions reserve their line, so the
@@ -96,6 +99,7 @@ struct TableSurface: View {
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     @ScaledMetric(relativeTo: .body) private var nameLineHeight: CGFloat = 18
     @ScaledMetric(relativeTo: .body) private var statusLineHeight: CGFloat = 16
+    @ScaledMetric(relativeTo: .body) private var lastActionHeight: CGFloat = 18
 
     let seats: [TableSeat]
     var center = TableCenter()
@@ -107,18 +111,22 @@ struct TableSurface: View {
     var freeReduceMotion: Bool?
     var freeHoles: [[String]] = []
     var freeBoard: [String] = []
-    /// The free table lets the felt take the height above its dock, with a larger board.
+    /// The free table lets the felt take the height above its dock.
     var fillsHeight = false
     /// A guided spotlight: every part not named here is dimmed. `nil` dims nothing.
     var spotlight: Set<TableSpot>?
     /// Parts drawn with a gold outline, to say "look here" without dimming the rest.
     var ringed: Set<TableSpot> = []
-    private var boardHeight: CGFloat { fillsHeight ? 46 : TableCard.height }
-    /// D81: below AX3 the free table spends its room on the learner's own cards, empty
-    /// board slots and the latest action. From AX3 the layout stays as it was.
+    /// D81, D85: below AX3 the free table spends its room on the cards being compared (the
+    /// shared cards match the learner's own), empty board slots and the latest action.
+    /// Lessons keep their card sizes, and from AX3 the layout stays as it was.
     var isFreeTable = false
     private var teachesFromTheTable: Bool { isFreeTable && typeSize < .accessibility3 }
     private var heroCardSize: CGFloat { teachesFromTheTable ? 60 : 43 }
+    private var otherCardSize: CGFloat { teachesFromTheTable ? 43 : 36 }
+    private var boardHeight: CGFloat {
+        teachesFromTheTable ? heroCardSize : fillsHeight ? 46 : TableCard.height
+    }
     @State private var freeAnchors: [FreeTableFlight.Anchor: CGPoint] = [:]
     private var reduceMotion: Bool { freeReduceMotion ?? systemReduceMotion }
 
@@ -137,6 +145,8 @@ struct TableSurface: View {
     static let rail: CGFloat = 3
     static let inset: CGFloat = 10
     static let seatGap: CGFloat = 16
+    /// Room between a seat and the middle for the chips that seat has put in.
+    static let wagerClearance: CGFloat = 24
 
     var body: some View {
         Group {
@@ -155,7 +165,14 @@ struct TableSurface: View {
     private var tableLayout: some View {
         VStack(spacing: 0) {
             row(leading: seat(at: .topLeading), trailing: seat(at: .topTrailing))
-            if fillsHeight {
+            if teachesFromTheTable {
+                // The learner's row is the taller one, so the middle is centred in the
+                // felt between the rows and not on the whole table.
+                centerGroup
+                    .frame(maxWidth: .infinity,
+                           minHeight: centerHeight + 2 * (center.isSettled ? Self.inset : Self.wagerClearance),
+                           maxHeight: fillsHeight ? .infinity : nil)
+            } else if fillsHeight {
                 Spacer(minLength: centerHeight + 32)
             } else if seats.contains(where: { $0.stack != nil }) {
                 Color.clear.frame(height: centerHeight + 32).accessibilityHidden(true)
@@ -177,7 +194,7 @@ struct TableSurface: View {
         .frame(maxWidth: .infinity, minHeight: typeSize >= .xLarge ? 280 : 240,
                maxHeight: fillsHeight ? .infinity : nil)
         .background { TableFeltSurface() }
-        .overlay { centerGroup }
+        .overlay { if !teachesFromTheTable { centerGroup } }
         .overlay { chipInFlight }
         .coordinateSpace(.named(TableSurfaceSpace.name))
         .onPreferenceChange(SeatCentersKey.self) { seatCenters = $0 }
@@ -313,10 +330,14 @@ struct TableSurface: View {
                         stackLabel(seat, ink: ink).frame(maxWidth: .infinity, alignment: .trailing)
                     }
                 }
+                // Two seats in a row share a height: the name stays at the top and the
+                // cards stand on the bottom edge.
+                .frame(maxHeight: typeSize.isAccessibilitySize ? nil : .infinity, alignment: .bottom)
             }
         }
         .gtInset(GT.Space.seat, firstText: .semibold(14))
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, maxHeight: typeSize.isAccessibilitySize ? nil : .infinity,
+               alignment: .topLeading)
         .background(seat.isHero ? Color(hex: 0xF3EDE0) : tableFelt.deepColor, in: shape)
         .overlay {
             shape.strokeBorder(seat.isActive ? GT.tableSeatActive
@@ -362,7 +383,7 @@ struct TableSurface: View {
                 visuals.arrived.indices.contains(index) {
             HStack(spacing: 3) {
                 ForEach(0..<2) { slot in
-                    let size: CGFloat = seat.isHero ? heroCardSize : 36
+                    let size = seat.isHero ? heroCardSize : otherCardSize
                     let arrived = slot < visuals.arrived[index]
                     let flip = visuals.flipping[index] ?? (visuals.exposed.contains(index) ? 1 : 0)
                     let cards: [Card] = if case let .faceUp(cards) = seat.hand { cards } else { [] }
@@ -373,7 +394,7 @@ struct TableSurface: View {
                                     faceDown: flip < 0.5 && cards.isEmpty)
                         .rotation3DEffect(.degrees(reduceMotion ? 0 : flip < 0.5 ? -180 * flip : 180 * (1 - flip)), axis: (x: 0, y: 1, z: 0))
                         .opacity(arrived ? (reduceMotion && flip > 0 && flip < 1 ? flip : 1) : 0)
-                        .modifier(FreeWinnerCardModifier(card: actual, visuals: visuals, reduceMotion: reduceMotion))
+                        .modifier(FreeWinnerCardModifier(card: actual, size: size, visuals: visuals, reduceMotion: reduceMotion))
                         .background { anchorProbe(.hole(index, slot)) }
                 }
             }
@@ -441,13 +462,13 @@ struct TableSurface: View {
             EmptyView()
         case .faceDown:
             HStack(spacing: 3) {
-                PlayingCardView(card: Card(rank: 2, suit: 0), size: 36, faceDown: true)
-                PlayingCardView(card: Card(rank: 2, suit: 0), size: 36, faceDown: true)
+                PlayingCardView(card: Card(rank: 2, suit: 0), size: otherCardSize, faceDown: true)
+                PlayingCardView(card: Card(rank: 2, suit: 0), size: otherCardSize, faceDown: true)
             }
                 .opacity(seat.isFolded ? 0.45 : 1)
         case let .faceUp(cards):
             HStack(spacing: 3) {
-                ForEach(cards, id: \.self) { PlayingCardView(card: $0, size: seat.isHero ? heroCardSize : 36) }
+                ForEach(cards, id: \.self) { PlayingCardView(card: $0, size: seat.isHero ? heroCardSize : otherCardSize) }
             }
             .opacity(seat.isFolded ? 0.45 : 1)
         }
@@ -485,7 +506,7 @@ struct TableSurface: View {
     private var centerHeight: CGFloat {
         let base = (center.reservesBoard || !center.board.isEmpty) ? boardHeight + 8 + ChipStack.height
             : ChipStack.height
-        return teachesFromTheTable ? base + 8 + statusLineHeight : base
+        return teachesFromTheTable && !center.isSettled ? base + 8 + lastActionHeight : base
     }
 
     private var centerGroup: some View {
@@ -498,29 +519,25 @@ struct TableSurface: View {
                             let flip = visuals.boardFlips[index] ?? (index < center.board.count ? 1 : 0)
                             ZStack {
                                 if teachesFromTheTable {
-                                    RoundedRectangle(cornerRadius: PlayingCardView.cornerRadius(for: boardHeight) + 1)
-                                        .strokeBorder(GT.onTable.opacity(0.4), style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
-                                        .frame(width: boardHeight * 0.72, height: boardHeight)
+                                    EmptyCardPlace(size: boardHeight)
                                         .opacity(index < max(visuals.boardArrived, center.board.count) ? 0 : 1)
                                 }
                             PlayingCardView(card: actual ?? Card(rank: 2, suit: 0), size: boardHeight, faceDown: flip < 0.5)
                                 .rotation3DEffect(.degrees(reduceMotion ? 0 : flip < 0.5 ? -180 * flip : 180 * (1 - flip)), axis: (x: 0, y: 1, z: 0))
                                 .opacity(index < max(visuals.boardArrived, center.board.count) ? 1 - visuals.clearProgress : 0)
-                                .modifier(FreeWinnerCardModifier(card: actual, visuals: visuals, reduceMotion: reduceMotion))
+                                .modifier(FreeWinnerCardModifier(card: actual, size: boardHeight, visuals: visuals, reduceMotion: reduceMotion))
                                 .background { anchorProbe(.board(index)) }
                             }
                         }
                     } else {
                     ForEach(center.board, id: \.self) {
-                        TableCard(card: $0)
+                        TableCard(card: $0, size: teachesFromTheTable ? boardHeight : TableCard.height)
                             .transition(.asymmetric(insertion: reduceMotion ? .opacity : .scale(scale: 0.92).combined(with: .opacity),
                                                     removal: .opacity))
                     }
                     if teachesFromTheTable {
                         ForEach(center.board.count..<max(5, center.board.count), id: \.self) { _ in
-                            RoundedRectangle(cornerRadius: PlayingCardView.cornerRadius(for: boardHeight) + 1)
-                                .strokeBorder(GT.onTable.opacity(0.4), style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
-                                .frame(width: boardHeight * 0.72, height: boardHeight)
+                            EmptyCardPlace(size: boardHeight)
                         }
                     }
                     }
@@ -539,7 +556,7 @@ struct TableSurface: View {
             HStack(spacing: 6) {
                 ChipStack()
                 Text(center.potTotal ?? language.text("팟", "Pot"))
-                    .font(center.potTotal == nil ? GT.semibold(13) : GT.title(14))
+                    .font(center.potTotal == nil ? GT.semibold(13) : GT.title(teachesFromTheTable ? 17 : 14))
                     .monospacedDigit()
                     .foregroundStyle(GT.onTable)
                     .lineLimit(freeVisuals == nil ? 1 : 2)
@@ -556,11 +573,11 @@ struct TableSurface: View {
                 ?? language.text("가운데 칩. 팟 총액은 아직 숨겨져 있어요",
                                  "Center chips. The pot total is hidden for now"))
             .accessibilityIdentifier("table-pot")
-            if teachesFromTheTable {
+            if teachesFromTheTable, !center.isSettled {
                 Text(center.lastAction ?? " ")
-                    .font(GT.body(13)).foregroundStyle(GT.onTable)
+                    .font(GT.body(14)).foregroundStyle(GT.onTable)
                     .lineLimit(2).multilineTextAlignment(.center)
-                    .frame(minHeight: statusLineHeight)
+                    .frame(minHeight: lastActionHeight)
                     .accessibilityIdentifier("table-last-action")
             }
         }
@@ -604,6 +621,19 @@ struct TableSurface: View {
         }
     }
 
+    /// A travelling card is already the size of the place it belongs to, so it never
+    /// changes size as it lands.
+    private func travelSize(_ flight: FreeTableFlight) -> CGFloat {
+        for anchor in [flight.to, flight.from] {
+            switch anchor {
+            case .board: return boardHeight
+            case let .hole(seat, _): return seat == 0 ? heroCardSize : otherCardSize
+            case .pot, .seat, .street: continue
+            }
+        }
+        return otherCardSize
+    }
+
     @ViewBuilder private var freeFlights: some View {
         if let visuals = freeVisuals, !reduceMotion {
             GeometryReader { proxy in
@@ -614,7 +644,7 @@ struct TableSurface: View {
                     let eased = flight.cargo == .dealer ? t : t * t * (3 - 2 * t)
                     Group {
                         switch flight.cargo {
-                        case .card: PlayingCardView(card: Card(rank: 2, suit: 0), size: 36, faceDown: true)
+                        case .card: PlayingCardView(card: Card(rank: 2, suit: 0), size: travelSize(flight), faceDown: true)
                         case .dealer: DealerDisc()
                         case let .chips(amount):
                             VStack(spacing: 1) {
@@ -642,6 +672,7 @@ private struct RevealOnTap: ViewModifier {
 
 private struct FreeWinnerCardModifier: ViewModifier {
     let card: Card?
+    let size: CGFloat
     let visuals: FreeTableVisuals
     let reduceMotion: Bool
     func body(content: Content) -> some View {
@@ -649,7 +680,10 @@ private struct FreeWinnerCardModifier: ViewModifier {
         content
             .opacity(visuals.winnerCards.isEmpty || wins ? 1 : 0.45)
             .overlay {
-                if wins { RoundedRectangle(cornerRadius: 3).strokeBorder(GT.tableSeatActive, lineWidth: 1.5) }
+                if wins {
+                    RoundedRectangle(cornerRadius: PlayingCardView.cornerRadius(for: size))
+                        .strokeBorder(GT.tableSeatActive, lineWidth: 1.5)
+                }
             }
             .offset(y: wins && !reduceMotion ? -5 * visuals.winnerProgress : 0)
     }
@@ -675,9 +709,10 @@ private struct SeatCentersKey: PreferenceKey {
 struct TableCard: View {
     static let height: CGFloat = 36
     let card: Card
+    var size = Self.height
 
     var body: some View {
-        PlayingCardView(card: card, size: Self.height)
+        PlayingCardView(card: card, size: size)
             .shadow(color: .black.opacity(0.35), radius: 1, y: 1)
     }
 }

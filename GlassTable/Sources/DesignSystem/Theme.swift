@@ -274,16 +274,21 @@ enum GTBand {
 }
 
 /// App backdrop. The subtle spade keeps the Glass Table identity in both appearances
-/// without turning the entire interface into a green poker table.
+/// without turning the entire interface into a green poker table. The practice table
+/// leaves it out: the dock covers all but its edges there.
 struct FeltBackground: View {
+    var showsMark = true
+
     var body: some View {
         ZStack(alignment: .bottomTrailing) {
             GT.felt
-            Image(systemName: "suit.spade.fill")
-                .font(.system(size: 300))
-                .foregroundStyle(GT.onFelt.opacity(0.035))
-                .rotationEffect(.degrees(-12))
-                .offset(x: 60, y: 70)
+            if showsMark {
+                Image(systemName: "suit.spade.fill")
+                    .font(.system(size: 300))
+                    .foregroundStyle(GT.onFelt.opacity(0.035))
+                    .rotationEffect(.degrees(-12))
+                    .offset(x: 60, y: 70)
+            }
         }
         .ignoresSafeArea()
         .accessibilityHidden(true)
