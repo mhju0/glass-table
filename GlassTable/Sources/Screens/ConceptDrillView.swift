@@ -1418,7 +1418,7 @@ private struct EquitySenseDrill: View {
                                        "At showdown, what percentage is your wins plus your share of ties?"))
                         .font(GT.title(GT.Typography.questionSize)).foregroundStyle(GT.ink)
                     Text(language.text("이기면 100%, 둘이 비기면 50%, 지면 0%로 계산해요.",
-                                       "A win counts as 100%, a two-player tie as 50%, and a loss as 0%."))
+                                       "A win is 100%, a two-player tie 50%, a loss 0%."))
                         .font(GT.body(14)).foregroundStyle(GT.inkSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                     if simple {
@@ -1588,7 +1588,7 @@ private struct CountDrill: View {
             } else {
                 VStack(alignment: .leading, spacing: 12) {
                     Text(kind == .outs
-                        ? language.text("리버에 나를 이기게 해주는 카드는 몇 장인가요?",
+                        ? language.text("내가 이기는 리버 카드는 몇 장인가요?",
                                         "How many river cards make you win?")
                         : simple
                         ? language.text("상대가 이 패를 들 수 있는 두 장 조합(콤보)은 몇 가지인가요?",

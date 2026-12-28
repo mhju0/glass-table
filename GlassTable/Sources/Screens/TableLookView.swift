@@ -22,8 +22,8 @@ struct TableLookView: View {
                     Text(language.text("테이블 꾸미기", "Table look")).font(GT.title(30)).foregroundStyle(GT.onFelt)
                         .accessibilityAddTraits(.isHeader)
                         .fixedSize(horizontal: false, vertical: true)
-                    Text(language.text("펠트는 연습으로 쌓은 기록으로 열려요. 조건은 처음부터 보여요.",
-                                       "Felts open from the practice you have recorded. Every condition is shown from the start."))
+                    Text(language.text("연습 기록이 쌓이면 새 펠트가 열려요.",
+                                       "New felts open as your practice adds up."))
                         .font(GT.body(14)).foregroundStyle(GT.onFeltSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -31,8 +31,8 @@ struct TableLookView: View {
                 VStack(spacing: 10) {
                     ForEach(TableFelt.allCases, id: \.self) { felt in row(felt) }
                 }
-                Text(language.text("뒷면은 고른 펠트의 짙은 색을 따라가요. 카드 앞면은 바뀌지 않아요.",
-                                   "The card back follows the felt's dark shade. Card faces never change."))
+                Text(language.text("카드 뒷면은 펠트 색을 따라가요. 앞면은 그대로예요.",
+                                   "Card backs follow the felt. Card faces never change."))
                     .font(GT.body(13)).foregroundStyle(GT.onFeltSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }

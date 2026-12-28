@@ -67,10 +67,10 @@ public enum TableFelt: String, CaseIterable, Sendable {
     public func requirement(in language: LearningLanguage) -> String {
         switch condition {
         case .fromStart: language.text("처음부터 쓸 수 있어요", "Open from the start")
-        case .finishedUnitOne: language.text("1단원을 마치면 열려요", "Opens when you finish Unit 1")
+        case .finishedUnitOne: language.text("1단원을 마치면 열려요", "Opens after Unit 1")
         case .strongSkills(let count):
-            language.text("기술 \(count)개가 능숙 이상이면 열려요", "Opens when \(count) skills reach Strong")
-        case .finishedCoreCourse: language.text("핵심 과정을 모두 마치면 열려요", "Opens when you finish the core lessons")
+            language.text("기술 \(count)개가 능숙 이상이면 열려요", "Opens with \(count) skills at Strong")
+        case .finishedCoreCourse: language.text("핵심 과정을 모두 마치면 열려요", "Opens after all core lessons")
         }
     }
 

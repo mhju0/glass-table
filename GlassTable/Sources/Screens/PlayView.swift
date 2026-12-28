@@ -112,7 +112,7 @@ struct PlayView: View {
                 if let table, !table.isGameOver {
                     sectionHeader(language.text("새 테이블 시작", "Start a new table"))
                     row(title: language.text("새 테이블 만들기", "Set up a new table"),
-                        detail: language.text("시작하기 전까지 하던 게임을 이어갈 수 있어요.",
+                        detail: language.text("지금 하던 게임은 새 테이블을 시작하기 전까지 그대로 남아 있어요.",
                                               "Your current game stays available until the new table starts."),
                         id: "play-new-setup", open: { startNewTable(quick: table.handLimit != nil) }) {
                         PlayGlyph(kind: .quick)
@@ -123,13 +123,13 @@ struct PlayView: View {
                     sectionHeader(table?.isGameOver == true ? language.text("새 테이블 시작", "Start a new table")
                                                            : language.text("다른 방법", "Other ways to play"))
                     row(title: language.text("긴 테이블", "Long table"),
-                        detail: language.text("각자 100칩. 그만할 때까지 계속해요. 선택은 채점하지 않아요.",
+                        detail: language.text("각자 100칩. 그만할 때까지 계속해요. 여기서는 선택을 채점하지 않아요.",
                                               "100 chips each. Play until you stop. Choices aren't graded."),
                         id: "play-long", open: { startNewTable(quick: false, prefills: false) }) { PlayGlyph(kind: .long) }
                         .disabled(model.saveError != nil)
                 }
                 row(title: language.text("1:1 채점 연습", "Graded 1:1 practice"),
-                    detail: language.text("선택마다 평가를 받아요. 레슨 기록과는 따로 세요.",
+                    detail: language.text("선택할 때마다 바로 평가를 받아요. 기록은 레슨 진도와 따로 남아요.",
                                           "Get feedback on each choice. Kept apart from lesson progress."),
                     id: "play-graded", open: { showGraded = true }) { PlayGlyph(kind: .graded) }
                 if !savedGames.isEmpty {
@@ -664,14 +664,14 @@ struct PlayTableGuideList: View {
         [
             ("person.crop.square", language.text("내 카드", "Your cards"),
              language.text(dynamicTypeSize.isAccessibilitySize
-                ? "크림색 자리가 나예요. 내 카드 두 장은 나만 볼 수 있고, 상대는 못 봐요."
-                : "오른쪽 아래 크림색 자리가 나예요. 내 카드 두 장은 나만 볼 수 있고, 상대는 못 봐요.",
+                ? "크림색 자리가 나예요. 내 카드 두 장은 상대에게 보이지 않아요."
+                : "오른쪽 아래 크림색 자리가 나예요. 내 카드 두 장은 상대에게 보이지 않아요.",
                 dynamicTypeSize.isAccessibilitySize
-                ? "The cream seat is yours. Only you can see your two cards; others can't."
-                : "The cream seat at the bottom right is yours. Only you can see your two cards; others can't.")),
+                ? "The cream seat is yours. Only you see your cards."
+                : "The cream seat at the bottom right is yours. Only you see your cards.")),
             ("rectangle.on.rectangle", language.text("상대 카드", "Opponents' cards"),
-             language.text("상대 카드는 뒤집혀 있어요. 끝까지 간 핸드는 끝날 때 공개돼요.",
-                           "Opponents' cards stay face down. Hands that reach a showdown are shown at the end.")),
+             language.text("상대 카드는 뒤집혀 있어요. 끝까지 간 핸드만 마지막에 카드를 공개해요.",
+                           "Opponents' cards stay face down. You see them only at a showdown.")),
             ("square.grid.3x1.below.line.grid.1x2", language.text("공용 카드", "Shared cards"),
              language.text("가운데 카드는 모두가 함께 써요. 세 장, 한 장, 다시 한 장 순서로 펼쳐져요.",
                            "Everyone uses the middle cards. They come out three, one, one.")),
@@ -679,20 +679,20 @@ struct PlayTableGuideList: View {
              language.text("가운데 숫자는 이번 핸드에 모인 칩이에요. 이긴 사람이 모두 가져가요.",
                            "The middle number is every chip bet this hand. The winner takes it.")),
             ("hand.point.right", language.text("차례", "Whose turn"),
-             language.text("밝게 표시된 자리가 행동할 차례예요. 컴퓨터는 한 명씩 차례로 움직이고, 내 차례가 오면 버튼이 열려요.",
-                           "The highlighted seat acts next. Computers move one at a time; your buttons open when the turn reaches you.")),
+             language.text("밝게 표시된 자리가 행동할 차례예요. 컴퓨터는 한 명씩 차례로 움직이고, 내 차례가 되면 버튼을 누를 수 있어요.",
+                           "The highlighted seat acts next. Computers move one at a time, and the buttons open on your turn.")),
             ("arrow.up.arrow.down", language.text("행동의 가격", "What each action costs"),
              language.text("폴드는 무료로 핸드를 떠나요. 콜은 버튼에 적힌 칩을 내고, 레이즈는 가격을 더 올려요.",
-                           "Folding leaves the hand for free. Calling pays the chips on the button; raising sets a higher price.")),
+                           "Folding is free. Calling pays the chips shown. Raising sets a higher price.")),
             ("circle.fill", language.text("자리 옆 칩", "Chips beside a seat"),
              language.text("자리 옆 작은 칩과 숫자는 그 사람이 이번 베팅에서 이미 낸 칩이에요. 처음 두 사람은 카드를 받기 전에 1칩, 2칩(블라인드)을 내요.",
-                           "The small chip and number beside a seat are what that player has put in this round. The first two players post 1 and 2 chips (the blinds) before the cards.")),
+                           "The number by a seat is that player's bet this round. Two players post 1 and 2 chips (the blinds) before the cards.")),
             ("minus", language.text("버튼 아래 색", "Colour under each button"),
              language.text("회색은 포기, 주황은 그대로 따라가기, 초록은 금액을 올리는 선택이에요.",
-                           "Grey gives up, amber stays in for the same price, green raises the price.")),
+                           "Grey gives up, amber stays in at the same price, green raises it.")),
             ("lightbulb", language.text("힌트", "Hint"),
-             language.text("힌트는 필요할 때만 열어요. 초보자 차트가 고를 행동과 콜 가격을 보여 주고, ‘왜?’를 누르면 계산이 나와요.",
-                           "Open Hint only when you want it. It shows the beginner chart's pick and the price to call; Why? shows the math.")),
+             language.text("힌트는 필요할 때만 열어요. 초보자 차트가 고를 행동과 콜 가격을 보여 주고, ‘왜?’를 누르면 계산 과정도 볼 수 있어요.",
+                           "Open Hint only when you want it. It shows the beginner chart's pick and the call price. Tap Why? for the math.")),
         ]
     }
 
