@@ -162,7 +162,7 @@ final class ChartFirstUseFlowTests: XCTestCase {
             XCTAssertTrue(question.waitForExistence(timeout: 15))
             reach(question, app: app)
             XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@",
-                korean ? "둘이 비기면 50%" : "two-player tie as 50%")).firstMatch.exists)
+                korean ? "둘이 비기면 50%" : "two-player tie 50%")).firstMatch.exists)
             app.terminate()
         }
     }
