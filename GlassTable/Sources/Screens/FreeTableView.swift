@@ -674,10 +674,11 @@ struct FreeTableView: View {
     @ViewBuilder
     private func dockSizingTemplates(_ table: PracticeTableState) -> some View {
         if !isReplaying(table), table.review != nil {
-            // The result body scrolls, so it has no natural height to measure live.
+            // This body scrolls, so it has no natural height to measure live.
             VStack(alignment: .leading, spacing: 12) {
                 statusRow(table)
-                if let review = table.review { result(review, table: table) }
+                if restHandID == table.handID { restCard(table) }
+                else if let review = table.review { result(review, table: table) }
             }
         } else {
             controls(table, minimumHeight: 0)

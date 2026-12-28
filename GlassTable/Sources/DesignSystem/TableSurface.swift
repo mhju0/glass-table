@@ -308,7 +308,8 @@ struct TableSurface: View {
                 .font(seat.tone == .action ? GT.semibold(13) : GT.body(13))
                 .foregroundStyle(seat.tone == .action ? actionInk : secondary)
                 .fixedSize(horizontal: false, vertical: true)
-                .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+                // A finished hand's name and chips take two lines at larger text sizes.
+                .lineLimit(typeSize.isAccessibilitySize ? nil : center.isSettled ? 2 : 1)
                 .frame(minHeight: statusLineHeight, alignment: .topLeading)
                 .scaleEffect(reduceMotion ? 1 : 1 + 0.12 * sin(.pi * (freeVisuals?.checkProgress[Int(seat.id.replacingOccurrences(of: "practice-", with: "")) ?? -1] ?? 0)))
                 .id(seat.status)

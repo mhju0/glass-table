@@ -30,6 +30,9 @@ final class PlayListTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["free-rest-summary"].label.hasPrefix("이 테이블에서 핸드 20개"))
         XCTAssertTrue(app.buttons["free-rest-continue"].exists)
         XCTAssertFalse(app.buttons["free-next-hand"].exists, "The rest card stands in for Next hand")
+        // The panel is sized to this card, so neither action needs a scroll.
+        let body = app.scrollViews["free-rest-body"].frame, stop = app.buttons["free-rest-stop"].frame
+        XCTAssertLessThanOrEqual(stop.maxY, body.maxY + 1, "Stop here is cut off: \(stop) in \(body)")
         app.buttons["free-rest-stop"].tap()
         XCTAssertTrue(app.buttons["play-continue"].waitForExistence(timeout: 10) || app.buttons["play-quick"].exists)
     }
