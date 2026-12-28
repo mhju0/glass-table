@@ -47,6 +47,9 @@ struct TableCenter {
     /// The hand is over: nothing is left to bet, so the middle gives up the action line and
     /// the room for wagers, and the whole table still fits above the result (D85).
     var isSettled = false
+    /// The pot is paid out and no new hand has begun, at every text size. A seat without
+    /// chips has lost them then; it is not all in.
+    var isPaidOut = false
 }
 
 /// A part of the table a guide can point at.
@@ -435,8 +438,7 @@ struct TableSurface: View {
     @ViewBuilder
     private func stackLabel(_ seat: TableSeat, ink: Color) -> some View {
         if let stack = seat.stack {
-            // Once the pot is paid out, a seat without chips has lost them.
-            let isAllIn = stack == 0 && !center.isSettled
+            let isAllIn = stack == 0 && !center.isPaidOut
             HStack(spacing: 3) {
                 Image(systemName: "circle.fill").font(.system(size: 7))
                 Text(isAllIn ? language.text("올인", "All in") : "\(stack)")

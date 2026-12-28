@@ -59,6 +59,8 @@ on the App Store since 2026-11-19; dated entries below describe the app as it wa
 - The amber button at the end of a scrolling panel shows its whole lower edge.
 - At the largest text sizes the result and the rest card flash their scroll bar once, because
   their buttons can start below the edge of the panel.
+- A seat that lost its last chips shows 0 until the next hand gives it new ones. It used to
+  say "All in" after the hand was over.
 - After a hand, the table shows the size of the pot that was won. It used to count down to
   "Main pot · 0, Total 0".
 - "Pot breakdown" is offered after a hand with side pots, a split or an uneven all-in. It

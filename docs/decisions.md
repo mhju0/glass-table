@@ -1644,7 +1644,8 @@ the learner's own cards at the moment they mattered most. Below the accessibilit
   the seats mostly repeat, and then scrolls, opening on the shared cards, the pot and the
   learner's own cards. A finished hand asks for the same room as the turn before it, so the
   table does not change layout, and the cards do not move, at the result.
-- A seat that lost its last chips shows 0. "올인" is an action, and the hand is over.
+- A seat that lost its last chips shows 0 until it is refilled, at every text size. "올인" is
+  an action, and the hand is over.
 - A call or raise states its price in the button's line, "콜 2칩". The pot and price are no
   longer repeated above the buttons; VoiceOver still reads both there.
 - The one card back (D77) gains the cream margin of a real deck, so face-down cards read as

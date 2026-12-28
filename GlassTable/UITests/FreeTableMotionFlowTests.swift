@@ -173,6 +173,12 @@ final class FreeTableMotionFlowTests: XCTestCase {
         assertSettledMoney(app, stacks: "[400, 0, 0, 0]")
         capture(app, "award-resume-settled")
         app.buttons["free-next-hand"].tap()
+        // Three seats have just lost their last chips. Between the hands they are empty, not all in.
+        for seat in 1...3 {
+            let label = app.otherElements["practice-\(seat)"].label
+            XCTAssertFalse(label.localizedCaseInsensitiveContains("all in"), label)
+        }
+        capture(app, "next-hand-clear")
         wait(app, prefix: "finished", timeout: 60)
         XCTAssertFalse(app.buttons["free-next-hand"].exists)
         capture(app, "next-hand-clear-refill-dealer-and-deal")

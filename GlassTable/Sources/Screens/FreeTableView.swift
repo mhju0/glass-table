@@ -457,12 +457,14 @@ struct FreeTableView: View {
         let shownPot = isPaid ? pots.reduce(0) { $0 + $1.amount } : pot
         let potText = sidePotText ?? language.text("팟 \(shownPot)칩", "Pot \(shownPot)")
         let potSpoken = sidePotText ?? language.text("팟 \(shownPot)칩", "Pot, \(DrillTerms.count(shownPot, " chips"))")
+        let betweenHands: Bool = projection?.isBetweenHands ?? false
         return TableSurface(
             seats: (0..<table.seatCount).map { seat($0, table: table, frame: frame) },
             center: TableCenter(board: board.compactMap(Card.init), reservesBoard: true,
                                 potTotal: potText, potSpoken: potSpoken,
                                 lastAction: frame.settled ? nil : latestAction(table),
-                                isSettled: frame.settled && showsResult(table)),
+                                isSettled: frame.settled && showsResult(table),
+                                isPaidOut: frame.settled || betweenHands),
             freeVisuals: visuals,
             freeReduceMotion: reduceMotion,
             freeHoles: (projection?.transitioning == true ? projection!.visibleHole : table.review?.holeCards ?? [table.learnerHole]).map(\.highCardFirst),
@@ -528,7 +530,7 @@ struct FreeTableView: View {
             status = result
         } else if thinkingSeat == seat {
             status = language.text("생각 중…", "Thinking…")
-        } else if frame.stacks[seat] == 0, !frame.folded[seat] {
+        } else if frame.stacks[seat] == 0, !frame.folded[seat], projection?.isBetweenHands != true {
             let amount = replayPlan?.allInAmount(seat: seat, after: shownCount(table)) ?? frame.streetCommitted[seat]
             status = amount > 0 ? language.text("올인 \(amount)", "All in \(amount)") : language.text("올인", "All in")
         } else if frame.folded[seat] {

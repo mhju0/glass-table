@@ -52,6 +52,8 @@ struct FreeTableReplayProjection {
     var visibleHole: [[String]] = []
     var visibleBoard: [String] = []
     var transitioning = false
+    /// The last hand is being cleared away or its empty stacks refilled: nobody is all in.
+    var isBetweenHands = false
     var heroExposed: Bool { !transitioning && visuals.exposed.contains(0) }
 }
 
@@ -256,6 +258,7 @@ struct FreeTableReplayPlan {
         p.returned = [:]
         p.refilling = [:]
         p.oddAward = []
+        p.isBetweenHands = false
         func flight(_ id: String, _ from: FreeTableFlight.Anchor, _ to: FreeTableFlight.Anchor, _ cargo: FreeTableFlight.Cargo, _ fraction: Double) {
             if !reduced, fraction < 1 {
                 p.visuals.flights.append(FreeTableFlight(id: id, from: from, to: to, cargo: cargo, progress: max(0, fraction)))
@@ -267,8 +270,11 @@ struct FreeTableReplayPlan {
             guard let previous else { break }
             if !complete {
                 p.transitioning = true
+                p.isBetweenHands = true
                 p.frame = previous.frame(after: previous.replaySteps.count)
                 p.frame.settled = false
+                // The result named the hands. The actions before it do not come back.
+                p.frame.lastEvent = Array(repeating: nil, count: table.seatCount)
                 p.frame.streetCommitted = Array(repeating: 0, count: table.seatCount)
                 p.visibleBoard = previous.review?.board ?? []; p.frame.boardCount = p.visibleBoard.count
                 p.visibleHole = previous.review?.holeCards ?? []
@@ -282,6 +288,7 @@ struct FreeTableReplayPlan {
                 }
             }
         case let .refill(seats):
+            p.isBetweenHands = !complete
             for seat in seats { p.frame.stacks[seat] = Int(Double(table.startingStack) * progress); if !complete { p.refilling[seat] = p.frame.stacks[seat] } }
         case .dealer:
             if !complete, let previous { p.visuals.dealerMoving = true; flight("dealer", .seat(previous.dealer), .seat(table.dealer), .dealer,
