@@ -23,6 +23,13 @@ final class PlayListTests: XCTestCase {
     func testKOQuickStartDealsAtOnceAndASeatTapRevealsItsStyle() { quickStart("ko") }
     /// D79: the long table offers a place to stop after every twentieth hand.
     func testRestCardOffersToKeepPlayingOrStop() {
+        let result = launch("ko", ax: false, ["GT_TEST_STORE_ID": UUID().uuidString, "GT_TEST_FIRST_LESSON": "0",
+            "GT_DEMO_TAB": "play", "GT_DEMO_PRACTICE": "1", "GT_DEMO_FREE_PHASE": "result"])
+        let next = result.buttons["free-next-hand"]
+        XCTAssertTrue(next.waitForExistence(timeout: 20))
+        next.waitForStableFrame()
+        let nextHand = next.frame, resultPanel = result.descendants(matching: .any)["free-dock"].frame
+        result.terminate()
         let app = launch("ko", ax: false, ["GT_TEST_STORE_ID": UUID().uuidString, "GT_TEST_FIRST_LESSON": "0",
             "GT_DEMO_TAB": "play", "GT_DEMO_PRACTICE": "1", "GT_DEMO_FREE_PHASE": "rest"])
         XCTAssertTrue(app.staticTexts["free-rest-title"].waitForExistence(timeout: 20))
@@ -37,6 +44,9 @@ final class PlayListTests: XCTestCase {
         let keepPlaying = app.buttons["free-rest-continue"].frame
         XCTAssertEqual(stop.midY, keepPlaying.midY, accuracy: 0.5)
         XCTAssertLessThan(stop.maxX, keepPlaying.minX)
+        XCTAssertEqual(keepPlaying.minY, nextHand.minY, accuracy: 1)
+        XCTAssertEqual(app.descendants(matching: .any)["free-dock"].frame.height, resultPanel.height, accuracy: 1,
+                       "The rest card must not cover more of the table than the result it follows")
         app.buttons["free-rest-stop"].tap()
         XCTAssertTrue(app.buttons["play-continue"].waitForExistence(timeout: 10) || app.buttons["play-quick"].exists)
     }

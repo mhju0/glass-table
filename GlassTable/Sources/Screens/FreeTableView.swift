@@ -1312,10 +1312,13 @@ struct FreeTableView: View {
             closeTable()
         }
         .accessibilityIdentifier("free-rest-stop")
-        return VStack(alignment: .leading, spacing: 12) {
+        return VStack(alignment: .leading, spacing: typeSize.isAccessibilitySize ? 12 : 8) {
             Text(line).font(GT.body(15)).foregroundStyle(GT.inkSecondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("free-rest-summary")
+                // One line or two, the text takes the 44 points the result's links had, so
+                // the buttons stay where they were.
+                .frame(minHeight: typeSize.isAccessibilitySize ? nil : 36, alignment: .topLeading)
             if typeSize.isAccessibilitySize {
                 VStack(spacing: 10) { keepPlaying; stop }
             } else {
