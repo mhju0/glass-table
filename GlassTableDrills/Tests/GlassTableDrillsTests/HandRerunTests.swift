@@ -164,6 +164,9 @@ struct HandRerunTests {
         let lone = rerun(.everyWay, wins: 43, losses: 1, actual: .loss, rivers: true)
         #expect(lone.placement(in: .korean) == "진 건 이번 판뿐이에요.")
         #expect(lone.placement(in: .english) == "This hand was the only loss.")
+        #expect(rerun(.everyWay, wins: 1, losses: 989, actual: .loss).headline(in: .english) == "You win once out of 990.")
+        #expect(rerun(.sample, wins: 1, losses: 999, actual: .win).headline(in: .english) == "You win once out of 1,000.")
+        #expect(rerun(.sample, wins: 1, losses: 999, actual: .win).headline(in: .korean) == "1,000번 중 1번 이겨요.")
 
         let certain = rerun(.everyWay, wins: 44, losses: 0, actual: .win, rivers: true)
         #expect(certain.headline(in: .korean) == "어떤 카드가 나와도 이겨요.")

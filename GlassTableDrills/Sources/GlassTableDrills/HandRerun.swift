@@ -215,9 +215,10 @@ public struct HandRerun: Equatable, Sendable {
         if !rivers.isEmpty {
             return language.text("\(all)장 중 \(won)장에서 이겨요.", "You win on \(won) of \(all) rivers.")
         }
+        let english = wins == 1 ? "You win once out of \(all)." : "You win \(won) times out of \(all)."
         return switch coverage {
-        case .everyWay: language.text("\(all)가지 중 \(won)가지에서 이겨요.", "You win \(won) times out of \(all).")
-        case .sample: language.text("\(all)번 중 \(won)번 이겨요.", "You win \(won) times out of \(all).")
+        case .everyWay: language.text("\(all)가지 중 \(won)가지에서 이겨요.", english)
+        case .sample: language.text("\(all)번 중 \(won)번 이겨요.", english)
         }
     }
 

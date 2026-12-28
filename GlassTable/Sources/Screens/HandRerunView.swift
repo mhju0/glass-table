@@ -55,6 +55,14 @@ struct HandRerunView: View {
         .gtChrome(leading: { ChromeButton.close(onClose).accessibilityIdentifier("rerun-close") })
         .gtSheetSurface()
         .task { await count() }
+        // Read after the control's own "selected", which would cut it off. The id is the street
+        // whose result is on screen, so choosing another street cancels this one.
+        .task(id: reruns[street]?.street) {
+            guard hasSwitched, let rerun = reruns[street],
+                  (try? await Task.sleep(for: .milliseconds(700))) != nil else { return }
+            AccessibilityNotification.Announcement(
+                "\(rerun.headline(in: language)) \(rerun.placement(in: language))").post()
+        }
     }
 
     // MARK: Choosing where to start
@@ -71,13 +79,6 @@ struct HandRerunView: View {
         guard next != street else { return }
         hasSwitched = true
         street = next
-        guard let rerun = reruns[next] else { return }
-        // Read after the control's own "selected", which would cut an immediate announcement off.
-        let spoken = "\(rerun.headline(in: language)) \(rerun.placement(in: language))"
-        Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(700))
-            AccessibilityNotification.Announcement(spoken).post()
-        }
     }
 
     /// Up to 3,000 deals, counted off the main actor. The street on screen comes first.
