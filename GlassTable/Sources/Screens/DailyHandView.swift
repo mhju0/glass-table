@@ -26,12 +26,13 @@ struct DailyHandView: View {
                         noteIdentifier: "daily-hand-tomorrow", buttonIdentifier: "daily-hand-finish")
     }
 
-    /// "12월 10일" / "Dec 10", from the day's own text so no time zone can shift it.
+    /// "12월 10일" / "Dec 10", from the day's own text so no time zone can shift it. The two
+    /// parts stay on one line.
     private var dateText: String {
         let parts = day.raw.split(separator: "-").compactMap { Int($0) }
         guard parts.count == 3, (1...12).contains(parts[1]) else { return day.raw }
         let months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-        return language.text("\(parts[1])월 \(parts[2])일", "\(months[parts[1] - 1]) \(parts[2])")
+        return language.text("\(parts[1])월\u{00A0}\(parts[2])일", "\(months[parts[1] - 1])\u{00A0}\(parts[2])")
     }
 
     var body: some View {
