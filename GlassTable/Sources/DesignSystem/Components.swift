@@ -7,7 +7,7 @@ import GlassTableDrills
 /// Immediate press feedback. Raised action faces press into their edge.
 struct GTPress: ButtonStyle {
     /// How far a raised button's edge hangs below its frame.
-    static let edgeDepth: CGFloat = 3
+    nonisolated static let edgeDepth: CGFloat = 3
     var pressedScale: CGFloat = 0.98
     var raised = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
