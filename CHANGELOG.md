@@ -59,9 +59,6 @@ on the App Store since 2026-11-19; dated entries below describe the app as it wa
 - A seat that folded says so for the rest of the hand, on screen and to VoiceOver. The next
   street used to put its style back.
 - The amber button at the end of a scrolling panel shows its whole lower edge.
-- At the largest text sizes the result, the rest card, an open hint and Raise show their
-  scroll bar for a moment, because their buttons can start below the edge of the panel.
-  Build 44 asked for it while the panel was still growing, so it did not appear there.
 - A seat that lost its last chips shows 0 until the next hand gives it new ones. It used to
   say "All in" after the hand was over.
 - After a hand, the table shows the size of the pot that was won. It used to count down to
@@ -80,6 +77,13 @@ on the App Store since 2026-11-19; dated entries below describe the app as it wa
   like 0%.
 - An empty lesson track in Progress looks empty. The rules in Records run the full width in
   Korean too.
+
+### Fixed after build 44 (2026-12-28)
+- At the largest text sizes the result, the rest card, an open hint and Raise show their
+  scroll bar for a moment, because their buttons can start below the edge of the panel.
+  Build 44 asked for it while the panel was still growing, so it did not appear.
+- The table's title no longer splits "20번째" over two lines on a small iPhone with the
+  largest Korean text.
 
 ## [1.0] - on the App Store since 2026-11-19
 
