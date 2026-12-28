@@ -682,7 +682,7 @@ struct PlayTableGuideList: View {
              language.text("밝게 표시된 자리가 행동할 차례예요. 컴퓨터는 한 명씩 차례로 움직이고, 내 차례가 되면 버튼을 누를 수 있어요.",
                            "The highlighted seat acts next. Computers move one at a time, and the buttons open on your turn.")),
             ("arrow.up.arrow.down", language.text("행동의 가격", "What each action costs"),
-             language.text("폴드는 무료로 핸드를 떠나요. 콜은 버튼에 적힌 칩을 내고, 레이즈는 가격을 더 올려요.",
+             language.text("폴드하면 칩을 더 내지 않아요. 콜은 버튼에 적힌 칩을 내고, 레이즈는 가격을 더 올려요.",
                            "Folding is free. Calling pays the chips shown. Raising sets a higher price.")),
             ("circle.fill", language.text("자리 옆 칩", "Chips beside a seat"),
              language.text("자리 옆 작은 칩과 숫자는 그 사람이 이번 베팅에서 이미 낸 칩이에요. 처음 두 사람은 카드를 받기 전에 1칩, 2칩(블라인드)을 내요.",
