@@ -2032,9 +2032,9 @@ enum FreeTableWords {
                 : language.text("팟을 나눴어요", "Split pot")
         }
         return switch (mine == 0, pots[mine].count == 1) {
-        case (true, true): language.text("메인 팟을 이겼어요", "Won the main pot")
+        case (true, true): language.text("메인 팟을 가져갔어요", "Won the main pot")
         case (true, false): language.text("메인 팟을 나눴어요", "Split the main pot")
-        case (false, true): language.text("사이드 팟을 이겼어요", "Won a side pot")
+        case (false, true): language.text("사이드 팟을 가져갔어요", "Won a side pot")
         case (false, false): language.text("사이드 팟을 나눴어요", "Split a side pot")
         }
     }

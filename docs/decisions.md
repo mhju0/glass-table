@@ -1615,8 +1615,8 @@ the learner's own cards at the moment they mattered most. Below the accessibilit
   headline too long for its line gives way to the plain result.
 - A pot split because nobody could improve on the board says so: "공용 카드로 팟을 나눴어요".
 - When several players are paid (2% of 20,904 simulated hands), a line without a name claims
-  only the learner's part: "메인 팟을 이겼어요", "사이드 팟을 나눴어요". A pot the learner had
-  no part of names its winners: "토마스와 마이클이 팟을 나눴어요".
+  only the learner's part: "메인 팟을 가져갔어요", "사이드 팟을 나눴어요". When the learner took
+  none of the pots, it names the winners: "토마스와 마이클이 팟을 나눴어요".
 - A hand that ended in folds says who folded: "모두 폴드해서 토마스가 이겼어요". It used to say
   "폴드로 이겼어요", which reads as if the winner had folded, and a fold never wins.
 - The cards lit at the table are the five the hand review counts. A hole card that only

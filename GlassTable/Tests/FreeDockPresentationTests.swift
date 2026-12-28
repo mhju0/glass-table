@@ -57,9 +57,9 @@ struct FreeDockPresentationTests {
         ([[1, 2]], "토마스와 마이클이 팟을 나눴어요", "Tom and Mike split the pot"),
         ([[1, 2, 3]], "토마스, 마이클, 알렉스가 팟을 나눴어요", "Tom, Mike and Alex split the pot"),
         ([[3], [2]], "마이클과 알렉스가 이겼어요", "Mike and Alex win"),
-        ([[0], [1, 2]], "메인 팟을 이겼어요", "Won the main pot"),
+        ([[0], [1, 2]], "메인 팟을 가져갔어요", "Won the main pot"),
         ([[0, 1], [1]], "메인 팟을 나눴어요", "Split the main pot"),
-        ([[3], [0]], "사이드 팟을 이겼어요", "Won a side pot"),
+        ([[3], [0]], "사이드 팟을 가져갔어요", "Won a side pot"),
         ([[3], [0, 1]], "사이드 팟을 나눴어요", "Split a side pot"),
     ]
 

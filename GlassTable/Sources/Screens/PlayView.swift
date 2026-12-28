@@ -670,7 +670,7 @@ struct PlayTableGuideList: View {
                 ? "The cream seat is yours. Only you see your cards."
                 : "The cream seat at the bottom right is yours. Only you see your cards.")),
             ("rectangle.on.rectangle", language.text("상대 카드", "Opponents' cards"),
-             language.text("상대 카드는 뒤집혀 있어요. 끝까지 간 핸드는 마지막에 카드를 공개해요.",
+             language.text("상대 카드는 뒤집혀 있어요. 여럿이 끝까지 남으면 카드를 펼쳐 비교해요.",
                            "Opponents' cards stay face down. They turn over at a showdown.")),
             ("square.grid.3x1.below.line.grid.1x2", language.text("공용 카드", "Shared cards"),
              language.text("가운데 카드는 모두가 함께 써요. 세 장, 한 장, 다시 한 장 순서로 펼쳐져요.",
