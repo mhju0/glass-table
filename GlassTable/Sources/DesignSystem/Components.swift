@@ -231,13 +231,19 @@ struct ThreeRegionCardTable: View {
     var sideBySide = false
     @Environment(\.dynamicTypeSize) private var typeSize
 
+    /// An iPhone SE is 667 pt tall: with three rows its answer panel hides the learner's
+    /// cards or the price below them, so a short screen always shares the first row.
+    private var sharesRow: Bool {
+        (sideBySide || UIScreen.main.bounds.height < 700) && !typeSize.isAccessibilitySize
+    }
+
     var body: some View {
         let opponentRegion = region(opponentTitle == "상대 카드" ? language.text("상대 카드", "Opponent's cards") : opponentTitle,
                                     cards: opponent.sorted(by: BeatScript.byRank))
         let heroRegion = region(heroTitle == "내 카드" ? language.text("내 카드", "My cards") : heroTitle,
                                 cards: hero.sorted(by: BeatScript.byRank))
         return VStack(spacing: 0) {
-            if sideBySide && !typeSize.isAccessibilitySize {
+            if sharesRow {
                 HStack(alignment: .top, spacing: 12) { heroRegion; opponentRegion }
                 boundary
                 region(language.text("공용 카드", "Shared cards"), cards: board)

@@ -33,6 +33,8 @@ on the App Store since 2026-11-19; dated entries below describe the app as it wa
 - Bets that have been paid out no longer stay in front of their seats at the result.
 - The review of a quick game that was left early names the opponents' hidden styles.
 - The three entrances on Learn line up when their labels differ in length.
+- On an iPhone SE, call-or-fold and outs questions put both hands in one row, so the answer
+  panel no longer hides the price or the learner's own cards.
 
 ## [1.0] - on the App Store since 2026-11-19
 
