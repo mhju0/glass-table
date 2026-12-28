@@ -1502,7 +1502,8 @@ struct FreeTableView: View {
                     ?? (table.isOut(seat, settled: false) ? language.text("탈락", "Out")
                         : table.seats[seat].folded ? language.text("폴드", "Folded")
                         : winners.contains(seat) ? language.text("팟 획득", "Won a pot") : nil)
-                if let rank, seat != 0 || winners != [0] {
+                // The headline names my winning hand, unless a deciding card settled it.
+                if let rank, seat != 0 || winners != [0] || review.showdownDecider != nil {
                     let label = seat == 0 ? language.text("내 패", "Hand") : seatName(seat)
                     Divider()
                     ViewThatFits(in: .horizontal) {
