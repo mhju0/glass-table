@@ -119,7 +119,7 @@ struct FreeTableDecisionReview: View {
             return language.text("확인된 상대 패 없음", "Opponent cards unknown")
         }
         let label = language.text("공개된 패 기준 에퀴티", "With revealed cards, equity")
-        guard publishedHand == table.handID, let chance = chances[row.id] else { return label + " —" }
+        guard publishedHand == table.handID, let chance = chances[row.id] else { return label + " …" }
         return label + " \(Int((chance * 100).rounded()))%"
     }
 }

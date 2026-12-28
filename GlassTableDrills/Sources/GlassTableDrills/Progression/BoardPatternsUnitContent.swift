@@ -105,7 +105,7 @@ enum BoardPatternsUnitContent {
             self.full = try! RangeNotation.parse(full)
             self.half = try! RangeNotation.parse(half)
             precondition(Set(self.full.classes).isDisjoint(with: self.half.classes))
-            label = half.isEmpty ? same(full) : same("100% — \(full) · 50% — \(half)")
+            label = half.isEmpty ? same(full) : same("100%: \(full) · 50%: \(half)")
         }
 
         func holdings(on board: [Card]) -> [Holding] {
