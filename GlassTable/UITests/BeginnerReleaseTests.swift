@@ -709,7 +709,7 @@ final class BeginnerReleaseTests: XCTestCase {
         lesson.launch()
         let numbers = lesson.staticTexts["callfold-lesson-numbers"]
         XCTAssertTrue(numbers.waitForExistence(timeout: 15))
-        XCTAssertTrue(numbers.label.hasPrefix("Your share if it goes to the end "), numbers.label)
+        XCTAssertTrue(numbers.label.hasPrefix("Your share at showdown "), numbers.label)
         XCTAssertTrue(lesson.staticTexts["Call or fold?"].exists)
         lesson.terminate()
 
