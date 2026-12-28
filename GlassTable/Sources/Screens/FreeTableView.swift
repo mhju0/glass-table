@@ -2205,7 +2205,7 @@ private struct FreeTableInfoSheet: View {
         if let review = table.review, frame.settled {
             FreeTableDecisionReview(table: table)
             panel(language.text("칩 이동", "Chip movement")) {
-                Text(language.text("이긴 결과와 좋은 결정은 달라요. 여기서는 칩이 실제로 어떻게 움직였는지만 확인해요.",
+                Text(language.text("이긴 결과와 좋은 결정은 서로 달라요. 여기서는 칩이 실제로 어떻게 움직였는지만 확인해요.",
                                    "A winning hand isn't always a good decision. This shows only where the chips went."))
                     .font(GT.body(14)).foregroundStyle(GT.inkSecondary)
                     .fixedSize(horizontal: false, vertical: true)
