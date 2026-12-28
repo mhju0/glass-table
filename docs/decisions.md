@@ -1640,7 +1640,8 @@ the learner's own cards at the moment they mattered most. Below the accessibilit
 - An iPhone SE has about 400 points for the table, less than it needs. Those seven cards are
   50 points there. When the panel grows, the table first drops the last-action line, which
   the seats mostly repeat, and then scrolls, opening on the shared cards, the pot and the
-  learner's own cards.
+  learner's own cards. A finished hand asks for the same room as the turn before it, so the
+  table does not change layout, and the cards do not move, at the result.
 - A seat that lost its last chips shows 0. "올인" is an action, and the hand is over.
 - A call or raise states its price in the button's line, "콜 2칩". The pot and price are no
   longer repeated above the buttons; VoiceOver still reads both there.

@@ -125,6 +125,7 @@ struct TableSurface: View {
     var showsLastAction = true
     private var teachesFromTheTable: Bool { isFreeTable && typeSize < .accessibility3 }
     private var hasLastActionLine: Bool { teachesFromTheTable && showsLastAction && !center.isSettled }
+    private var lastActionRoom: CGFloat { 8 + lastActionHeight }
     /// At 60 points an iPhone SE's seats would sit on the table's rail.
     private var heroCardSize: CGFloat { teachesFromTheTable ? (GT.shortScreen ? 50 : 60) : 43 }
     private var otherCardSize: CGFloat { teachesFromTheTable ? 43 : 36 }
@@ -149,8 +150,9 @@ struct TableSurface: View {
     static let rail: CGFloat = 3
     static let inset: CGFloat = 10
     static let seatGap: CGFloat = 16
-    /// Room between a seat and the middle for the chips that seat has put in.
-    static let wagerClearance: CGFloat = 24
+    /// Room between a seat and the middle for the chips that seat has put in. In Korean an
+    /// iPhone SE is a point short of its last-action line, so it gives up a little here.
+    static let wagerClearance: CGFloat = GT.shortScreen ? 22 : 24
 
     var body: some View {
         Group {
@@ -174,15 +176,15 @@ struct TableSurface: View {
                 // felt between the rows and not on the whole table.
                 VStack(spacing: 0) {
                     centerGroup
-                    if center.isSettled {
+                    if center.isSettled, showsLastAction {
                         // The room the last-action line had, so the cards and the pot stay
                         // put when a hand ends. A tight table takes it back.
-                        Color.clear.frame(idealHeight: 0, maxHeight: 8 + lastActionHeight).accessibilityHidden(true)
+                        Color.clear.frame(idealHeight: 0, maxHeight: lastActionRoom).accessibilityHidden(true)
                     }
                 }
                 .padding(.vertical, Self.inset)
                 .frame(maxWidth: .infinity,
-                       minHeight: centerHeight + 2 * (center.isSettled ? Self.inset : Self.wagerClearance),
+                       minHeight: middleHeight,
                        maxHeight: fillsHeight ? .infinity : nil)
             } else if fillsHeight {
                 Spacer(minLength: centerHeight + 32)
@@ -522,7 +524,18 @@ struct TableSurface: View {
     private var centerHeight: CGFloat {
         let base = (center.reservesBoard || !center.board.isEmpty) ? boardHeight + 8 + ChipStack.height
             : ChipStack.height
-        return hasLastActionLine ? base + 8 + lastActionHeight : base
+        return hasLastActionLine ? base + lastActionRoom : base
+    }
+
+    /// The least room between the rows. No bets are left beside the seats of a settled hand,
+    /// so it can do with less. An iPhone SE chooses between a table with the last-action line
+    /// and one without, and asks for the same room in both states: with another choice at the
+    /// result, the cards and the pot would move.
+    private var middleHeight: CGFloat {
+        guard center.isSettled else { return centerHeight + 2 * Self.wagerClearance }
+        let choosesByRoom = GT.shortScreen && fillsHeight && showsLastAction
+        return choosesByRoom ? centerHeight + lastActionRoom + 2 * Self.wagerClearance
+            : centerHeight + 2 * Self.inset
     }
 
     private var centerGroup: some View {
