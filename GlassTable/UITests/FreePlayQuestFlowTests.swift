@@ -49,7 +49,7 @@ final class FreePlayQuestFlowTests: XCTestCase {
         wait(app.buttons["free-review-decisions"])
         app.buttons["free-progress-close"].tap()
         app.buttons["quick-game-close"].tap()
-        resume(app)
+        resume(app, expectsGuide: true)
         questProgress(app, "Correct answers 0/2")
     }
 
@@ -85,7 +85,7 @@ final class FreePlayQuestFlowTests: XCTestCase {
         capture(app, "ko-archive-open-after-save-retry")
         app.buttons["free-progress-close"].tap()
         app.buttons["quick-game-close"].tap()
-        resume(app)
+        resume(app, expectsGuide: true)
         questProgress(app, "맞힌 횟수 0/2")
     }
 
@@ -129,8 +129,7 @@ final class FreePlayQuestFlowTests: XCTestCase {
         app.buttons["player-count-2"].tap()
         wait(app.buttons["table-start"])
         app.buttons["table-start"].tap()
-        let helpClose = app.buttons["free-info-close"]
-        if helpClose.waitForExistence(timeout: 2) { helpClose.tap() }
+        closeFirstUseGuide(app)
         join(app)
         let fold = app.buttons["free-fold"]
         wait(fold)
@@ -198,8 +197,7 @@ final class FreePlayQuestFlowTests: XCTestCase {
         let resume = app.buttons["play-continue"]
         wait(resume)
         resume.tap()
-        let guideClose = app.buttons["free-info-close"]
-        if guideClose.waitForExistence(timeout: 2) { guideClose.tap() }
+        closeFirstUseGuide(app)
         XCTAssertFalse(app.buttons["free-quest"].exists, "An answered quest stays in the menu")
         openQuestFromMenu(app)
         wait(app.staticTexts["free-quest-progress"])
@@ -243,14 +241,24 @@ final class FreePlayQuestFlowTests: XCTestCase {
         return app
     }
 
-    private func resume(_ app: XCUIApplication) {
+    /// The guide opens on the first visit that has no quest waiting for an answer.
+    private func resume(_ app: XCUIApplication, expectsGuide: Bool = false) {
         let row = app.buttons["play-continue"]
         for _ in 0..<5 where !row.isHittable { app.swipeDown() }
         wait(row)
         row.tap()
-        let closeGuide = app.buttons["free-info-close"]
-        if closeGuide.waitForExistence(timeout: 2) { closeGuide.tap() }
+        if expectsGuide { closeFirstUseGuide(app) }
         wait(app.buttons["free-next-hand"])
+    }
+
+    /// A new store always gets the guide once. Waiting for it, instead of allowing it two
+    /// seconds, keeps a slow runner from tapping the table underneath while it rises.
+    private func closeFirstUseGuide(_ app: XCUIApplication) {
+        let close = app.buttons["free-info-close"]
+        wait(close)
+        close.waitForStableFrame()
+        close.tap()
+        XCTAssertTrue(close.waitForNonExistence(timeout: 10), "The guide must close before the table is used")
     }
 
     private func relaunchAtPlay(_ app: XCUIApplication) {
