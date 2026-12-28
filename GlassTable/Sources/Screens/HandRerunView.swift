@@ -153,7 +153,8 @@ struct HandRerunView: View {
         VStack(alignment: .leading, spacing: 5) {
             label(title)
             HStack(spacing: 4) {
-                ForEach(cards, id: \.self) { PlayingCardView(card: $0, size: Self.cardSize) }
+                // Higher card first, as the table and the hand review show the same two cards.
+                ForEach(cards.sorted(by: BeatScript.byRank), id: \.self) { PlayingCardView(card: $0, size: Self.cardSize) }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
