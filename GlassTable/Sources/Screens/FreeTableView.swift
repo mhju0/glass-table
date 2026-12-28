@@ -446,7 +446,7 @@ struct FreeTableView: View {
         let pot = projection?.pot ?? frame.pot
         let pots = table.review?.displayedPots ?? []
         let award = frame.settled ? nil : projection?.potIndex
-        let sidePotText = pots.count < 2 ? nil : award.map { index in
+        let sidePotText = pots.count < 2 || pot == 0 ? nil : award.map { index in
             let remaining = projection!.remainingPots[index]
             let name = index == 0 ? language.text("메인 팟 · \(remaining)칩", "Main pot · \(remaining)")
                 : language.text("사이드 팟 \(index) · \(remaining)칩", "Side pot \(index) · \(remaining)")
