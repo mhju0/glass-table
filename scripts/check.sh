@@ -40,23 +40,82 @@ first_iphone() {
   fi
 }
 
+# A runner's simulator takes 4 to 11 minutes to start for the first time, once 16, and the
+# tests wait for it. Started before the build, the two overlap. It counts as ready when it has
+# opened an app: on 2026-12-28 two runs failed because the first launch after a start was lost.
+start_simulator() {
+  in_ci || return 0
+  date -u '+%T starting' >> simulator-boot.log
+  {
+    xcrun simctl bootstatus "$1" -bd || exit
+    until xcrun simctl launch "$1" com.apple.Preferences; do sleep 5; done
+    xcrun simctl terminate "$1" com.apple.Preferences || true
+    date -u '+%T opened an app'
+  } >> simulator-boot.log 2>&1 &
+  starting=$!
+}
+
+# Some starts never finish: on 2026-12-28 a release check waited 37 minutes and ran no test.
+# One that is not done twelve minutes after the build is given up and tried again, once.
+await_simulator() {
+  in_ci || return 0
+  local try
+  for try in 1 2; do
+    for _ in $(seq 144); do
+      kill -0 "$starting" 2>/dev/null || break
+      sleep 5
+    done
+    if ! kill -0 "$starting" 2>/dev/null && wait "$starting"; then
+      date -u '+%T build done, simulator ready' >> simulator-boot.log
+      cat simulator-boot.log
+      return 0
+    fi
+    pkill -P "$starting" || true
+    kill "$starting" 2>/dev/null || true
+    if [ "$try" -eq 1 ]; then
+      echo "::warning::The simulator did not start; trying once more."
+      xcrun simctl shutdown "$1" || true
+      start_simulator "$1"
+    fi
+  done
+  cat simulator-boot.log
+  echo "::error::The simulator did not start, so no test ran. Re-run this job."
+  return 1
+}
+
+# A test that hangs is stopped and named, instead of the job running into its own limit.
+test_limits=(-test-timeouts-enabled YES -default-test-execution-time-allowance 600)
+
+# Builds, then tests when the simulator is ready. $1 log, $2 simulator, then xcodebuild
+# arguments. The result bundle lands beside the log.
+build_and_test() {
+  local log=$1 simulator=$2 arguments
+  shift 2
+  arguments=(-project GlassTable.xcodeproj -destination "platform=iOS Simulator,id=$simulator"
+    CODE_SIGNING_ALLOWED=NO "$@")
+  xcodebuild "${arguments[@]}" build-for-testing > "$log" 2>&1 || return 1
+  await_simulator "$simulator" || return 1
+  xcodebuild "${arguments[@]}" -resultBundlePath "${log%.log}.xcresult" "${test_limits[@]}" \
+    test-without-building >> "$log" 2>&1
+}
+
 run_fast_checks() {
   python3 -m unittest discover -s tools/tests
   swift test --package-path GlassTableDrills
 }
 
 part_unit() {
+  test_simulator=$(first_iphone)
+  start_simulator "$test_simulator"
   run_fast_checks
   # Testing builds the app as well; a separate Debug build repeats that work.
-  test_simulator=$(first_iphone)
-  xcodebuild -project GlassTable.xcodeproj -scheme GlassTable \
-    -destination "platform=iOS Simulator,id=$test_simulator" \
-    -only-testing:GlassTableTests CODE_SIGNING_ALLOWED=NO test > "$logs/app-tests.log" 2>&1 || { cat "$logs/app-tests.log"; exit 1; }
+  build_and_test "$logs/app-tests.log" "$test_simulator" -scheme GlassTable \
+    -only-testing:GlassTableTests || { cat "$logs/app-tests.log"; exit 1; }
   tail -30 "$logs/app-tests.log"
 }
 
-# The focused UI flows in two halves of equal length (737 s each in full UI run 50117616267),
-# so that CI can run them side by side. FOCUSED_UI_HALF picks half 1 or 2; unset runs both.
+# The focused UI flows in two halves, about 15 minutes of tests each on a runner, so that CI
+# can run them side by side. FOCUSED_UI_HALF picks half 1 or 2; unset runs both.
 focused_ui_half_1=(
   ReviewTeachingFollowupTests
   GradedTableRecoveryFlowTests
@@ -65,6 +124,7 @@ focused_ui_half_1=(
   FreePlayQuestFlowTests/testKoreanReduceMotionAnswerRepeatTapAndReopen
   NavigationChromeTests/testEnglishLightNavigationControls
   BeginnerReleaseTests/testLegacyTerminologyPreferencesUseOneLearningPolicy
+  HandRerunFlowTests/testKoreanResultRunsAgainFromEveryStreetWithoutMovingTheFelt
   FreeRaiseFlowTests/testOneChipTapHoldLimitsCancelAndOddCommit
   FreeRaiseFlowTests/testDraggingAwayAfterRepeatStopsAndLowerLimitHolds
 )
@@ -105,20 +165,18 @@ print(next((d["udid"] for d in devices if d["name"] == os.environ["TEST_DEVICE"]
     need_local_simulator
     test_simulator="$GATE_SIMULATOR_UDID"
   fi
-  xcodebuild -project GlassTable.xcodeproj -scheme GlassTable \
-    -destination "platform=iOS Simulator,id=$test_simulator" \
-    "${tests[@]/#/-only-testing:GlassTableUITests/}" \
-    -resultBundlePath "$logs/focused-ui.xcresult" \
-    CODE_SIGNING_ALLOWED=NO test > "$logs/focused-ui.log" 2>&1 || { tail -100 "$logs/focused-ui.log"; exit 1; }
+  start_simulator "$test_simulator"
+  build_and_test "$logs/focused-ui.log" "$test_simulator" -scheme GlassTable \
+    "${tests[@]/#/-only-testing:GlassTableUITests/}" || { tail -100 "$logs/focused-ui.log"; exit 1; }
   tail -30 "$logs/focused-ui.log"
 }
 
 part_release() {
   test_simulator=$(first_iphone)
-  xcodebuild -project GlassTable.xcodeproj -scheme GlassTableReleaseSmoke \
-    -configuration Release -destination "platform=iOS Simulator,id=$test_simulator" \
-    -derivedDataPath .build/ci-release-smoke -only-testing:GlassTableUITests/ReleaseSmokeTests \
-    ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO test > "$logs/release-smoke.log" 2>&1 || { tail -100 "$logs/release-smoke.log"; exit 1; }
+  start_simulator "$test_simulator"
+  build_and_test "$logs/release-smoke.log" "$test_simulator" -scheme GlassTableReleaseSmoke \
+    -configuration Release -derivedDataPath .build/ci-release-smoke ONLY_ACTIVE_ARCH=YES \
+    -only-testing:GlassTableUITests/ReleaseSmokeTests || { tail -100 "$logs/release-smoke.log"; exit 1; }
   tail -30 "$logs/release-smoke.log"
   xcodebuild -project GlassTable.xcodeproj -scheme GlassTable \
     -configuration Release -destination 'generic/platform=iOS' \

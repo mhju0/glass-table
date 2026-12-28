@@ -18,13 +18,14 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # The checks run side by side (D60). The focused UI flows take the longest, so two runners
-# share them.
+# share them. Each gate step stops before its job does, because a job killed at its own limit
+# skips the upload: two release runs that hung on 2026-12-17 left no log for that reason.
 jobs:
   unit:
     runs-on: macos-26
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           fetch-depth: 2
       - id: changes
@@ -33,23 +34,27 @@ jobs:
         uses: ./.github/actions/prepare
       - name: Gate (unit)
         if: steps.changes.outputs.code == 'true'
+        timeout-minutes: 36
         run: scripts/check.sh --part unit
       - name: Retain failure evidence
         if: failure()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: unit-logs
-          path: app-tests.log
+          path: |
+            app-tests.log
+            app-tests.xcresult
+            simulator-boot.log
 
   focused-ui-half:
     runs-on: macos-26
-    timeout-minutes: 45
+    timeout-minutes: 55
     strategy:
       fail-fast: false
       matrix:
         half: [1, 2]
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           fetch-depth: 2
       - id: changes
@@ -58,6 +63,7 @@ jobs:
         uses: ./.github/actions/prepare
       - name: Gate (focused-ui)
         if: steps.changes.outputs.code == 'true'
+        timeout-minutes: 50
         env:
           FOCUSED_UI_HALF: ${{ matrix.half }}
           TEST_DEVICE: iPhone 17
@@ -65,12 +71,13 @@ jobs:
         run: scripts/check.sh --part focused-ui
       - name: Retain failure evidence
         if: failure()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: focused-ui-logs-${{ matrix.half }}
           path: |
             focused-ui.log
             focused-ui.xcresult
+            simulator-boot.log
 
   # The required check. always() matters: GitHub counts a skipped job as a success, so
   # without it a failed half would not block the merge.
@@ -89,9 +96,9 @@ jobs:
 
   release:
     runs-on: xcode-27
-    timeout-minutes: 45
+    timeout-minutes: 55
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           fetch-depth: 2
       - id: changes
@@ -102,12 +109,15 @@ jobs:
           xcode-version: "27.2"
       - name: Gate (release)
         if: steps.changes.outputs.code == 'true'
+        timeout-minutes: 50
         run: scripts/check.sh --part release
       - name: Retain failure evidence
         if: failure()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: release-logs
           path: |
             release-build.log
             release-smoke.log
+            release-smoke.xcresult
+            simulator-boot.log
