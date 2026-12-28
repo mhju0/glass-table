@@ -84,6 +84,7 @@ struct FreeTableHandCoachView: View {
     @State private var pendingBridge: (scope: CourseReviewScope, point: ReplayReturnPoint, epoch: UUID)?
     @State private var placedStartPage = false
     @State private var riverExpanded = false
+    @State private var showsRerun = false
 
     private struct Bridge: Identifiable {
         let scope: CourseReviewScope
@@ -140,6 +141,11 @@ struct FreeTableHandCoachView: View {
             }
         }
         // The question opens over the replay, so closing it lands on the same frame.
+        .sheet(isPresented: $showsRerun) {
+            if let spot = table.review.flatMap(HandRerunSpot.init) {
+                HandRerunView(spot: spot, table: table) { showsRerun = false }
+            }
+        }
         .fullScreenCover(item: $bridge, onDismiss: clearOwnReturn) { bridge in
             NavigationStack {
                 CourseReviewView(initialScope: bridge.scope, closesWhenDone: true).modifier(ProgressSaveNotice())
@@ -390,6 +396,60 @@ struct FreeTableHandCoachView: View {
 
     // MARK: Last page
 
+    /// Two ways to ask what the cards decided: one other river, or every run-out (D72, D84).
+    @ViewBuilder private func otherCards(_ review: PracticeTableReview) -> some View {
+        let comparison = RiverReplayComparison(review)
+        let canRunAgain = HandRerunSpot(review) != nil
+        if !isExample, comparison != nil || canRunAgain {
+            section(language.text("카드가 달랐다면", "If the cards had changed")) {
+                VStack(alignment: .leading, spacing: 0) {
+                    if let comparison {
+                        // A plain button before its content: on device, DisclosureGroup put the
+                        // expanded content ahead of its own control in VoiceOver order, so a swipe
+                        // after expanding skipped the comparison.
+                        Button { riverExpanded.toggle() } label: {
+                            otherCardsRow(language.text("리버가 바뀌면?", "What if the river changed?"),
+                                          turned: riverExpanded)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityValue(riverExpanded ? language.text("펼침", "Expanded")
+                                                          : language.text("접힘", "Collapsed"))
+                        .accessibilityIdentifier("coach-river-disclosure")
+                        if riverExpanded {
+                            RiverReplayView(comparison: comparison)
+                                .padding(.top, GT.Space.compact)
+                                .padding(.bottom, canRunAgain ? GT.Space.related : 0)
+                        }
+                    }
+                    if canRunAgain {
+                        if comparison != nil { Divider() }
+                        Button { showsRerun = true } label: {
+                            otherCardsRow(language.text("이 판을 다시 돌려 보면?", "What if this hand ran again?"))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("coach-rerun")
+                    }
+                }
+            }
+        }
+    }
+
+    private func otherCardsRow(_ title: String, turned: Bool = false) -> some View {
+        HStack(spacing: GT.Space.compact) {
+            Text(title)
+                .font(GT.semibold(15))
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Image(systemName: "chevron.right")
+                .font(.system(size: 14, weight: .semibold))
+                .rotationEffect(.degrees(turned ? 90 : 0))
+                .accessibilityHidden(true)
+        }
+        .foregroundStyle(GT.cta)
+        .frame(minHeight: 44)
+        .contentShape(Rectangle())
+    }
+
     @ViewBuilder private var summary: some View {
         Text(language.text("결과", "How it ended")).font(GT.title(28))
         if let review = table.review {
@@ -412,38 +472,7 @@ struct FreeTableHandCoachView: View {
                 bridgeButton(.bestFive, title: language.text("가장 좋은 5장 문제 풀어 보기", "Practice picking the best five"),
                              id: "coach-bridge-showdown")
             }
-            if !isExample, let comparison = RiverReplayComparison(review) {
-                section(language.text("리버 비교", "River comparison")) {
-                    // A plain button before its content: on device, DisclosureGroup put the
-                    // expanded content ahead of its own control in VoiceOver order, so a swipe
-                    // after expanding skipped the comparison.
-                    VStack(alignment: .leading, spacing: 0) {
-                        Button {
-                            riverExpanded.toggle()
-                        } label: {
-                            HStack(spacing: GT.Space.compact) {
-                                Text(language.text("리버가 바뀌면?", "What if the river changed?"))
-                                    .font(GT.semibold(15))
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                Image(systemName: "chevron.right")
-                                    .font(.system(size: 14, weight: .semibold))
-                                    .rotationEffect(.degrees(riverExpanded ? 90 : 0))
-                                    .accessibilityHidden(true)
-                            }
-                            .foregroundStyle(GT.cta)
-                            .frame(minHeight: 44)
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityValue(riverExpanded ? language.text("펼침", "Expanded")
-                                                          : language.text("접힘", "Collapsed"))
-                        .accessibilityIdentifier("coach-river-disclosure")
-                        if riverExpanded {
-                            RiverReplayView(comparison: comparison).padding(.top, GT.Space.compact)
-                        }
-                    }
-                }
-            }
+            otherCards(review)
             let shown = (1..<table.seatCount).filter { seat in
                 review.pots.contains { $0.eligibleSeats.count > 1 && $0.eligibleSeats.contains(seat) }
             }

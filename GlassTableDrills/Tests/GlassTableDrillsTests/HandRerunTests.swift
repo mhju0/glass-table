@@ -139,20 +139,25 @@ struct HandRerunTests {
 
     @Test func theUnitFollowsWhatWasCounted() {
         let river = rerun(.everyWay, wins: 9, losses: 35, actual: .loss, rivers: true)
-        #expect(river.headline(in: .korean) == "리버로 나올 수 있는 44장 중 9장에서 이겨요.")
+        #expect(river.basis(in: .korean) == "리버로 나올 수 있는 44장")
+        #expect(river.basis(in: .english) == "All 44 possible rivers")
+        #expect(river.headline(in: .korean) == "44장 중 9장에서 이겨요.")
         #expect(river.placement(in: .korean) == "이번 판은 진 35장 중 하나예요.")
-        #expect(river.headline(in: .english) == "You win on 9 of the 44 possible rivers.")
+        #expect(river.headline(in: .english) == "You win on 9 of 44 rivers.")
         #expect(river.placement(in: .english) == "This hand was one of the 35 losses.")
 
         let flop = rerun(.everyWay, wins: 624, splits: 6, losses: 360, actual: .win)
-        #expect(flop.headline(in: .korean) == "턴과 리버가 나오는 990가지 중 624가지에서 이겨요.")
+        #expect(flop.basis(in: .korean) == "턴과 리버로 나올 수 있는 990가지")
+        #expect(flop.headline(in: .korean) == "990가지 중 624가지에서 이겨요.")
+        #expect(flop.headline(in: .english) == "You win 624 times out of 990.")
         #expect(flop.placement(in: .korean) == "이번 판은 이긴 624가지 중 하나예요.")
         #expect(flop.placement(in: .english) == "This hand was one of the 624 wins.")
 
         let deals = rerun(.sample, wins: 812, splits: 8, losses: 180, actual: .split)
-        #expect(deals.headline(in: .korean) == "1,000번 돌리면 812번 이겨요.")
+        #expect(deals.basis(in: .korean) == "공용 카드를 1,000번 새로 깐 결과")
+        #expect(deals.headline(in: .korean) == "1,000번 중 812번 이겨요.")
         #expect(deals.placement(in: .korean) == "이번 판은 무승부 8번 중 하나예요.")
-        #expect(deals.headline(in: .english) == "Dealt 1,000 times, you win 812.")
+        #expect(deals.headline(in: .english) == "You win 812 times out of 1,000.")
     }
 
     @Test func aLoneResultAndACertainOneReadNaturally() {
@@ -162,13 +167,35 @@ struct HandRerunTests {
 
         let certain = rerun(.everyWay, wins: 44, losses: 0, actual: .win, rivers: true)
         #expect(certain.headline(in: .korean) == "어떤 카드가 나와도 이겨요.")
-        #expect(certain.placement(in: .korean) == nil)
+        #expect(certain.placement(in: .korean) == "이번 판도 그중 하나예요.")
+        #expect(certain.placement(in: .english) == "This hand is one of them.")
 
         let never = rerun(.everyWay, wins: 0, splits: 4, losses: 40, actual: .loss, rivers: true)
         #expect(never.headline(in: .korean) == "이기는 카드는 남아 있지 않아요.")
         #expect(never.headline(in: .english) == "No card left lets you win.")
         #expect(rerun(.everyWay, wins: 0, losses: 44, actual: .loss, rivers: true)
             .headline(in: .english) == "You lose whatever comes.")
+    }
+
+    // MARK: Where the results lie
+
+    @Test func resultsGatherByOutcomeWithThePlayedHandInsideItsGroup() {
+        let mixed = HandRerun(street: .flop, coverage: .everyWay, keptBoard: [],
+                              outcomes: [.loss, .win, .split, .loss, .win, .loss, .loss, .loss],
+                              actualIndex: 0, rivers: [])
+        let slots = mixed.gatheredSlots
+        #expect(slots.sorted() == Array(0..<8))
+        #expect(slots[1] == 0 && slots[4] == 1)
+        #expect(slots[2] == 2)
+        // Five losses fill slots 3 to 7, and the played one is the middle one.
+        #expect(slots[0] == 5)
+    }
+
+    @Test func aFoldedHandIsReportedAsUnseen() throws {
+        let folded = try spot(["AsQs", "KhKd", "2c2h"], board: "Kc7s4s2d9c",
+                              pots: [PracticePot(amount: 10, eligibleSeats: [0, 1], winners: [1])])
+        #expect(folded.hasFoldedHand)
+        #expect(try !spot(["AsQs", "KhKd"], board: "Kc7s4s2d9c").hasFoldedHand)
     }
 
     @Test func countsAreGroupedTheSameWayInEveryRegion() {

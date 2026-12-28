@@ -76,6 +76,8 @@ enum GT {
         static let chipTravelMilliseconds = 220
         static let chipTravel = Animation.timingCurve(0.77, 0, 0.175, 1,
                                                         duration: Double(chipTravelMilliseconds) / 1_000)
+        /// A hand dealt again (D84): the results land in about 0.4 s and gather in the rest.
+        static let rerunDeal = Animation.linear(duration: 0.76)
     }
 
     enum Typography {

@@ -9,6 +9,9 @@ final class FreePlayQuestFlowTests: XCTestCase {
         settle(app)
         let surface = app.otherElements["practice-table"]
         XCTAssertEqual(surface.value as? String, "winnerCards=0")
+        // The quest asks for the learner's best hand, so nothing on screen may name it yet.
+        XCTAssertFalse(namesAHand(app.otherElements["practice-0"]))
+        XCTAssertFalse(app.buttons["free-rerun"].exists)
         capture(app, "winner-unanswered-normal")
 
         app.terminate()
@@ -31,7 +34,14 @@ final class FreePlayQuestFlowTests: XCTestCase {
         XCTAssertEqual(app.staticTexts["free-quest-progress"].label, "Correct answers 1/2")
         app.buttons["free-progress-close"].tap()
         XCTAssertEqual(surface.value as? String, "winnerCards=5")
+        XCTAssertTrue(namesAHand(app.otherElements["practice-0"]))
+        XCTAssertTrue(app.buttons["free-rerun"].exists)
         capture(app, "winner-answered-highlight")
+    }
+
+    private func namesAHand(_ seat: XCUIElement) -> Bool {
+        [" high", "One pair", "Two pair", "Three of a kind", "Straight", "Flush", "Full house", "Four of a kind"]
+            .contains { seat.label.contains($0) }
     }
 
     func testQuickHistorySkipsOnlyTheOpenedCurrentHand() {

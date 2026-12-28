@@ -16,6 +16,8 @@ public struct HandRerunSpot: Equatable, Sendable {
     public let opponents: [Opponent]
     /// The five shared cards that were really dealt.
     public let board: [Card]
+    /// Someone folded, so two of the unseen cards were really gone. The screen says so.
+    public let hasFoldedHand: Bool
 
     /// Nil unless the learner reached a showdown over one shared set of pots. With uneven
     /// side pots the learner can lose one pot and win another, so no single result is true.
@@ -32,6 +34,9 @@ public struct HandRerunSpot: Equatable, Sendable {
         self.hero = hands[0]
         self.opponents = zip(seats, hands).dropFirst().map { Opponent(seat: $0, cards: $1) }
         self.board = board
+        self.hasFoldedHand = review.holeCards.indices.contains {
+            !seats.contains($0) && !review.holeCards[$0].isEmpty
+        }
     }
 
     /// Where the learner last chose with shared cards still to come. A choice on the river
@@ -42,10 +47,15 @@ public struct HandRerunSpot: Equatable, Sendable {
         }?.street ?? .preflop
     }
 
+    /// The shared cards that stay face up when the hand runs again from this street.
+    public func keptBoard(from street: PracticeStreet) -> [Card] {
+        Array(board.prefix(PracticeTableState.boardCount(street)))
+    }
+
     /// Deals the missing shared cards again. Nil on the river, where none are missing, and
     /// when cancelled. The same spot always gives the same deals in the same order.
     public func rerun(from street: PracticeStreet, isCancelled: () -> Bool = { false }) -> HandRerun? {
-        let kept = Array(board.prefix(PracticeTableState.boardCount(street)))
+        let kept = keptBoard(from: street)
         let missing = Array(board.dropFirst(kept.count))
         guard !missing.isEmpty, !isCancelled() else { return nil }
         let seen = Set(hero + opponents.flatMap(\.cards) + kept)
@@ -158,10 +168,39 @@ public struct HandRerun: Equatable, Sendable {
         outcomes.reduce(0) { $0 + ($1 == outcome ? 1 : 0) }
     }
 
+    /// Where each deal lies once the results gather: wins, then ties, then losses. The played
+    /// hand takes the middle of its group. Its place inside the group means nothing, and at
+    /// the edge it would look like a near miss.
+    public var gatheredSlots: [Int] {
+        var slots = Array(repeating: 0, count: total)
+        var start = 0
+        for outcome in Outcome.allCases {
+            var group = outcomes.indices.filter { outcomes[$0] == outcome && $0 != actualIndex }
+            if outcome == actual { group.insert(actualIndex, at: group.count / 2) }
+            for (offset, deal) in group.enumerated() { slots[deal] = start + offset }
+            start += group.count
+        }
+        return slots
+    }
+
     // MARK: Words
 
-    /// How often the learner wins, in counts. The unit follows what was counted: river cards,
-    /// ways for two cards to come, or repeated deals.
+    /// What was counted: river cards, ways for two cards to come, or repeated deals. It
+    /// labels the results, so the headline can stay one short line on every street.
+    public func basis(in language: LearningLanguage) -> String {
+        let all = Self.grouped(total)
+        if !rivers.isEmpty {
+            return language.text("리버로 나올 수 있는 \(all)장", "All \(all) possible rivers")
+        }
+        return switch coverage {
+        case .everyWay: language.text("턴과 리버로 나올 수 있는 \(all)가지", "All \(all) turn and river pairs")
+        case .sample: language.text("공용 카드를 \(all)번 새로 깐 결과", "Shared cards dealt \(all) times")
+        }
+    }
+
+    private var koreanUnit: String { !rivers.isEmpty ? "장" : coverage == .everyWay ? "가지" : "번" }
+
+    /// How often the learner wins, in counts.
     public func headline(in language: LearningLanguage) -> String {
         let wins = count(.win), all = Self.grouped(total), won = Self.grouped(wins)
         if let only = Outcome.allCases.first(where: { count($0) == total }) {
@@ -170,17 +209,15 @@ public struct HandRerun: Equatable, Sendable {
         if wins == 0 {
             return switch coverage {
             case .everyWay: language.text("이기는 카드는 남아 있지 않아요.", "No card left lets you win.")
-            case .sample: language.text("\(all)번 돌려도 한 번도 못 이겨요.", "Dealt \(all) times, you never win.")
+            case .sample: language.text("\(all)번 중 한 번도 못 이겨요.", "You never win in \(all) deals.")
             }
         }
         if !rivers.isEmpty {
-            return language.text("리버로 나올 수 있는 \(all)장 중 \(won)장에서 이겨요.",
-                                 "You win on \(won) of the \(all) possible rivers.")
+            return language.text("\(all)장 중 \(won)장에서 이겨요.", "You win on \(won) of \(all) rivers.")
         }
         return switch coverage {
-        case .everyWay: language.text("턴과 리버가 나오는 \(all)가지 중 \(won)가지에서 이겨요.",
-                                      "You win \(won) of the \(all) ways the turn and river can come.")
-        case .sample: language.text("\(all)번 돌리면 \(won)번 이겨요.", "Dealt \(all) times, you win \(won).")
+        case .everyWay: language.text("\(all)가지 중 \(won)가지에서 이겨요.", "You win \(won) times out of \(all).")
+        case .sample: language.text("\(all)번 중 \(won)번 이겨요.", "You win \(won) times out of \(all).")
         }
     }
 
@@ -190,18 +227,17 @@ public struct HandRerun: Equatable, Sendable {
         case (.everyWay, .win): language.text("어떤 카드가 나와도 이겨요.", "You win whatever comes.")
         case (.everyWay, .split): language.text("어떤 카드가 나와도 무승부예요.", "You tie whatever comes.")
         case (.everyWay, .loss): language.text("어떤 카드가 나와도 져요.", "You lose whatever comes.")
-        case (.sample, .win): language.text("\(all)번 돌리면 모두 이겨요.", "Dealt \(all) times, you win them all.")
-        case (.sample, .split): language.text("\(all)번 돌리면 모두 무승부예요.", "Dealt \(all) times, you always tie.")
-        case (.sample, .loss): language.text("\(all)번 돌리면 모두 져요.", "Dealt \(all) times, you lose them all.")
+        case (.sample, .win): language.text("\(all)번 모두 이겨요.", "You win all \(all) deals.")
+        case (.sample, .split): language.text("\(all)번 모두 무승부예요.", "You tie all \(all) deals.")
+        case (.sample, .loss): language.text("\(all)번 모두 져요.", "You lose all \(all) deals.")
         }
     }
 
-    /// Where the played hand sits among the deals. Nil when every deal ends the same way, since
-    /// the headline already covers it.
-    public func placement(in language: LearningLanguage) -> String? {
+    /// Where the played hand sits among the deals.
+    public func placement(in language: LearningLanguage) -> String {
         let same = count(actual)
-        guard same < total else { return nil }
-        let unit = !rivers.isEmpty ? "장" : coverage == .everyWay ? "가지" : "번"
+        guard same < total else { return language.text("이번 판도 그중 하나예요.", "This hand is one of them.") }
+        let unit = koreanUnit
         if same == 1 {
             return switch actual {
             case .win: language.text("이긴 건 이번 판뿐이에요.", "This hand was the only win.")

@@ -181,26 +181,8 @@ struct LearningProgressView: View {
     }
 
     private var segmentPicker: some View {
-        let shape = RoundedRectangle(cornerRadius: GT.Radius.control, style: .continuous)
-        let layout = textSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 4))
-                                                  : AnyLayout(HStackLayout(spacing: 4))
-        return layout {
-            ForEach(RecordsSegment.allCases) { item in
-                let selected = item == segment
-                Button { segment = item } label: {
-                    Text(item.title(language)).font(GT.semibold(15))
-                        .foregroundStyle(selected ? GT.actionInk : GT.onFelt)
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                        .background(selected ? GT.actionFill : Color.clear, in: shape)
-                        .contentShape(shape)
-                }
-                .buttonStyle(GTPress())
-                .accessibilityAddTraits(selected ? .isSelected : [])
-                .accessibilityIdentifier("records-segment-\(item.rawValue)")
-            }
-        }
-        .padding(4)
-        .background(GT.glass, in: RoundedRectangle(cornerRadius: GT.Radius.control + 4, style: .continuous))
+        GTSegments(items: RecordsSegment.allCases, selection: segment, title: { $0.title(language) },
+                   identifier: { "records-segment-\($0.rawValue)" }) { segment = $0 }
     }
 
     private func nextRow(_ next: NextStepCopy, action: @escaping () -> Void) -> some View {

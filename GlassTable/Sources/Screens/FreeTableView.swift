@@ -74,13 +74,14 @@ struct FreeTableView: View {
     #endif
 
     private enum ProgressSheet: Identifiable {
-        case quest, review, history, guide(requestedAt: TimeInterval? = nil), hintWhy
+        case quest, review, history, rerun, guide(requestedAt: TimeInterval? = nil), hintWhy
 
         var id: String {
             switch self {
             case .quest: "quest"
             case .review: "review"
             case .history: "history"
+            case .rerun: "rerun"
             case .guide: "guide"
             case .hintWhy: "hintWhy"
             }
@@ -226,6 +227,10 @@ struct FreeTableView: View {
                 case .history:
                     FreeTableInfoSheet(content: .history, table: table, shownSteps: shownCount(table),
                                        revealFolded: $revealFolded) { progressSheet = nil }
+                case .rerun:
+                    if let spot = table.review.flatMap(HandRerunSpot.init) {
+                        HandRerunView(spot: spot, table: table) { progressSheet = nil }
+                    }
                 case .hintWhy:
                     if let live = liveHint(table) {
                         FreeHintExplanation(hint: live, board: table.visibleBoard.compactMap(Card.init),
@@ -1345,7 +1350,7 @@ struct FreeTableView: View {
             continueAfterHand(table)
         }, onReview: {
             requestReview(.recap, table: table)
-        }, onChange: onNewTable,
+        }, onRerun: canRunAgain(table) ? { progressSheet = .rerun } : nil, onChange: onNewTable,
                    quest: awaitsQuestAnswer(table) ? (table.handNumber + 1, { openQuest(table) }) : nil) {
             if !awaitsQuestAnswer(table) {
                 if typeSize.isAccessibilitySize {
@@ -1369,6 +1374,12 @@ struct FreeTableView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
+    }
+
+    /// D84: a showdown can be dealt out again. The page shows who won, so it waits for a quest
+    /// that asks the learner to work that out.
+    private func canRunAgain(_ table: PracticeTableState) -> Bool {
+        !awaitsQuestAnswer(table) && table.review.flatMap(HandRerunSpot.init) != nil
     }
 
     private func resultHeadline(_ review: PracticeTableReview, table: PracticeTableState) -> String {
@@ -1436,6 +1447,7 @@ struct FreeTableView: View {
 
     private func resultBody<Prose: View>(net: Int, gameOver: Bool,
                                         onNext: @escaping () -> Void, onReview: @escaping () -> Void,
+                                        onRerun: (() -> Void)?,
                                         onChange: @escaping () -> Void, quest: (hands: Int, open: () -> Void)?,
                                         @ViewBuilder prose: () -> Prose) -> some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -1447,8 +1459,23 @@ struct FreeTableView: View {
                 Text(language.text("결과와 좋은 결정은 달라요.", "A result and a good decision are different things."))
                     .font(GT.body(14)).foregroundStyle(GT.inkSecondary)
                     .fixedSize(horizontal: false, vertical: true)
-                resultLink(language.text("이번 판 내 선택 돌아보기 ›", "Look back at my choices ›"),
-                           id: "free-review", action: onReview)
+                let review = resultLink(language.text("이번 판 내 선택 돌아보기 ›", "Look back at my choices ›"),
+                                        id: "free-review", action: onReview)
+                if let onRerun {
+                    let rerun = resultLink(language.text("다시 돌려 보기 ›", "Run it again ›"),
+                                           id: "free-rerun", action: onRerun)
+                    // One row while both labels fit, so the second link adds no height.
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: GT.Space.card) {
+                            review.fixedSize()
+                            Spacer(minLength: 0)
+                            rerun.fixedSize()
+                        }
+                        VStack(alignment: .leading, spacing: 0) { review; rerun }
+                    }
+                } else {
+                    review
+                }
             }
             if typeSize.isAccessibilitySize {
                 ScrollView {
@@ -1781,6 +1808,7 @@ struct FreeTableView: View {
         switch backTab {
         case "rules": progressSheet = .guide()
         case "hand": progressSheet = .history
+        case "rerun": progressSheet = .rerun
         case "why":
             raising = false
             hint.show(at: PracticeHintPanel.decision(fixture))
