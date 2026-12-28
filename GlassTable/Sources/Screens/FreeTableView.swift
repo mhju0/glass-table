@@ -857,18 +857,27 @@ struct FreeTableView: View {
     private func statusRow(_ table: PracticeTableState) -> some View {
         let resting = restHandID == table.handID && !isReplaying(table)
         let skips = canSkip(table) && !typeSize.isAccessibilitySize
-        return HStack(alignment: skips ? .center : .firstTextBaseline, spacing: 12) {
-            Text(dockTitle(table)).font(GT.title(18)).foregroundStyle(GT.ink)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityAddTraits(resting ? .isHeader : [])
-                .accessibilityIdentifier(resting ? "free-rest-title" : "free-table-status")
-            if skips {
-                Spacer(minLength: 0)
-                skipLink.fixedSize()
-            } else if showsResult(table), !resting, let review = table.review {
-                Spacer(minLength: 0)
-                netLabel(netChips(review)).fixedSize()
+        let title = dockTitle(table)
+        func row(_ shown: String) -> some View {
+            HStack(alignment: skips ? .center : .firstTextBaseline, spacing: 12) {
+                Text(shown).font(GT.title(18)).foregroundStyle(GT.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityLabel(title)
+                    .accessibilityAddTraits(resting ? .isHeader : [])
+                    .accessibilityIdentifier(resting ? "free-rest-title" : "free-table-status")
+                if skips {
+                    Spacer(minLength: 0)
+                    skipLink.fixedSize()
+                } else if showsResult(table), !resting, let review = table.review {
+                    Spacer(minLength: 0)
+                    netLabel(netChips(review)).fixedSize()
+                }
             }
+        }
+        // The header keeps one line, so a long headline gives way to the bare result.
+        return ViewThatFits(in: .horizontal) {
+            row(title)
+            row(typeSize.isAccessibilitySize ? title : shortTitle(table) ?? title)
         }
         .frame(minHeight: 44, alignment: .leading)
     }
@@ -1429,7 +1438,10 @@ struct FreeTableView: View {
             return language.text("팟을 나눴어요", "Split pot")
         }
         let winners = Set(review.pots.flatMap(\.winners))
+        // The seats already name both hands. When the names match, only this says who won and why.
+        let decider = winners.count == 1 ? review.showdownDecider?.phrase(in: language) : nil
         if winners == [0], let hand = shownHand(0, review: review, table: table) {
+            if let decider { return language.text("\(KO.instrumental(decider)) 이겼어요", "Won on \(decider)") }
             let name = DrillTerms.handWithArticle(hand, in: language)
             return language.text("\(KO.instrumental(name)) 이겼어요", "Won with \(name)")
         }
@@ -1438,9 +1450,26 @@ struct FreeTableView: View {
                 return winner == 0 ? language.text("폴드로 이겼어요", "Won by folds")
                     : language.text("\(KO.subject(seatName(winner))) 폴드로 이겼어요", "\(seatName(winner)) wins by folds")
             }
-            return language.text("\(KO.subject(seatName(winner))) 이겼어요", "\(seatName(winner)) wins")
+            if let decider {
+                return language.text("\(KO.subject(seatName(winner))) \(KO.instrumental(decider)) 이겼어요",
+                                     "\(seatName(winner)) wins on \(decider)")
+            }
+            return Self.bareWin(seatName(winner), language: language)
         }
         return language.text("핸드 결과", "Hand result")
+    }
+
+    /// "토마스가 이겼어요", for when what settled it does not fit beside the chips.
+    private func shortTitle(_ table: PracticeTableState) -> String? {
+        guard !isReplaying(table), restHandID != table.handID, !awaitsQuestAnswer(table),
+              let review = table.review, review.showdownDecider != nil else { return nil }
+        let winners = Set(review.pots.flatMap(\.winners))
+        guard winners.count == 1, let winner = winners.first, winner != 0 else { return nil }
+        return Self.bareWin(seatName(winner), language: language)
+    }
+
+    private static func bareWin(_ name: String, language: LearningLanguage) -> String {
+        language.text("\(KO.subject(name)) 이겼어요", "\(name) wins")
     }
 
     /// The best five a seat turned over. Nil after a fold or without a showdown.

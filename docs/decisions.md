@@ -1606,6 +1606,11 @@ the learner's own cards at the moment they mattered most. Below the accessibilit
   says how the hand ended, "K 원 페어로 이겼어요", with the learner's chips beside it. The
   list, its inner scroller and the second row of buttons are gone, so the whole table stays
   above the panel.
+- When the winner and the closest rival hold hands of the same name, the seats alone cannot
+  say why one won, so the header names what settled it: "Q 키커로 이겼어요", "두 번째 페어
+  7로 이겼어요". A headline too long for its line gives way to the plain result, and a flush
+  names nothing because all five of its cards play. Between different hands the header
+  names only a computer that won, because both hands are on the seats.
 - The panel is as tall as the learner's turn from the first decision to a plain result, so
   the table holds still. "결과로 넘기기" stands where the Hint button was after a fold. A
   warning, the hint, a raise or a result with more to say still makes it taller.

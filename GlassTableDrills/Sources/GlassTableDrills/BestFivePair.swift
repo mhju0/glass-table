@@ -136,7 +136,49 @@ public struct BestFivePair: Equatable {
     }
 }
 
+/// What settled a showdown between two hands of the same name, short enough for a headline.
+public enum ShowdownDecider: Equatable, Sendable {
+    case kicker(String)
+    case secondPair(String)
+    case fullHousePair(String)
+
+    /// "Q 키커", "두 번째 페어 7" / "the Q kicker", "the second pair, 7s"
+    public func phrase(in language: LearningLanguage) -> String {
+        switch self {
+        case let .kicker(rank): language.text("\(rank) 키커", "the \(rank) kicker")
+        case let .secondPair(rank): language.text("두 번째 페어 \(rank)", "the second pair, \(rank)s")
+        case let .fullHousePair(rank): language.text("풀하우스의 \(rank) 페어", "the full house's \(rank)s")
+        }
+    }
+}
+
+extension BestFivePair {
+    /// Nil for a split pot and for hands with different names, which explain themselves. All
+    /// five cards make a flush, so it has no kicker to name.
+    public var decider: ShowdownDecider? {
+        guard winner != 2 else { return nil }
+        let win = winner == 0 ? first : second
+        guard let card = win.deciding.first, let index = win.used.firstIndex(of: card) else { return nil }
+        let rank = rankLabel(card.rank)
+        switch win.brief.category {
+        case 2 where index < 4: return .secondPair(rank)
+        case 5: return nil
+        case 6: return .fullHousePair(rank)
+        default: return .kicker(rank)
+        }
+    }
+}
+
 extension PracticeTableReview {
+    /// What settled the showdown, when the best hand it beat has the same name.
+    public var showdownDecider: ShowdownDecider? {
+        guard let seats = bestFiveShowdownPair, let boardCards = Card.parse(board.joined()),
+              let win = Card.parse(holeCards[seats.winner].joined()),
+              let lose = Card.parse(holeCards[seats.rival].joined()) else { return nil }
+        return BestFivePair(first: win, firstOwner: .learner,
+                            second: lose, secondOwner: .opponent, board: boardCards).decider
+    }
+
     /// The main pot's winner and whoever came closest to beating them, for the
     /// best-five comparison in the hand review. In a split the learner comes first.
     /// Nil unless the hand reached a showdown on a full board.
