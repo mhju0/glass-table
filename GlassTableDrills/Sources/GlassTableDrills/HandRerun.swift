@@ -21,10 +21,10 @@ public struct HandRerunSpot: Equatable, Sendable {
 
     /// Nil unless the learner reached a showdown over one shared set of pots. With uneven
     /// side pots the learner can lose one pot and win another, so no single result is true.
+    /// That includes a side pot left to the learner alone after the others folded.
     public init?(_ review: PracticeTableReview) {
-        let contested = review.pots.filter { $0.eligibleSeats.count > 1 && $0.eligibleSeats.contains(0) }
-        let groups = Set(contested.map { Set($0.eligibleSeats) })
-        guard groups.count == 1, let seats = groups.first?.sorted(),
+        let groups = Set(review.pots.map { Set($0.eligibleSeats) }.filter { $0.contains(0) })
+        guard groups.count == 1, let seats = groups.first?.sorted(), seats.count > 1,
               seats.allSatisfy(review.holeCards.indices.contains),
               let board = Card.parse(review.board.joined()), board.count == 5 else { return nil }
         let hands = seats.compactMap { Card.parse(review.holeCards[$0].joined()) }

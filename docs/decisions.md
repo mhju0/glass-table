@@ -1578,7 +1578,8 @@ last street where they chose with cards still to come.
   deals. More players leave fewer unseen cards, so the exact totals get smaller.
 - It works for two to four hands that contest the same chips. With uneven side pots the
   learner can lose one pot and win another, so no single result is true and the link is
-  not offered. A folded hand was never shown and counts as unseen cards, the same rule the
+  not offered. The same goes for a side pot whose other players folded: it is the learner's
+  whatever the cards say. A folded hand was never shown and counts as unseen cards, the same rule the
   hand record's equity uses.
 - Every deal is one small card on the felt: filled for a win, half filled for a tie, only
   an outline for a loss. The fill carries the result, so nothing depends on colour. The

@@ -39,6 +39,10 @@ struct HandRerunTests {
         let own = PracticePot(amount: 20, eligibleSeats: [0, 2], winners: [0])
         let others = PracticePot(amount: 20, eligibleSeats: [1, 2], winners: [1])
         #expect(HandRerunSpot(review(holes, board: "Ks8s4h2d9c", pots: [main, own])) == nil)
+        // Seat 2 paid into a side pot and folded. It is the learner's whatever the cards say.
+        let short = PracticePot(amount: 30, eligibleSeats: [0, 1], winners: [1])
+        let alone = PracticePot(amount: 20, eligibleSeats: [0], winners: [0])
+        #expect(HandRerunSpot(review(holes, board: "Ks8s4h2d9c", pots: [short, alone])) == nil)
         // A side pot the learner is not in changes nothing for the learner.
         let kept = try spot(holes, board: "Ks8s4h2d9c", pots: [main, others])
         #expect(kept.opponents.map(\.seat) == [1, 2])
