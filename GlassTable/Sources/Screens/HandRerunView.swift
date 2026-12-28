@@ -327,20 +327,23 @@ private struct HandRerunField: View, Animatable {
                 Path(roundedRect: rect.insetBy(dx: line / 2, dy: line / 2), cornerRadius: rect.height * 0.14)
             }
 
-            var filled = Path(), edges = Path(), hollow = Path()
+            // Every face is filled on its own. One path holding hundreds of them left stray
+            // pixels between the cards.
+            let face = context.resolve(.color(GT.cardFace))
+            var edges = Path(), hollow = Path()
             for deal in 0..<landed where deal != played {
                 let rect = frame(deal, mark)
                 switch outcomes[deal] {
-                case .win: filled.addRoundedRect(in: rect, cornerSize: CGSize(width: 1, height: 1))
+                case .win: context.fill(Path(roundedRect: rect, cornerRadius: 1), with: face)
                 case .split:
-                    filled.addRect(CGRect(x: rect.minX, y: rect.midY, width: rect.width, height: rect.height / 2))
+                    let half = CGRect(x: rect.minX, y: rect.midY, width: rect.width, height: rect.height / 2)
+                    context.fill(Path(half), with: face)
                     edges.addPath(outline(rect, line))
                 case .loss: hollow.addPath(outline(rect, line))
                 }
             }
             context.stroke(hollow, with: .color(GT.cardFace.opacity(Self.hollowOpacity)), lineWidth: line)
-            context.stroke(edges, with: .color(GT.cardFace), lineWidth: line)
-            context.fill(filled, with: .color(GT.cardFace))
+            context.stroke(edges, with: face, lineWidth: line)
 
             guard played < landed else { return }
             // The played hand clears a little felt around itself, so it shows inside its group.
