@@ -52,6 +52,39 @@ enum TableSpot: Hashable { case seat(String), chips, board, pot }
 /// The one table used wherever seats and actions matter: pot counting and Play.
 ///
 /// Geometry is fixed so it reads as one object in every mode: a 3pt rail at a 32pt
+/// The felt that cards lie on: the learner's chosen felt, its rail and one stitched line.
+/// Every panel of cards uses it, so they all read as the same table (D86).
+struct TableFeltSurface: View {
+    @Environment(\.tableFelt) private var tableFelt
+
+    var body: some View {
+        let radius = TableSurface.radius, rail = TableSurface.rail
+        RoundedRectangle(cornerRadius: radius, style: .continuous)
+            .fill(tableFelt.gradient())
+            .overlay {
+                RoundedRectangle(cornerRadius: radius, style: .continuous)
+                    .strokeBorder(tableFelt.railColor, lineWidth: rail)
+            }
+            .overlay {
+                RoundedRectangle(cornerRadius: radius - rail, style: .continuous)
+                    .strokeBorder(GT.onTable.opacity(0.20), lineWidth: 1)
+                    .padding(rail)
+            }
+            .accessibilityHidden(true)
+    }
+}
+
+/// Where a shared card has still to come.
+struct EmptyCardPlace: View {
+    let size: CGFloat
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: PlayingCardView.cornerRadius(for: size) + 1)
+            .strokeBorder(GT.onTable.opacity(0.4), style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
+            .frame(width: size * 0.72, height: size)
+    }
+}
+
 /// radius, seats inset 10pt from its inner edge, and each seat's outward corner at
 /// 32 - 3 - 10 = 19pt. Active and resting seats both draw a 2pt border, so the
 /// highlight changes colour and never size. Seat captions reserve their line, so the
@@ -143,7 +176,7 @@ struct TableSurface: View {
         .padding(Self.rail + Self.inset)
         .frame(maxWidth: .infinity, minHeight: typeSize >= .xLarge ? 280 : 240,
                maxHeight: fillsHeight ? .infinity : nil)
-        .background { felt }
+        .background { TableFeltSurface() }
         .overlay { centerGroup }
         .overlay { chipInFlight }
         .coordinateSpace(.named(TableSurfaceSpace.name))
@@ -165,22 +198,7 @@ struct TableSurface: View {
         }
         .padding(Self.rail + Self.inset)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background { felt }
-    }
-
-    private var felt: some View {
-        RoundedRectangle(cornerRadius: Self.radius, style: .continuous)
-            .fill(tableFelt.gradient())
-            .overlay {
-                RoundedRectangle(cornerRadius: Self.radius, style: .continuous)
-                    .strokeBorder(tableFelt.railColor, lineWidth: Self.rail)
-            }
-            .overlay {
-                RoundedRectangle(cornerRadius: Self.radius - Self.rail, style: .continuous)
-                    .strokeBorder(GT.onTable.opacity(0.20), lineWidth: 1)
-                    .padding(Self.rail)
-            }
-            .accessibilityHidden(true)
+        .background { TableFeltSurface() }
     }
 
     private func row(leading: TableSeat?, trailing: TableSeat?) -> some View {

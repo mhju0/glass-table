@@ -510,8 +510,13 @@ struct FreeTableHandCoachView: View {
         .fixedSize(horizontal: false, vertical: true)
         .gtInset(GT.Space.card, firstText: .semibold(13))
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(onTable ? GT.tableFelt : GT.glass, in: panel)
-        .overlay(panel.strokeBorder(onTable ? GT.tableHairline : GT.border, lineWidth: 1))
+        .background {
+            if onTable {
+                TableFeltSurface()
+            } else {
+                panel.fill(GT.glass).overlay(panel.strokeBorder(GT.border, lineWidth: 1))
+            }
+        }
     }
 
     private func cards(_ raw: [String], size: CGFloat) -> some View {

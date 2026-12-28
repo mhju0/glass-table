@@ -190,8 +190,34 @@ struct CardRow: View {
     }
 }
 
+/// One owner's cards on the felt, under their label.
+struct FeltCardRegion: View {
+    let title: String
+    let cards: [Card]
+    var highlight: [Card] = []
+
+    var body: some View {
+        VStack(spacing: 9) {
+            Text(title).font(GT.semibold(13)).tracking(0.3)
+                .foregroundStyle(GT.onTableSecondary)
+            CardRow(cards: cards, highlight: highlight)
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .contain)
+    }
+}
+
+/// The quiet rule between two owners' cards.
+struct FeltRule: View {
+    var body: some View {
+        Rectangle().fill(GT.tableHairline).frame(height: 1)
+            .padding(.horizontal, TableSurface.inset + TableSurface.rail)
+            .accessibilityHidden(true)
+    }
+}
+
 /// The stable reading order for a poker decision. Every region uses the same card
-/// geometry; quiet rules separate ownership without turning the table into panels.
+/// geometry on one felt (D86); quiet rules separate ownership without turning it into panels.
 struct ThreeRegionCardTable: View {
     @Environment(\.learningLanguage) private var language
     let opponent: [Card]
@@ -224,25 +250,17 @@ struct ThreeRegionCardTable: View {
             }
         }
         .frame(maxWidth: .infinity)
+        .background { TableFeltSurface() }
     }
 
     private func region(_ title: String, cards: [Card]) -> some View {
-        VStack(spacing: 9) {
-            SectionLabel(text: title)
-            CardRow(cards: cards, highlight: highlight)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 11)
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier(title == language.text("내 카드", "My cards")
-                                 ? "three-region-hero-cards" : "card-region-\(title)")
+        FeltCardRegion(title: title, cards: cards, highlight: highlight)
+            .padding(.vertical, 11)
+            .accessibilityIdentifier(title == language.text("내 카드", "My cards")
+                                     ? "three-region-hero-cards" : "card-region-\(title)")
     }
 
-    private var boundary: some View {
-        Rectangle().fill(GT.hairlineFelt).frame(height: 1)
-            .padding(.horizontal, 10)
-            .accessibilityHidden(true)
-    }
+    private var boundary: some View { FeltRule() }
 }
 
 struct SectionLabel: View {

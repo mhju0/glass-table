@@ -1076,11 +1076,7 @@ struct FirstLessonView: View {
         }
         .padding(.vertical, GT.Space.related)
         .frame(maxWidth: .infinity)
-        .background(GT.tableFelt, in: RoundedRectangle(cornerRadius: GT.Radius.panel))
-        .overlay {
-            RoundedRectangle(cornerRadius: GT.Radius.panel)
-                .strokeBorder(GT.tableHairline)
-        }
+        .background { TableFeltSurface() }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("firstLesson.comparisonBoard")
     }

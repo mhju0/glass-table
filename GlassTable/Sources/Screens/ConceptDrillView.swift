@@ -1387,19 +1387,20 @@ private struct EquitySenseDrill: View {
             if dynamicTypeSize.isAccessibilitySize {
                 ThreeRegionCardTable(opponent: spot.villain, board: spot.board, hero: spot.hero)
             } else {
-                VStack(spacing: 14) {
+                VStack(spacing: 11) {
                     HStack(alignment: .top, spacing: 12) {
-                        compactRegion(language.text("내 카드", "My cards"),
-                                      cards: spot.hero, identifier: "equity-hero-cards")
-                        compactRegion(language.text("상대 카드", "Opponent's cards"),
-                                      cards: spot.villain, identifier: "equity-opponent-cards")
+                        FeltCardRegion(title: language.text("내 카드", "My cards"), cards: spot.hero)
+                            .accessibilityIdentifier("equity-hero-cards")
+                        FeltCardRegion(title: language.text("상대 카드", "Opponent's cards"), cards: spot.villain)
+                            .accessibilityIdentifier("equity-opponent-cards")
                     }
-                    Rectangle().fill(GT.hairlineFelt).frame(height: 1)
-                        .accessibilityHidden(true)
-                    compactRegion(language.text("공용 카드", "Shared cards"),
-                                  cards: spot.board, identifier: "equity-board-cards")
+                    FeltRule()
+                    FeltCardRegion(title: language.text("공용 카드", "Shared cards"), cards: spot.board)
+                        .accessibilityIdentifier("equity-board-cards")
                 }
+                .padding(.vertical, 11)
                 .frame(maxWidth: .infinity)
+                .background { TableFeltSurface() }
             }
         } sheet: {
             if let reveal {
@@ -1446,15 +1447,6 @@ private struct EquitySenseDrill: View {
         .modifier(IntervalDraftModifier(point: $point, halfWidth: $halfWidth))
     }
 
-    private func compactRegion(_ title: String, cards: [Card], identifier: String) -> some View {
-        VStack(spacing: 9) {
-            SectionLabel(text: title)
-            CardRow(cards: cards)
-        }
-        .frame(maxWidth: .infinity)
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier(identifier)
-    }
 }
 
 // MARK: - EV 계산
