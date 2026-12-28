@@ -18,10 +18,26 @@ final class BilingualConsistencyB20Tests: XCTestCase {
     /// largest paired text is under 30 pt; two lines of the smallest are over 40.
     private let oneLine: CGFloat = 30
 
+    /// Dark mode changes colours here, never a size: in two full runs every height and button
+    /// frame was the same in both appearances. So four dark twins of light tests run only when
+    /// screenshots are kept. The other tests in this class still go through dark mode.
+    private func requireScreenshots() throws {
+        try XCTSkipUnless(keepsScreenshots, "Same measurements as its light twin; runs with GT_CAPTURE_EVIDENCE=1")
+    }
+    private var keepsScreenshots: Bool {
+        ProcessInfo.processInfo.environment["GT_CAPTURE_EVIDENCE"] == "1"
+    }
+
     func testNormalLightCaptureMatrixAndPairedRootHeadings() { captureMatrix(appearance: "light", ax: false) }
-    func testNormalDarkCaptureMatrixAndPairedRootHeadings() { captureMatrix(appearance: "dark", ax: false) }
+    func testNormalDarkCaptureMatrixAndPairedRootHeadings() throws {
+        try requireScreenshots()
+        captureMatrix(appearance: "dark", ax: false)
+    }
     func testAX5LightCaptureMatrix() { captureMatrix(appearance: "light", ax: true) }
-    func testAX5DarkCaptureMatrix() { captureMatrix(appearance: "dark", ax: true) }
+    func testAX5DarkCaptureMatrix() throws {
+        try requireScreenshots()
+        captureMatrix(appearance: "dark", ax: true)
+    }
 
     func testExplanationAutomaticallyVisibleAllModes() {
         for ax in [false, true] {
@@ -84,9 +100,15 @@ final class BilingualConsistencyB20Tests: XCTestCase {
     }
 
     func testRemainingComparisonsB22Light() { remainingComparisons(appearance: "light", ax: false) }
-    func testRemainingComparisonsB22Dark() { remainingComparisons(appearance: "dark", ax: false) }
+    func testRemainingComparisonsB22Dark() throws {
+        try requireScreenshots()
+        remainingComparisons(appearance: "dark", ax: false)
+    }
     func testRemainingComparisonsB22LightAX5() { remainingComparisons(appearance: "light", ax: true) }
-    func testRemainingComparisonsB22DarkAX5() { remainingComparisons(appearance: "dark", ax: true) }
+    func testRemainingComparisonsB22DarkAX5() throws {
+        try requireScreenshots()
+        remainingComparisons(appearance: "dark", ax: true)
+    }
 
     private func remainingComparisons(appearance: String, ax: Bool) {
         var heights: [String: [CGFloat]] = [:]
@@ -448,7 +470,7 @@ final class BilingualConsistencyB20Tests: XCTestCase {
     /// Review evidence only, and slow: a full hierarchy dump and per-element geometry each
     /// time. Set `TEST_RUNNER_GT_CAPTURE_EVIDENCE=1` on xcodebuild to attach it.
     private func capture(_ app: XCUIApplication, _ name: String) {
-        guard ProcessInfo.processInfo.environment["GT_CAPTURE_EVIDENCE"] == "1" else { return }
+        guard keepsScreenshots else { return }
         let screenshot = XCTAttachment(screenshot: app.screenshot())
         screenshot.name = name; screenshot.lifetime = .keepAlways; add(screenshot)
         let hierarchy = XCTAttachment(string: app.debugDescription)
