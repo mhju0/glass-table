@@ -1458,12 +1458,14 @@ struct FreeTableView: View {
         return language.text("핸드 결과", "Hand result")
     }
 
-    /// Who won and no more, for when the reason does not fit beside the chips.
+    /// Who won and no more, for when the reason does not fit beside the chips. Nil when the seats
+    /// read the same: only the headline says why, so it takes a second line.
     private func shortTitle(_ table: PracticeTableState) -> String? {
         guard !isReplaying(table), restHandID != table.handID, !awaitsQuestAnswer(table),
               let review = table.review else { return nil }
         let winners = Set(review.pots.flatMap(\.winners))
-        return winners.count > 1 ? sharedPots(review, boardPlays: false) : winners.first.map(bareWin)
+        if winners.count > 1 { return sharedPots(review, boardPlays: false) }
+        return review.showdownKindsMatch ? nil : winners.first.map(bareWin)
     }
 
     private func sharedPots(_ review: PracticeTableReview, boardPlays: Bool) -> String {

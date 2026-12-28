@@ -1612,7 +1612,8 @@ the learner's own cards at the moment they mattered most. Below the accessibilit
   7로 이겼어요", "플러시의 K로 이겼어요" (all five cards make a flush, so it has no kicker).
   A computer's higher pair over a lower one names the pair, because both seats read "원
   페어". Between different kinds of hand the header names only the computer that won. A
-  headline too long for its line gives way to the plain result.
+  headline too long for its line gives way to the plain result. When the seats read the same
+  it takes a second line instead, because nothing else on the table says why.
 - A pot split because nobody could improve on the board says so: "공용 카드로 팟을 나눴어요".
 - When several players are paid (2% of 20,904 simulated hands), a line without a name claims
   only the learner's part: "메인 팟을 가져갔어요", "사이드 팟을 나눴어요". When the learner took
