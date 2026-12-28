@@ -407,7 +407,7 @@ struct TableSurface: View {
                                     faceDown: flip < 0.5 && cards.isEmpty)
                         .rotation3DEffect(.degrees(reduceMotion ? 0 : flip < 0.5 ? -180 * flip : 180 * (1 - flip)), axis: (x: 0, y: 1, z: 0))
                         .opacity(arrived ? (reduceMotion && flip > 0 && flip < 1 ? flip : 1) : 0)
-                        .modifier(FreeWinnerCardModifier(card: actual, size: size, visuals: visuals, reduceMotion: reduceMotion))
+                        .modifier(FreeWinnerCardModifier(card: actual, size: size, visuals: visuals, reduceMotion: reduceMotion, rises: false))
                         .background { anchorProbe(.hole(index, slot)) }
                 }
             }
@@ -689,6 +689,8 @@ private struct FreeWinnerCardModifier: ViewModifier {
     let size: CGFloat
     let visuals: FreeTableVisuals
     let reduceMotion: Bool
+    /// Off in a seat: the cards would rise into the line that names the hand.
+    var rises = true
     func body(content: Content) -> some View {
         let wins = card.map { visuals.winnerCards.contains($0) } ?? false
         content
@@ -699,7 +701,7 @@ private struct FreeWinnerCardModifier: ViewModifier {
                         .strokeBorder(GT.tableSeatActive, lineWidth: 1.5)
                 }
             }
-            .offset(y: wins && !reduceMotion ? -5 * visuals.winnerProgress : 0)
+            .offset(y: rises && wins && !reduceMotion ? -5 * visuals.winnerProgress : 0)
     }
 }
 
