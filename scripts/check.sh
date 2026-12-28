@@ -66,7 +66,9 @@ ready_simulator() {
     fi
     pkill -P "$starting" || true
     kill "$starting" 2>/dev/null || true
-    xcrun simctl shutdown "$1" || true
+    # What holds up the start can hold up the shutdown as well, so it gets a minute.
+    python3 -c 'import subprocess, sys; subprocess.run(sys.argv[1:], timeout=60)' \
+      xcrun simctl shutdown "$1" || true
     [ "$try" -eq 2 ] || echo "::warning::The simulator did not start; trying once more."
   done
   cat simulator-boot.log

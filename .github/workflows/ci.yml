@@ -18,12 +18,14 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # The checks run side by side (D60). The focused UI flows take the longest, so two runners
-# share them. Each gate step stops before its job does, because a job killed at its own limit
-# skips the upload: two release runs that hung on 2026-12-17 left no log for that reason.
+# share them. Each gate step stops about 15 minutes before its job would, and the logs go up
+# before the much larger result bundle: a job that reaches its own limit is cut off and leaves
+# nothing. Three release jobs that hung in December 2026 ended like that, the last of them with
+# five minutes between the two limits.
 jobs:
   unit:
     runs-on: macos-26
-    timeout-minutes: 40
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -36,19 +38,22 @@ jobs:
         if: steps.changes.outputs.code == 'true'
         timeout-minutes: 36
         run: scripts/check.sh --part unit
-      - name: Retain failure evidence
+      - name: Keep the logs
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: unit-logs
-          path: |
-            app-tests.log
-            app-tests.xcresult
-            simulator-boot.log
+          path: "*.log"
+      - name: Keep the result bundle
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: unit-result
+          path: "*.xcresult"
 
   focused-ui-half:
     runs-on: macos-26
-    timeout-minutes: 55
+    timeout-minutes: 65
     strategy:
       fail-fast: false
       matrix:
@@ -69,15 +74,18 @@ jobs:
           TEST_DEVICE: iPhone 17
           TEST_RUNTIME: com.apple.CoreSimulator.SimRuntime.iOS-26-2
         run: scripts/check.sh --part focused-ui
-      - name: Retain failure evidence
+      - name: Keep the logs
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: focused-ui-logs-${{ matrix.half }}
-          path: |
-            focused-ui.log
-            focused-ui.xcresult
-            simulator-boot.log
+          path: "*.log"
+      - name: Keep the result bundle
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: focused-ui-result-${{ matrix.half }}
+          path: "*.xcresult"
 
   # The required check. always() matters: GitHub counts a skipped job as a success, so
   # without it a failed half would not block the merge.
@@ -96,7 +104,7 @@ jobs:
 
   release:
     runs-on: xcode-27
-    timeout-minutes: 55
+    timeout-minutes: 65
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -111,13 +119,15 @@ jobs:
         if: steps.changes.outputs.code == 'true'
         timeout-minutes: 50
         run: scripts/check.sh --part release
-      - name: Retain failure evidence
+      - name: Keep the logs
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: release-logs
-          path: |
-            release-build.log
-            release-smoke.log
-            release-smoke.xcresult
-            simulator-boot.log
+          path: "*.log"
+      - name: Keep the result bundle
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: release-result
+          path: "*.xcresult"
