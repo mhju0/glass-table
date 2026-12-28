@@ -1774,6 +1774,11 @@ private struct CallFoldDrill: View {
     @State private var reveal: CallFoldReveal?
 
     /// Bound once per render: the generator runs an exact equity per candidate spot
+    /// The price sits on the button, as it does at the practice table.
+    private func callTitle(_ price: Int) -> String {
+        language.text("콜 \(price)\(simple ? "칩" : "bb")", "Call \(price)\(simple ? "" : "bb")")
+    }
+
     /// and rejects the lopsided ones, and `body` reads it five times.
     private func makeSpot() -> CallFoldSpot {
         CallFoldSpotGenerator.spot(baseSeed: seed, index: index, level: level)
@@ -1812,12 +1817,13 @@ private struct CallFoldDrill: View {
                     HStack(spacing: 10) {
                         // Equal weight on both, so the layout carries no bias toward
                         // calling — the same rule the M1 screen already followed.
-                        ForEach([("폴드", false), ("콜", true)], id: \.0) { label, calls in
-                            GTChoiceButton(title: language == .korean ? label
-                                : (calls ? "Call" : "Fold"), minHeight: 56) {
+                        ForEach([false, true], id: \.self) { calls in
+                            GTChoiceButton(title: calls ? callTitle(spot.bet) : language.text("폴드", "Fold"),
+                                           minHeight: 56) {
                                 reveal = gradeCallFold(userCalls: calls, spot: spot, language: language)
                             }
                         }
+                            .accessibilityIdentifier(calls ? "callfold-call" : "callfold-fold")
                     }
                 }
             }

@@ -190,6 +190,14 @@ struct FreeTableDecisionReviewTests {
         #expect(FreeHintCard.estimatedShare(hint.with(winShare: 0.2464, sampled: true)) == "25%")
     }
 
+    /// The share a call needs stands beside the learner's own share, so both are percentages.
+    @Test func theNeededShareUsesTheSameUnitAsTheLearnersShare() {
+        #expect(FreeTableWords.neededPercent(callCost: 2, pot: 8) == "25%")
+        #expect(FreeTableWords.neededPercent(callCost: 14, pot: 57) == "25%")
+        #expect(FreeTableWords.neededPercent(callCost: 1457, pot: 5932, comparedTo: 0.2464) == "24.56%")
+        #expect(FreeTableWords.neededPercent(callCost: 2, pot: 8, comparedTo: 0.33) == "25%")
+    }
+
     @Test func hintCallsOutWhenTheCallCommitsTheWholeStack() {
         let hint = PracticeHint(verdict: .call, strength: .topPair, boardCount: 5, toCall: 4,
                                 potAfterCall: 10, requiredEquityPercent: 40, isAllInCall: true)

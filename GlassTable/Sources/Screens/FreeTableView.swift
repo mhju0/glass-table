@@ -2024,6 +2024,12 @@ enum FreeTableWords {
         return language.text("팟의 약 \(value)%", "about \(value)% of the pot")
     }
 
+    /// The share a call needs, in the unit of the own share it stands beside.
+    static func neededPercent(callCost: Int, pot: Int, comparedTo winShare: Double? = nil) -> String {
+        let percent = 100 * Double(callCost) / Double(pot)
+        return (winShare.map { WholePercent.comparedTexts(percent, $0 * 100).0 } ?? WholePercent.text(percent)) + "%"
+    }
+
     static func chartAdvice(_ strength: PracticeCoachStep.Strength, recommendation: PracticeAction?,
                             isRefundedCall: Bool, language: LearningLanguage) -> String {
         if recommendation == .call && isRefundedCall {

@@ -40,7 +40,10 @@ struct FreeHintCard: View {
                     .accessibilityIdentifier("free-hint-rule")
                 rows
             } else if !typeSize.isAccessibilitySize, let needShare = hint.breakEvenShare {
-                FreeHintBar(needText: FreeTableWords.potShare(callCost: hint.callCost, pot: hint.potAfterCall, comparedTo: Self.comparedWinShare(hint), in: language),
+                FreeHintBar(needText: FreeTableWords.neededPercent(callCost: hint.callCost, pot: hint.potAfterCall,
+                                                                   comparedTo: Self.comparedWinShare(hint)),
+                            needSpoken: FreeTableWords.potShare(callCost: hint.callCost, pot: hint.potAfterCall,
+                                                                comparedTo: Self.comparedWinShare(hint), in: language),
                             needShare: needShare, winText: Self.estimatedShare(hint),
                             plottedShare: hint.hasPendingOpponentCall ? nil : hint.winShare,
                             assumptions: comparisonNotes)
@@ -122,7 +125,8 @@ struct FreeHintCard: View {
                 if hint.breakEvenShare != nil {
                     Divider().overlay(GT.supportEdge.opacity(0.5))
                     row(language.text("본전에 필요한 비율", "Share to break even"),
-                        FreeTableWords.potShare(callCost: hint.callCost, pot: hint.potAfterCall, comparedTo: Self.comparedWinShare(hint), in: language), id: "need")
+                        FreeTableWords.neededPercent(callCost: hint.callCost, pot: hint.potAfterCall,
+                                                     comparedTo: Self.comparedWinShare(hint)), id: "need")
                     if let winText = Self.estimatedShare(hint) {
                         row(Self.numbersAreReference(hint) ? language.text("예상 팟 지분 (참고)", "Estimated pot share (reference)")
                             : language.text("예상 팟 지분", "Estimated pot share"), winText, id: "win")
@@ -253,7 +257,7 @@ struct FreeHintCard: View {
     static func line(_ hint: PracticeHint, in language: LearningLanguage) -> String {
         if let hand = hint.madeHand { return DrillTerms.hand(hand, in: language) }
         return switch hint.strength {
-        case .premium: language.text("가장 좋은 시작 패예요.", "One of the best starting hands.")
+        case .premium: language.text("아주 좋은 시작 패예요.", "One of the best starting hands.")
         case .playable: language.text("괜찮은 시작 패예요.", "A decent starting hand.")
         case .weak: language.text("약한 시작 패예요.", "A weak starting hand.")
         case .strong: language.text("투 페어 이상이에요.", "Two pair or better.")
@@ -298,6 +302,8 @@ struct FreeHintCard: View {
 struct FreeHintBar: View {
     @Environment(\.learningLanguage) private var language
     let needText: String
+    /// The same share in words, for VoiceOver.
+    let needSpoken: String
     let needShare: Double
     let winText: String?
     let plottedShare: Double?
@@ -330,7 +336,7 @@ struct FreeHintBar: View {
     }
 
     private var barLabel: String {
-        let needLine = language.text("\(needText)만큼 가져와야 본전이에요.", "To break even you need \(needText).")
+        let needLine = language.text("\(needSpoken)만큼 가져와야 본전이에요.", "To break even you need \(needSpoken).")
         let estimate = winText.map {
             language.text("예상 팟 지분 \($0).", "Estimated pot share \($0).")
         } ?? ""

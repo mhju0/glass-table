@@ -71,19 +71,22 @@ public func callFoldLessonNumbers(spot: CallFoldSpot, language: LearningLanguage
                                       "The call needs \(pctText(spot.requiredPct))%")
     case .learn: break
     }
-    return language.text("끝까지 갔을 때 내 몫 \(pctText(spot.equityPct))% · 콜에 필요한 몫 \(pctText(spot.requiredPct))%",
-                  "Your pot share \(pctText(spot.equityPct))% · The call needs \(pctText(spot.requiredPct))%")
+    let (equity, required) = WholePercent.comparedTexts(spot.equityPct, spot.requiredPct)
+    return language.text("끝까지 갔을 때 내 몫 \(equity)% · 콜에 필요한 몫 \(required)%",
+                         "Your pot share \(equity)% · The call needs \(required)%")
 }
 
 /// Binary grade: 정확 or 빗나감 — no 근접 band for a two-way decision.
 public func gradeCallFold(userCalls: Bool, spot: CallFoldSpot,
                           language: LearningLanguage = .korean) -> CallFoldReveal {
     let correct = spot.correctIsCall
+    // The verdict rests on which is larger, so a close pair keeps the digit that shows it (D74).
+    let (required, equity) = WholePercent.comparedTexts(spot.requiredPct, spot.equityPct)
     return CallFoldReveal(
         band: userCalls == correct ? .spotOn : .off,
         userCalls: userCalls, correctIsCall: correct,
         equityPct: spot.equityPct, requiredPct: spot.requiredPct,
         whyText: language.text(
-            "무승부 몫을 포함한 팟 지분은 \(pctText(spot.equityPct))%, 콜에 필요한 지분은 \(pctText(spot.requiredPct))%예요. \(correct ? "콜이" : "폴드가") 맞아요.",
-            "Your share of the pot, including ties, is \(pctText(spot.equityPct))%. A call needs \(pctText(spot.requiredPct))%, so \(correct ? "call" : "fold")."))
+            "콜하면 전체 팟의 \(required)%를 내가 내요. 무승부 몫을 포함한 팟 지분은 \(equity)%라서 \(correct ? "콜이" : "폴드가") 맞아요.",
+            "A call pays \(required)% of the final pot. Your share of the pot, including ties, is \(equity)%, so \(correct ? "call" : "fold")."))
 }
