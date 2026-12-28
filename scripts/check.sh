@@ -85,8 +85,10 @@ test_limits=(-test-timeouts-enabled YES -default-test-execution-time-allowance 9
 build_and_test() {
   local log=$1 simulator=$2 arguments
   shift 2
+  # xcodebuild looks for the simulator for 30 seconds by default. A busy runner took longer,
+  # and the tests were lost right after that simulator had opened an app (run 52404784290).
   arguments=(-project GlassTable.xcodeproj -destination "platform=iOS Simulator,id=$simulator"
-    CODE_SIGNING_ALLOWED=NO "$@")
+    -destination-timeout 300 CODE_SIGNING_ALLOWED=NO "$@")
   xcodebuild "${arguments[@]}" build-for-testing > "$log" 2>&1 || return 1
   ready_simulator "$simulator" || return 1
   xcodebuild "${arguments[@]}" -resultBundlePath "${log%.log}.xcresult" "${test_limits[@]}" \

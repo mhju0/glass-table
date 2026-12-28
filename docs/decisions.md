@@ -1695,6 +1695,8 @@ suite now run only when screenshots are kept (`BilingualConsistencyB20Tests`).
 - One that is not ready after twelve minutes is started again, once. In run 52358692834 it
   never answered: the release check spent 37 minutes and ran no test. This is not a retry of a
   failed test (D63); at that point none has started.
+- xcodebuild may look for its simulator for five minutes, not the usual 30 seconds. In run
+  52404784290 it gave up on one that had just opened an app.
 - The simulator starts after the build, not beside it. Side by side was tried on the same day
   (run 52390274996) and dropped: the build took five and a half minutes instead of about
   three, and 13 of the 65 tool tests ran out of time.

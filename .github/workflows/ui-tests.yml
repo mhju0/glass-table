@@ -214,7 +214,7 @@ jobs:
             python3 tools/ci_ui_observer.py --simulator "$test_simulator" \
               --log "$name.log" --diagnostics "$name-observer" -- \
               xcodebuild -project GlassTable.xcodeproj -scheme GlassTable \
-              -destination "platform=iOS Simulator,id=$test_simulator" \
+              -destination "platform=iOS Simulator,id=$test_simulator" -destination-timeout 300 \
               -resultBundlePath "$name.xcresult" \
               -test-timeouts-enabled YES -default-test-execution-time-allowance 1200 \
               CODE_SIGNING_ALLOWED=NO "$@"

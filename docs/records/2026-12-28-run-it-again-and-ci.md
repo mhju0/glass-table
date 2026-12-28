@@ -46,16 +46,22 @@ every workflow, its recent failures and its timing, and changed what no longer f
   Whether that helps shows only after a week of runs.
 - **Signing secrets were visible to every step of the release job**, including tools it
   installs. Each step now gets only the ones it uses. Actions are pinned by commit.
-- **A simulator that has just started can fail a run by itself.** It did so three times on
+- **A simulator that has just started can fail a run by itself.** It did so four times on
   this day, each time without a fault in the app. In run 52358692834 it never answered, and
   the release check used 37 minutes without running a test. In runs 52368449071 and
   52374299954 the first app launch was given up or lost. The job of 52374299954 passed when it
   ran again. The gate now waits until the simulator has opened an app before it tests, and
-  restarts a stalled one once.
+  restarts a stalled one once. In run 52404784290 the simulator had opened an app, and
+  xcodebuild still did not find it in the 30 seconds it searches by default. It now gets five
+  minutes.
 - **Starting the simulator beside the build made the gate slower.** It looked like an easy
   saving. In try-out run 52390274996 everything except the tests took 431 and 454 seconds in
   the two focused halves, against 345 and 412 before, and 13 of the 65 tool tests missed their
   own eight-second limit. The gate builds first and starts the simulator after that.
+- **The tests of the UI observer had limits that only a quiet machine meets.** Each event got
+  four seconds and each run eight. One test failed on a busy Mac, and with six copies side by
+  side at background priority 7 to 9 of the 27 failed in every copy. An event now gets a
+  minute, four tests no longer have to win a race, and a failure prints the log of its run.
 - **One shard spent more than a quarter of its time measuring the same thing twice.**
   `BilingualConsistencyB20Tests` fills a shard alone (87 of 412 test minutes in run
   52320449947). Four of its tests repeat a light-mode test in dark mode, 24 minutes there and
@@ -87,13 +93,13 @@ second occurrence), and a third focused UI runner (it would wait for a free slot
 
 ## Still open
 
-- The `release` check is the least dependable one. From 2026-12-17 to 2026-12-28, 15 of its
-  jobs ran to an end on the `xcode-27` runner, and 6 of them failed without a fault in the app:
-  four hung, one lost the first app launch and one ran into the old 30-minute limit. The gate
-  now covers the last two and a simulator that never answers. If a job still hangs, its logs
-  show where (`docs/ci-cd.md`, Reading a failure). Should they point at the runner, the Release
-  smoke test could move to `macos-26`. It would then no longer run a build of the shipping
-  compiler, so that is the owner's choice.
+- The `release` check is the least dependable one. From 2026-12-17 to 2026-12-28, 16 of its
+  jobs ran to an end on the `xcode-27` runner, and 7 of them failed without a fault in the app:
+  four hung, one lost the first app launch, one did not find its simulator and one ran into the
+  old 30-minute limit. The gate now covers the last three and a simulator that never answers. If
+  a job still hangs, its logs show where (`docs/ci-cd.md`, Reading a failure). Should they point
+  at the runner, the Release smoke test could move to `macos-26`. It would then no longer run a
+  build of the shipping compiler, so that is the owner's choice.
 - `AccessibilityFlowTests/testCountKeypadCanOpenAndCollapseAtAccessibilityXXXL` once ended in
   the same Xcode launch timeout as run 52368449071. The full suite does not wait for a first
   app launch, as the gate now does. Add that if it happens again.

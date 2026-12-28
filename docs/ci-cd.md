@@ -104,7 +104,9 @@ Without a `simulator-boot.log` it hung before or in the build. If that file does
 a `release-build.log`, in the device build.
 
 A log that ends in `The test runner hung before establishing connection` ran no test: the
-runner's simulator never answered (run 52358692834). Re-run such a job alone with
+runner's simulator never answered (run 52358692834). `Unable to find a device matching the
+provided destination specifier` after `opened an app` also comes from the runner: xcodebuild
+could not list the simulator in the five minutes it gets. Re-run such a job alone with
 `gh run rerun --job <job-id>`. `gh run view <run-id> --json jobs --jq '.jobs[] | {name,
 databaseId}'` lists the ids; the number in the browser's address is a different one.
 
