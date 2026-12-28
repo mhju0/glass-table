@@ -34,7 +34,14 @@ on the App Store since 2026-11-19; dated entries below describe the app as it wa
 - The review of a quick game that was left early names the opponents' hidden styles.
 - The three entrances on Learn line up when their labels differ in length.
 - On an iPhone SE, call-or-fold and outs questions put both hands in one row, so the answer
-  panel no longer hides the price or the learner's own cards.
+  panel no longer hides the price or the learner's own cards. The practice table fits above
+  its panel there, and an open hint or Raise keeps the learner's own cards in view.
+- The amber button at the end of a scrolling panel shows its whole lower edge.
+- After a hand, the table shows the size of the pot that was won. It used to count down to
+  "Main pot · 0, Total 0".
+- "Pot breakdown" is offered after a hand with side pots, a split or an uneven all-in. It
+  used to appear whenever a last bet came back because everyone folded.
+- The hand history and the hand review call a fold 폴드 in Korean, like the table.
 
 ## [1.0] - on the App Store since 2026-11-19
 

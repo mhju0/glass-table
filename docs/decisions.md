@@ -1613,10 +1613,19 @@ the learner's own cards at the moment they mattered most. Below the accessibilit
   to a panel that covers the cards, and it was the same sentence after every hand. The hand
   review still says it, beside the choices it is about. **Putting it back costs one line in
   `resultBody` and the equal height.**
-- The pot breakdown appears only when it explains something: more than one pot, a split or
-  a refund.
+- The pot breakdown appears only when it explains something: more than one pot, a split, or
+  chips that came back after an uneven all-in. A bet that came back because everyone folded
+  does not count: at a four-player table 68% to 80% of hands ended that way for a learner who
+  folds weak hands (1,800 simulated hands each). The hand review lists the breakdown always.
+- After the chips leave for the winner, the pot's label keeps the size of the pot that was
+  won. It used to count down to "메인 팟 · 0칩, 전체 0칩". Main and side pots are named only
+  while a hand with a side pot is being paid.
 - The shared cards are drawn at 60 points like the learner's own two (D81 enlarged only the
   learner's). A learner compares those seven cards, so they read at one size.
+- An iPhone SE has about 400 points for the table, less than it needs. Those seven cards are
+  50 points there. When the panel grows, the table first drops the last-action line, which
+  the seat repeats, and then scrolls, opening on the shared cards, the pot and the learner's
+  own cards.
 - A call or raise states its price in the button's line, "콜 2칩". The pot and price are no
   longer repeated above the buttons; VoiceOver still reads both there.
 - The one card back (D77) gains the cream margin of a real deck, so face-down cards read as
@@ -1636,3 +1645,6 @@ learner earned was visible only at the practice table. They now share one surfac
 table: the chosen felt, its rail and one stitched line. Card regions keep their size and
 spacing. Charts, text panels and the app background stay off the felt. D77's contrast test
 covers the new places because they use the same label colours.
+
+On an iPhone SE a call-or-fold or outs question puts both hands in one row above the shared
+cards. Stacked in three rows, the learner's cards or the price sat under the answer panel.
