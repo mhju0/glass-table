@@ -28,9 +28,9 @@ of them.
 Every job gets a new machine, and the first start of its simulator takes minutes. So a part
 builds, starts the simulator, waits until it has opened an app, and then tests. A stalled
 simulator is started again, once. It does not start beside the build, because that was slower
-(D87). A failed job keeps its logs, result bundle and `simulator-boot.log` as an artifact.
-Every gate step stops a few minutes before its job would, because a job killed at its own
-limit uploads nothing.
+(D87). A failed job uploads its logs and then its result bundle, as two artifacts with `-logs`
+and `-result` in their names. Every gate step stops about 15 minutes before its job would,
+because a job killed at its own limit uploads nothing.
 
 ## The full UI suite
 
@@ -76,12 +76,14 @@ workflow edits in a pull request of their own.
 
 ### Reading a failure
 
-1. Open the failed shard's `ui-tests-shard-N` artifact. The result bundle holds the screen
-   and its element tree at the moment of the failure.
+1. Open the failed shard's `ui-tests-shard-N` artifact, or the CI job's `-result` artifact.
+   The result bundle holds the screen and its element tree at the moment of the failure.
 2. Run that test alone on a dedicated Audit simulator with `-test-iterations 3`.
 3. Fix the cause. A test that needs a sheet, an animation or a count must wait for it, not
    for a fixed number of seconds: on a slow runner the first-use table guide rose after a
    two-second wait and covered the next button (`FreePlayQuestFlowTests`, run 52012382642).
+   A tap belongs well inside the screen: one two points from the edge arrived and did not
+   close a menu (`NavigationChromeTests`, run 52394922203).
 
 When the screen alone does not explain it, the bundle also holds a recording and the
 simulator's system log:
@@ -90,12 +92,19 @@ simulator's system log:
   recording. A still screen adds no frames, so pick frames by their own times
   (`ffprobe -show_entries frame=pts_time`), not by seeking to a second.
 - `xcrun xcresulttool export diagnostics --path X.xcresult --output-path OUT` gives
-  `system.logarchive`. `log show --archive OUT/…/system.logarchive --debug --predicate
-  'process == "GlassTable"'` lists every touch under `com.apple.UIKit:EventDispatch`, which
-  shows whether a tap was delivered, and whether it was cancelled.
+  `system.logarchive`. `/usr/bin/log show --archive OUT/…/system.logarchive --debug
+  --predicate 'process == "GlassTable"'` lists every touch under
+  `com.apple.UIKit:EventDispatch`, which shows whether a tap was delivered, and whether it was
+  cancelled. Write the full path: `log` alone is a different command in zsh. The lines carry
+  UTC times, while `--start` and `--end` take the Mac's.
+
+When a CI job's gate step ran into its limit, the `-logs` artifact shows how far it got.
+Without a `simulator-boot.log` it hung before or in the build. If that file does not end in
+`opened an app`, it hung in the simulator's start, and otherwise in the tests or, once there is
+a `release-build.log`, in the device build.
 
 A log that ends in `The test runner hung before establishing connection` ran no test: the
-runner's simulator never answered (run 52358692834). Re-run that job alone with
+runner's simulator never answered (run 52358692834). Re-run such a job alone with
 `gh run rerun --job <job-id>`. `gh run view <run-id> --json jobs --jq '.jobs[] | {name,
 databaseId}'` lists the ids; the number in the browser's address is a different one.
 

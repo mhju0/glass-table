@@ -111,7 +111,7 @@ Glass Table will **not**, at launch or by design:
 - Offer continuous bet sizing. A **fixed sizing menu** (e.g. 33 / 50 / 75 / 100 / 150% pot + all-in) keeps the bot's decision tree and the EV math tractable.
 - Run a backend. Fully on-device: local progress, no accounts, no sync, no receipt validation.
 - Show ads, sell subscriptions, or sell chips. 1.0 is free; a one-time unlock (about
-  ₩9,900 / $6.99) is planned for 1.1 (`decision-history.md`, 2026-09-25 release plan).
+  ₩9,900 / $6.99) is planned for a later version (`docs/ROADMAP.md`; 1.1 shipped without it).
 - Compete with GTO Wizard on equilibrium/solver depth. Different axis (read-and-exploit, transparency).
 - Give the launch bot multi-street planning. Post-flop is single-street-lookahead heuristics; deeper planning is deferred.
 

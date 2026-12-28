@@ -23,11 +23,20 @@ every workflow, its recent failures and its timing, and changed what no longer f
   does not prove that the runners can compile a new view.
 - **The release job had too little room.** On a slow runner its smoke test took 25 minutes
   instead of 12 to 20, and the 30-minute limit cut the device build off in run 52318961596.
-  Nothing was wrong with the code. The job may now take 55 minutes, which leaves room for a
-  simulator that has to be started twice.
-- **Two release jobs hung on 2026-12-17 and left no log**, because a job killed at its own
-  limit uploads nothing. Their cause is unknown. Each gate step now stops before its job does,
-  and a hung test is stopped after ten minutes and named.
+  Nothing was wrong with the code. The gate step may now take 50 minutes, which leaves room for
+  a simulator that has to be started twice.
+- **Three release jobs hung and left no log**, two on 2026-12-17 and one in try-out run
+  52390274996. A job killed at its own limit uploads nothing. The third one's gate step had a
+  limit five minutes below the job's, and that was too tight: the step ended two and a half
+  minutes late, and the upload was cut off after about as long. The margin is now about 15
+  minutes, the logs go up before the much larger result bundle, and a hung test is stopped
+  after 15 minutes and named. The new restart had a gap of its own: it shut the stalled
+  simulator down without a time limit. The shutdown now gets a minute.
+- **A tap at the edge of the screen did not close a menu.** CI on `main` (run 52394922203)
+  failed in `NavigationChromeTests` on a tree that had passed two hours earlier. The
+  simulator's log shows the finger go down and up inside the app, 78 milliseconds apart and two
+  points from the left edge, and the menu stayed open. `AccessibilityFlowTests` closes the same
+  menu with a short press on the table below it. Both tests now share that press.
 - **`release.yml` asked for a UI run but never for CI.** It now requires a CI run that tested
   the tagged commit, a passing UI suite on it and a green engine gate. A pass alone proves
   nothing: run 52011522900 passed on a documentation push with all four gates skipped.
@@ -78,6 +87,13 @@ second occurrence), and a third focused UI runner (it would wait for a free slot
 
 ## Still open
 
+- The `release` check is the least dependable one. From 2026-12-17 to 2026-12-28, 15 of its
+  jobs ran to an end on the `xcode-27` runner, and 6 of them failed without a fault in the app:
+  four hung, one lost the first app launch and one ran into the old 30-minute limit. The gate
+  now covers the last two and a simulator that never answers. If a job still hangs, its logs
+  show where (`docs/ci-cd.md`, Reading a failure). Should they point at the runner, the Release
+  smoke test could move to `macos-26`. It would then no longer run a build of the shipping
+  compiler, so that is the owner's choice.
 - `AccessibilityFlowTests/testCountKeypadCanOpenAndCollapseAtAccessibilityXXXL` once ended in
   the same Xcode launch timeout as run 52368449071. The full suite does not wait for a first
   app launch, as the gate now does. Add that if it happens again.

@@ -1678,15 +1678,19 @@ D60, D62 and D83. No check was removed and no required check changed its name.
 - `release.yml` asks for a CI run that tested the tagged commit as well as the full UI suite,
   and for a green engine gate. Until now a tag could be uploaded with red unit tests, because
   the UI suite does not run them. A passing CI run is not enough: a documentation push passes
-  with every gate skipped (run 52011522900), so the check looks for gates that ran.
+  with every gate skipped (run 52011522900), so the check looks for gates that ran. When
+  GitHub does not answer, the release stops.
 - Each release step gets only the signing secrets it uses. Every action is pinned by commit;
   Dependabot still proposes updates once a month.
-- Every gate step stops before its job does, and a UI test that hangs is stopped after ten
-  minutes and named. A job killed at its own limit uploads nothing, which is why two hung
-  release jobs on 2026-12-17 were never explained.
-- No test starts before the simulator has opened an app. Two runs on 2026-12-28 failed on the
-  first launch after a start: in 52368449071 Xcode gave up on it after a minute, in
-  52374299954 the simulator lost it, and the same app then opened four times in a row.
+- Every gate step stops about 15 minutes before its job would, the logs go up before the
+  result bundle, and a test that hangs is stopped after 15 minutes and named (20 in the full
+  suite). A job killed at its own limit uploads nothing. That is why three hung release jobs
+  were never explained: two on 2026-12-17, and one on 2026-12-28 with five minutes between the
+  two limits.
+- In CI, no gate test starts on a simulator before it has opened an app. Two runs on
+  2026-12-28 failed on the first launch after a start: in 52368449071 Xcode gave up on it after
+  a minute, in 52374299954 the simulator lost it, and the same app then opened four times in a
+  row.
 - One that is not ready after twelve minutes is started again, once. In run 52358692834 it
   never answered: the release check spent 37 minutes and ran no test. This is not a retry of a
   failed test (D63); at that point none has started.
