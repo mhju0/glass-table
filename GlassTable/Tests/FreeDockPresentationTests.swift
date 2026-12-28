@@ -29,6 +29,17 @@ struct FreeDockPresentationTests {
         #expect([12, -1, 0].map { FreeTableWords.net($0, language: .korean) } == ["+12칩", "−1칩", "±0칩"])
     }
 
+    /// A plus sign at the table means chips won, so nothing paid in carries one.
+    @Test func actionsReadLikeTheTable() throws {
+        var table = PracticeTableState(seed: 1, styles: [.station, .station, .station])
+        let actions: [PracticeAction] = [.raise(to: 20), .call, .call, .fold, .check, .raise(to: 30)]
+        for (index, action) in actions.enumerated() { try table.apply(action, actionID: "words-\(index)") }
+        #expect(table.events.map { FreeTableWords.event($0, language: .korean) }
+            == ["스몰 블라인드 1칩", "빅 블라인드 2칩", "20칩까지 레이즈", "콜 20칩", "콜 19칩", "폴드", "체크", "벳 30칩"])
+        #expect(table.events.map { FreeTableWords.event($0, language: .english) }
+            == ["Small blind 1", "Big blind 2", "Raised to 20", "Called 20", "Called 19", "Folded", "Checked", "Bet 30"])
+    }
+
     /// The breakdown makes the panel taller. A bet that came back after folds is not worth it.
     @Test(arguments: [("fold", false), ("refund", true), ("sidepots", true), ("odd", true)])
     func breakdownWaitsForSomethingToExplain(kind: String, offered: Bool) throws {

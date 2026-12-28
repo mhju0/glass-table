@@ -33,12 +33,14 @@ on the App Store since 2026-11-19; dated entries below describe the app as it wa
 - A pot-size answer says what it is a share of: "75% of 29 is about 22 chips".
 - The hint and the hand history give the share a call needs as a percentage, like the
   learner's own share beside it. The hint could show "1/4 of the pot" next to "33%".
+- The hand history words an action like the table does, "Called 2" instead of "Called +2",
+  so a plus sign there means chips won.
 
 ### Fixed (2026-12-28)
-- English counts of one read "1 chip", "1 player" and "1 answer" at the table, in
-  explanations, in lessons and in the records.
 - Between two flushes the explanation no longer calls the deciding card a kicker. All five
   cards make a flush, so it compares them from the highest down.
+- English counts of one read "1 chip", "1 player" and "1 answer" at the table, in
+  explanations, in lessons and in the records.
 - Bets that have been paid out no longer stay in front of their seats at the result.
 - The review of a quick game that was left early names the opponents' hidden styles.
 - The three entrances on Learn line up when their labels differ in length.

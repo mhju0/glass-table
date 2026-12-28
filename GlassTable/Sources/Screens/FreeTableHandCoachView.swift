@@ -286,11 +286,7 @@ struct FreeTableHandCoachView: View {
             if out { status = language.text("탈락", "Out") }
             else if frame.folded[seat] { status = language.text("폴드", "Folded") }
             else if let event = frame.lastEvent[seat] {
-                if case .raise(let total) = event.action, event.label == "raise" {
-                    status = language.text("\(total)칩까지 레이즈", "Raise to \(total)")
-                } else {
-                    status = FreeTableWords.event(event, language: language)
-                }
+                status = FreeTableWords.event(event, language: language)
             } else if frame.stacks[seat] == 0 {
                 status = language.text("올인", "All in")
             } else { status = nil }

@@ -615,15 +615,8 @@ struct FreeTableView: View {
         for step in table.replaySteps.prefix(shownCount(table)).reversed() {
             guard case let .action(index) = step else { continue }
             let event = table.events[index]
-            guard event.seat == 0, let choice = event.action else { continue }
-            let action = switch choice {
-            case .call:
-                language.text("\(event.chips)칩 콜", "Called \(event.chips)")
-            case .raise(let total) where event.label == "raise":
-                language.text("\(total)까지 레이즈", "Raised to \(total)")
-            default:
-                eventDescription(event)
-            }
+            guard event.seat == 0, event.action != nil else { continue }
+            let action = eventDescription(event)
             return language.text("내 이전 행동 · \(action)", "Your last action · \(action)")
         }
         return nil
@@ -2070,15 +2063,19 @@ enum FreeTableWords {
         }
     }
 
+    /// What a seat did, in the table's own words. A plus sign is kept for chips won.
     static func event(_ event: PracticeEvent, language: LearningLanguage) -> String {
-        switch event.label {
-        case "small blind": language.text("스몰 블라인드 +\(event.chips)", "Small blind +\(event.chips)")
-        case "big blind": language.text("빅 블라인드 +\(event.chips)", "Big blind +\(event.chips)")
+        let chips = event.chips
+        if case .raise(let total) = event.action, event.label == "raise" {
+            return language.text("\(total)칩까지 레이즈", "Raised to \(total)")
+        }
+        return switch event.label {
+        case "small blind": language.text("스몰 블라인드 \(chips)칩", "Small blind \(chips)")
+        case "big blind": language.text("빅 블라인드 \(chips)칩", "Big blind \(chips)")
         case "fold": language.text("폴드", "Folded")
         case "check": language.text("체크", "Checked")
-        case "call": language.text("콜 +\(event.chips)", "Called +\(event.chips)")
-        case "bet": language.text("벳 +\(event.chips)", "Bet +\(event.chips)")
-        default: language.text("레이즈 +\(event.chips)", "Raised +\(event.chips)")
+        case "call": language.text("콜 \(chips)칩", "Called \(chips)")
+        default: language.text("벳 \(chips)칩", "Bet \(chips)")
         }
     }
 
