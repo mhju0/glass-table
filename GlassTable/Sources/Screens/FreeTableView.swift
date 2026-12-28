@@ -771,10 +771,12 @@ struct FreeTableView: View {
             } else if table.review != nil, restHandID == table.handID {
                 ScrollView { restCard(table).frame(maxWidth: .infinity, alignment: .leading) }
                     .showsRaisedEdge()
+                    .scrollIndicatorsFlash(onAppear: typeSize.isAccessibilitySize)
                     .accessibilityIdentifier("free-rest-body")
             } else if let review = table.review {
                 ScrollView { result(review, table: table).frame(maxWidth: .infinity, alignment: .leading) }
                     .showsRaisedEdge()
+                    .scrollIndicatorsFlash(onAppear: typeSize.isAccessibilitySize)
                     .accessibilityIdentifier("free-result-body")
             } else if raising {
                 raisePanel(table)
