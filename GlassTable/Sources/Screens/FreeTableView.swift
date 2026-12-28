@@ -1777,7 +1777,8 @@ struct FreeTableView: View {
         guard let phase = ProcessInfo.processInfo.environment["GT_DEMO_FREE_PHASE"] else { return false }
         let styles = current.computerSeats.map(\.style)
         let backTab = ProcessInfo.processInfo.environment["GT_DEMO_FREE_BACK"]
-        var fixture = PracticeTableState(seed: 97, styles: styles, handID: "demo-face")
+        let seed = ProcessInfo.processInfo.environment["GT_DEMO_FREE_SEED"].flatMap(UInt64.init) ?? 97
+        var fixture = PracticeTableState(seed: seed, styles: styles, handID: "demo-face")
         if phase == "result-fold" {
             fixture = PracticeTableState(seed: 31, styles: [.station], handID: "demo-fold-review")
             try? fixture.apply(.fold, actionID: "demo-hero-fold")
