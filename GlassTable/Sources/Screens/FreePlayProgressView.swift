@@ -120,10 +120,11 @@ struct FreePotBreakdown: View {
     var isExpanded: Binding<Bool>?
     @State private var opened = false
 
-    /// A single pot with one winner says nothing the result has not said already.
+    /// A single pot with one winner says nothing the result has not said already. Most hands
+    /// end with folds and the last bet coming back, so that alone does not count.
     static func explains(_ review: PracticeTableReview) -> Bool {
-        review.displayedPots.count > 1 || review.refunds.contains { $0 > 0 }
-            || review.pots.contains { $0.winners.count > 1 }
+        review.displayedPots.count > 1 || review.pots.contains { $0.winners.count > 1 }
+            || (FreeTableView.wentToShowdown(review) && review.refunds.contains { $0 > 0 })
     }
 
     var body: some View {

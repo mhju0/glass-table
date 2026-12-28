@@ -28,4 +28,12 @@ struct FreeDockPresentationTests {
         #expect([12, -1, 0].map { FreeTableWords.net($0, language: .english) } == ["+12 chips", "−1 chip", "±0 chips"])
         #expect([12, -1, 0].map { FreeTableWords.net($0, language: .korean) } == ["+12칩", "−1칩", "±0칩"])
     }
+
+    /// The breakdown makes the panel taller. A bet that came back after folds is not worth it.
+    @Test(arguments: [("fold", false), ("refund", true), ("sidepots", true), ("odd", true)])
+    func breakdownWaitsForSomethingToExplain(kind: String, offered: Bool) throws {
+        let review = try #require(try FreeTableReplayFixtures.table(kind).review)
+        if kind == "fold" { #expect(review.refunds.contains { $0 > 0 }) }
+        #expect(FreePotBreakdown.explains(review) == offered)
+    }
 }
