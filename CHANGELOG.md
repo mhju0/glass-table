@@ -16,7 +16,8 @@ on the App Store since 2026-11-19; dated entries below describe the app as it wa
 ### Changed (2026-12-28)
 - A finished hand is told on the table. Each seat names its own hand beside its cards, the
   panel's header says how the hand ended and what it won or lost, and the two buttons share
-  a row, so the panel no longer covers the learner's own cards (D85).
+  a row, so the panel no longer covers the learner's own cards (D85). Between two hands of
+  the same name the header says what settled it, such as "Won on the Q kicker".
 - The panel keeps one height from the first decision to a plain result, so the table holds
   still. "Skip to result" stands where Hint was, and the rest card has the result's shape.
 - The line "A result and a good decision are different things" left the result panel. The
@@ -25,7 +26,12 @@ on the App Store since 2026-11-19; dated entries below describe the app as it wa
   buttons state their price in one line. Card backs have a cream margin.
 - Card questions, the hand review, the river comparison and the first lesson lie on the
   felt the learner picked (D86).
-- Reasons for a call or a fold are full sentences instead of a "vs" and an arrow.
+- Reasons for a call or a fold are full sentences instead of a "vs" and an arrow, and say
+  where the needed share comes from: "A call pays 25% of the final pot."
+- The Call button of a call-or-fold question carries its price, like the table's.
+- A pot-size answer says what it is a share of: "75% of 29 is about 22 chips".
+- The hint and the hand history give the share a call needs as a percentage, like the
+  learner's own share beside it. The hint could show "1/4 of the pot" next to "33%".
 
 ### Fixed (2026-12-28)
 - English counts of one read "1 chip", "1 player" and "1 answer" at the table, in
@@ -42,6 +48,16 @@ on the App Store since 2026-11-19; dated entries below describe the app as it wa
 - "Pot breakdown" is offered after a hand with side pots, a split or an uneven all-in. It
   used to appear whenever a last bet came back because everyone folded.
 - The hand history and the hand review call a fold 폴드 in Korean, like the table.
+- In English on a narrow iPhone, the first question lays both answers out the same way. The
+  second one used to put its cards underneath and look larger.
+- The table guide, the Play rows and the felt list wrap to the same lines in Korean and
+  English.
+- Two shares that round to the same number keep the decimal that tells them apart in a
+  call-or-fold answer and in the hand history. Both could read "25%".
+- The hand history draws its chance bar only when a chance is known. An unknown one looked
+  like 0%.
+- An empty lesson track in Progress looks empty. The rules in Records run the full width in
+  Korean too.
 
 ## [1.0] - on the App Store since 2026-11-19
 
