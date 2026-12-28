@@ -231,10 +231,10 @@ struct ThreeRegionCardTable: View {
     var sideBySide = false
     @Environment(\.dynamicTypeSize) private var typeSize
 
-    /// An iPhone SE is 667 pt tall: with three rows its answer panel hides the learner's
-    /// cards or the price below them, so a short screen always shares the first row.
+    /// With three rows an iPhone SE's answer panel hides the learner's cards or the price
+    /// below them, so a short screen always shares the first row.
     private var sharesRow: Bool {
-        (sideBySide || UIScreen.main.bounds.height < 700) && !typeSize.isAccessibilitySize
+        (sideBySide || GT.shortScreen) && !typeSize.isAccessibilitySize
     }
 
     var body: some View {

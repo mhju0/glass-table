@@ -333,10 +333,16 @@ struct FreeTableView: View {
             Group {
                 if typeSize.isAccessibilitySize {
                     scrollableTable(table)
-                } else if hintIsOpen || table.review != nil {
+                } else if hintIsOpen || table.review != nil || GT.shortScreen {
                     ViewThatFits(in: .vertical) {
                         tableSurface(table, fillsHeight: true)
                             .padding(.horizontal, 8).padding(.bottom, 12)
+                        // An iPhone SE has no spare height, so a warning in the panel costs the
+                        // table its last-action line, and Raise or a hint makes it scroll.
+                        if GT.shortScreen {
+                            tableSurface(table, fillsHeight: true, showsLastAction: false)
+                                .padding(.horizontal, 8).padding(.bottom, 12)
+                        }
                         scrollableTable(table)
                     }
                 } else {
@@ -400,6 +406,9 @@ struct FreeTableView: View {
         // the choice needs: the shared cards, the pot and the learner's own cards.
         .defaultScrollAnchor(typeSize.isAccessibilitySize ? nil : .bottom)
         .accessibilityIdentifier("free-table-scroll")
+        // Ends at the panel instead of running under it, so a growing panel resizes the scroll
+        // view and the anchor keeps the learner's cards in sight.
+        .padding(.bottom, typeSize.isAccessibilitySize ? 0 : 1)
     }
 
     private func openQuest(_ table: PracticeTableState) {
@@ -428,7 +437,8 @@ struct FreeTableView: View {
 
     // MARK: Table
 
-    private func tableSurface(_ table: PracticeTableState, fillsHeight: Bool = false) -> some View {
+    private func tableSurface(_ table: PracticeTableState, fillsHeight: Bool = false,
+                              showsLastAction: Bool = true) -> some View {
         let projection = visualProjection(table)
         let visuals = projection?.visuals.withholdingWinnerEmphasis(awaitsQuestAnswer(table))
         let frame = projection?.frame ?? table.frame(after: shownCount(table))
@@ -456,7 +466,8 @@ struct FreeTableView: View {
             freeHoles: (projection?.transitioning == true ? projection!.visibleHole : table.review?.holeCards ?? [table.learnerHole]).map(\.highCardFirst),
             freeBoard: projection?.transitioning == true ? projection!.visibleBoard : table.review?.board ?? table.visibleBoard,
             fillsHeight: fillsHeight,
-            isFreeTable: true)
+            isFreeTable: true,
+            showsLastAction: showsLastAction)
             .accessibilityIdentifier("practice-table")
             .accessibilityValue(replayDebugValue(visuals))
     }

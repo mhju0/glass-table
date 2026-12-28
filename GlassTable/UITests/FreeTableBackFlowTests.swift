@@ -136,6 +136,27 @@ final class FreeTableBackFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["free-call"].isHittable)
     }
 
+    /// An iPhone SE shows only part of the table above Raise or an open hint. The part it opens
+    /// on holds the learner's own cards, which both choices are about.
+    func testRaiseAndHintKeepTheLearnersCardsInView() {
+        let app = launch()
+        let seat = app.descendants(matching: .any)["practice-0"]
+        let dock = app.descendants(matching: .any)["free-dock"]
+        XCTAssertTrue(app.buttons["free-raise-confirm"].waitForExistence(timeout: 5))
+        XCTAssertLessThanOrEqual(seat.frame.maxY, dock.frame.minY + 1, "Raise hides the learner's cards")
+        attach(app, "own-cards-above-raise")
+        app.buttons["free-raise-cancel"].tap()
+        let show = app.buttons["free-hint-show"]
+        XCTAssertTrue(show.waitForExistence(timeout: 5))
+        XCTAssertLessThanOrEqual(seat.frame.maxY, dock.frame.minY + 1, "The panel hides the learner's cards")
+        show.tap()
+        let estimate = expectation(for: NSPredicate(format: "label CONTAINS %@", "Estimated pot share"),
+                                   evaluatedWith: app.descendants(matching: .any)["free-hint-bar"])
+        wait(for: [estimate], timeout: 10)
+        XCTAssertLessThanOrEqual(seat.frame.maxY, dock.frame.minY + 1, "The hint hides the learner's cards")
+        attach(app, "own-cards-above-hint")
+    }
+
     func testMenuOpensHistoryAndGuide() {
         let app = launch()
         app.buttons["free-raise-cancel"].tap()

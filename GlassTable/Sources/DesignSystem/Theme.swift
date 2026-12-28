@@ -59,6 +59,9 @@ enum GT {
         static let seat: CGFloat = 10
     }
 
+    /// An iPhone SE is 667 points tall. Other iPhones on iOS 17 have at least 812 at standard zoom.
+    static var shortScreen: Bool { UIScreen.main.bounds.height < 700 }
+
     enum Radius {
         static let tile: CGFloat = 8
         static let control: CGFloat = 10

@@ -121,8 +121,12 @@ struct TableSurface: View {
     /// shared cards match the learner's own), empty board slots and the latest action.
     /// Lessons keep their card sizes, and from AX3 the layout stays as it was.
     var isFreeTable = false
+    /// Off when a short phone's panel leaves no room for it. The seat that acted says the same.
+    var showsLastAction = true
     private var teachesFromTheTable: Bool { isFreeTable && typeSize < .accessibility3 }
-    private var heroCardSize: CGFloat { teachesFromTheTable ? 60 : 43 }
+    private var hasLastActionLine: Bool { teachesFromTheTable && showsLastAction && !center.isSettled }
+    /// At 60 points an iPhone SE's seats would sit on the table's rail.
+    private var heroCardSize: CGFloat { teachesFromTheTable ? (GT.shortScreen ? 50 : 60) : 43 }
     private var otherCardSize: CGFloat { teachesFromTheTable ? 43 : 36 }
     private var boardHeight: CGFloat {
         teachesFromTheTable ? heroCardSize : fillsHeight ? 46 : TableCard.height
@@ -173,7 +177,7 @@ struct TableSurface: View {
                     if center.isSettled {
                         // The room the last-action line had, so the cards and the pot stay
                         // put when a hand ends. A tight table takes it back.
-                        Color.clear.frame(maxHeight: 8 + lastActionHeight).accessibilityHidden(true)
+                        Color.clear.frame(idealHeight: 0, maxHeight: 8 + lastActionHeight).accessibilityHidden(true)
                     }
                 }
                 .padding(.vertical, Self.inset)
@@ -516,7 +520,7 @@ struct TableSurface: View {
     private var centerHeight: CGFloat {
         let base = (center.reservesBoard || !center.board.isEmpty) ? boardHeight + 8 + ChipStack.height
             : ChipStack.height
-        return teachesFromTheTable && !center.isSettled ? base + 8 + lastActionHeight : base
+        return hasLastActionLine ? base + 8 + lastActionHeight : base
     }
 
     private var centerGroup: some View {
@@ -583,7 +587,7 @@ struct TableSurface: View {
                 ?? language.text("가운데 칩. 팟 총액은 아직 숨겨져 있어요",
                                  "Center chips. The pot total is hidden for now"))
             .accessibilityIdentifier("table-pot")
-            if teachesFromTheTable, !center.isSettled {
+            if hasLastActionLine {
                 Text(center.lastAction ?? " ")
                     .font(GT.body(14)).foregroundStyle(GT.onTable)
                     .lineLimit(2).multilineTextAlignment(.center)
