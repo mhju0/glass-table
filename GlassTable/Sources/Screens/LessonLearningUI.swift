@@ -57,7 +57,7 @@ struct LessonCountChoices: View {
             ForEach(values.filter { !textSize.isAccessibilitySize || picked == nil
                                     || LessonAnswer.mark($0, picked: picked, correct: correct) != nil }, id: \.self) { value in
                 let verdict = LessonAnswer.mark(value, picked: picked, correct: correct)
-                GTChoiceButton(title: "\(value)\(suffix)", minHeight: 52, verdict: verdict) { choose(value) }
+                GTChoiceButton(title: DrillTerms.count(value, suffix), minHeight: 52, verdict: verdict) { choose(value) }
                     .lessonAnswerMark(verdict, answered: picked != nil)
                     .accessibilityIdentifier("lesson-choice-\(value)")
             }

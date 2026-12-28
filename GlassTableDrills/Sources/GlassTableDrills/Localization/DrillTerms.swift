@@ -3,6 +3,16 @@ import GlassTableEngine
 
 /// Names are chosen from model values. Never translate a composed Korean sentence.
 public enum DrillTerms {
+    /// A number with its unit. English drops the plural for exactly one: "1 chip", "2 chips".
+    public static func count(_ value: Int, _ unit: String) -> String {
+        value == 1 && unit.hasSuffix("s") ? "1\(unit.dropLast())" : "\(value)\(unit)"
+    }
+
+    /// "1 player still acts", "3 players still act".
+    static func stillAct(_ players: Int) -> String {
+        count(players, " players") + (players == 1 ? " still acts" : " still act")
+    }
+
     public static func actor(_ actor: PotMathSpot.Actor, in language: LearningLanguage) -> String {
         guard language == .english else { return actor.rawValue }
         switch actor {

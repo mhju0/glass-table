@@ -30,13 +30,14 @@ public struct ConceptReveal: Equatable, Sendable {
             let result = gradePotMath(answer: value,
                 spot: PotMathSpotGenerator.spot(baseSeed: seed, index: index, level: level), language: language)
             let unit = language.text("칩", " chips")
-            self.init(mine: "\(value)\(unit)", correct: "\(result.correct)\(unit)", why: result.whyText)
+            self.init(mine: DrillTerms.count(value, unit), correct: DrillTerms.count(result.correct, unit),
+                      why: result.whyText)
         case let (.position, .integer(value)):
             let spot = PositionSpotGenerator.spot(baseSeed: seed, index: index, level: level)
             let result = gradePosition(answer: value, spot: spot, language: language)
             func label(_ value: Int) -> String {
                 switch spot.question {
-                case .behind, .behindInHand: language.text("\(value)명", "\(value) players")
+                case .behind, .behindInHand: DrillTerms.count(value, language.text("명", " players"))
                 case let .whichIsLater(a, b): (value == 0 ? a : b).seatLabel(in: language)
                 }
             }
@@ -45,12 +46,14 @@ public struct ConceptReveal: Equatable, Sendable {
             let spot = OutsSpotGenerator.spot(baseSeed: seed, index: index, level: level)
             let result = gradeOuts(estimate: value, spot: spot, language: language)
             let unit = language.text("장", " cards")
-            self.init(mine: "\(value)\(unit)", correct: "\(spot.outCount)\(unit)", why: result.whyText)
+            self.init(mine: DrillTerms.count(value, unit), correct: DrillTerms.count(spot.outCount, unit),
+                      why: result.whyText)
         case let (.combos, .integer(value)):
             let spot = BlockerSpotGenerator.spot(baseSeed: seed, index: index, level: level)
             let result = gradeBlocker(estimate: value, spot: spot, language: language)
             let unit = language.text("개", " combos")
-            self.init(mine: "\(value)\(unit)", correct: "\(result.count)\(unit)", why: result.whyText)
+            self.init(mine: DrillTerms.count(value, unit), correct: DrillTerms.count(result.count, unit),
+                      why: result.whyText)
         case let (.potOdds, .integer(value)), let (.mdf, .integer(value)):
             let spot = BetSpotGenerator.spot(baseSeed: seed, index: index, level: level)
             let result = concept == .mdf
@@ -65,7 +68,8 @@ public struct ConceptReveal: Equatable, Sendable {
             let result = gradeRangeNotation(estimate: value,
                 spot: RangeNotationSpotGenerator.spot(baseSeed: seed, index: index, level: level), language: language)
             let unit = language.text(" 콤보", " combos")
-            self.init(mine: "\(value)\(unit)", correct: "\(result.count)\(unit)", why: result.whyText)
+            self.init(mine: DrillTerms.count(value, unit), correct: DrillTerms.count(result.count, unit),
+                      why: result.whyText)
         case let (.rfi, .boolean(value)):
             let result = gradeRFI(userOpens: value,
                 spot: RFISpotGenerator.spot(baseSeed: seed, index: index, level: level), language: language)

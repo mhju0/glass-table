@@ -131,7 +131,7 @@ public func gradePosition(answer: Int, spot: PositionSpot,
         if language == .english {
             why = after.isEmpty
                 ? "\(p.plainName(in: language)) acts last \(preflop ? "before" : "after") the flop. Nobody acts after you."
-                : "After \(p.plainName(in: language)): \(after.map(\.rawValue).joined(separator: " · ")). \(correct) players still act."
+                : "After \(p.plainName(in: language)): \(after.map(\.rawValue).joined(separator: " · ")). \(DrillTerms.stillAct(correct))."
             break
         }
         why = after.isEmpty

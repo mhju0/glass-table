@@ -1199,8 +1199,8 @@ private struct PotMathRevealSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             VerdictRow(band: reveal.band,
-                       mine: language.text("\(reveal.answer)칩", "\(reveal.answer) chips"),
-                       correct: language.text("\(reveal.correct)칩", "\(reveal.correct) chips"))
+                       mine: DrillTerms.count(reveal.answer, language.text("칩", " chips")),
+                       correct: DrillTerms.count(reveal.correct, language.text("칩", " chips")))
             if !collapsed {
                 if reveal.band != .spotOn {
                     Text(language.text("각 자리가 실제로 더 낸 칩만 한 번씩 세어요.",

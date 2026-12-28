@@ -486,7 +486,9 @@ struct TableSurface: View {
         if let status = seat.status { parts.append(status) }
         if seat.styleHidden { parts.append(language.text("스타일은 숨겨져 있어요. 누르면 보여 줘요", "Style hidden. Activate to show it")) }
         if let detail = seat.detail { parts.append(detail) }
-        if let stack = seat.stack { parts.append(language.text("남은 칩 \(stack)", "\(stack) chips left")) }
+        if let stack = seat.stack {
+            parts.append(language.text("남은 칩 \(stack)", "\(DrillTerms.count(stack, " chips")) left"))
+        }
         if let committed = seat.committed, committed > 0 {
             parts.append(language.text("낸 칩 \(committed)", "\(committed) committed"))
         }

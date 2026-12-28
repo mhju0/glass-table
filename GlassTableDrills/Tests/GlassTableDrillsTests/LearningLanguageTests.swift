@@ -4,6 +4,14 @@ import GlassTableEngine
 @testable import GlassTableDrills
 
 struct LearningLanguageTests {
+    @Test func englishCountsDropThePluralForExactlyOne() {
+        #expect([0, 1, 2].map { DrillTerms.count($0, " chips") } == ["0 chips", "1 chip", "2 chips"])
+        #expect(DrillTerms.count(1, " cards") == "1 card")
+        // Units without a plural keep their form.
+        #expect(DrillTerms.count(1, "%") == "1%")
+        #expect([1, 2].map { DrillTerms.count($0, "칩") } == ["1칩", "2칩"])
+    }
+
     @Test func walkthroughStepsStayAlignedAcrossLanguages() {
         for seed: UInt64 in [19, 23, 91, 0x5EED] {
             let korean = walkthroughs(seed: seed, language: .korean)

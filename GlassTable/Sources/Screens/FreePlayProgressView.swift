@@ -135,7 +135,8 @@ struct FreePotBreakdown: View {
                 let names = pot.winners.map(seatName).joined(separator: ", ")
                 let label = index == 0 ? language.text("메인 팟", "Main pot")
                     : language.text("사이드 팟 \(index)", "Side pot \(index)")
-                Text(language.text("\(label) \(pot.amount)칩 · \(names)", "\(label) \(pot.amount) chips · \(names)"))
+                Text(language.text("\(label) \(pot.amount)칩 · \(names)",
+                                   "\(label) \(DrillTerms.count(pot.amount, " chips")) · \(names)"))
                     .font(GT.body(14)).fixedSize(horizontal: false, vertical: true)
                 if review.splitUsesBoard(pot) {
                     Text(language.text("공용 카드 다섯 장으로 무승부예요.", "The winners play the five shared cards."))
@@ -144,7 +145,8 @@ struct FreePotBreakdown: View {
             }
             ForEach(review.refunds.indices.filter { review.refunds[$0] > 0 }, id: \.self) { seat in
                 let amount = review.refunds[seat]
-                Text(language.text("\(seatName(seat)) · \(amount)칩 반환", "\(seatName(seat)) · \(amount) chips returned"))
+                Text(language.text("\(seatName(seat)) · \(amount)칩 반환",
+                                   "\(seatName(seat)) · \(DrillTerms.count(amount, " chips")) returned"))
                     .font(GT.body(14)).fixedSize(horizontal: false, vertical: true)
             }
             ForEach(winners, id: \.self) { seat in
@@ -164,7 +166,8 @@ struct FreePotBreakdown: View {
         let name = seatName(seat)
         let paid = review.contributions[seat]
         let won = review.payouts[seat]
-        let pot = language.text("낸 칩 \(paid) · 받은 팟 \(won)", "Paid \(paid) chips · Won \(won) chips")
+        let pot = language.text("낸 칩 \(paid) · 받은 팟 \(won)",
+                                "Paid \(DrillTerms.count(paid, " chips")) · Won \(DrillTerms.count(won, " chips"))")
         guard FreeTableView.wentToShowdown(review), review.board.count == 5,
               let cards = Card.parse((review.holeCards[seat] + review.board).joined()), cards.count == 7 else {
             return "\(name) · \(pot)"

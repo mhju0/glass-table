@@ -328,9 +328,9 @@ struct FreeTableHandCoachView: View {
             case "fold": return language.text("\(KO.topic(name)) 폴드했어요.", "\(name) folded.")
             case "check": return language.text("\(KO.topic(name)) 체크했어요.", "\(name) checked.")
             case "call": return language.text("\(KO.topic(name)) \(pressure.chips)칩을 콜했어요.",
-                                               "\(name) called for \(pressure.chips) chips.")
+                                               "\(name) called for \(DrillTerms.count(pressure.chips, " chips")).")
             default: return language.text("\(KO.topic(name)) \(pressure.chips)칩을 냈어요.",
-                                          "\(name) put in \(pressure.chips) chips.")
+                                          "\(name) put in \(DrillTerms.count(pressure.chips, " chips")).")
             }
         }
         // A hidden style is never read out while the game is live (D75).
@@ -369,9 +369,9 @@ struct FreeTableHandCoachView: View {
         guard facts.netCallCost < facts.toCall else { return threshold }
         let afterRefund = facts.hasPendingOpponentCall
             ? language.text("그 경우 반환 후 \(facts.netCallCost)칩이 들어요.",
-                            "In that case, the cost after refunds is \(facts.netCallCost) chips.")
+                            "In that case, the cost after refunds is \(DrillTerms.count(facts.netCallCost, " chips")).")
             : language.text("반환 후 \(facts.netCallCost)칩이 들어요.",
-                            "The cost after refunds is \(facts.netCallCost) chips.")
+                            "The cost after refunds is \(DrillTerms.count(facts.netCallCost, " chips")).")
         return threshold + " " + afterRefund
     }
 

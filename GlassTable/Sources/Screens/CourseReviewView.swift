@@ -95,7 +95,8 @@ struct CourseReviewView: View {
                 }
                 if !legacyOpen && !legacyDue.isEmpty {
                     destination(language.text("기술 복습", "Review skills"),
-                                detail: language.text("복습할 기술 \(legacyDue.count)개", "\(legacyDue.count) skills are due"),
+                                detail: language.text("복습할 기술 \(legacyDue.count)개",
+                                                      legacyDue.count == 1 ? "1 skill is due" : "\(legacyDue.count) skills are due"),
                                 id: "review-hub-skill", prominent: false, action: onSkillReview)
                 }
                 if let session = model.state.courseReview {
@@ -684,7 +685,8 @@ struct CourseReviewView: View {
 
     private func completedCoverageLabel(_ session: CourseReviewSession) -> String {
         if case .lesson = session.scope {
-            return language.text("문제 \(session.itemCount)개 풀이", "\(session.itemCount) questions answered")
+            return language.text("문제 \(session.itemCount)개 풀이",
+                                 "\(DrillTerms.count(session.itemCount, " questions")) answered")
         }
         return language.text("개념 \(session.skills.count)개 복습",
                              session.skills.count == 1 ? "1 skill practised" : "\(session.skills.count) skills practised")

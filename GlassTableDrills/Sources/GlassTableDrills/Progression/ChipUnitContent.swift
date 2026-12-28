@@ -203,7 +203,7 @@ public enum ChipUnitContent {
                        evidence: evidence(hand, showPot: !beforePayout), answer: count,
                        distractors: [hand.seats[seat].committed, hand.startingStack],
                        explanation: t("\(name)의 스택에는 아직 낼 수 있는 칩 \(count)개가 있어요. 이미 낸 칩은 팟에 들어갔어요.",
-                                      "\(name) has \(count) chips available to play. Their earlier payments are in the pot."))
+                                      "\(name) has \(DrillTerms.count(count, " chips")) available to play. Their earlier payments are in the pot."))
     }
 
     private static func stackAndPot(_ id: String, hand: PracticeTableState, seat: Int) -> TableCourseActivity {
@@ -264,7 +264,7 @@ public enum ChipUnitContent {
                                  "How many chips paid by \(name) are still in the pot?"),
                        evidence: evidence(spot, through: street), answer: count, distractors: [0, spot.seats[seat].stack],
                        explanation: t("\(name)가 이미 낸 \(count)개는 팟에 남아요. 폴드해도 이미 낸 칩은 돌려받지 않아요.",
-                                      "The \(count) chips \(name) already paid stay in the pot when they fold."))
+                                      "The \(DrillTerms.count(count, " chips")) \(name) already paid \(count == 1 ? "stays" : "stay") in the pot when they fold."))
     }
 
     private static func call(_ id: String, hand: PracticeTableState,
