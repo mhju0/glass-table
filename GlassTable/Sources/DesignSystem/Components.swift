@@ -6,6 +6,8 @@ import GlassTableDrills
 
 /// Immediate press feedback. Raised action faces press into their edge.
 struct GTPress: ButtonStyle {
+    /// How far a raised button's edge hangs below its frame.
+    static let edgeDepth: CGFloat = 3
     var pressedScale: CGFloat = 0.98
     var raised = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -19,7 +21,7 @@ struct GTPress: ButtonStyle {
                 if raised && isEnabled {
                     RoundedRectangle(cornerRadius: GT.Radius.control, style: .continuous)
                         .fill(GT.actionEdge)
-                        .offset(y: travels ? 1 : 3)
+                        .offset(y: travels ? 1 : Self.edgeDepth)
                         .allowsHitTesting(false)
                 }
             }
@@ -27,6 +29,14 @@ struct GTPress: ButtonStyle {
             .scaleEffect(!raised && travels ? pressedScale : 1)
             .opacity(pressed ? (raised ? (reduceMotion ? 0.9 : 1) : 0.78) : 1)
             .animation(reduceMotion ? nil : GT.Motion.press, value: pressed)
+    }
+}
+
+extension ScrollView {
+    /// Leaves room for the edge of a raised button that ends the content. The scroll view's
+    /// own clip cut it flat.
+    func showsRaisedEdge() -> some View {
+        scrollClipDisabled().clipShape(Rectangle().inset(by: -GTPress.edgeDepth))
     }
 }
 

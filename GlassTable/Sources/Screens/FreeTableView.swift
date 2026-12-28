@@ -671,6 +671,7 @@ struct FreeTableView: View {
 
     private func scrollingDockFace(_ table: PracticeTableState, height: CGFloat) -> some View {
         ScrollView { dockFace(table, minimumHeight: height) }
+            .showsRaisedEdge()
             .scrollBounceBehavior(.basedOnSize)
             .accessibilityIdentifier("free-dock-content")
     }
@@ -775,9 +776,11 @@ struct FreeTableView: View {
                 }
             } else if table.review != nil, restHandID == table.handID {
                 ScrollView { restCard(table).frame(maxWidth: .infinity, alignment: .leading) }
+                    .showsRaisedEdge()
                     .accessibilityIdentifier("free-rest-body")
             } else if let review = table.review {
                 ScrollView { result(review, table: table).frame(maxWidth: .infinity, alignment: .leading) }
+                    .showsRaisedEdge()
                     .accessibilityIdentifier("free-result-body")
             } else if raising {
                 raisePanel(table)
@@ -1572,6 +1575,8 @@ struct FreeTableView: View {
             Text(title)
                 .font(GT.semibold(15)).underline().foregroundStyle(GT.ink)
                 .fixedSize(horizontal: false, vertical: true)
+                // Midway between the headline above and the buttons below.
+                .padding(.bottom, typeSize.isAccessibilitySize ? 0 : 16)
                 .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                 .contentShape(Rectangle())
         }
