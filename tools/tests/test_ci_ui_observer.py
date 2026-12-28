@@ -22,6 +22,11 @@ LAUNCH = "    t =     0.01s     Launch com.michaelju.glasstable"
 
 
 class UIObserverTests(unittest.TestCase):
+    # Every wait ends when its event arrives, so these limits only bound a broken run. They are
+    # far above the second or two a test takes, because a loaded runner is many times slower.
+    HANDSHAKE_SECONDS = 60
+    LIMIT_SECONDS = 180  # Above one handshake, so the child reports what it was waiting for.
+
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory()
         self.addCleanup(self.temporary.cleanup)
@@ -47,7 +52,7 @@ pathlib.Path(sys.argv[-1]).write_text('sampled pid=' + sys.argv[1])
                 "--device-path", str(self.device), "--log", str(self.log),
                 "--diagnostics", str(self.diagnostics), "--sampler", str(self.sampler),
                 "--launch-seconds", "0.18", "--second-checkpoint", "0.48",
-                "--helper-timeout", "30", "--cancel-grace", "0.15",
+                "--helper-timeout", "30", "--control-timeout", "30", "--cancel-grace", "0.15",
                 "--inventory-seconds", "0.05", "--poll-seconds", "0.01",
                 *extra, "--", sys.executable, str(child)]
 
@@ -56,7 +61,11 @@ pathlib.Path(sys.argv[-1]).write_text('sampled pid=' + sys.argv[1])
         return [json.loads(line) for line in path.read_text().splitlines()] if path.exists() else []
 
     def run_command(self, body, extra=()):
-        return subprocess.run(self.command(body, extra), capture_output=True, text=True, timeout=8)
+        return subprocess.run(self.command(body, extra), capture_output=True, text=True,
+                              timeout=self.LIMIT_SECONDS)
+
+    def assert_exit(self, result, code):
+        self.assertEqual(result.returncode, code, self.failure_evidence(result.stderr))
 
     def failure_evidence(self, stderr=""):
         parts = [stderr]
@@ -82,30 +91,29 @@ pathlib.Path(sys.argv[-1]).write_text('sampled pid=' + sys.argv[1])
         except (OSError, ValueError, AssertionError) as error:
             self.fail(str(error) + "\n" + evidence)
 
-    def external_runner(self, device=None, duration=5):
+    def external_runner(self, device=None):
         device = device or self.device
         relative = device.relative_to(self.root) / "data/Containers/Bundle/Application/fixture/GlassTableUITests-Runner.app/GlassTableUITests-Runner"
-        script = self.script(str(relative), f"import time\ntime.sleep({duration})\n")
+        script = self.script(str(relative), f"import time\ntime.sleep({2 * self.LIMIT_SECONDS})\n")
         process = subprocess.Popen([str(script)], start_new_session=True)
         self.addCleanup(self.stop, process)
         return process
 
-    @staticmethod
-    def stop(process):
+    def stop(self, process):
         if process.poll() is None:
             os.killpg(process.pid, signal.SIGKILL)
-        process.wait(timeout=2)
+        process.wait(timeout=self.LIMIT_SECONDS)
 
-    def wait_for(self, condition, timeout=3):
-        end = time.monotonic() + timeout
+    def wait_for(self, condition):
+        end = time.monotonic() + self.HANDSHAKE_SECONDS
         while time.monotonic() < end:
             if condition():
                 return
             time.sleep(0.01)
-        self.fail("controlled subprocess did not reach the expected boundary")
+        self.fail(self.failure_evidence("controlled subprocess did not reach the expected boundary"))
 
     def child_wait_for(self, expression):
-        return ("\nimport pathlib, time\nend = time.monotonic() + 4\n"
+        return (f"\nimport pathlib, time\nend = time.monotonic() + {self.HANDSHAKE_SECONDS}\n"
                 f"while not ({expression}) and time.monotonic() < end: time.sleep(0.01)\n"
                 f"assert {expression}, 'fixture handshake did not complete'\n")
 
@@ -145,11 +153,12 @@ import ci_ui_observer as observer
 sys.exit(observer.main(sys.argv[1:]))
 """)
         command[1] = str(launcher)
-        return subprocess.run(command, capture_output=True, text=True, timeout=8)
+        return subprocess.run(command, capture_output=True, text=True, timeout=self.LIMIT_SECONDS)
 
     def test_slow_global_inventory_retries_once_but_host_sample_survives(self):
         slow = self.script("slow-inventory", "import time\ntime.sleep(2)\n")
-        body = f"print({LAUNCH!r}, flush=True)\n" + self.wait_event("capture_inventory_failed") + "import sys\nsys.exit(29)\n"
+        body = (f"print({LAUNCH!r}, flush=True)\n" + self.wait_event("capture_inventory_failed")
+                + self.wait_event("sample_finish") + "import sys\nsys.exit(29)\n")
         result = self.run_instrumented(body, f"""
 original_helper = observer.Observer.helper
 def slow_inventory(self, command, kind, timeout, context=None):
@@ -159,7 +168,7 @@ def slow_inventory(self, command, kind, timeout, context=None):
     return original_helper(self, command, kind, timeout, context)
 observer.Observer.helper = slow_inventory
 """)
-        self.assertEqual(result.returncode, 29, result.stderr)
+        self.assert_exit(result, 29)
         events = self.events()
         self.assertEqual(len([e for e in events if e['event'] == 'capture_inventory_retry']), 1)
         self.assertEqual(len([e for e in events if e['event'] == 'capture_inventory_failed']), 1)
@@ -177,13 +186,11 @@ print('Sampling process ' + sys.argv[1] + ' for 2 seconds', flush=True)
 time.sleep(5.2)
 pathlib.Path(sys.argv[-1]).write_text('symbolicated stack after delayed output')
 """)
-        body = (f"print({LAUNCH!r}, flush=True)\n" + self.wait_event("sample_finish")).replace(
-            "end = time.monotonic() + 4", "end = time.monotonic() + 7")
-        command = self.command(body)
+        command = self.command(f"print({LAUNCH!r}, flush=True)\n" + self.wait_event("sample_finish"))
         index = command.index("--helper-timeout")
         del command[index:index + 2]  # Exercise the production completion deadline.
-        result = subprocess.run(command, capture_output=True, text=True, timeout=8)
-        self.assertEqual(result.returncode, 0, result.stderr)
+        result = subprocess.run(command, capture_output=True, text=True, timeout=self.LIMIT_SECONDS)
+        self.assert_exit(result, 0)
         sample = next(e for e in self.events() if e['event'] == 'sample_finish')
         self.assertGreater(sample['retained_bytes'] or 0, 0)
         self.assertTrue(sample['usable'])
@@ -197,7 +204,7 @@ pathlib.Path(sys.argv[-1]).write_bytes(b'x' * (2 * 1024 * 1024 + 4096))
 sys.exit(19)
 """)
         result = self.run_command(f"print({LAUNCH!r}, flush=True)\n" + self.wait_event("sample_finish") + "import sys\nsys.exit(31)\n")
-        self.assertEqual(result.returncode, 31, result.stderr)
+        self.assert_exit(result, 31)
         sample = next(e for e in self.events() if e['event'] == 'sample_finish')
         self.assertEqual(sample['returncode'], 19)
         self.assertEqual(sample['retained_bytes'], 2 * 1024 * 1024)
@@ -207,7 +214,7 @@ sys.exit(19)
 
     def test_normal_completion_preserves_original_output_and_zero(self):
         result = self.run_command("import sys\nprint('original stdout', flush=True)\nprint('original stderr', file=sys.stderr, flush=True)\n")
-        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assert_exit(result, 0)
         self.assertEqual(self.log.read_bytes(), b"original stdout\noriginal stderr\n")
         self.assertFalse(any(e["event"] == "capture" for e in self.events()))
 
@@ -221,20 +228,20 @@ sys.exit(19)
                 + "import sys\nsys.exit(65)\n")
         with subprocess.Popen(self.command(body), stderr=subprocess.PIPE, text=True) as process:
             try:
-                self.assertTrue(select.select([process.stderr], [], [], 3)[0],
+                self.assertTrue(select.select([process.stderr], [], [], self.HANDSHAKE_SECONDS)[0],
                                 "No failure was printed while the test command was still running")
                 self.assertEqual(process.stderr.readline().strip(),
                                  f"UI observer: XCTest failure (run still in progress): {failed}")
                 self.assertIsNone(process.poll())
             finally:
                 release.touch()
-            self.assertEqual(process.wait(timeout=5), 65)
+            self.assertEqual(process.wait(timeout=self.LIMIT_SECONDS), 65)
         self.assertEqual(self.log.read_text(), passed + "\n" + failed + "\n")
 
     def test_nonzero_exit_survives_unavailable_diagnostics(self):
         self.diagnostics.write_text("cannot create a directory here")
         result = self.run_command("import sys\nprint('original failure')\nsys.exit(37)\n")
-        self.assertEqual(result.returncode, 37)
+        self.assert_exit(result, 37)
         self.assertIn("diagnostics unavailable", result.stderr)
         self.assertEqual(self.log.read_text(), "original failure\n")
 
@@ -250,7 +257,7 @@ for _ in range(10):
     print('unrelated Xcode warning', flush=True)
     time.sleep(0.035)
 """ + self.wait_event("sample_start") + "sys.exit(23)\n")
-        self.assertEqual(result.returncode, 23, result.stderr)
+        self.assert_exit(result, 23)
         events = self.events()
         captures = [e for e in events if e["event"] == "capture"]
         self.assertEqual([e["reason"] for e in captures], ["pending-launch"])
@@ -262,13 +269,10 @@ for _ in range(10):
         self.assertIn("offset", captures[0])
 
     def test_postlaunch_control_query_ends_pending_launch(self):
-        result = self.run_command(f"""
-import time
-print({LAUNCH!r}, flush=True)
-print('    t =     0.04s Waiting 15.0s for "answer" Button to exist', flush=True)
-time.sleep(0.35)
-""")
-        self.assertEqual(result.returncode, 0, result.stderr + self.log.read_text())
+        query = '    t =     0.04s Waiting 15.0s for "answer" Button to exist'
+        # One write, so a paused child cannot leave the launch pending without its query.
+        result = self.run_command(f"import time\nprint({LAUNCH + chr(10) + query!r}, flush=True)\ntime.sleep(0.35)\n")
+        self.assert_exit(result, 0)
         self.assertFalse(any(e["event"] == "capture" for e in self.events()))
         self.assertTrue(any(e["event"] == "launch_boundary" for e in self.events()))
 
@@ -281,7 +285,7 @@ time.sleep(0.35)
             body += "print(\"Test Case 'controlled' passed.\", flush=True)\n"
         body += self.child_wait_for(f"any(e['event']=='sample_start' and e.get('role')=='runner' for e in __import__('json').loads('[' + ','.join(pathlib.Path({str(self.diagnostics / 'timeline.jsonl')!r}).read_text().splitlines()) + ']'))")
         result = self.run_command(body)
-        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assert_exit(result, 0)
         captures = [e for e in self.events() if e["event"] == "capture"]
         self.assertEqual([e["reason"] for e in captures],
                          ["runner-no-progress", "runner-no-progress", "pending-launch", "pending-launch"])
@@ -292,14 +296,16 @@ time.sleep(0.35)
     def test_progress_resumption_cancels_second_fallback_checkpoint(self):
         self.external_runner()
         result = self.run_command(self.wait_event("capture") +
-            "print(\"Test Case 'resumed' started.\", flush=True)\ntime.sleep(0.55)\n")
-        self.assertEqual(result.returncode, 0, result.stderr)
+            "print(\"Test Case 'resumed' started.\", flush=True)\n" +
+            self.wait_event("runner_no_progress_resumed") + "time.sleep(2.1)\n",
+            extra=("--second-checkpoint", "2"))
+        self.assert_exit(result, 0)
         self.assertEqual(len([e for e in self.events() if e["event"] == "capture"]), 1)
 
     def test_unrelated_simulator_never_arms_or_is_sampled(self):
         runner = self.external_runner(self.root / "OTHER-SIM")
         result = self.run_command("import time\ntime.sleep(0.65)\n")
-        self.assertEqual(result.returncode, 0)
+        self.assert_exit(result, 0)
         self.assertFalse(any(e["event"] == "capture" for e in self.events()))
         self.assertIsNone(runner.poll())
 
@@ -307,9 +313,10 @@ time.sleep(0.35)
         runner = self.external_runner()
         result = self.run_command(self.wait_event("capture") +
             f"import os,signal\nos.kill({runner.pid}, signal.SIGTERM)\n" +
-            self.wait_event("runner_no_progress_cancelled"), extra=("--second-checkpoint", "2"))
-        runner.wait(timeout=1)
-        self.assertEqual(result.returncode, 0, result.stderr + self.log.read_text() + repr(self.events()))
+            self.wait_event("runner_no_progress_cancelled"),
+            extra=("--second-checkpoint", str(self.LIMIT_SECONDS)))
+        runner.wait(timeout=self.LIMIT_SECONDS)
+        self.assert_exit(result, 0)
         self.assertEqual(len([e for e in self.events() if e["event"] == "capture"]), 1)
         self.assertTrue(any(e["event"] == "runner_no_progress_cancelled" for e in self.events()))
 
@@ -318,7 +325,7 @@ time.sleep(0.35)
         expression = f"'sample_finish' in pathlib.Path({str(self.diagnostics / 'timeline.jsonl')!r}).read_text()"
         result = self.run_command(f"import sys\nprint({LAUNCH!r}, flush=True)\n" +
                                   self.child_wait_for(expression) + "sys.exit(31)\n")
-        self.assertEqual(result.returncode, 31)
+        self.assert_exit(result, 31)
         self.assertTrue(any(e["event"] == "sample_finish" and e["returncode"] == 19 for e in self.events()))
 
     def test_sample_timeout_reaps_only_its_created_group(self):
@@ -398,7 +405,7 @@ observer.Observer.poll_helpers = fail_during_sample
 sys.exit(observer.main(sys.argv[1:]))
 """)
         original[1] = str(launcher)
-        result = subprocess.run(original, capture_output=True, text=True, timeout=5)
+        result = subprocess.run(original, capture_output=True, text=True, timeout=self.LIMIT_SECONDS)
         evidence = self.failure_evidence(result.stderr)
         self.assertEqual(result.returncode, 43, evidence)
         self.assertIn("controlled observer exception", result.stderr, evidence)
@@ -428,7 +435,7 @@ time.sleep(60)
         self.addCleanup(lambda: process.poll() is None and process.kill())
         self.wait_for(lambda: (self.root / "sample-pids.json").exists())
         process.send_signal(signal.SIGTERM)
-        _, stderr = process.communicate(timeout=3)
+        _, stderr = process.communicate(timeout=self.LIMIT_SECONDS)
         evidence = self.failure_evidence(stderr)
         self.assertEqual(process.returncode, 143, evidence)
         self.assertTrue(any(e["event"] == "cancel" for e in self.events()), evidence)
@@ -445,7 +452,7 @@ pathlib.Path({str(self.root / 'sample-pids.json')!r}).write_text(json.dumps([os.
 """)
         expression = f"'sample_finish' in pathlib.Path({str(self.diagnostics / 'timeline.jsonl')!r}).read_text()"
         result = self.run_command(f"print({LAUNCH!r}, flush=True)\n" + self.child_wait_for(expression))
-        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assert_exit(result, 0)
         for pid in json.loads((self.root / "sample-pids.json").read_text()):
             self.assert_not_running(pid)
 
@@ -456,7 +463,7 @@ pathlib.Path({str(self.root / 'sample-pids.json')!r}).write_text(json.dumps([os.
         result = self.run_command("import sys\nsys.stdout.write('x' * 32768)\nsys.stdout.flush()\n" +
             self.child_wait_for(partial_seen) + f"print()\nprint({LAUNCH!r}, flush=True)\n" +
             self.child_wait_for(sample_done))
-        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assert_exit(result, 0)
         self.assertEqual(self.log.read_bytes(), b"x" * 32768 + b"\n" + LAUNCH.encode() + b"\n")
         launch = next(e for e in self.events() if e["event"] == "launch_observed")
         self.assertEqual(launch["offset"], 32769)
