@@ -377,7 +377,7 @@ struct FreeTableHandCoachView: View {
 
     private func actionLine(_ step: PracticeCoachStep) -> String {
         switch step.action {
-        case .fold: language.text("포기", "Fold")
+        case .fold: language.text("폴드", "Fold")
         case .check: language.text("체크", "Check")
         case .call: language.text("콜 \(step.chips)칩", "Call \(step.chips)")
         case .raise: step.facts.toCall == 0 && step.street != .preflop

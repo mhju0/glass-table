@@ -2032,7 +2032,7 @@ enum FreeTableWords {
         switch event.label {
         case "small blind": language.text("스몰 블라인드 +\(event.chips)", "Small blind +\(event.chips)")
         case "big blind": language.text("빅 블라인드 +\(event.chips)", "Big blind +\(event.chips)")
-        case "fold": language.text("포기", "Folded")
+        case "fold": language.text("폴드", "Folded")
         case "check": language.text("체크", "Checked")
         case "call": language.text("콜 +\(event.chips)", "Called +\(event.chips)")
         case "bet": language.text("벳 +\(event.chips)", "Bet +\(event.chips)")
@@ -2284,7 +2284,7 @@ private struct FreeTablePolicyDetails: View {
 
     private func responseName(_ response: PostflopPolicy.FacingBetResponse) -> String {
         switch response {
-        case .fold: language.text("포기", "fold")
+        case .fold: language.text("폴드", "fold")
         case .call: language.text("콜", "call")
         case .raise: language.text("최소 금액으로 올리기. 올릴 수 없으면 콜", "minimum raise; call if raising is not allowed")
         }
