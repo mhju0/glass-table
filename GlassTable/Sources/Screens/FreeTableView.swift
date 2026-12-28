@@ -667,6 +667,7 @@ struct FreeTableView: View {
         ScrollView { dockFace(table, minimumHeight: height) }
             .showsRaisedEdge()
             .scrollBounceBehavior(.basedOnSize)
+            .scrollIndicatorsFlash(trigger: raising)
             .accessibilityIdentifier("free-dock-content")
     }
 
@@ -756,6 +757,7 @@ struct FreeTableView: View {
             if scrollsHeader {
                 let hintIsOpen = hint.face(at: PracticeHintPanel.decision(table)) != .closed
                 ScrollView { dockHeading(table) }
+                    .scrollIndicatorsFlash(onAppear: hintIsOpen)
                     .id(hintIsOpen)
                     .scrollBounceBehavior(.basedOnSize)
                     .accessibilityIdentifier(hintIsOpen ? "free-hint-content" : "free-turn-content")
