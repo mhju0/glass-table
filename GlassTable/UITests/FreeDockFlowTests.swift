@@ -174,6 +174,9 @@ final class FreeDockFlowTests: XCTestCase {
                     .firstMatch.waitForExistence(timeout: 5))
                 next.waitForStableFrame()
                 XCTAssertTrue(next.isHittable, "Opening the breakdown keeps the next hand in reach")
+            } else {
+                other.tap()
+                XCTAssertTrue(app.buttons["table-start"].waitForExistence(timeout: 10), "New table returns to setup")
             }
             app.terminate()
         }
