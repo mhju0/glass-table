@@ -73,7 +73,10 @@ private struct DailyHandAnsweredView: View {
         let reveal = gradeCallFold(userCalls: spot.correctIsCall, spot: spot, language: language)
         DrillShell(title: "콜/폴드", progressText: language.text("오늘 핸드 풀었어요 · \(dateText)", "Today's hand is done · \(dateText)")) {
             VStack(alignment: .leading, spacing: 6) {
-                ThreeRegionCardTable(opponent: spot.villain, board: spot.board, hero: spot.hero)
+                // This panel is taller than the question's. One row for both hands keeps the
+                // price above it on a small phone.
+                ThreeRegionCardTable(opponent: spot.villain, board: spot.board, hero: spot.hero,
+                                     sideBySide: true)
                 let unit = simple ? language.text("칩", " chips") : "bb"
                 Text(language.text("팟 \(spot.pot)\(unit) · 상대 벳 \(spot.bet)\(unit)",
                                    "Pot \(spot.pot)\(unit) · Opponent bets \(spot.bet)\(unit)"))
