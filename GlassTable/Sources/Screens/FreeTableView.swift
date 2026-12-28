@@ -1435,10 +1435,11 @@ struct FreeTableView: View {
     private func resultHeadline(_ review: PracticeTableReview, table: PracticeTableState) -> String {
         if awaitsQuestAnswer(table) { return language.text("핸드 완료", "Hand complete") }
         if review.pots.contains(where: { $0.winners.count > 1 }) {
-            return language.text("팟을 나눴어요", "Split pot")
+            return review.boardPlays ? language.text("공용 카드로 팟을 나눴어요", "Split pot on the shared cards")
+                : language.text("팟을 나눴어요", "Split pot")
         }
         let winners = Set(review.pots.flatMap(\.winners))
-        // The seats already name both hands. When the names match, only this says who won and why.
+        // The seats already name each kind of hand. When they read the same, only this says why.
         let decider = winners.count == 1 ? review.showdownDecider?.phrase(in: language) : nil
         if winners == [0], let hand = shownHand(0, review: review, table: table) {
             if let decider { return language.text("\(KO.instrumental(decider)) 이겼어요", "Won on \(decider)") }
@@ -1454,22 +1455,28 @@ struct FreeTableView: View {
                 return language.text("\(KO.subject(seatName(winner))) \(KO.instrumental(decider)) 이겼어요",
                                      "\(seatName(winner)) wins on \(decider)")
             }
-            return Self.bareWin(seatName(winner), language: language)
+            if review.showdownKindsMatch, let hand = shownHand(winner, review: review, table: table) {
+                let name = DrillTerms.handWithArticle(hand, in: language)
+                return language.text("\(KO.subject(seatName(winner))) \(KO.instrumental(name)) 이겼어요",
+                                     "\(seatName(winner)) wins with \(name)")
+            }
+            return bareWin(winner)
         }
         return language.text("핸드 결과", "Hand result")
     }
 
-    /// "토마스가 이겼어요", for when what settled it does not fit beside the chips.
+    /// Who won a showdown and no more, for when the hand does not fit beside the chips.
     private func shortTitle(_ table: PracticeTableState) -> String? {
         guard !isReplaying(table), restHandID != table.handID, !awaitsQuestAnswer(table),
-              let review = table.review, review.showdownDecider != nil else { return nil }
+              let review = table.review, Self.wentToShowdown(review) else { return nil }
         let winners = Set(review.pots.flatMap(\.winners))
-        guard winners.count == 1, let winner = winners.first, winner != 0 else { return nil }
-        return Self.bareWin(seatName(winner), language: language)
+        guard winners.count == 1, let winner = winners.first else { return nil }
+        return bareWin(winner)
     }
 
-    private static func bareWin(_ name: String, language: LearningLanguage) -> String {
-        language.text("\(KO.subject(name)) 이겼어요", "\(name) wins")
+    private func bareWin(_ seat: Int) -> String {
+        seat == 0 ? language.text("이겼어요", "You won")
+            : language.text("\(KO.subject(seatName(seat))) 이겼어요", "\(seatName(seat)) wins")
     }
 
     /// The best five a seat turned over. Nil after a fold or without a showdown.

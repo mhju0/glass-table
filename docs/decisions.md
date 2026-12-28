@@ -1608,9 +1608,11 @@ the learner's own cards at the moment they mattered most. Below the accessibilit
   above the panel.
 - When the winner and the closest rival hold hands of the same name, the seats alone cannot
   say why one won, so the header names what settled it: "Q 키커로 이겼어요", "두 번째 페어
-  7로 이겼어요". A headline too long for its line gives way to the plain result, and a flush
-  names nothing because all five of its cards play. Between different hands the header
-  names only a computer that won, because both hands are on the seats.
+  7로 이겼어요", "플러시의 K로 이겼어요" (all five cards make a flush, so it has no kicker).
+  A computer's higher pair over a lower one names the pair, because both seats read "원
+  페어". Between different kinds of hand the header names only the computer that won. A
+  headline too long for its line gives way to the plain result.
+- A pot split because nobody could improve on the board says so: "공용 카드로 팟을 나눴어요".
 - The panel is as tall as the learner's turn from the first decision to a plain result, so
   the table holds still. "결과로 넘기기" stands where the Hint button was after a fold. A
   warning, the hint, a raise or a result with more to say still makes it taller.
