@@ -1673,7 +1673,8 @@ cards. Stacked in three rows, the learner's cards or the price sat under the ans
 ### D87 · A release needs CI, and a failed run leaves its evidence
 
 **Status: ACTIVE · 2026-12-28, from the CI check the owner asked for with 1.2.** Extends
-D60, D62 and D83. No check was removed and no required check changed its name.
+D60, D62 and D83. No required check was removed or renamed. Four dark layout tests of the full
+suite now run only when screenshots are kept (`BilingualConsistencyB20Tests`).
 
 - `release.yml` asks for a CI run that tested the tagged commit as well as the full UI suite,
   and for a green engine gate. Until now a tag could be uploaded with red unit tests, because
