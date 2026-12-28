@@ -49,6 +49,8 @@ on the App Store since 2026-11-19; dated entries below describe the app as it wa
 - On an iPhone SE, call-or-fold and outs questions put both hands in one row, so the answer
   panel no longer hides the price or the learner's own cards. The practice table fits above
   its panel there, and an open hint or Raise keeps the learner's own cards in view.
+- A seat that folded says so for the rest of the hand, on screen and to VoiceOver. The next
+  street used to put its style back.
 - The amber button at the end of a scrolling panel shows its whole lower edge.
 - After a hand, the table shows the size of the pot that was won. It used to count down to
   "Main pot · 0, Total 0".

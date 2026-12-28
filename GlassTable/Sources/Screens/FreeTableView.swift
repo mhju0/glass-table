@@ -531,6 +531,9 @@ struct FreeTableView: View {
         } else if frame.stacks[seat] == 0, !frame.folded[seat] {
             let amount = replayPlan?.allInAmount(seat: seat, after: shownCount(table)) ?? frame.streetCommitted[seat]
             status = amount > 0 ? language.text("올인 \(amount)", "All in \(amount)") : language.text("올인", "All in")
+        } else if frame.folded[seat] {
+            // For the rest of the hand, or the next street would show the style of a seat still in.
+            status = language.text("폴드", "Folded")
         } else if let event = frame.lastEvent[seat], event.action != nil {
             if frame.stacks[seat] == 0, event.chips > 0 {
                 status = language.text("올인 \(frame.streetCommitted[seat])", "All in \(frame.streetCommitted[seat])")
@@ -538,8 +541,6 @@ struct FreeTableView: View {
                 status = language.text("\(frame.streetCommitted[seat])까지 레이즈", "Raise to \(frame.streetCommitted[seat])")
             } else if event.label == "bet" {
                 status = language.text("벳 \(event.chips)", "Bet \(event.chips)")
-            } else if event.label == "fold" {
-                status = language.text("폴드", "Fold")
             } else if event.label == "check" {
                 status = language.text("체크", "Check")
             } else if event.label == "call" {

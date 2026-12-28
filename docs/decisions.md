@@ -1602,7 +1602,8 @@ F17-B (small result, review link, no grading) except for one sentence, named bel
 The result panel listed every seat's hand under the table, and on common phones it covered
 the learner's own cards at the moment they mattered most. Below the accessibility sizes:
 
-- Each seat names its own hand beside its cards, or says it folded. The panel's header
+- Each seat names its own hand beside its cards, or says it folded. A fold now stays on the
+  seat to the end of the hand; the next street used to put the style back. The panel's header
   says how the hand ended, "K 원 페어로 이겼어요", with the learner's chips beside it. The
   list, its inner scroller and the second row of buttons are gone, so the whole table stays
   above the panel.
