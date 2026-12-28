@@ -1,7 +1,7 @@
 # Pushing a tag like v1.0-29 archives that commit and uploads it to TestFlight.
 # The tag must name the version and build in project.yml and point at a commit on
-# main, and the full UI suite (ui-tests.yml) must have passed on that commit. Setup and
-# secrets: docs/ci-cd.md.
+# main. CI (ci.yml) and the full UI suite (ui-tests.yml) must have passed on that commit,
+# and the newest engine gate must be green. Setup and secrets: docs/ci-cd.md.
 name: TestFlight
 on:
   push:
@@ -19,13 +19,14 @@ jobs:
   testflight:
     runs-on: xcode-27
     timeout-minutes: 60
-    env:
-      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
-      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+    # Each step gets only the secrets it uses, so tools installed on the way never see them.
     steps:
       - name: Require signing secrets
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
           missing=""
           for name in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8 APPLE_TEAM_ID; do
@@ -35,22 +36,35 @@ jobs:
             echo "::error::Missing repository secrets:$missing. See docs/ci-cd.md."
             exit 1
           fi
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           fetch-depth: 0
       - name: Require a commit on main
         run: |
           git merge-base --is-ancestor "$GITHUB_SHA" origin/main || {
             echo "::error::$GITHUB_REF_NAME does not point at a commit on main."; exit 1; }
-      - name: Require a passing UI suite on this commit
+      - name: Require passing checks on this commit
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          passed=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ui-tests.yml/runs?head_sha=$GITHUB_SHA&status=success" --jq '.total_count')
-          if [ "$passed" -eq 0 ]; then
-            echo "::error::No passing UI tests run on $GITHUB_SHA. Run 'UI tests' on this tag (gh workflow run ui-tests.yml --ref $GITHUB_REF_NAME), wait for it to pass, then re-run this TestFlight run."
-            exit 1
-          fi
+          api="repos/$GITHUB_REPOSITORY/actions"
+          stop() { echo "::error::$1"; exit 1; }
+          passed() { gh api "$api/workflows/$1/runs?head_sha=$GITHUB_SHA&status=success" --jq '.workflow_runs[].id'; }
+          how="wait for it to pass, then re-run this TestFlight run."
+          # CI also succeeds on a documentation push, with every gate skipped. Only a run whose
+          # gates ran counts.
+          tested=""
+          for run in $(passed ci.yml); do
+            gates=$(gh api "$api/runs/$run/jobs?per_page=100" --jq '[.jobs[].steps[] | select(.name | startswith("Gate (")) | .conclusion] | unique | join(",")')
+            if [ "$gates" = success ]; then tested=$run; fi
+          done
+          [ -n "$tested" ] || stop "No CI run has tested $GITHUB_SHA. Run it on this tag (gh workflow run ci.yml --ref $GITHUB_REF_NAME), $how"
+          [ -n "$(passed ui-tests.yml)" ] || stop "No passing UI tests run on $GITHUB_SHA. Run it on this tag (gh workflow run ui-tests.yml --ref $GITHUB_REF_NAME), $how"
+          # The engine gate runs only when the engine changed. Without a run here, the newest on main counts.
+          engine=$(gh api "$api/workflows/engine-gate.yml/runs?head_sha=$GITHUB_SHA&per_page=1" --jq '.workflow_runs[] | .conclusion // .status')
+          [ -n "$engine" ] || engine=$(gh api "$api/workflows/engine-gate.yml/runs?branch=main&status=completed&per_page=1" --jq '.workflow_runs[].conclusion')
+          [ "$engine" = success ] || stop "The newest engine gate is '$engine', not 'success'."
+          echo "CI run $tested, the UI suite and the engine gate passed."
       - uses: ./.github/actions/prepare
         with:
           xcode-version: "27.2"
@@ -63,6 +77,9 @@ jobs:
             exit 1
           fi
       - name: Install the App Store Connect key
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
         run: |
           key_path="$RUNNER_TEMP/AuthKey_$ASC_KEY_ID.p8"
           printf '%s' "$ASC_KEY_P8" | base64 --decode > "$key_path"
@@ -70,6 +87,8 @@ jobs:
           echo "ASC_KEY_PATH=$key_path" >> "$GITHUB_ENV"
       # Sign for distribution at export so a clean runner needs no development certificate.
       - name: Archive
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
           xcodebuild -project GlassTable.xcodeproj -scheme GlassTable \
             -configuration Release -destination 'generic/platform=iOS' \
@@ -89,6 +108,10 @@ jobs:
             exit 1
           fi
       - name: Upload to TestFlight
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
           cat > "$RUNNER_TEMP/ExportOptions.plist" <<EOF
           <?xml version="1.0" encoding="UTF-8"?>
@@ -118,7 +141,7 @@ jobs:
         run: rm -f "$RUNNER_TEMP"/AuthKey_*.p8
       - name: Retain failure evidence
         if: failure()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: testflight-logs
           path: |
