@@ -172,9 +172,11 @@ func showdownWhy(winner winnerHand: HandBrief, loser loserHand: HandBrief, winFi
     if let i = decidingIndex(winFive, loseFive) {
         let w = rankLabel(winFive[i].rank), l = rankLabel(loseFive[i].rank)
         // Same name, so the top group matched: positions 2-3 of two pair are the second
-        // pair and 3-4 of a full house its pair. Only a leftover card is a kicker.
+        // pair and 3-4 of a full house its pair. Only a leftover card is a kicker, and a
+        // flush leaves none.
         let secondPair = winnerHand.category == 2 && i < 4
         let fullHousePair = winnerHand.category == 6
+        let flush = winnerHand.category == 5
         if language == .english {
             // The shared part is named the way the comparison reads ("two pair, Js up",
             // "a full house of 5s"), not with the hand-name label used elsewhere.
@@ -190,12 +192,16 @@ func showdownWhy(winner winnerHand: HandBrief, loser loserHand: HandBrief, winFi
             if fullHousePair {
                 return "Both have a full house of \(top)s. The pair decides it: \(mine) \(w)s beat \(theirs) \(l)s."
             }
+            if flush {
+                return "\(both) Card by card from the top, \(mine) \(w) beats \(theirs) \(l)."
+            }
             return "\(both) The kicker decides it: \(mine) \(w) beats \(theirs) \(l)."
         }
-        let decider = secondPair ? "두 번째 페어가" : fullHousePair ? "함께 쓰는 페어가" : "키커가"
+        let decider = flush ? "높은 카드부터 차례로 비교해요."
+            : (secondPair ? "두 번째 페어가" : fullHousePair ? "함께 쓰는 페어가" : "키커가") + " 승부를 갈랐어요."
         let pairWord = secondPair ? " 페어" : ""
         let last = l + pairWord
-        return "둘 다 \(KO.copula(winner)) \(decider) 승부를 갈랐어요. "
+        return "둘 다 \(KO.copula(winner)) \(decider) "
              + "\(winnerSide.koreanPossessive) \(w)\(pairWord), \(loserSide.koreanPossessive) \(last)\(KO.endsInConsonant(last) ? "이라서" : "라서") \(winnerSide.koreanSide) 쪽이 이겨요."
     }
     return language == .english ? "Both players have \(DrillTerms.handWithArticle(winnerHand, in: language))." : "둘 다 \(KO.copula(winner))"

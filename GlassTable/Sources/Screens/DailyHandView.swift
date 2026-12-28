@@ -26,12 +26,13 @@ struct DailyHandView: View {
                         noteIdentifier: "daily-hand-tomorrow", buttonIdentifier: "daily-hand-finish")
     }
 
-    /// "12월 10일" / "Dec 10", from the day's own text so no time zone can shift it.
+    /// "12월 10일" / "Dec 10", from the day's own text so no time zone can shift it. The two
+    /// parts stay on one line.
     private var dateText: String {
         let parts = day.raw.split(separator: "-").compactMap { Int($0) }
         guard parts.count == 3, (1...12).contains(parts[1]) else { return day.raw }
         let months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-        return language.text("\(parts[1])월 \(parts[2])일", "\(months[parts[1] - 1]) \(parts[2])")
+        return language.text("\(parts[1])월\u{00A0}\(parts[2])일", "\(months[parts[1] - 1])\u{00A0}\(parts[2])")
     }
 
     var body: some View {
@@ -72,7 +73,10 @@ private struct DailyHandAnsweredView: View {
         let reveal = gradeCallFold(userCalls: spot.correctIsCall, spot: spot, language: language)
         DrillShell(title: "콜/폴드", progressText: language.text("오늘 핸드 풀었어요 · \(dateText)", "Today's hand is done · \(dateText)")) {
             VStack(alignment: .leading, spacing: 6) {
-                ThreeRegionCardTable(opponent: spot.villain, board: spot.board, hero: spot.hero)
+                // This panel is taller than the question's. One row for both hands keeps the
+                // price above it on a small phone.
+                ThreeRegionCardTable(opponent: spot.villain, board: spot.board, hero: spot.hero,
+                                     sideBySide: true)
                 let unit = simple ? language.text("칩", " chips") : "bb"
                 Text(language.text("팟 \(spot.pot)\(unit) · 상대 벳 \(spot.bet)\(unit)",
                                    "Pot \(spot.pot)\(unit) · Opponent bets \(spot.bet)\(unit)"))

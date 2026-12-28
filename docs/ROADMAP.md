@@ -124,10 +124,9 @@ Each item gets a short spec or issue under `.scratch/` before it is built.
 
 ## Still considered, not committed
 
-Carried over from the old roadmap: Sit In Their Seat, Run It 1000 Times, Lab, a 6-max
-table (#14), remote puzzle
-content, captioned screenshots, the 8-seat animated table. See the archive for why
-each is parked.
+Carried over from the old roadmap: Sit In Their Seat, Lab, a 6-max table (#14), remote
+puzzle content, captioned screenshots, the 8-seat animated table. See the archive for why
+each is parked. *Run It 1000 Times* was built for 1.2 as "다시 돌려 보기" (D84).
 
 ## Still rejected
 

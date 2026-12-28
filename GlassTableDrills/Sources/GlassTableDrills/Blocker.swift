@@ -105,22 +105,24 @@ func whyText(for spot: BlockerSpot, language: LearningLanguage = .korean) -> Str
         (0...3).filter { !removedSet.contains(Card(rank: rank, suit: $0)) }.count
     }
     let na = left(spot.rankA)
+    func cards(_ count: Int, _ rank: Int) -> String { DrillTerms.count(count, " \(rankName(rank)) cards") }
+    let combinations = DrillTerms.count(spot.count, " combinations")
     switch spot.kind {
     case .pair:
-        if language == .english { return "\(na) \(rankName(spot.rankA)) cards remain: \(na) × \(na - 1) ÷ 2 = \(spot.count) combinations." }
+        if language == .english { return "\(cards(na, spot.rankA)) \(na == 1 ? "remains" : "remain"): \(na) × \(na - 1) ÷ 2 = \(combinations)." }
         return "\(rankName(spot.rankA)) \(na)장 남음 → \(na)×\(na - 1)÷2 = \(spot.count) 콤보"
     case .suited:
-        if language == .english { return "\(spot.count) suits still have both ranks: \(spot.count) combinations." }
+        if language == .english { return "\(DrillTerms.count(spot.count, " suits")) still \(spot.count == 1 ? "has" : "have") both ranks: \(combinations)." }
         return "양쪽 다 남은 무늬 \(spot.count)개 = \(spot.count) 콤보"
     case .offsuit:
         let nb = left(spot.rankB)
         let suited = na * nb - spot.count
         if language == .english {
-            return "\(na) \(rankName(spot.rankA)) cards × \(nb) \(rankName(spot.rankB)) cards = \(na * nb), less \(suited) with the same suit = \(spot.count) combinations."
+            return "\(cards(na, spot.rankA)) × \(cards(nb, spot.rankB)) = \(na * nb), less \(suited) with the same suit = \(combinations)."
         }
         return "\(rankName(spot.rankA)) \(na)장 × \(rankName(spot.rankB)) \(nb)장 = \(na * nb), 같은 무늬 \(suited)개를 빼면 \(spot.count) 콤보"
     default:
-        if language == .english { return "\(na) \(rankName(spot.rankA)) cards × \(left(spot.rankB)) \(rankName(spot.rankB)) cards = \(spot.count) combinations." }
+        if language == .english { return "\(cards(na, spot.rankA)) × \(cards(left(spot.rankB), spot.rankB)) = \(combinations)." }
         return "\(rankName(spot.rankA)) \(na)장 × \(rankName(spot.rankB)) \(left(spot.rankB))장 = \(spot.count) 콤보"
     }
 }

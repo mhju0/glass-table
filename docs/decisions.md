@@ -1467,7 +1467,8 @@ and is not planned, because on a small card the border becomes the largest colou
 
 ### D77 · Mastery unlocks felts; one card back for everyone
 
-**Status: ACTIVE · owner, 2026-12-09 (report E2), decided 2026-12-10.**
+**Status: ACTIVE · owner, 2026-12-09 (report E2), decided 2026-12-10.** D86 puts the felt
+under every set of cards, and D85 adds a cream margin to the card back.
 
 Five felts: 기본 초록 (from the start), 미드나이트 (finish unit 1), 슬레이트 (5 skills at
 능숙 or better), 옥스블러드 (10 skills at 능숙 or better), 플럼 (finish all core course
@@ -1507,7 +1508,8 @@ meets one clear first step.
 
 The long table shows a light card between hands every 20 hands: "여기서 쉬어 가도
 좋아요" with what was done this session and one-tap "계속하기". It never interrupts a
-hand. In a quick game the end-of-game summary plays this role.
+hand. In a quick game the end-of-game summary plays this role. D85 gives the card the
+result panel's shape, with "계속하기" where "다음 핸드" was.
 
 ### D80 · No XP league and no chance rewards
 
@@ -1518,7 +1520,8 @@ The red examples (random boxes, near-miss presentation, chip top-ups) are not bu
 
 ### D81 · Table practice may enlarge the learner's own cards
 
-**Status: ACTIVE · owner, 2026-12-09 (report F13, option A).**
+**Status: ACTIVE · owner, 2026-12-09 (report F13, option A).** D85 draws the shared cards
+at the same size.
 
 DESIGN.md says card ownership is not a reason to enlarge a hand. On the practice table
 the learner's cards share a small seat with the opponents' and the middle of the felt is
@@ -1556,3 +1559,112 @@ a local `scripts/check.sh` still runs them all.
 `focused-ui` stays the required check, so branch protection does not change. It is now a
 small job that passes only when both halves passed. It uses `always()` because GitHub
 counts a skipped job as a success: without it, a failed half would not block a merge.
+
+# 2026-12-28 · Version 1.2
+
+### D84 · A finished showdown can be dealt out again
+
+**Status: ACTIVE · 2026-12-28, built with the owner's approval to improve the app; awaiting
+the owner's test on TestFlight.** Builds the *Run It 1000 Times* mode that
+`product-brief.md` planned against outcome bias.
+
+After a showdown, "다시 돌려 보기" deals the missing shared cards again while every revealed
+hand stays where it is. The learner picks the street to start from; the page opens on the
+last street where they chose with cards still to come.
+
+- **From the turn** all 44 possible rivers are counted, and **from the flop** all 990 turn
+  and river pairs. Both are exact. **From preflop** five cards can come more than a million
+  ways, so the page deals 1,000 of them and says so. The same hand always gives the same
+  deals. More players leave fewer unseen cards, so the exact totals get smaller.
+- It works for two to four hands that contest the same chips. With uneven side pots the
+  learner can lose one pot and win another, so no single result is true and the link is
+  not offered. The same goes for a side pot whose other players folded: it is the learner's
+  whatever the cards say. A folded hand was never shown and counts as unseen cards, the same rule the
+  hand record's equity uses.
+- Every deal is one small card on the felt: filled for a win, half filled for a tie, only
+  an outline for a loss. The fill carries the result, so nothing depends on colour. The
+  hand that was really played is gold and sits in the middle of its group, because a place
+  at the edge would read as a near miss.
+- It reports counts, not a grade. The page says that it counts from the hands shown at the
+  end, with no folds, which the learner could not see when choosing.
+- Nothing is saved, and no progress, review or milestone reads it. While a quest still asks
+  the learner to name a hand, the link stays hidden because the page would answer it.
+- D72's river comparison stays. It explains one other river card by card; this page counts
+  all of them.
+
+Motion: the marks land in the order dealt and gather by result in 0.76 s, once per street.
+With Reduce Motion they appear gathered.
+
+### D85 · A finished hand is told on the table
+
+**Status: ACTIVE · 2026-12-28, awaiting the owner's test.** Amends D77, D79 and D81; keeps
+F17-B (small result, review link, no grading) except for one sentence, named below.
+
+The result panel listed every seat's hand under the table, and on common phones it covered
+the learner's own cards at the moment they mattered most. Below the accessibility sizes:
+
+- Each seat names its own hand beside its cards, or says it folded. A fold now stays on the
+  seat to the end of the hand; the next street used to put the style back. The panel's header
+  says how the hand ended, "K 원 페어로 이겼어요", with the learner's chips beside it. The
+  list, its inner scroller and the second row of buttons are gone, so the whole table stays
+  above the panel.
+- When the winner and the closest rival hold hands of the same name, the seats alone cannot
+  say why one won, so the header names what settled it: "Q 키커로 이겼어요", "두 번째 페어
+  7로 이겼어요", "플러시의 K로 이겼어요" (all five cards make a flush, so it has no kicker).
+  A computer's higher pair over a lower one names the pair, because both seats read "원
+  페어". Between different kinds of hand the header names only the computer that won. A
+  headline too long for its line gives way to the plain result. When the seats read the same
+  it takes a second line instead, because nothing else on the table says why.
+- A pot split because nobody could improve on the board says so: "공용 카드로 팟을 나눴어요".
+- When several players are paid (2% of 20,904 simulated hands), a line without a name claims
+  only the learner's part: "메인 팟을 가져갔어요", "사이드 팟을 나눴어요". When the learner took
+  none of the pots, it names the winners: "토마스와 마이클이 팟을 나눴어요".
+- A hand that ended in folds says who folded: "모두 폴드해서 토마스가 이겼어요". It used to say
+  "폴드로 이겼어요", which reads as if the winner had folded, and a fold never wins.
+- The cards lit at the table are the five the hand review counts. A hole card that only
+  repeats a shared card's rank stays unlit, so a pot split by the board lights the board.
+- The panel is as tall as the learner's turn from the first decision to a plain result, so
+  the table holds still. "결과로 넘기기" stands where the Hint button was after a fold. A
+  warning, the hint, a raise or a result with more to say still makes it taller.
+- F17-B's line "이긴 결과와 좋은 결정은 달라요" is no longer on every result. It added a row
+  to a panel that covers the cards, and it was the same sentence after every hand. The hand
+  review still says it, beside the choices it is about. **Putting it back costs one line in
+  `resultBody` and the equal height.**
+- The pot breakdown appears only when it explains something: more than one pot, a split, or
+  chips that came back after an uneven all-in. A bet that came back because everyone folded
+  does not count: at a four-player table 68% to 80% of hands ended that way for a learner who
+  folds weak hands (1,800 simulated hands each). The hand review lists the breakdown always.
+- After the chips leave for the winner, the pot's label keeps the size of the pot that was
+  won. It used to count down to "메인 팟 · 0칩, 전체 0칩". Main and side pots are named only
+  while a hand with a side pot is being paid.
+- The shared cards are drawn at 60 points like the learner's own two (D81 enlarged only the
+  learner's). A learner compares those seven cards, so they read at one size.
+- An iPhone SE has about 400 points for the table, less than it needs. Those seven cards are
+  50 points there. When the panel grows, the table first drops the last-action line, which
+  the seats mostly repeat, and then scrolls, opening on the shared cards, the pot and the
+  learner's own cards. A finished hand asks for the same room as the turn before it, so the
+  table does not change layout, and the cards do not move, at the result.
+- A seat that lost its last chips shows 0 until it is refilled, at every text size. "올인" is
+  an action, and the hand is over.
+- A call or raise states its price in the button's line, "콜 2칩". The pot and price are no
+  longer repeated above the buttons; VoiceOver still reads both there.
+- The one card back (D77) gains the cream margin of a real deck, so face-down cards read as
+  cards on every felt.
+
+At accessibility sizes the panel covers most of the table, so the list and stacked buttons
+stay. D82's compact seat is still a preview.
+
+### D86 · Every set of cards lies on the learner's felt
+
+**Status: ACTIVE · 2026-12-28, awaiting the owner's test.** Extends D77, which kept the
+felt colours to the practice table.
+
+Card questions, the hand review, the river comparison and the first lesson drew their own
+pale panel or none. Cream cards on a cream page had weak edges in Light, and the felt a
+learner earned was visible only at the practice table. They now share one surface with the
+table: the chosen felt, its rail and one stitched line. Card regions keep their size and
+spacing. Charts, text panels and the app background stay off the felt. D77's contrast test
+covers the new places because they use the same label colours.
+
+On an iPhone SE a call-or-fold or outs question puts both hands in one row above the shared
+cards. Stacked in three rows, the learner's cards or the price sat under the answer panel.

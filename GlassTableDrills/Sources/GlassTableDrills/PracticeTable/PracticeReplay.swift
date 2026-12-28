@@ -86,6 +86,14 @@ extension PracticeTableState {
         return frame
     }
 
+    /// Whether this action put in the seat's last chips, matched or not.
+    public func isAllIn(eventAt index: Int) -> Bool {
+        let seat = events[index].seat
+        let starting = review?.startingStacks[seat] ?? seats[seat].stack + seats[seat].committed
+        let paid = events[...index].filter { $0.seat == seat }.reduce(0) { $0 + $1.chips }
+        return events[index].chips > 0 && paid == starting
+    }
+
     /// Each computer's seat with its style. Seat 0 is the learner, so a table with
     /// `n` players has `n - 1` of these.
     public var computerSeats: [(seat: Int, style: Archetype)] {

@@ -136,6 +136,27 @@ final class FreeTableBackFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["free-call"].isHittable)
     }
 
+    /// An iPhone SE shows only part of the table above Raise or an open hint. The part it opens
+    /// on holds the learner's own cards, which both choices are about.
+    func testRaiseAndHintKeepTheLearnersCardsInView() {
+        let app = launch()
+        let seat = app.descendants(matching: .any)["practice-0"]
+        let dock = app.descendants(matching: .any)["free-dock"]
+        XCTAssertTrue(app.buttons["free-raise-confirm"].waitForExistence(timeout: 5))
+        XCTAssertLessThanOrEqual(seat.frame.maxY, dock.frame.minY + 1, "Raise hides the learner's cards")
+        attach(app, "own-cards-above-raise")
+        app.buttons["free-raise-cancel"].tap()
+        let show = app.buttons["free-hint-show"]
+        XCTAssertTrue(show.waitForExistence(timeout: 5))
+        XCTAssertLessThanOrEqual(seat.frame.maxY, dock.frame.minY + 1, "The panel hides the learner's cards")
+        show.tap()
+        let estimate = expectation(for: NSPredicate(format: "label CONTAINS %@", "Estimated pot share"),
+                                   evaluatedWith: app.descendants(matching: .any)["free-hint-bar"])
+        wait(for: [estimate], timeout: 10)
+        XCTAssertLessThanOrEqual(seat.frame.maxY, dock.frame.minY + 1, "The hint hides the learner's cards")
+        attach(app, "own-cards-above-hint")
+    }
+
     func testMenuOpensHistoryAndGuide() {
         let app = launch()
         app.buttons["free-raise-cancel"].tap()
@@ -300,7 +321,7 @@ final class FreeTableBackFlowTests: XCTestCase {
             XCTFail("No decision rows in settled review: \(app.debugDescription)"); return
         }
         reveal(last, app: app, scroll: app.scrollViews["free-info-content"], windowBottomInset: 28)
-        let ready = expectation(for: NSPredicate(format: "label CONTAINS %@ AND NOT label CONTAINS %@", "With revealed cards", "—"), evaluatedWith: last)
+        let ready = expectation(for: NSPredicate(format: "label CONTAINS %@ AND NOT label CONTAINS %@", "With revealed cards", "…"), evaluatedWith: last)
         wait(for: [ready], timeout: 20)
         print("review scroll viewport=\(app.scrollViews["free-info-content"].frame), dock=\(app.descendants(matching: .any)["free-dock"].frame)")
         reveal(first, app: app, scroll: app.scrollViews["free-info-content"], windowBottomInset: 28)
@@ -500,8 +521,8 @@ final class FreeTableBackFlowTests: XCTestCase {
         let app = launch(language, ax: true, back: "rules")
         let body = app.scrollViews["free-info-content"]
         let text = language == "ko"
-            ? "크림색 자리가 나예요. 내 카드 두 장은 나만 볼 수 있고, 상대는 못 봐요."
-            : "The cream seat is yours. Only you can see your two cards; others can't."
+            ? "크림색 자리가 나예요. 내 카드 두 장은 상대에게 보이지 않아요."
+            : "The cream seat is yours. Only you see your cards."
         let detail = app.staticTexts.matching(NSPredicate(format: "label == %@", text)).firstMatch
         XCTAssertTrue(detail.waitForExistence(timeout: 5))
         let window = app.windows.firstMatch.frame

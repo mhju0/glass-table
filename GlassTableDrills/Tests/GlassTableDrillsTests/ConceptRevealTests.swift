@@ -1,4 +1,5 @@
 // Copyright (c) 2026 Michael Ju (github.com/mhju0)
+import Foundation
 import Testing
 @testable import GlassTableDrills
 
@@ -30,6 +31,37 @@ private func liveInput(_ concept: Concept) -> SavedDrillInput {
                     #expect(!reveal.correct.contains(where: { ("가"..."힣").contains(String($0)) }), "\(concept): \(reveal.correct)")
                 }
             }
+        }
+    }
+}
+
+/// One of anything is an ordinary count: the small blind has one player behind it, and a
+/// pair with two of its cards gone has one combination left.
+@Test func englishSentencesNeverCountOneInThePlural() throws {
+    let plural = #"(?<![\d.,])1 (?:[A-Z0-9]{1,2} )?(?:chips|cards|combinations|combos|players|suits)\b"#
+    func check(_ texts: [String?], _ source: String) {
+        for text in texts.compactMap({ $0 }) {
+            #expect(text.range(of: plural, options: .regularExpression) == nil, "\(source): \(text)")
+        }
+    }
+    for seed in UInt64(0)..<150 {
+        for level in DrillLevel.allCases {
+            for concept in [Concept.position, .combos, .potMath, .outs] {
+                let reveal = try #require(ConceptReveal(concept: concept, seed: seed, index: 0, level: level,
+                                                        input: liveInput(concept), language: .english))
+                check([reveal.correct, reveal.why], "\(concept)")
+            }
+            let walkthroughs = BeatScript.rfi(RFISpotGenerator.spot(baseSeed: seed, index: 0, level: level),
+                                              language: .english)
+                + BeatScript.rangeRead(RangeReadSpotGenerator.spot(baseSeed: seed, index: 0, level: level),
+                                       language: .english)
+            for beat in walkthroughs { check([beat.caption, beat.value, beat.detail], "walkthrough") }
+        }
+    }
+    for unit in TableCourseUnit.allCases {
+        for activity in unit.lessons.flatMap(unit.activities(for:)) {
+            check([activity.title(in: .english), activity.prompt(in: .english), activity.explanation(in: .english)]
+                  + activity.choices(in: .english), activity.id)
         }
     }
 }

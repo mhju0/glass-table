@@ -6,6 +6,8 @@ import GlassTableDrills
 
 /// Immediate press feedback. Raised action faces press into their edge.
 struct GTPress: ButtonStyle {
+    /// How far a raised button's edge hangs below its frame.
+    nonisolated static let edgeDepth: CGFloat = 3
     var pressedScale: CGFloat = 0.98
     var raised = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -19,7 +21,7 @@ struct GTPress: ButtonStyle {
                 if raised && isEnabled {
                     RoundedRectangle(cornerRadius: GT.Radius.control, style: .continuous)
                         .fill(GT.actionEdge)
-                        .offset(y: travels ? 1 : 3)
+                        .offset(y: travels ? 1 : Self.edgeDepth)
                         .allowsHitTesting(false)
                 }
             }
@@ -27,6 +29,14 @@ struct GTPress: ButtonStyle {
             .scaleEffect(!raised && travels ? pressedScale : 1)
             .opacity(pressed ? (raised ? (reduceMotion ? 0.9 : 1) : 0.78) : 1)
             .animation(reduceMotion ? nil : GT.Motion.press, value: pressed)
+    }
+}
+
+extension ScrollView {
+    /// Leaves room for the edge of a raised button that ends the content. The scroll view's
+    /// own clip cut it flat.
+    func showsRaisedEdge() -> some View {
+        scrollClipDisabled().clipShape(Rectangle().inset(by: -GTPress.edgeDepth))
     }
 }
 
@@ -190,8 +200,34 @@ struct CardRow: View {
     }
 }
 
+/// One owner's cards on the felt, under their label.
+struct FeltCardRegion: View {
+    let title: String
+    let cards: [Card]
+    var highlight: [Card] = []
+
+    var body: some View {
+        VStack(spacing: 9) {
+            Text(title).font(GT.semibold(13)).tracking(0.3)
+                .foregroundStyle(GT.onTableSecondary)
+            CardRow(cards: cards, highlight: highlight)
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .contain)
+    }
+}
+
+/// The quiet rule between two owners' cards.
+struct FeltRule: View {
+    var body: some View {
+        Rectangle().fill(GT.tableHairline).frame(height: 1)
+            .padding(.horizontal, TableSurface.inset + TableSurface.rail)
+            .accessibilityHidden(true)
+    }
+}
+
 /// The stable reading order for a poker decision. Every region uses the same card
-/// geometry; quiet rules separate ownership without turning the table into panels.
+/// geometry on one felt (D86); quiet rules separate ownership without turning it into panels.
 struct ThreeRegionCardTable: View {
     @Environment(\.learningLanguage) private var language
     let opponent: [Card]
@@ -205,13 +241,19 @@ struct ThreeRegionCardTable: View {
     var sideBySide = false
     @Environment(\.dynamicTypeSize) private var typeSize
 
+    /// With three rows an iPhone SE's answer panel hides the learner's cards or the price
+    /// below them, so a short screen always shares the first row.
+    private var sharesRow: Bool {
+        (sideBySide || GT.shortScreen) && !typeSize.isAccessibilitySize
+    }
+
     var body: some View {
         let opponentRegion = region(opponentTitle == "상대 카드" ? language.text("상대 카드", "Opponent's cards") : opponentTitle,
                                     cards: opponent.sorted(by: BeatScript.byRank))
         let heroRegion = region(heroTitle == "내 카드" ? language.text("내 카드", "My cards") : heroTitle,
                                 cards: hero.sorted(by: BeatScript.byRank))
         return VStack(spacing: 0) {
-            if sideBySide && !typeSize.isAccessibilitySize {
+            if sharesRow {
                 HStack(alignment: .top, spacing: 12) { heroRegion; opponentRegion }
                 boundary
                 region(language.text("공용 카드", "Shared cards"), cards: board)
@@ -224,25 +266,18 @@ struct ThreeRegionCardTable: View {
             }
         }
         .frame(maxWidth: .infinity)
+        .background { TableFeltSurface() }
     }
 
     private func region(_ title: String, cards: [Card]) -> some View {
-        VStack(spacing: 9) {
-            SectionLabel(text: title)
-            CardRow(cards: cards, highlight: highlight)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 11)
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier(title == language.text("내 카드", "My cards")
-                                 ? "three-region-hero-cards" : "card-region-\(title)")
+        FeltCardRegion(title: title, cards: cards, highlight: highlight)
+            // Three answers one above another fill half of a short screen.
+            .padding(.vertical, GT.shortScreen ? 7 : 11)
+            .accessibilityIdentifier(title == language.text("내 카드", "My cards")
+                                     ? "three-region-hero-cards" : "card-region-\(title)")
     }
 
-    private var boundary: some View {
-        Rectangle().fill(GT.hairlineFelt).frame(height: 1)
-            .padding(.horizontal, 10)
-            .accessibilityHidden(true)
-    }
+    private var boundary: some View { FeltRule() }
 }
 
 struct SectionLabel: View {
@@ -1105,10 +1140,11 @@ struct GTStepRow<Action: View>: View {
     }
 }
 
-private struct StepSplit: Layout {
+struct StepSplit: Layout {
     let hasPrevious: Bool
+    /// The grey button's part of the row.
+    var share: CGFloat = 0.36
     private let spacing: CGFloat = 12
-    private let share: CGFloat = 0.36
 
     private func widths(_ total: CGFloat, count: Int) -> [CGFloat] {
         guard hasPrevious else { return Array(repeating: total, count: count) }
@@ -1313,21 +1349,25 @@ struct GTActionButton: View {
                 } else if freeTablePresentation {
                     ZStack {
                         VStack(spacing: 3) {
-                            Group {
-                                if secondaryTitle == nil { GTActionCaption(text: title, weight: .semibold) }
-                                else { Text(title).font(GT.title(15)).foregroundStyle(GT.ink) }
-                            }
-                                .fixedSize(horizontal: false, vertical: true)
-                            if !price.isEmpty {
-                                Text(price).font(GT.title(15).monospacedDigit()).foregroundStyle(GT.ink)
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
                             if let secondaryTitle {
+                                // The price follows the action's name ("콜 2칩"), so all the
+                                // names share a line and each button states its whole cost.
+                                Text(price.isEmpty ? title : "\(title) \(price)")
+                                    .font(GT.title(GT.Typography.buttonSize).monospacedDigit())
+                                    .foregroundStyle(GT.ink).multilineTextAlignment(.center)
+                                    .fixedSize(horizontal: false, vertical: true)
                                 GTActionCaption(text: secondaryTitle)
                                     .fixedSize(horizontal: false, vertical: true)
+                            } else {
+                                GTActionCaption(text: title, weight: .semibold)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                if !price.isEmpty {
+                                    Text(price).font(GT.title(15).monospacedDigit()).foregroundStyle(GT.ink)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
                             }
                         }
-                        .padding(.bottom, price.isEmpty ? 0 : 8)
+                        .padding(.bottom, secondaryTitle == nil && price.isEmpty ? 0 : 8)
                         VStack {
                             Spacer(minLength: 0)
                             Capsule().fill(role.accent).frame(height: 3).padding(.horizontal, 8)
@@ -1435,6 +1475,8 @@ struct GTStableDockLayout: Layout {
 /// Keeps the leading title and the last controls against the dock's visible insets.
 struct GTAnchoredDockFaceLayout: Layout {
     var minimumHeight: CGFloat = 0
+    /// Between the header and the body.
+    var gap: CGFloat = 12
     var scrollsBody = false
     var scrollsHeader = false
 
@@ -1442,7 +1484,7 @@ struct GTAnchoredDockFaceLayout: Layout {
         let width = proposal.width ?? 360
         let heights = subviews.map { $0.sizeThatFits(ProposedViewSize(width: width, height: nil)).height }
         // The scrolling header still needs a viewport tall enough for a 44-point target.
-        let height = (scrollsHeader ? 52 : heights.first ?? 0) + 12
+        let height = (scrollsHeader ? 52 : heights.first ?? 0) + gap
             + (scrollsBody ? 0 : heights.dropFirst().reduce(0, +))
         return CGSize(width: width, height: max(height, minimumHeight, proposal.height ?? height))
     }
@@ -1451,11 +1493,11 @@ struct GTAnchoredDockFaceLayout: Layout {
         guard subviews.count == 2 else { return }
         let natural = ProposedViewSize(width: bounds.width, height: nil)
         let headerHeight = scrollsHeader
-            ? max(0, bounds.height - subviews[1].sizeThatFits(natural).height - 12)
+            ? max(0, bounds.height - subviews[1].sizeThatFits(natural).height - gap)
             : nil
         subviews[0].place(at: bounds.origin, anchor: .topLeading,
                           proposal: ProposedViewSize(width: bounds.width, height: headerHeight))
-        let bodyHeight = scrollsBody ? max(0, bounds.height - subviews[0].sizeThatFits(natural).height - 12) : nil
+        let bodyHeight = scrollsBody ? max(0, bounds.height - subviews[0].sizeThatFits(natural).height - gap) : nil
         subviews[1].place(at: CGPoint(x: bounds.minX, y: bounds.maxY), anchor: .bottomLeading,
                           proposal: ProposedViewSize(width: bounds.width, height: bodyHeight))
     }

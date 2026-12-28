@@ -15,12 +15,13 @@ struct CountEntryView: View {
     @State private var isEditing = false
 
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 7), count: 5)
+    private var answer: String { Int(entry).map { DrillTerms.count($0, suffix) } ?? "" }
 
     var body: some View {
         VStack(spacing: 9) {
             if isEditing {
                 HStack(spacing: 8) {
-                    Text(entry.isEmpty ? language.text("숫자를 입력하세요", "Enter a number") : "\(entry)\(suffix)")
+                    Text(entry.isEmpty ? language.text("숫자를 입력하세요", "Enter a number") : answer)
                         .font(GT.title(20).monospacedDigit())
                         .foregroundStyle(entry.isEmpty ? GT.inkMuted : GT.ink)
                         .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
@@ -59,7 +60,7 @@ struct CountEntryView: View {
             } else {
                 HStack(spacing: 10) {
                     Button { isEditing = true } label: {
-                        Text(entry.isEmpty ? language.text("답 입력", "Enter answer") : "\(entry)\(suffix)")
+                        Text(entry.isEmpty ? language.text("답 입력", "Enter answer") : answer)
                             .font(GT.title(18).monospacedDigit())
                             .foregroundStyle(entry.isEmpty ? GT.inkMuted : GT.ink)
                             .frame(maxWidth: .infinity, minHeight: 54)

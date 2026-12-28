@@ -222,6 +222,23 @@ final class PotMathTests: XCTestCase {
         }
     }
 
+    /// The verdict sits under a table that shows the whole pot, so a share says what it is
+    /// a share of, and says "about" only when the chips were rounded.
+    func testAnswerTextNamesWhatAShareIsAShareOf() {
+        let actions: [PotMathSpot.Action] = [.blinds(sb: 1, bb: 2),
+            .raiseTo(actor: .opener, total: 5, alreadyIn: 0),
+            .call(actor: .caller1, amount: 5)]
+        func text(_ question: PotMathSpot.Question, _ language: LearningLanguage) -> String {
+            PotMathSpot(actions: actions, question: question).answerText(in: language)
+        }
+        XCTAssertEqual(text(.potNow, .korean), "13칩")
+        XCTAssertEqual(text(.potNow, .english), "13 chips")
+        XCTAssertEqual(text(.fractionOfPot(0.5), .korean), "13칩의 50%는 약 7칩")
+        XCTAssertEqual(text(.fractionOfPot(0.5), .english), "50% of 13 is about 7 chips")
+        XCTAssertEqual(text(.fractionOfPot(1), .korean), "13칩의 100%는 13칩")
+        XCTAssertEqual(text(.fractionOfPot(1), .english), "100% of 13 is 13 chips")
+    }
+
     func testGradingIsBinaryAndShowsTheArithmetic() {
         let s = PotMathSpot(actions: [.blinds(sb: 1, bb: 2),
                             .raiseTo(actor: .opener, total: 5, alreadyIn: 0),

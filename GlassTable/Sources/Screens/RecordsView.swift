@@ -164,7 +164,7 @@ struct RecordsView: View {
                     let average = recent.decisionLossBB / Double(recent.decisionLossCount)
                     Text(language.text(
                         "최근 7일 선택당 평균 손실 \(bbText(average))bb · \(recent.decisionLossCount)개 결정",
-                        "Last 7 days: \(bbText(average))bb average loss per choice · \(recent.decisionLossCount) decisions"))
+                        "Last 7 days: \(bbText(average))bb average loss per choice · \(DrillTerms.count(recent.decisionLossCount, " decisions"))"))
                         .font(GT.semibold(13)).foregroundStyle(GT.ink)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -225,7 +225,7 @@ struct RecordsView: View {
 
     private func practiceRow(_ period: String, _ totals: PracticeTotals) -> some View {
         let title = Text(period).font(GT.semibold(14)).foregroundStyle(GT.ink)
-        let count = Text(language.text("\(totals.total)문제", "\(totals.total) answers"))
+        let count = Text(language.text("\(totals.total)문제", DrillTerms.count(totals.total, " answers")))
             .font(GT.semibold(13).monospacedDigit()).foregroundStyle(GT.inkSecondary)
         return VStack(alignment: .leading, spacing: 5) {
             ViewThatFits(in: .horizontal) {
@@ -269,7 +269,7 @@ struct RecordsView: View {
             DisclosureGroup(language.text("어떻게 정하나요", "How this works")) {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(language.text("최근 30일, 현재 컴퓨터 규칙 · 최대 200핸드 중 \(report.hands)핸드 · \(report.days)일",
-                                       "Last 30 days, current bot rules · \(report.hands) of up to 200 recent hands · \(report.days) days"))
+                                       "Last 30 days, current bot rules · \(report.hands) of up to 200 recent hands · \(DrillTerms.count(report.days, " days"))"))
                     if report.hands > 0 {
                         Text(EnteredHandsText.entriesDetail(entries: report.voluntaryEntries, hands: report.hands,
                                                             raises: report.preflopRaises, language: language))
@@ -349,7 +349,7 @@ struct RecordsView: View {
                     Text("\(Int((rate * 100).rounded()))%")
                         .font(GT.title(28).monospacedDigit()).foregroundStyle(GT.ink)
                     Text(language.text("\(sampleCount)개 답변 · 기준 90%",
-                                       "\(sampleCount) answers · 90% target"))
+                                       "\(DrillTerms.count(sampleCount, " answers")) · 90% target"))
                         .font(GT.semibold(12)).foregroundStyle(GT.inkMuted)
                 }
                 // The target sits as a mark on the track, so being under it is a
@@ -400,7 +400,7 @@ struct RecordsView: View {
                 let value = Text("\(bbText(mean))bb")
                     .font(GT.title(28).monospacedDigit()).foregroundStyle(GT.ink)
                 let sample = Text(language.text("\(count)개 결정 · 낮을수록 좋아요",
-                                                "\(count) decisions · lower is better"))
+                                                "\(DrillTerms.count(count, " decisions")) · lower is better"))
                     .font(GT.semibold(12)).foregroundStyle(GT.inkMuted)
                 ViewThatFits(in: .horizontal) {
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
@@ -493,11 +493,11 @@ struct RecordsView: View {
         let accepted = Int((r.accuracy * 100).rounded())
         guard let due = r.review.due else {
             return language.text("\(r.total)문제 · 정확 \(accepted)%",
-                                 "\(r.total) answers · exact \(accepted)%")
+                                 "\(DrillTerms.count(r.total, " answers")) · exact \(accepted)%")
         }
         let when = ReviewTiming.text(due: due, now: now, language: language)
         return language.text("\(r.total)문제 · 정확 \(accepted)% · \(when)",
-                             "\(r.total) answers · exact \(accepted)% · \(when)")
+                             "\(DrillTerms.count(r.total, " answers")) · exact \(accepted)% · \(when)")
     }
 
     /// Four filled pips, so the tier survives greyscale and reads without the word.

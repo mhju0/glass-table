@@ -263,8 +263,8 @@ private struct RestoredDrillContextView: View {
                 opponent: spot.villain, board: spot.board, hero: spot.hero,
                 opponentTitle: winner == 1 ? language.text("상대 카드 · 승", "Opponent · won")
                                            : language.text("상대 카드", "Opponent's cards"),
-                heroTitle: winner == 0 ? language.text("내 카드 · 승", "Your cards · won")
-                                       : language.text("내 카드", "Your cards"),
+                heroTitle: winner == 0 ? language.text("내 카드 · 승", "My cards · won")
+                                       : language.text("내 카드", "My cards"),
                 highlight: winningFive, sideBySide: true)
             // A saved answer was already locked in, so the comparison is never early.
             if winner != nil {

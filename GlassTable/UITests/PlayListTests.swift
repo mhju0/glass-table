@@ -23,6 +23,13 @@ final class PlayListTests: XCTestCase {
     func testKOQuickStartDealsAtOnceAndASeatTapRevealsItsStyle() { quickStart("ko") }
     /// D79: the long table offers a place to stop after every twentieth hand.
     func testRestCardOffersToKeepPlayingOrStop() {
+        let result = launch("ko", ax: false, ["GT_TEST_STORE_ID": UUID().uuidString, "GT_TEST_FIRST_LESSON": "0",
+            "GT_DEMO_TAB": "play", "GT_DEMO_PRACTICE": "1", "GT_DEMO_FREE_PHASE": "result"])
+        let next = result.buttons["free-next-hand"]
+        XCTAssertTrue(next.waitForExistence(timeout: 20))
+        next.waitForStableFrame()
+        let nextHand = next.frame, resultPanel = result.descendants(matching: .any)["free-dock"].frame
+        result.terminate()
         let app = launch("ko", ax: false, ["GT_TEST_STORE_ID": UUID().uuidString, "GT_TEST_FIRST_LESSON": "0",
             "GT_DEMO_TAB": "play", "GT_DEMO_PRACTICE": "1", "GT_DEMO_FREE_PHASE": "rest"])
         XCTAssertTrue(app.staticTexts["free-rest-title"].waitForExistence(timeout: 20))
@@ -30,6 +37,16 @@ final class PlayListTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["free-rest-summary"].label.hasPrefix("이 테이블에서 핸드 20개"))
         XCTAssertTrue(app.buttons["free-rest-continue"].exists)
         XCTAssertFalse(app.buttons["free-next-hand"].exists, "The rest card stands in for Next hand")
+        // The panel is sized to this card, so neither action needs a scroll.
+        let body = app.scrollViews["free-rest-body"].frame, stop = app.buttons["free-rest-stop"].frame
+        XCTAssertLessThanOrEqual(stop.maxY, body.maxY + 1, "Stop here is cut off: \(stop) in \(body)")
+        // Keep playing takes the place Next hand had in the result.
+        let keepPlaying = app.buttons["free-rest-continue"].frame
+        XCTAssertEqual(stop.minY, keepPlaying.minY, accuracy: 0.5, "The faces line up; the amber one has an edge below")
+        XCTAssertLessThan(stop.maxX, keepPlaying.minX)
+        XCTAssertEqual(keepPlaying.minY, nextHand.minY, accuracy: 1)
+        XCTAssertEqual(app.descendants(matching: .any)["free-dock"].frame.height, resultPanel.height, accuracy: 1,
+                       "The rest card must not cover more of the table than the result it follows")
         app.buttons["free-rest-stop"].tap()
         XCTAssertTrue(app.buttons["play-continue"].waitForExistence(timeout: 10) || app.buttons["play-quick"].exists)
     }
@@ -137,10 +154,10 @@ final class PlayListTests: XCTestCase {
         XCTAssertTrue(app.buttons["play-custom"].exists)
         XCTAssertEqual(app.buttons["play-custom"].label, ko ? "테이블 직접 만들기" : "Set up a table")
         let long = app.buttons["play-long"]
-        XCTAssertEqual(long.label, ko ? "긴 테이블, 각자 100칩. 그만할 때까지 계속해요. 선택은 채점하지 않아요."
+        XCTAssertEqual(long.label, ko ? "긴 테이블, 각자 100칩. 그만할 때까지 계속해요. 여기서는 선택을 채점하지 않아요."
                                       : "Long table, 100 chips each. Play until you stop. Choices aren't graded.")
         let graded = app.buttons["play-graded"]
-        XCTAssertEqual(graded.label, ko ? "1:1 채점 연습, 선택마다 평가를 받아요. 레슨 기록과는 따로 세요."
+        XCTAssertEqual(graded.label, ko ? "1:1 채점 연습, 선택할 때마다 바로 평가를 받아요. 기록은 레슨 진도와 따로 남아요."
                                         : "Graded 1:1 practice, Get feedback on each choice. Kept apart from lesson progress.")
         XCTAssertLessThan(quick.frame.maxY, long.frame.minY + 1)
         XCTAssertLessThan(long.frame.maxY, graded.frame.minY + 1)

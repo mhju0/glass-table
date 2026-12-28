@@ -136,7 +136,63 @@ public struct BestFivePair: Equatable {
     }
 }
 
+/// What settled a showdown between two hands of the same name, short enough for a headline.
+public enum ShowdownDecider: Equatable, Sendable {
+    case kicker(String)
+    case secondPair(String)
+    case fullHousePair(String)
+    case flushCard(String)
+
+    /// "Q 키커", "두 번째 페어 7" / "the Q kicker", "the second pair, 7s"
+    public func phrase(in language: LearningLanguage) -> String {
+        switch self {
+        case let .kicker(rank): language.text("\(rank) 키커", "the \(rank) kicker")
+        case let .secondPair(rank): language.text("두 번째 페어 \(rank)", "the second pair, \(rank)s")
+        case let .fullHousePair(rank): language.text("풀하우스의 \(rank) 페어", "the full house's \(rank)s")
+        case let .flushCard(rank): language.text("플러시의 \(rank)", "the flush's \(rank)")
+        }
+    }
+}
+
+extension BestFivePair {
+    /// Nil for a split pot and for hands with different names. All five cards make a flush, so
+    /// the card that settles it is part of the hand, not a kicker.
+    public var decider: ShowdownDecider? {
+        guard winner != 2 else { return nil }
+        let win = winner == 0 ? first : second
+        guard let card = win.deciding.first, let index = win.used.firstIndex(of: card) else { return nil }
+        let rank = rankLabel(card.rank)
+        switch win.brief.category {
+        case 2 where index < 4: return .secondPair(rank)
+        case 5: return .flushCard(rank)
+        case 6: return .fullHousePair(rank)
+        default: return .kicker(rank)
+        }
+    }
+}
+
 extension PracticeTableReview {
+    /// What settled the showdown, when the best hand it beat has the same name.
+    public var showdownDecider: ShowdownDecider? { closestHands?.decider }
+
+    /// A pair beat a lower pair, a flush a lower flush. The seats name only the kind of hand, so
+    /// there both read the same.
+    public var showdownKindsMatch: Bool {
+        closestHands.map { $0.first.brief.category == $0.second.brief.category } ?? false
+    }
+
+    /// Nobody could improve on the five shared cards, so they split the pot.
+    public var boardPlays: Bool { closestHands?.boardPlays ?? false }
+
+    /// The main pot's winning hand, then the one that came closest to it.
+    private var closestHands: BestFivePair? {
+        guard let seats = bestFiveShowdownPair, let boardCards = Card.parse(board.joined()),
+              let win = Card.parse(holeCards[seats.winner].joined()), win.count == 2,
+              let lose = Card.parse(holeCards[seats.rival].joined()), lose.count == 2 else { return nil }
+        return BestFivePair(first: win, firstOwner: .learner,
+                            second: lose, secondOwner: .opponent, board: boardCards)
+    }
+
     /// The main pot's winner and whoever came closest to beating them, for the
     /// best-five comparison in the hand review. In a split the learner comes first.
     /// Nil unless the hand reached a showdown on a full board.

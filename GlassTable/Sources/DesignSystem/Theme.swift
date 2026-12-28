@@ -59,6 +59,9 @@ enum GT {
         static let seat: CGFloat = 10
     }
 
+    /// An iPhone SE is 667 points tall. Other iPhones on iOS 17 have at least 812 at standard zoom.
+    static var shortScreen: Bool { UIScreen.main.bounds.height < 700 }
+
     enum Radius {
         static let tile: CGFloat = 8
         static let control: CGFloat = 10
@@ -76,6 +79,8 @@ enum GT {
         static let chipTravelMilliseconds = 220
         static let chipTravel = Animation.timingCurve(0.77, 0, 0.175, 1,
                                                         duration: Double(chipTravelMilliseconds) / 1_000)
+        /// A hand dealt again (D84): the results land in about 0.4 s and gather in the rest.
+        static let rerunDeal = Animation.linear(duration: 0.76)
     }
 
     enum Typography {
@@ -274,16 +279,21 @@ enum GTBand {
 }
 
 /// App backdrop. The subtle spade keeps the Glass Table identity in both appearances
-/// without turning the entire interface into a green poker table.
+/// without turning the entire interface into a green poker table. The practice table
+/// leaves it out: the dock covers all but its edges there.
 struct FeltBackground: View {
+    var showsMark = true
+
     var body: some View {
         ZStack(alignment: .bottomTrailing) {
             GT.felt
-            Image(systemName: "suit.spade.fill")
-                .font(.system(size: 300))
-                .foregroundStyle(GT.onFelt.opacity(0.035))
-                .rotationEffect(.degrees(-12))
-                .offset(x: 60, y: 70)
+            if showsMark {
+                Image(systemName: "suit.spade.fill")
+                    .font(.system(size: 300))
+                    .foregroundStyle(GT.onFelt.opacity(0.035))
+                    .rotationEffect(.degrees(-12))
+                    .offset(x: 60, y: 70)
+            }
         }
         .ignoresSafeArea()
         .accessibilityHidden(true)

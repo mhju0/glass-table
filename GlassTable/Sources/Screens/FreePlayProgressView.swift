@@ -116,17 +116,28 @@ struct FreePlayQuestSheet: View {
 struct FreePotBreakdown: View {
     @Environment(\.learningLanguage) private var language
     let review: PracticeTableReview
+    /// Held by the result dock, which measures itself with a second copy of its content.
+    var isExpanded: Binding<Bool>?
+    @State private var opened = false
+
+    /// A single pot with one winner says nothing the result has not said already. Most hands
+    /// end with folds and the last bet coming back, so that alone does not count.
+    static func explains(_ review: PracticeTableReview) -> Bool {
+        review.displayedPots.count > 1 || review.pots.contains { $0.winners.count > 1 }
+            || (FreeTableView.wentToShowdown(review) && review.refunds.contains { $0 > 0 })
+    }
 
     var body: some View {
         let winners = review.payouts.indices.filter { review.payouts[$0] > 0 }
-        DisclosureGroup(language.text("팟 내역", "Pot breakdown")) {
+        DisclosureGroup(language.text("팟 내역", "Pot breakdown"), isExpanded: isExpanded ?? $opened) {
             let pots = review.displayedPots
             ForEach(pots.indices, id: \.self) { index in
                 let pot = pots[index]
                 let names = pot.winners.map(seatName).joined(separator: ", ")
                 let label = index == 0 ? language.text("메인 팟", "Main pot")
                     : language.text("사이드 팟 \(index)", "Side pot \(index)")
-                Text(language.text("\(label) \(pot.amount)칩 · \(names)", "\(label) \(pot.amount) chips · \(names)"))
+                Text(language.text("\(label) \(pot.amount)칩 · \(names)",
+                                   "\(label) \(DrillTerms.count(pot.amount, " chips")) · \(names)"))
                     .font(GT.body(14)).fixedSize(horizontal: false, vertical: true)
                 if review.splitUsesBoard(pot) {
                     Text(language.text("공용 카드 다섯 장으로 무승부예요.", "The winners play the five shared cards."))
@@ -135,7 +146,8 @@ struct FreePotBreakdown: View {
             }
             ForEach(review.refunds.indices.filter { review.refunds[$0] > 0 }, id: \.self) { seat in
                 let amount = review.refunds[seat]
-                Text(language.text("\(seatName(seat)) · \(amount)칩 반환", "\(seatName(seat)) · \(amount) chips returned"))
+                Text(language.text("\(seatName(seat)) · \(amount)칩 반환",
+                                   "\(seatName(seat)) · \(DrillTerms.count(amount, " chips")) returned"))
                     .font(GT.body(14)).fixedSize(horizontal: false, vertical: true)
             }
             ForEach(winners, id: \.self) { seat in
@@ -155,7 +167,8 @@ struct FreePotBreakdown: View {
         let name = seatName(seat)
         let paid = review.contributions[seat]
         let won = review.payouts[seat]
-        let pot = language.text("낸 칩 \(paid) · 받은 팟 \(won)", "Paid \(paid) chips · Won \(won) chips")
+        let pot = language.text("낸 칩 \(paid) · 받은 팟 \(won)",
+                                "Paid \(DrillTerms.count(paid, " chips")) · Won \(DrillTerms.count(won, " chips"))")
         guard FreeTableView.wentToShowdown(review), review.board.count == 5,
               let cards = Card.parse((review.holeCards[seat] + review.board).joined()), cards.count == 7 else {
             return "\(name) · \(pot)"
@@ -191,7 +204,7 @@ struct FreePlayReviewSheet: View {
                 FreePotBreakdown(review: review)
                 if let showdown = review.bestFiveShowdownPair,
                    review.holeCards.indices.contains(showdown.winner),
-                   let cards = Card.parse((review.holeCards[showdown.winner] + review.board).joined()), cards.count == 7 {
+                   let cards = Card.parse((review.board + review.holeCards[showdown.winner]).joined()), cards.count == 7 {
                     let seat = FreeTableWords.seatName(showdown.winner, language: language)
                     let owner = showdown.winner == 0 ? "내" : "\(seat)의"
                     Text(language.text("\(owner) 가장 좋은 다섯 장", "\(seat) · Best five cards"))

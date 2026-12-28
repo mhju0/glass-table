@@ -601,8 +601,8 @@ struct FirstLessonView: View {
             .padding(.vertical, GT.Space.related)
             .overlay(alignment: .bottom) { Rectangle().fill(GT.border).frame(height: 1) }
             intro(language.text("같은 숫자 두 장이 페어예요", "Two matching ranks make a pair"),
-                  language.text("페어는 한 쌍이 없는 패보다 강해요. 다음에는 두 패를 직접 비교해 봐요.",
-                                "A pair beats a hand with no pair. Next, compare two hands yourself."), identifier: "firstLesson.teachPair.heading")
+                  language.text("페어가 있는 패는 아무것도 없는 패를 이겨요. 다음에는 두 패를 직접 비교해 봐요.",
+                                "A pair beats a hand with nothing. Next, compare two hands yourself."), identifier: "firstLesson.teachPair.heading")
             Text(language.text("A, K, Q, J도 같은 글자 두 장이면 페어예요.",
                                "A, K, Q and J count too: two matching letters make a pair."))
                 .font(GT.body(17)).foregroundStyle(GT.onFeltSecondary)
@@ -970,8 +970,8 @@ struct FirstLessonView: View {
         case .pairOverHighCard:
             let first = language.text("숫자나 글자가 같은 두 장이 페어예요.",
                                       "Two matching numbers or letters make a pair.")
-            let second = language.text("페어는 한 쌍이 없는 패보다 강해요.",
-                                       "A pair beats a hand with no pair.")
+            let second = language.text("페어가 있는 패는 아무것도 없는 패를 이겨요.",
+                                       "A pair beats a hand with nothing.")
             return [first, second].joined(separator: dynamicTypeSize.isAccessibilitySize ? " " : "\n")
         case .higherPair:
             return language.text("둘 다 페어이면 높은 페어가 이겨요. A가 가장 높고, K, Q, J, 10, 9부터 2까지 차례로 낮아져요.",
@@ -1076,11 +1076,7 @@ struct FirstLessonView: View {
         }
         .padding(.vertical, GT.Space.related)
         .frame(maxWidth: .infinity)
-        .background(GT.tableFelt, in: RoundedRectangle(cornerRadius: GT.Radius.panel))
-        .overlay {
-            RoundedRectangle(cornerRadius: GT.Radius.panel)
-                .strokeBorder(GT.tableHairline)
-        }
+        .background { TableFeltSurface() }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("firstLesson.comparisonBoard")
     }
@@ -1113,16 +1109,18 @@ struct FirstLessonView: View {
         } label: {
             // Both panels look the same and selectable: an empty radio ring, an outline
             // and a "tap to choose" cue. Neither carries a hint of the answer.
-            HStack(alignment: .top, spacing: 10) {
+            handLayout(label: HStack(alignment: .firstTextBaseline, spacing: 10) {
                 Circle().strokeBorder(GT.ink, lineWidth: 2).frame(width: 24, height: 24)
+                    // The ring's centre sits at the middle of the title's capitals.
+                    .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 6 }
                     .accessibilityHidden(true)
-                handLayout(label: VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: 2) {
                     handChoiceLabel(title)
                     Text(language.text("눌러서 고르기", "Tap to choose"))
                         .font(GT.body(13)).foregroundStyle(GT.inkSecondary)
                         .fixedSize(horizontal: false, vertical: true)
-                }, cards: cards)
-            }
+                }
+            }, cards: cards)
                 .gtInset(GT.Space.card, firstText: dynamicTypeSize.isAccessibilitySize ? .title(17) : nil).frame(maxWidth: .infinity, minHeight: 76, alignment: .leading)
                 .background(GT.surface,
                             in: RoundedRectangle(cornerRadius: GT.Radius.control, style: .continuous))
@@ -1253,9 +1251,9 @@ struct FirstLessonView: View {
     private func handLayout(label: some View, cards: [Card], highlighted: [Card] = []) -> some View {
         let evidence = highlighted.filter(cards.contains)
         return ViewThatFits(in: .horizontal) {
-            HStack(spacing: 14) {
+            HStack(spacing: 0) {
                 label.fixedSize(horizontal: true, vertical: false)
-                Spacer(minLength: 6)
+                Spacer(minLength: GT.Space.related)
                 CardRow(cards: cards, highlight: evidence)
             }
             VStack(alignment: .leading, spacing: 8) {

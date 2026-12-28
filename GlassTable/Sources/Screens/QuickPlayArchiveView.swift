@@ -83,24 +83,34 @@ struct QuickPlayArchiveView: View {
                 .font(GT.semibold(17)).fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("quick-game-headline")
             Text(language.text("저장된 핸드 \(session.coverageStartHandNumber + 1)–\(session.coverageStartHandNumber + metrics.hands) · \(metrics.hands)핸드",
-                               "Saved hands \(session.coverageStartHandNumber + 1)–\(session.coverageStartHandNumber + metrics.hands) · \(metrics.hands) hands"))
+                               "Saved hands \(session.coverageStartHandNumber + 1)–\(session.coverageStartHandNumber + metrics.hands) · \(DrillTerms.count(metrics.hands, " hands"))"))
                 .font(GT.semibold(15)).accessibilityIdentifier("quick-game-coverage")
             if session.coverageStartHandNumber > 0 {
                 Text(language.text("이 게임의 이전 핸드는 저장되지 않았어요. 아래 수치는 저장된 핸드만 포함해요.",
                                    "Earlier hands from this game were not saved. These counts cover only the saved hands."))
                     .font(GT.body(14)).foregroundStyle(GT.inkSecondary)
             }
+            // D75: every style is shown once the game ends. A game left early closes its
+            // table, so its styles are named here.
+            if session.endReason != nil, let last = session.hands.last {
+                metric(language.text("상대 스타일", "Opponents' styles"), opponentStyles(last))
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("quick-game-styles")
+            }
             metric(language.text("칩 변화", "Chip change"), "\(metrics.netChips >= 0 ? "+" : "")\(metrics.netChips)")
             metric(language.text("자발적으로 참여한 핸드 / 저장된 핸드", "Voluntary entries / saved hands"), "\(metrics.voluntaryEntries) / \(metrics.hands)")
             metric(language.text("프리플랍에서 올린 핸드 / 참여한 핸드", "Preflop raises / entered hands"),
                    EnteredHandsText.raisesAmongEntries(raises: metrics.preflopRaises, entries: metrics.voluntaryEntries,
                                                        language: language))
-            Text(language.text("각 행동 횟수 / 전체 선택 \(metrics.decisions)회", "Action counts / all \(metrics.decisions) decisions"))
+            Text(language.text("각 행동 횟수 / 전체 선택 \(metrics.decisions)회",
+                               metrics.decisions == 1 ? "Action counts / 1 decision"
+                                                      : "Action counts / all \(metrics.decisions) decisions"))
                 .font(GT.semibold(15))
             Text(language.text("폴드 \(metrics.folds) · 체크 \(metrics.checks) · 콜 \(metrics.calls) · 벳 \(metrics.bets) · 레이즈 \(metrics.raises)",
                                "Fold \(metrics.folds) · Check \(metrics.checks) · Call \(metrics.calls) · Bet \(metrics.bets) · Raise \(metrics.raises)"))
                 .font(GT.body(15)).fixedSize(horizontal: false, vertical: true)
-            Text(language.text("초보자 차트로 돌아본 선택 \(metrics.reviewedDecisions)회", "\(metrics.reviewedDecisions) decisions reviewed against the beginner chart"))
+            Text(language.text("초보자 차트로 돌아본 선택 \(metrics.reviewedDecisions)회",
+                               "\(DrillTerms.count(metrics.reviewedDecisions, " decisions")) reviewed against the beginner chart"))
                 .font(GT.semibold(15))
             Text(language.text("좋아요 \(metrics.good) / \(metrics.reviewedDecisions) · 괜찮아요 \(metrics.fine) / \(metrics.reviewedDecisions) · 신중히 \(metrics.risky) / \(metrics.reviewedDecisions)",
                                "Good \(metrics.good) / \(metrics.reviewedDecisions) · Fine \(metrics.fine) / \(metrics.reviewedDecisions) · Risky \(metrics.risky) / \(metrics.reviewedDecisions)"))
@@ -137,10 +147,18 @@ struct QuickPlayArchiveView: View {
         }
     }
 
+    private func opponentStyles(_ hand: PracticeTableState) -> String {
+        hand.computerSeats.map {
+            "\(FreeTableWords.seatName($0.seat, language: language)) \($0.style.beginnerTitle(in: language))"
+        }
+        .joined(separator: ", ")
+    }
+
     private func metric(_ name: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(name).font(GT.body(14)).foregroundStyle(GT.inkSecondary)
             Text(value).font(GT.semibold(17)).monospacedDigit()
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -180,7 +198,7 @@ enum QuickPlayRecapWords {
             .joined(separator: language == .korean ? "·" : ", ")
         if leaders.count == 1 {
             return language.text("이 게임의 저장된 핸드에서는 \(KO.object(names)) 가장 많이 골랐어요 · 전체 선택 \(total)번 중 \(most)번",
-                                 "You chose to \(names) most often in this game's saved hands · \(most) of \(total) decisions")
+                                 "You chose to \(names) most often in this game's saved hands · \(most) of \(DrillTerms.count(total, " decisions"))")
         }
         return language.text("이 게임의 저장된 핸드에서는 \(KO.subject(names)) 가장 많았어요 · 각각 전체 선택 \(total)번 중 \(most)번",
                              "The most frequent choices in this game's saved hands were tied: \(names) · \(most) of \(total) decisions each")

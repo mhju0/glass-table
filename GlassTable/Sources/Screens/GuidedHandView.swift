@@ -199,8 +199,6 @@ struct GuidedHandView: View {
         } else if hand.stage.rawValue <= GuidedHandState.Stage.preflop.rawValue {
             language.text("블라인드 1칩", "Blind 1")
         } else { nil }
-        let potText = hand.settled ? language.text("팟 지급 완료", "Pot paid out")
-                                   : language.text("팟 \(hand.pot)칩", "Pot \(hand.pot)")
         return TableSurface(
             seats: [
                 TableSeat(id: "guided-opponent", place: .topLeading, name: opponentName,
@@ -213,8 +211,9 @@ struct GuidedHandView: View {
                           hand: .faceUp(GuidedHandState.hero),
                           stack: hand.stacks[0], committed: hand.settled ? 0 : hand.street[0], isHero: true),
             ],
-            center: TableCenter(board: hand.visibleBoard, reservesBoard: true, potTotal: potText,
-                                potSpoken: hand.settled ? potText : nil),
+            center: TableCenter(board: hand.visibleBoard, reservesBoard: true,
+                                potTotal: language.text("팟 \(hand.pot)칩", "Pot \(hand.pot)"),
+                                potSpoken: language.text("팟 \(hand.pot)칩", "Pot, \(DrillTerms.count(hand.pot, " chips"))")),
             spotlight: spotlight, ringed: ringed)
             .accessibilityIdentifier("guided-hand-table")
             .animation(reduceMotion ? nil : GT.Motion.change, value: hand)

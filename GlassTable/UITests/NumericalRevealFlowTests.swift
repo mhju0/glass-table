@@ -11,7 +11,7 @@ final class NumericalRevealFlowTests: XCTestCase {
     func testRevealGrabberTapTargetIsFullHeight() {
         let app = application(code: "en", appearance: "light", environment: ["GT_DEMO_CONCEPT": "callFold"])
         app.launch()
-        let call = app.buttons["Call"].firstMatch
+        let call = app.buttons["callfold-call"]
         XCTAssertTrue(call.waitForExistence(timeout: 20))
         call.tap()
         let grabber = app.buttons["reveal-sheet-toggle"]
@@ -33,12 +33,15 @@ final class NumericalRevealFlowTests: XCTestCase {
     private func reveals(code: String, appearance: String) {
         let app = application(code: code, appearance: appearance, environment: ["GT_DEMO_CONCEPT": "callFold"])
         app.launch()
-        let call = app.buttons[code == "ko" ? "콜" : "Call"].firstMatch
+        let call = app.buttons["callfold-call"]
         XCTAssertTrue(call.waitForExistence(timeout: 20))
+        // The price is on the button, as it is at the practice table.
+        XCTAssertNotNil(call.label.range(of: code == "ko" ? #"^콜 \d+(칩|bb)$"# : #"^Call \d+(bb)?$"#,
+                                         options: .regularExpression), call.label)
         XCTAssertTrue(call.isHittable)
         call.tap()
         let explanation = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@",
-            code == "ko" ? "무승부 몫을 포함한 팟 지분" : "Your share of the pot, including ties")).firstMatch
+            code == "ko" ? "무승부 몫을 포함한 팟 지분" : "Your share of it, including ties")).firstMatch
         XCTAssertTrue(explanation.waitForExistence(timeout: 10))
         let next = app.buttons[code == "ko" ? "다음 문제" : "Next question"].firstMatch
         for _ in 0..<5 {

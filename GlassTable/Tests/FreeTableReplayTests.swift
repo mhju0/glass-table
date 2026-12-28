@@ -1,5 +1,6 @@
 import Testing
 import GlassTableDrills
+import GlassTableEngine
 @testable import GlassTable
 
 struct FreeTableReplayTests {
@@ -31,6 +32,21 @@ struct FreeTableReplayTests {
             Array(repeating: index, count: groups[index].count)
         }
         #expect(awards.filter { !$0.odd }.map(\.pot) == expected)
+    }
+
+    /// In "odd" the board plays and two hands hold a nine, like the board. Neither nine is lit.
+    @Test(arguments: ["normal", "odd"])
+    func litCardsAreTheFiveTheHandReviewCounts(kind: String) throws {
+        let table = try FreeTableReplayFixtures.table(kind)
+        let review = try #require(table.review)
+        let seats = try #require(review.bestFiveShowdownPair)
+        let board = try #require(Card.parse(review.board.joined()))
+        let winner = try #require(Card.parse(review.holeCards[seats.winner].joined()))
+        let rival = try #require(Card.parse(review.holeCards[seats.rival].joined()))
+        let pair = BestFivePair(first: winner, firstOwner: .learner,
+                                second: rival, secondOwner: .opponent, board: board)
+        let plan = FreeTableReplayPlan(table: table)
+        #expect(plan.projection(at: plan.duration).visuals.winnerCards == Set(pair.first.used))
     }
 
     @Test func cardsArrivingAreSeparateFromPublicFacesAndHistory() throws {
@@ -129,6 +145,28 @@ struct FreeTableReplayTests {
             #expect(p.frame.stacks.reduce(0, +) + p.pot + p.inTransit == original + count * Int(100 * fraction))
             #expect(!p.heroExposed)
         }
+    }
+
+    /// Clearing the last hand must not say "All in" for a seat that has just lost its chips,
+    /// nor bring back the actions that the result replaced.
+    @Test(arguments: [false, true])
+    func nobodyIsAllInBetweenTwoHands(reduceMotion: Bool) throws {
+        let previous = try FreeTableReplayFixtures.table("sidepots")
+        #expect(previous.review?.endingStacks.contains(0) == true)
+        var next = previous
+        try next.nextHand(handID: "next-between")
+        let plan = FreeTableReplayPlan(table: next, previous: previous, reduceMotion: reduceMotion)
+        let clear = try #require(plan.phases.first)
+        let refill = try #require(plan.phases.first { if case .refill = $0.work { true } else { false } })
+        let between: [Double] = [clear.start, clear.start + clear.duration / 2, clear.end,
+                                 refill.start + refill.duration / 2]
+        for time in between {
+            let p = plan.projection(at: time)
+            #expect(p.isBetweenHands)
+            #expect(p.frame.lastEvent.allSatisfy { $0 == nil })
+        }
+        #expect(!plan.projection(at: refill.end).isBetweenHands)
+        #expect(!plan.projection(at: plan.duration).isBetweenHands)
     }
 
     @Test(arguments: ["refund", "award", "deal", "holes"])

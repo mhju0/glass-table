@@ -90,6 +90,7 @@ struct ProgressSummaryView: View {
                 }
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .overlay(alignment: .top) { Rectangle().fill(GT.border).frame(height: 1) }
         .overlay(alignment: .bottom) { Rectangle().fill(GT.border).frame(height: 1) }
         .padding(.top, 12)

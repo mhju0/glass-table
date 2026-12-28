@@ -173,18 +173,21 @@ struct LearnView: View {
             .buttonStyle(GTPress())
             .accessibilityIdentifier("learn-study")
         }
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     private func entranceLabel(_ title: String, symbol: String) -> some View {
         let shape = RoundedRectangle(cornerRadius: GT.Radius.control, style: .continuous)
         return VStack(spacing: 4) {
-            Image(systemName: symbol).font(.system(size: 18, weight: .semibold)).accessibilityHidden(true)
+            // Symbols differ in height; one frame keeps the three titles on a line.
+            Image(systemName: symbol).font(.system(size: 18, weight: .semibold))
+                .frame(height: 24).accessibilityHidden(true)
             Text(title).font(GT.semibold(15)).multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .foregroundStyle(GT.onFelt)
         .padding(.vertical, GT.Space.related).padding(.horizontal, GT.Space.compact)
-        .frame(maxWidth: .infinity, minHeight: 64)
+        .frame(maxWidth: .infinity, minHeight: 64, maxHeight: .infinity)
         .background(GT.glass, in: shape)
         .overlay(shape.strokeBorder(GT.border, lineWidth: 1))
         .contentShape(shape)

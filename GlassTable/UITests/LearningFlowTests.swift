@@ -773,7 +773,7 @@ final class LearningFlowTests: XCTestCase {
         app.launch()
 
         let hero = app.descendants(matching: .any)["three-region-hero-cards"]
-        let question = app.staticTexts["리버에 나를 이기게 해주는 카드는 몇 장인가요?"]
+        let question = app.staticTexts["내가 이기는 리버 카드는 몇 장인가요?"]
         XCTAssertTrue(hero.waitForExistence(timeout: 15))
         XCTAssertTrue(question.waitForExistence(timeout: 5))
         XCTAssertLessThanOrEqual(hero.frame.maxY, question.frame.minY,

@@ -5,6 +5,81 @@ Notable changes to the Glass Table app. Format follows
 `vMAJOR.MINOR.PATCH` (TestFlight-only builds as `-beta.N`). Version 1.0 has been
 on the App Store since 2026-11-19; dated entries below describe the app as it was then.
 
+## [1.2] - TestFlight, not submitted to the App Store
+
+### Added (2026-12-28)
+- **Run it again.** A finished showdown can be dealt out again from preflop, the flop or
+  the turn. All 44 rivers and all 990 turn and river pairs are counted exactly; from
+  preflop the hand runs 1,000 times. It opens from the result and from the end of the hand
+  review, says how often the hand wins and saves nothing (D84).
+
+### Changed (2026-12-28)
+- A finished hand is told on the table. Each seat names its own hand beside its cards, the
+  panel's header says how the hand ended and what it won or lost, and the two buttons share
+  a row, so the panel no longer covers the learner's own cards (D85). Between two hands of
+  the same name the header says what settled it, such as "Won on the Q kicker". Kings over
+  queens name the kings, and a pot split by the shared cards says so. When more than one
+  player is paid, it claims only the learner's part, such as "Won the main pot", or names
+  the others.
+- The panel keeps one height from the first decision to a plain result, so the table holds
+  still. "Skip to result" stands where Hint was, and the rest card has the result's shape.
+- The line "A result and a good decision are different things" left the result panel. The
+  hand review still says it beside the choices.
+- The shared cards on the practice table are as large as the learner's own. Call and raise
+  buttons state their price in one line. Card backs have a cream margin.
+- Card questions, the hand review, the river comparison and the first lesson lie on the
+  felt the learner picked (D86).
+- Reasons for a call or a fold are full sentences instead of a "vs" and an arrow, and say
+  where the needed share comes from: "Calling costs 25% of the final pot."
+- The Call button of a call-or-fold question carries its price, like the table's.
+- A pot-size answer says what it is a share of: "75% of 29 is about 22 chips".
+- The hint and the hand history give the share a call needs as a percentage, like the
+  learner's own share beside it. The hint could show "1/4 of the pot" next to "33%".
+- The hand history words an action like the table does, "Called 2" instead of "Called +2",
+  so a plus sign there means chips won.
+
+### Fixed (2026-12-28)
+- Between two flushes the explanation no longer calls the deciding card a kicker. All five
+  cards make a flush, so it compares them from the highest down.
+- The first lesson says that a pair beats a hand with nothing. "A hand with no pair" was too
+  wide: a straight or a flush has no pair either, and beats one.
+- English counts of one read "1 chip", "1 player" and "1 answer" at the table, in
+  explanations, in lessons and in the records.
+- Bets that have been paid out no longer stay in front of their seats at the result.
+- A hand won because the others folded says who folded, where the text size leaves room for
+  it. In Korean it read as if the winner had folded.
+- The cards lit after a showdown are the five the hand review counts. A nine in the learner's
+  hand used to light up although the board already held one.
+- The review of a quick game that was left early names the opponents' hidden styles.
+- The three entrances on Learn line up when their labels differ in length.
+- On an iPhone SE, card questions put both hands in one row and sit tighter, so the answer
+  panel no longer hides the shared cards, the price or the learner's own cards. The practice
+  table fits above its panel there, and an open hint or Raise keeps the learner's own cards
+  in view.
+- A seat that folded says so for the rest of the hand, on screen and to VoiceOver. The next
+  street used to put its style back.
+- The amber button at the end of a scrolling panel shows its whole lower edge.
+- At the largest text sizes the result, the rest card, an open hint and Raise flash their
+  scroll bar once, because their buttons can start below the edge of the panel.
+- A seat that lost its last chips shows 0 until the next hand gives it new ones. It used to
+  say "All in" after the hand was over.
+- After a hand, the table shows the size of the pot that was won. It used to count down to
+  "Main pot · 0, Total 0".
+- "Pot breakdown" is offered after a hand with side pots, a split or an uneven all-in. It
+  used to appear whenever a last bet came back because everyone folded.
+- The hand history and the hand review call a fold 폴드 in Korean, like the table, and the
+  history marks an all-in.
+- In English on a narrow iPhone, the first question lays both answers out the same way. The
+  second one used to put its cards underneath and look larger.
+- The table guide, the Play rows and the felt list wrap to the same lines in Korean and
+  English.
+- Two shares that round to the same number keep the decimal that tells them apart in a
+  call-or-fold answer and in the hand history. Both could read "25%".
+- The hand history draws its chance bar only when a chance is known. An unknown one looked
+  like 0%.
+- An empty lesson track in Progress looks empty. The rules in Records run the full width in
+  Korean too.
+
 ## [1.0] - on the App Store since 2026-11-19
 
 ### Changed — beginner release, pot lessons and bilingual copy (2026-09-24)

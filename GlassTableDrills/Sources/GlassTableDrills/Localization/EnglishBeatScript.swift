@@ -56,7 +56,7 @@ enum EnglishBeatScript {
                                   struck: s.excluded))
             }
             if !otherOuts.isEmpty {
-                beats.append(Beat("\(otherOuts.count) other winning cards",
+                beats.append(Beat(DrillTerms.count(otherOuts.count, " other winning cards"),
                                   detail: "A flush is not your only way to win.", focus: .grid(outs)))
             }
         } else {
@@ -231,7 +231,7 @@ enum EnglishBeatScript {
         let pct = RFIChart.openPercent[s.seat] ?? 0
         return [Beat("Your hand", value: hand.description, focus: .table, highlight: s.hand),
                 Beat("Your seat", value: s.seat.rawValue,
-                     detail: "\(s.seat.playersBehind(preflop: true)) players still act after you.",
+                     detail: "\(DrillTerms.stillAct(s.seat.playersBehind(preflop: true))) after you.",
                      focus: .table, highlight: s.hand),
                 Beat("The hand's score", value: "\(decimalText(Chen.score(hand)))",
                      detail: DrillTerms.chen(hand, in: .english), focus: .table, highlight: s.hand),
@@ -262,7 +262,7 @@ enum EnglishBeatScript {
                         : "They enter \(Int(opponent.vpip))% of all hands and raise \(Int(opponent.pfr))% of all hands. Calls fill the gap.",
                      focus: .actionList(lines, lit: nil)),
                 Beat("Now account for the seat", value: opened ? "Top \(pctText(range.percent))%" : "\(pctText(range.percent))% of hands",
-                     detail: "\(s.seat.playersBehind(preflop: true)) players still act after \(s.seat.rawValue). The \(Int(headline))% average becomes \(range.percent >= headline ? "wider" : "narrower") here.",
+                     detail: "\(DrillTerms.stillAct(s.seat.playersBehind(preflop: true))) after \(s.seat.rawValue). The \(Int(headline))% average becomes \(range.percent >= headline ? "wider" : "narrower") here.",
                      focus: .actionList(lines, lit: nil)),
                 Beat("That gives this shape", value: "\(range.classes.count) hand classes",
                      detail: opened ? "Start from the strongest hands and include the top \(pctText(range.percent))%."

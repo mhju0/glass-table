@@ -10,10 +10,15 @@ struct PlayingCardView: View {
     static let canonicalSize: CGFloat = 68
     static func cornerRadius(for size: CGFloat) -> CGFloat { size * 0.07 }
 
+    /// How much of the face is card stock. On the felt a card can stand for a result (D84):
+    /// whole for a win, its lower half for a tie, only its edge for a loss.
+    enum Stock { case whole, lowerHalf, edge }
+
     let card: Card
     var size: CGFloat = canonicalSize
     var dead: Bool = false
     var faceDown: Bool = false
+    var stock: Stock = .whole
 
     private static let ranks = ["2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A"]
     private static let suitSymbols = ["suit.club.fill", "suit.diamond.fill",
@@ -32,46 +37,62 @@ struct PlayingCardView: View {
                             : "\(card.spoken(in: language))\(dead ? language.text(", 제외", ", excluded") : "")")
     }
 
-    /// D77: the one card back for everyone, a double border in the table felt's dark shade.
-    /// Only the back changes with the felt; faces never do.
+    /// D77, D85: the one card back for everyone, a double border on the table felt's dark
+    /// shade inside a margin of card stock. Seats use the same dark shade, so without the
+    /// margin a face-down card reads as an empty outline. Only the panel follows the felt;
+    /// faces never do.
     private var back: some View {
-        let radius = Self.cornerRadius(for: size)
-        let height = size
-        let line = max(0.75, height * 0.0128)
-        return RoundedRectangle(cornerRadius: radius)
-            .fill(felt.deepColor)
-            .overlay(RoundedRectangle(cornerRadius: radius)
-                .strokeBorder(felt.hairlineColor, lineWidth: line))
-            .overlay(RoundedRectangle(cornerRadius: height * 0.043)
-                .strokeBorder(GT.onTable.opacity(0.35), lineWidth: line)
-                .padding(height * 0.06))
-            .overlay(RoundedRectangle(cornerRadius: height * 0.026)
-                .strokeBorder(GT.onTable.opacity(0.18), lineWidth: max(0.5, line * 0.67))
-                .padding(height * 0.103))
+        let line: CGFloat = max(0.75, size * 0.0128)
+        let margin: CGFloat = max(1.5, size * 0.05)
+        let stock = RoundedRectangle(cornerRadius: Self.cornerRadius(for: size))
+        return stock.fill(GT.cardFace)
+            .overlay(RoundedRectangle(cornerRadius: size * 0.043).fill(felt.deepColor).padding(margin))
+            .overlay(backLine(radius: size * 0.03, opacity: 0.35, width: line, inset: margin + size * 0.04))
+            .overlay(backLine(radius: size * 0.018, opacity: 0.18, width: max(0.5, line * 0.67),
+                              inset: margin + size * 0.083))
+            .overlay(stock.strokeBorder(GT.cardEdge, lineWidth: edgeWidth))
             .frame(width: size * 0.72, height: size)
     }
 
+    private func backLine(radius: CGFloat, opacity: Double, width: CGFloat, inset: CGFloat) -> some View {
+        RoundedRectangle(cornerRadius: radius)
+            .strokeBorder(GT.onTable.opacity(opacity), lineWidth: width)
+            .padding(inset)
+    }
+
+    private var edgeWidth: CGFloat { colorScheme == .dark ? 0.6 : 1 }
+
     private var face: some View {
-        VStack(spacing: size * 0.035) {
+        let shape = RoundedRectangle(cornerRadius: Self.cornerRadius(for: size))
+        return VStack(spacing: size * 0.035) {
             Text(rank)
                 .font(GT.fixed(size * 0.34))
                 .lineLimit(1)
                 .fixedSize()
                 .frame(maxWidth: .infinity, alignment: .center)
+                .foregroundStyle(stock == .whole ? ink : GT.onTable)
             Image(systemName: suitSymbol)
                 .symbolRenderingMode(.monochrome)
                 .font(.system(size: size * 0.38, weight: .semibold))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .foregroundStyle(stock == .edge ? GT.onTable : ink)
         }
         .padding(.horizontal, size * 0.085)
         .padding(.top, size * 0.045)
         .padding(.bottom, size * 0.08)
-        .foregroundStyle(ink)
         .frame(width: size * 0.72, height: size)
-        .background(GT.cardFace, in: RoundedRectangle(cornerRadius: Self.cornerRadius(for: size)))
+        .background {
+            switch stock {
+            case .whole: shape.fill(GT.cardFace)
+            case .lowerHalf:
+                // The rank stays on the felt and the suit sits on the card.
+                shape.fill(GT.cardFace).mask(alignment: .bottom) { Rectangle().frame(height: size * 0.54) }
+            case .edge: Color.clear
+            }
+        }
         .overlay {
-            RoundedRectangle(cornerRadius: Self.cornerRadius(for: size))
-                .strokeBorder(GT.cardEdge, lineWidth: colorScheme == .dark ? 0.6 : 1)
+            shape.strokeBorder(stock == .whole ? GT.cardEdge : GT.cardFace.opacity(0.7),
+                               lineWidth: stock == .whole ? edgeWidth : 1)
         }
         .overlay {
             if dead {

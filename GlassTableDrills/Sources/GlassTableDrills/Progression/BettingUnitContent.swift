@@ -300,7 +300,7 @@ enum BettingUnitContent {
             title = matchWager
             answer = 1
             explanation = Copy("이번 라운드에 이미 낸 칩은 \(paid)개예요. 콜하려면 부족한 \(unpaid)개를 더 내요.",
-                               "This seat has already paid \(paid) this round. Calling adds the remaining \(unpaid) chips.")
+                               "This seat has already paid \(paid) this round. Calling adds the remaining \(DrillTerms.count(unpaid, " chips")).")
         case .fold:
             title = leaveHand
             answer = 0

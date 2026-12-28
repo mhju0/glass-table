@@ -50,7 +50,7 @@ struct RiverReplayView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(GT.Space.card)
             .foregroundStyle(GT.onTable)
-            .background(GT.tableFelt, in: RoundedRectangle(cornerRadius: GT.Radius.panel))
+            .background { TableFeltSurface() }
 
             let controls = textSize.isAccessibilitySize
                 ? AnyLayout(VStackLayout(spacing: GT.Space.compact))

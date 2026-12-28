@@ -84,6 +84,7 @@ struct FreeTableHandCoachView: View {
     @State private var pendingBridge: (scope: CourseReviewScope, point: ReplayReturnPoint, epoch: UUID)?
     @State private var placedStartPage = false
     @State private var riverExpanded = false
+    @State private var showsRerun = false
 
     private struct Bridge: Identifiable {
         let scope: CourseReviewScope
@@ -140,6 +141,11 @@ struct FreeTableHandCoachView: View {
             }
         }
         // The question opens over the replay, so closing it lands on the same frame.
+        .sheet(isPresented: $showsRerun) {
+            if let spot = table.review.flatMap(HandRerunSpot.init) {
+                HandRerunView(spot: spot, table: table) { showsRerun = false }
+            }
+        }
         .fullScreenCover(item: $bridge, onDismiss: clearOwnReturn) { bridge in
             NavigationStack {
                 CourseReviewView(initialScope: bridge.scope, closesWhenDone: true).modifier(ProgressSaveNotice())
@@ -280,11 +286,7 @@ struct FreeTableHandCoachView: View {
             if out { status = language.text("탈락", "Out") }
             else if frame.folded[seat] { status = language.text("폴드", "Folded") }
             else if let event = frame.lastEvent[seat] {
-                if case .raise(let total) = event.action, event.label == "raise" {
-                    status = language.text("\(total)칩까지 레이즈", "Raise to \(total)")
-                } else {
-                    status = FreeTableWords.event(event, language: language)
-                }
+                status = FreeTableWords.event(event, language: language)
             } else if frame.stacks[seat] == 0 {
                 status = language.text("올인", "All in")
             } else { status = nil }
@@ -322,16 +324,16 @@ struct FreeTableHandCoachView: View {
             case "fold": return language.text("\(KO.topic(name)) 폴드했어요.", "\(name) folded.")
             case "check": return language.text("\(KO.topic(name)) 체크했어요.", "\(name) checked.")
             case "call": return language.text("\(KO.topic(name)) \(pressure.chips)칩을 콜했어요.",
-                                               "\(name) called for \(pressure.chips) chips.")
+                                               "\(name) called for \(DrillTerms.count(pressure.chips, " chips")).")
             default: return language.text("\(KO.topic(name)) \(pressure.chips)칩을 냈어요.",
-                                          "\(name) put in \(pressure.chips) chips.")
+                                          "\(name) put in \(DrillTerms.count(pressure.chips, " chips")).")
             }
         }
         // A hidden style is never read out while the game is live (D75).
         let hidden = model.isStyleHidden(seat: pressure.seat, in: table)
         let style = hidden ? nil : table.computerSeats.first { $0.seat == pressure.seat }?.style
         switch pressure.label {
-        case "fold": return language.text("\(KO.topic(name)) 포기했어요.", "\(name) folded.")
+        case "fold": return language.text("\(KO.topic(name)) 폴드했어요.", "\(name) folded.")
         case "check": return language.text("\(KO.topic(name)) 체크했어요. 강한 패라면 보통 벳했을 거예요.",
                                            "\(name) checked. With a strong hand they would usually bet.")
         case "call": return language.text("\(KO.topic(name)) \(pressure.chips)칩을 콜했어요. 계속할 만한 패라는 뜻이에요.",
@@ -363,15 +365,15 @@ struct FreeTableHandCoachView: View {
         guard facts.netCallCost < facts.toCall else { return threshold }
         let afterRefund = facts.hasPendingOpponentCall
             ? language.text("그 경우 반환 후 \(facts.netCallCost)칩이 들어요.",
-                            "In that case, the cost after refunds is \(facts.netCallCost) chips.")
+                            "In that case, the cost after refunds is \(DrillTerms.count(facts.netCallCost, " chips")).")
             : language.text("반환 후 \(facts.netCallCost)칩이 들어요.",
-                            "The cost after refunds is \(facts.netCallCost) chips.")
+                            "The cost after refunds is \(DrillTerms.count(facts.netCallCost, " chips")).")
         return threshold + " " + afterRefund
     }
 
     private func actionLine(_ step: PracticeCoachStep) -> String {
         switch step.action {
-        case .fold: language.text("포기", "Fold")
+        case .fold: language.text("폴드", "Fold")
         case .check: language.text("체크", "Check")
         case .call: language.text("콜 \(step.chips)칩", "Call \(step.chips)")
         case .raise: step.facts.toCall == 0 && step.street != .preflop
@@ -390,13 +392,66 @@ struct FreeTableHandCoachView: View {
 
     // MARK: Last page
 
+    /// Two ways to ask what the cards decided: one other river, or every run-out (D72, D84).
+    @ViewBuilder private func otherCards(_ review: PracticeTableReview) -> some View {
+        let comparison = RiverReplayComparison(review)
+        let canRunAgain = HandRerunSpot(review) != nil
+        if !isExample, comparison != nil || canRunAgain {
+            section(language.text("카드가 달랐다면", "If the cards had changed")) {
+                VStack(alignment: .leading, spacing: 0) {
+                    if let comparison {
+                        // A plain button before its content: on device, DisclosureGroup put the
+                        // expanded content ahead of its own control in VoiceOver order, so a swipe
+                        // after expanding skipped the comparison.
+                        Button { riverExpanded.toggle() } label: {
+                            otherCardsRow(language.text("리버가 바뀌면?", "What if the river changed?"),
+                                          turned: riverExpanded)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityValue(riverExpanded ? language.text("펼침", "Expanded")
+                                                          : language.text("접힘", "Collapsed"))
+                        .accessibilityIdentifier("coach-river-disclosure")
+                        if riverExpanded {
+                            RiverReplayView(comparison: comparison)
+                                .padding(.top, GT.Space.compact)
+                                .padding(.bottom, canRunAgain ? GT.Space.related : 0)
+                        }
+                    }
+                    if canRunAgain {
+                        if comparison != nil { Divider() }
+                        Button { showsRerun = true } label: {
+                            otherCardsRow(language.text("이 판을 다시 돌려 보면?", "What if this hand ran again?"))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("coach-rerun")
+                    }
+                }
+            }
+        }
+    }
+
+    private func otherCardsRow(_ title: String, turned: Bool = false) -> some View {
+        HStack(spacing: GT.Space.compact) {
+            Text(title)
+                .font(GT.semibold(15))
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Image(systemName: "chevron.right")
+                .font(.system(size: 14, weight: .semibold))
+                .rotationEffect(.degrees(turned ? 90 : 0))
+                .accessibilityHidden(true)
+        }
+        .foregroundStyle(GT.cta)
+        .frame(minHeight: 44)
+        .contentShape(Rectangle())
+    }
+
     @ViewBuilder private var summary: some View {
         Text(language.text("결과", "How it ended")).font(GT.title(28))
         if let review = table.review {
             let net = review.endingStacks[0] - review.startingStacks[0]
             section(isExample ? language.text("A의 칩", "Seat A’s chips") : language.text("칩", "Chips")) {
-                Text(net > 0 ? language.text("+\(net)칩", "+\(net) chips")
-                     : net < 0 ? language.text("−\(-net)칩", "−\(-net) chips") : language.text("±0칩", "±0 chips"))
+                Text(FreeTableWords.net(net, language: language))
                     .font(GT.title(24).monospacedDigit())
                 if !isExample {
                     Text(language.text("칩 결과와 초보자 차트의 평가는 달라요. 이 차트는 몇 가지 단순한 규칙이며, 최적의 선택을 계산한 것은 아니에요.",
@@ -412,38 +467,7 @@ struct FreeTableHandCoachView: View {
                 bridgeButton(.bestFive, title: language.text("가장 좋은 5장 문제 풀어 보기", "Practice picking the best five"),
                              id: "coach-bridge-showdown")
             }
-            if !isExample, let comparison = RiverReplayComparison(review) {
-                section(language.text("리버 비교", "River comparison")) {
-                    // A plain button before its content: on device, DisclosureGroup put the
-                    // expanded content ahead of its own control in VoiceOver order, so a swipe
-                    // after expanding skipped the comparison.
-                    VStack(alignment: .leading, spacing: 0) {
-                        Button {
-                            riverExpanded.toggle()
-                        } label: {
-                            HStack(spacing: GT.Space.compact) {
-                                Text(language.text("리버가 바뀌면?", "What if the river changed?"))
-                                    .font(GT.semibold(15))
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                Image(systemName: "chevron.right")
-                                    .font(.system(size: 14, weight: .semibold))
-                                    .rotationEffect(.degrees(riverExpanded ? 90 : 0))
-                                    .accessibilityHidden(true)
-                            }
-                            .foregroundStyle(GT.cta)
-                            .frame(minHeight: 44)
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityValue(riverExpanded ? language.text("펼침", "Expanded")
-                                                          : language.text("접힘", "Collapsed"))
-                        .accessibilityIdentifier("coach-river-disclosure")
-                        if riverExpanded {
-                            RiverReplayView(comparison: comparison).padding(.top, GT.Space.compact)
-                        }
-                    }
-                }
-            }
+            otherCards(review)
             let shown = (1..<table.seatCount).filter { seat in
                 review.pots.contains { $0.eligibleSeats.count > 1 && $0.eligibleSeats.contains(seat) }
             }
@@ -510,8 +534,13 @@ struct FreeTableHandCoachView: View {
         .fixedSize(horizontal: false, vertical: true)
         .gtInset(GT.Space.card, firstText: .semibold(13))
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(onTable ? GT.tableFelt : GT.glass, in: panel)
-        .overlay(panel.strokeBorder(onTable ? GT.tableHairline : GT.border, lineWidth: 1))
+        .background {
+            if onTable {
+                TableFeltSurface()
+            } else {
+                panel.fill(GT.glass).overlay(panel.strokeBorder(GT.border, lineWidth: 1))
+            }
+        }
     }
 
     private func cards(_ raw: [String], size: CGFloat) -> some View {

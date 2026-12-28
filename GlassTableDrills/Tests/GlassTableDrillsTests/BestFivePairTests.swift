@@ -242,6 +242,84 @@ final class BestFivePairTests: XCTestCase {
         XCTAssertNil(early.bestFiveShowdownPair)
     }
 
+    // MARK: Free table: what the headline says settled it
+
+    private func decider(_ winner: String, _ rival: String, _ board: String,
+                         winners: [Int] = [0]) -> ShowdownDecider? {
+        review(holes: [winner, rival], board: board,
+               pots: [PracticePot(amount: 100, eligibleSeats: [0, 1], winners: winners)]).showdownDecider
+    }
+
+    func testDeciderNamesTheCardBetweenHandsOfTheSameName() {
+        XCTAssertEqual(decider("AcKc", "QdKd", "Kh7s2d5c9h"), .kicker("A"), "a pair of kings each")
+        XCTAssertEqual(decider("Kc7c", "Kd5d", "Kh7s5c2d9h"), .secondPair("7"), "kings up each")
+        XCTAssertEqual(decider("KcAc", "KdQd", "Kh7s7c2d3h"), .kicker("A"), "kings and sevens each")
+        XCTAssertEqual(decider("KcAc", "KdQd", "KhKs7s5c2d"), .kicker("A"), "three kings each")
+        XCTAssertEqual(decider("Kc7c", "Kd5d", "KhKs7s5c2d"), .fullHousePair("7"), "kings full each")
+        XCTAssertEqual(decider("AcKc", "QdJd", "7c7d7h7s2d"), .kicker("A"), "four sevens each")
+        XCTAssertEqual(decider("AcQd", "AdJc", "Kh9s7c4d2h"), .kicker("Q"), "ace high each")
+        XCTAssertEqual(decider("KsQs", "Js4s", "As7s2s5c3d"), .flushCard("K"), "ace-high flushes")
+    }
+
+    func testNoDeciderWhenTheNamesDifferTheCardsTieOrNobodyShows() {
+        XCTAssertNil(decider("Kc6d", "5d3h", "Qc6sKdJh3d"), "two pair beats a pair by name")
+        XCTAssertNil(decider("2c3c", "4d5d", "AsKsQhJhTc", winners: [0, 1]), "a split")
+        XCTAssertNil(decider("AcKc", "QdKd", "Kh7s2d"), "the hand ended on the flop")
+    }
+
+    /// Every generated showdown: a decider appears exactly when the two names match, and the
+    /// rank it names is one the winner plays and the rival does not outrank.
+    func testDeciderAgreesWithTheNamesOverManyDeals() throws {
+        for seed in UInt64(0)..<400 {
+            let spot = ShowdownSpotGenerator.spot(baseSeed: seed, index: 0)
+            let pair = BestFivePair(spot)
+            let first = pair.first.name(in: .korean), second = pair.second.name(in: .korean)
+            guard pair.winner != 2, first == second else {
+                XCTAssertNil(pair.decider, "\(first) v \(second)")
+                continue
+            }
+            let decider = try XCTUnwrap(pair.decider, "\(first) v \(second)")
+            let win = pair.winner == 0 ? pair.first : pair.second
+            let ranks = Set(win.used.map { rankLabel($0.rank) })
+            switch decider {
+            case let .kicker(rank), let .secondPair(rank), let .fullHousePair(rank), let .flushCard(rank):
+                XCTAssertTrue(ranks.contains(rank), "\(decider) in \(ranks)")
+            }
+        }
+    }
+
+    func testDeciderPhrases() {
+        XCTAssertEqual(ShowdownDecider.kicker("Q").phrase(in: .korean), "Q 키커")
+        XCTAssertEqual(ShowdownDecider.kicker("Q").phrase(in: .english), "the Q kicker")
+        XCTAssertEqual(ShowdownDecider.secondPair("7").phrase(in: .korean), "두 번째 페어 7")
+        XCTAssertEqual(ShowdownDecider.secondPair("7").phrase(in: .english), "the second pair, 7s")
+        XCTAssertEqual(ShowdownDecider.fullHousePair("7").phrase(in: .korean), "풀하우스의 7 페어")
+        XCTAssertEqual(ShowdownDecider.fullHousePair("7").phrase(in: .english), "the full house's 7s")
+        XCTAssertEqual(ShowdownDecider.flushCard("K").phrase(in: .korean), "플러시의 K")
+        XCTAssertEqual(ShowdownDecider.flushCard("K").phrase(in: .english), "the flush's K")
+    }
+
+    /// The seats read "One pair" and "One pair" here, so the headline has to name the pair.
+    func testKindsMatchWhenAHigherHandOfTheSameKindWins() {
+        func kindsMatch(_ winner: String, _ rival: String, _ board: String) -> Bool {
+            review(holes: [winner, rival], board: board,
+                   pots: [PracticePot(amount: 100, eligibleSeats: [0, 1], winners: [0])]).showdownKindsMatch
+        }
+        XCTAssertTrue(kindsMatch("KcKd", "QcQd", "Jh7s2d5c9h"), "kings against queens")
+        XCTAssertTrue(kindsMatch("AsQs", "KsJs", "9s7s2s5c3d"), "an ace-high flush against a king-high one")
+        XCTAssertFalse(kindsMatch("Kc6d", "5d3h", "Qc6sKdJh3d"), "two pair against a pair")
+        XCTAssertFalse(kindsMatch("KcKd", "QcQd", "Jh7s2d"), "the hand ended on the flop")
+    }
+
+    func testBoardPlaysOnlyWhenNobodyImprovesOnIt() {
+        func boardPlays(_ first: String, _ second: String, _ board: String) -> Bool {
+            review(holes: [first, second], board: board,
+                   pots: [PracticePot(amount: 100, eligibleSeats: [0, 1], winners: [0, 1])]).boardPlays
+        }
+        XCTAssertTrue(boardPlays("2c3c", "4d5d", "AsKsQhJhTc"), "the straight lies on the board")
+        XCTAssertFalse(boardPlays("AcQd", "AdQc", "Kh9s7c4d2h"), "both play the same ace and queen")
+    }
+
     func testRiverReplayKeepsBothHandsAndTheTurnAndExcludesDealtCards() throws {
         let r = review(holes: ["AsQs", "KhKd", "2c2h", "2s8c"], board: "Ks8s4s2d9c",
                        pots: [PracticePot(amount: 100, eligibleSeats: [0, 1], winners: [0])])

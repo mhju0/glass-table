@@ -175,7 +175,7 @@ enum PriceChanceUnitContent {
             rows: price.payments + [price.potRow],
             choices: ([price.cost] + alternatives).map(chips), answer: 0,
             explanation: Copy("이번 라운드에 상대가 낸 칩에서 내가 이미 낸 칩을 빼요. \(equation)개를 더 내요.",
-                              "Subtract what you already paid this round from the amount to match. You owe \(equation) chips."),
+                              "Subtract what you already paid this round from the amount to match. You owe \(equation) \(price.cost == 1 ? "chip" : "chips")."),
             worked: worked
         )
     }

@@ -156,9 +156,12 @@ final class ShowdownTests: XCTestCase {
         XCTAssertEqual(DrillTerms.handWithArticle(brief("KhKs9d5c2h"), in: .korean), "K 원 페어")
     }
 
-    func testKickerSentenceUsesTheArticle() {
-        XCTAssertEqual(gradeShowdown(answer: 0, spot: spot("Kh4h", "Qh8h", "Ah9h7h2c3d"), language: .english).whyText,
-                       "Both have an A-high flush. The kicker decides it: your K beats the opponent's Q.")
+    func testSameNameSentenceUsesTheArticleAndGivesAFlushNoKicker() {
+        let flushes = spot("Kh4h", "Qh8h", "Ah9h7h2c3d")
+        XCTAssertEqual(gradeShowdown(answer: 0, spot: flushes, language: .english).whyText,
+                       "Both have an A-high flush. Card by card from the top, your K beats the opponent's Q.")
+        XCTAssertEqual(gradeShowdown(answer: 0, spot: flushes).whyText,
+                       "둘 다 A 하이 플러시예요. 높은 카드부터 차례로 비교해요. 내 K, 상대 Q라서 내 쪽이 이겨요.")
         let pair = brief("KhKs9d5c2h"), five = Card.parse("KhKs9d5c2h")!
         XCTAssertEqual(showdownWhy(winner: pair, loser: pair, winFive: five, loseFive: five,
                                    winnerSide: .learner, loserSide: .opponent, language: .english),

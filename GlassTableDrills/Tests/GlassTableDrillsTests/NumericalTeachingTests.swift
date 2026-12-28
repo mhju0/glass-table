@@ -116,7 +116,7 @@ final class NumericalTeachingTests: XCTestCase {
             let reveal = gradeCallFold(userCalls: true, spot: spot, language: language)
             XCTAssertEqual(reveal.band, .spotOn)
             XCTAssertEqual(reveal.equityPct, 50)
-            XCTAssertTrue(reveal.whyText.contains(language == .korean ? "무승부 몫을 포함한 팟 지분" : "share of the pot, including ties"))
+            XCTAssertTrue(reveal.whyText.contains(language == .korean ? "무승부 몫을 포함한 팟 지분" : "final pot. Your share of it, including ties"))
         }
     }
 }

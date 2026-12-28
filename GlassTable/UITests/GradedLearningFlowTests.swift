@@ -148,14 +148,19 @@ final class GradedLearningFlowTests: XCTestCase {
 
     func testAXPostflopChartIsExplicitlyAStartingHandReference() {
         let app = launch(ax: true, postflop: true)
-        let chart = app.buttons["table-chart"]
-        reach(chart, app: app)
-        chart.tap()
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "does not advise decisions after the shared cards")).firstMatch.waitForExistence(timeout: 5))
-        app.buttons["Close"].tap()
+        // The choices open once their equity is ready. The table redraws then, which can cancel a
+        // press on the chart's Close button, so the chart opens after it.
         let passive = app.buttons["table-passive"]
         let ready = expectation(for: NSPredicate(format: "enabled == true"), evaluatedWith: passive)
         wait(for: [ready], timeout: 30)
+        let chart = app.buttons["table-chart"]
+        reach(chart, app: app)
+        chart.tap()
+        let scope = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "does not advise decisions after the shared cards")).firstMatch
+        XCTAssertTrue(scope.waitForExistence(timeout: 5))
+        app.buttons["Close"].waitForStableFrame()
+        app.buttons["Close"].tap()
+        XCTAssertTrue(scope.waitForNonExistence(timeout: 5), "Close must put the chart away")
         reach(passive, app: app)
         passive.tap()
         let next = app.buttons["table-continue"]

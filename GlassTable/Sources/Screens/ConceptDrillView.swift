@@ -533,7 +533,7 @@ struct DrillShell<Content: View, Sheet: View>: View {
             stepLine
             if let hintConcept { CompactLessonCue(concept: hintConcept, external: $showsHow) }
         }
-        .padding(.bottom, 12)
+        .padding(.bottom, GT.shortScreen ? 0 : 12)
     }
 
     /// "2/5" draws as segments with the count beside them; other text stands alone.
@@ -874,8 +874,8 @@ private struct ShowdownDrill: View {
                 opponent: spot.villain, board: spot.board, hero: spot.hero,
                 opponentTitle: reveal?.winner == 1 ? language.text("상대 카드 · 승", "Opponent · won")
                                                     : language.text("상대 카드", "Opponent's cards"),
-                heroTitle: reveal?.winner == 0 ? language.text("내 카드 · 승", "Your cards · won")
-                                            : language.text("내 카드", "Your cards"),
+                heroTitle: reveal?.winner == 0 ? language.text("내 카드 · 승", "My cards · won")
+                                            : language.text("내 카드", "My cards"),
                 highlight: winningFive, sideBySide: true)
                 if reveal != nil {
                     Text(language.text("각자 7장 중 가장 좋은 다섯 장으로 비교해요. 내 카드는 0장, 1장, 2장 모두 가능해요.",
@@ -1020,7 +1020,7 @@ private struct PotMathDrill: View {
                     .padding(.bottom, 12)
                 } sheet: {
                     if let reveal {
-                        PotMathRevealSheet(reveal: reveal) {
+                        PotMathRevealSheet(reveal: reveal, correct: spot.answerText(in: language)) {
                             onAnswer(DrillOutcome(band: reveal.band, interval: nil))
                             self.reveal = nil
                         }
@@ -1186,6 +1186,7 @@ private struct PotMathRevealSheet: View {
     @Environment(ProgressionModel.self) private var model
     @State private var saved = false
     let reveal: PotMathReveal
+    let correct: String
     private var submittedInput: DrillSubmittedInput { .integer(reveal.answer) }
     let onNext: () -> Void
     @State private var calculationExpanded = false
@@ -1199,8 +1200,8 @@ private struct PotMathRevealSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             VerdictRow(band: reveal.band,
-                       mine: language.text("\(reveal.answer)칩", "\(reveal.answer) chips"),
-                       correct: language.text("\(reveal.correct)칩", "\(reveal.correct) chips"))
+                       mine: DrillTerms.count(reveal.answer, language.text("칩", " chips")),
+                       correct: correct)
             if !collapsed {
                 if reveal.band != .spotOn {
                     Text(language.text("각 자리가 실제로 더 낸 칩만 한 번씩 세어요.",
@@ -1387,19 +1388,20 @@ private struct EquitySenseDrill: View {
             if dynamicTypeSize.isAccessibilitySize {
                 ThreeRegionCardTable(opponent: spot.villain, board: spot.board, hero: spot.hero)
             } else {
-                VStack(spacing: 14) {
+                VStack(spacing: 11) {
                     HStack(alignment: .top, spacing: 12) {
-                        compactRegion(language.text("내 카드", "My cards"),
-                                      cards: spot.hero, identifier: "equity-hero-cards")
-                        compactRegion(language.text("상대 카드", "Opponent's cards"),
-                                      cards: spot.villain, identifier: "equity-opponent-cards")
+                        FeltCardRegion(title: language.text("내 카드", "My cards"), cards: spot.hero)
+                            .accessibilityIdentifier("equity-hero-cards")
+                        FeltCardRegion(title: language.text("상대 카드", "Opponent's cards"), cards: spot.villain)
+                            .accessibilityIdentifier("equity-opponent-cards")
                     }
-                    Rectangle().fill(GT.hairlineFelt).frame(height: 1)
-                        .accessibilityHidden(true)
-                    compactRegion(language.text("공용 카드", "Shared cards"),
-                                  cards: spot.board, identifier: "equity-board-cards")
+                    FeltRule()
+                    FeltCardRegion(title: language.text("공용 카드", "Shared cards"), cards: spot.board)
+                        .accessibilityIdentifier("equity-board-cards")
                 }
+                .padding(.vertical, 11)
                 .frame(maxWidth: .infinity)
+                .background { TableFeltSurface() }
             }
         } sheet: {
             if let reveal {
@@ -1417,7 +1419,7 @@ private struct EquitySenseDrill: View {
                                        "At showdown, what percentage is your wins plus your share of ties?"))
                         .font(GT.title(GT.Typography.questionSize)).foregroundStyle(GT.ink)
                     Text(language.text("이기면 100%, 둘이 비기면 50%, 지면 0%로 계산해요.",
-                                       "A win counts as 100%, a two-player tie as 50%, and a loss as 0%."))
+                                       "A win is 100%, a two-player tie 50%, a loss 0%."))
                         .font(GT.body(14)).foregroundStyle(GT.inkSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                     if simple {
@@ -1446,15 +1448,6 @@ private struct EquitySenseDrill: View {
         .modifier(IntervalDraftModifier(point: $point, halfWidth: $halfWidth))
     }
 
-    private func compactRegion(_ title: String, cards: [Card], identifier: String) -> some View {
-        VStack(spacing: 9) {
-            SectionLabel(text: title)
-            CardRow(cards: cards)
-        }
-        .frame(maxWidth: .infinity)
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier(identifier)
-    }
 }
 
 // MARK: - EV 계산
@@ -1596,7 +1589,7 @@ private struct CountDrill: View {
             } else {
                 VStack(alignment: .leading, spacing: 12) {
                     Text(kind == .outs
-                        ? language.text("리버에 나를 이기게 해주는 카드는 몇 장인가요?",
+                        ? language.text("내가 이기는 리버 카드는 몇 장인가요?",
                                         "How many river cards make you win?")
                         : simple
                         ? language.text("상대가 이 패를 들 수 있는 두 장 조합(콤보)은 몇 가지인가요?",
@@ -1781,6 +1774,11 @@ private struct CallFoldDrill: View {
     let onAnswer: (DrillOutcome) -> Void
     @State private var reveal: CallFoldReveal?
 
+    /// The price sits on the button, as it does at the practice table.
+    private func callTitle(_ price: Int) -> String {
+        language.text("콜 \(price)\(simple ? "칩" : "bb")", "Call \(price)\(simple ? "" : "bb")")
+    }
+
     /// Bound once per render: the generator runs an exact equity per candidate spot
     /// and rejects the lopsided ones, and `body` reads it five times.
     private func makeSpot() -> CallFoldSpot {
@@ -1820,11 +1818,12 @@ private struct CallFoldDrill: View {
                     HStack(spacing: 10) {
                         // Equal weight on both, so the layout carries no bias toward
                         // calling — the same rule the M1 screen already followed.
-                        ForEach([("폴드", false), ("콜", true)], id: \.0) { label, calls in
-                            GTChoiceButton(title: language == .korean ? label
-                                : (calls ? "Call" : "Fold"), minHeight: 56) {
+                        ForEach([false, true], id: \.self) { calls in
+                            GTChoiceButton(title: calls ? callTitle(spot.bet) : language.text("폴드", "Fold"),
+                                           minHeight: 56) {
                                 reveal = gradeCallFold(userCalls: calls, spot: spot, language: language)
                             }
+                            .accessibilityIdentifier(calls ? "callfold-call" : "callfold-fold")
                         }
                     }
                 }

@@ -28,7 +28,7 @@ final class DailyHandFlowTests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["daily-hand"].waitForExistence(timeout: 10))
         let tomorrow = app.staticTexts["daily-hand-tomorrow"]
         XCTAssertFalse(tomorrow.exists, "Nothing is revealed before the decision")
-        let call = app.buttons["콜"]
+        let call = app.buttons["callfold-call"]
         XCTAssertTrue(call.waitForExistence(timeout: 10))
         call.tap()
         XCTAssertTrue(tomorrow.waitForExistence(timeout: 10))
@@ -62,7 +62,7 @@ final class DailyHandFlowTests: XCTestCase {
         let entry = app.buttons["learn-daily-hand"]
         app.reveal(entry, "Today's hand entry")
         entry.tap()
-        let call = app.buttons["콜"]
+        let call = app.buttons["callfold-call"]
         app.reveal(call, "Call at AX5")
         capture(app, name: "ax5-daily-hand-choices")
         call.tap()
