@@ -90,6 +90,13 @@ struct QuickPlayArchiveView: View {
                                    "Earlier hands from this game were not saved. These counts cover only the saved hands."))
                     .font(GT.body(14)).foregroundStyle(GT.inkSecondary)
             }
+            // D75: every style is shown once the game ends. A game left early closes its
+            // table, so its styles are named here.
+            if session.endReason != nil, let last = session.hands.last {
+                metric(language.text("상대 스타일", "Opponents' styles"), opponentStyles(last))
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("quick-game-styles")
+            }
             metric(language.text("칩 변화", "Chip change"), "\(metrics.netChips >= 0 ? "+" : "")\(metrics.netChips)")
             metric(language.text("자발적으로 참여한 핸드 / 저장된 핸드", "Voluntary entries / saved hands"), "\(metrics.voluntaryEntries) / \(metrics.hands)")
             metric(language.text("프리플랍에서 올린 핸드 / 참여한 핸드", "Preflop raises / entered hands"),
@@ -137,10 +144,18 @@ struct QuickPlayArchiveView: View {
         }
     }
 
+    private func opponentStyles(_ hand: PracticeTableState) -> String {
+        hand.computerSeats.map {
+            "\(FreeTableWords.seatName($0.seat, language: language)) \($0.style.beginnerTitle(in: language))"
+        }
+        .joined(separator: ", ")
+    }
+
     private func metric(_ name: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(name).font(GT.body(14)).foregroundStyle(GT.inkSecondary)
             Text(value).font(GT.semibold(17)).monospacedDigit()
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
