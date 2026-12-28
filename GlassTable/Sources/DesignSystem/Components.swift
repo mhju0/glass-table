@@ -32,11 +32,32 @@ struct GTPress: ButtonStyle {
     }
 }
 
-extension ScrollView {
-    /// Leaves room for the edge of a raised button that ends the content. The scroll view's
-    /// own clip cut it flat.
+extension View {
+    /// Leaves room for the edge of a raised button that ends a scroll view's content. The
+    /// scroll view's own clip cut it flat.
     func showsRaisedEdge() -> some View {
         scrollClipDisabled().clipShape(Rectangle().inset(by: -GTPress.edgeDepth))
+    }
+
+    /// Shows the scroll bar for a moment when a panel opens, once the panel has its final
+    /// size. While it still grows, nothing overflows and the system shows no bar.
+    func flashesScrollBar(when opened: Bool) -> some View {
+        modifier(GTScrollBarCue(opened: opened))
+    }
+}
+
+private struct GTScrollBarCue: ViewModifier {
+    let opened: Bool
+    @State private var flashes = 0
+
+    func body(content: Content) -> some View {
+        content
+            .scrollIndicatorsFlash(trigger: flashes)
+            .task(id: opened) {
+                // Longer than `GT.Motion.change`, which sizes the panel.
+                guard opened, (try? await Task.sleep(for: .milliseconds(400))) != nil else { return }
+                flashes += 1
+            }
     }
 }
 
