@@ -1427,19 +1427,16 @@ struct FreeTableView: View {
 
     private func resultHeadline(_ review: PracticeTableReview, table: PracticeTableState) -> String {
         if awaitsQuestAnswer(table) { return language.text("핸드 완료", "Hand complete") }
-        if review.pots.contains(where: { $0.winners.count > 1 }) {
-            return review.boardPlays ? language.text("공용 카드로 팟을 나눴어요", "Split pot on the shared cards")
-                : language.text("팟을 나눴어요", "Split pot")
-        }
         let winners = Set(review.pots.flatMap(\.winners))
+        if winners.count > 1 { return sharedPots(review, boardPlays: review.boardPlays) }
         // The seats already name each kind of hand. When they read the same, only this says why.
-        let decider = winners.count == 1 ? review.showdownDecider?.phrase(in: language) : nil
+        let decider = review.showdownDecider?.phrase(in: language)
         if winners == [0], let hand = shownHand(0, review: review, table: table) {
             if let decider { return language.text("\(KO.instrumental(decider)) 이겼어요", "Won on \(decider)") }
             let name = DrillTerms.handWithArticle(hand, in: language)
             return language.text("\(KO.instrumental(name)) 이겼어요", "Won with \(name)")
         }
-        if winners.count == 1, let winner = winners.first {
+        if let winner = winners.first {
             if !Self.wentToShowdown(review) {
                 return winner == 0 ? language.text("폴드로 이겼어요", "Won by folds")
                     : language.text("\(KO.subject(seatName(winner))) 폴드로 이겼어요", "\(seatName(winner)) wins by folds")
@@ -1458,13 +1455,16 @@ struct FreeTableView: View {
         return language.text("핸드 결과", "Hand result")
     }
 
-    /// Who won a showdown and no more, for when the hand does not fit beside the chips.
+    /// Who won a showdown and no more, for when the reason does not fit beside the chips.
     private func shortTitle(_ table: PracticeTableState) -> String? {
         guard !isReplaying(table), restHandID != table.handID, !awaitsQuestAnswer(table),
               let review = table.review, Self.wentToShowdown(review) else { return nil }
         let winners = Set(review.pots.flatMap(\.winners))
-        guard winners.count == 1, let winner = winners.first else { return nil }
-        return bareWin(winner)
+        return winners.count > 1 ? sharedPots(review, boardPlays: false) : winners.first.map(bareWin)
+    }
+
+    private func sharedPots(_ review: PracticeTableReview, boardPlays: Bool) -> String {
+        FreeTableWords.sharedPots(review.displayedPots.map(\.winners), boardPlays: boardPlays, language: language)
     }
 
     private func bareWin(_ seat: Int) -> String {
@@ -1992,6 +1992,32 @@ enum FreeTableWords {
     static func net(_ net: Int, language: LearningLanguage) -> String {
         let sign = net > 0 ? "+" : net < 0 ? "−" : "±"
         return sign + DrillTerms.count(abs(net), language.text("칩", " chips"))
+    }
+
+    /// The result when more than one seat was paid, from each pot's winners, main pot first.
+    /// A line without a name is about the learner, so it claims only the part they took.
+    static func sharedPots(_ pots: [[Int]], boardPlays: Bool, language: LearningLanguage) -> String {
+        guard let mine = pots.firstIndex(where: { $0.contains(0) }) else {
+            let names = Set(pots.joined()).sorted().map { seatName($0, language: language) }
+            guard let last = names.last, names.count > 1 else { return language.text("핸드 결과", "Hand result") }
+            let others = names.dropLast()
+            let before = others.count == 1 ? KO.and(others[0]) : others.map { $0 + "," }.joined(separator: " ")
+            let korean = "\(before) \(KO.subject(last))"
+            let english = "\(others.joined(separator: ", ")) and \(last)"
+            return pots.allSatisfy { $0.count == names.count }
+                ? language.text("\(korean) 팟을 나눴어요", "\(english) split the pot")
+                : language.text("\(korean) 이겼어요", "\(english) win")
+        }
+        if pots.allSatisfy({ $0.contains(0) }) {
+            return boardPlays ? language.text("공용 카드로 팟을 나눴어요", "Split pot on the shared cards")
+                : language.text("팟을 나눴어요", "Split pot")
+        }
+        return switch (mine == 0, pots[mine].count == 1) {
+        case (true, true): language.text("메인 팟을 이겼어요", "Won the main pot")
+        case (true, false): language.text("메인 팟을 나눴어요", "Split the main pot")
+        case (false, true): language.text("사이드 팟을 이겼어요", "Won a side pot")
+        case (false, false): language.text("사이드 팟을 나눴어요", "Split a side pot")
+        }
     }
 
     static func standing(_ table: PracticeTableState, language: LearningLanguage) -> String {

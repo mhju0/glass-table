@@ -40,6 +40,33 @@ struct FreeDockPresentationTests {
             == ["Small blind 1", "Big blind 2", "Raised to 20", "Called 20", "Called 19", "Folded", "Checked", "Bet 30"])
     }
 
+    private static let severalWinners: [(pots: [[Int]], korean: String, english: String)] = [
+        ([[0, 1]], "팟을 나눴어요", "Split pot"),
+        ([[0, 1], [0]], "팟을 나눴어요", "Split pot"),
+        ([[1, 2]], "토마스와 마이클이 팟을 나눴어요", "Tom and Mike split the pot"),
+        ([[1, 2, 3]], "토마스, 마이클, 알렉스가 팟을 나눴어요", "Tom, Mike and Alex split the pot"),
+        ([[3], [2]], "마이클과 알렉스가 이겼어요", "Mike and Alex win"),
+        ([[0], [1, 2]], "메인 팟을 이겼어요", "Won the main pot"),
+        ([[0, 1], [1]], "메인 팟을 나눴어요", "Split the main pot"),
+        ([[3], [0]], "사이드 팟을 이겼어요", "Won a side pot"),
+        ([[3], [0, 1]], "사이드 팟을 나눴어요", "Split a side pot"),
+    ]
+
+    /// A line without a name is about the learner, so it claims only the part they took.
+    @Test func severalWinnersClaimOnlyTheirPart() {
+        for hand in Self.severalWinners {
+            #expect(FreeTableWords.sharedPots(hand.pots, boardPlays: false, language: .korean) == hand.korean)
+            #expect(FreeTableWords.sharedPots(hand.pots, boardPlays: false, language: .english) == hand.english)
+        }
+    }
+
+    /// The shared cards explain only a split the learner is part of.
+    @Test func aBoardSplitNamesTheSharedCardsToTheLearner() {
+        #expect(FreeTableWords.sharedPots([[0, 1, 2]], boardPlays: true, language: .korean) == "공용 카드로 팟을 나눴어요")
+        #expect(FreeTableWords.sharedPots([[0, 1, 2]], boardPlays: true, language: .english) == "Split pot on the shared cards")
+        #expect(FreeTableWords.sharedPots([[1, 2]], boardPlays: true, language: .english) == "Tom and Mike split the pot")
+    }
+
     /// The breakdown makes the panel taller. A bet that came back after folds is not worth it.
     @Test(arguments: [("fold", false), ("refund", true), ("sidepots", true), ("odd", true)])
     func breakdownWaitsForSomethingToExplain(kind: String, offered: Bool) throws {

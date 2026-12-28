@@ -18,7 +18,9 @@ on the App Store since 2026-11-19; dated entries below describe the app as it wa
   panel's header says how the hand ended and what it won or lost, and the two buttons share
   a row, so the panel no longer covers the learner's own cards (D85). Between two hands of
   the same name the header says what settled it, such as "Won on the Q kicker". Kings over
-  queens name the kings, and a pot split by the shared cards says so.
+  queens name the kings, and a pot split by the shared cards says so. When more than one
+  player is paid, it claims only the learner's part, such as "Won the main pot", or names
+  the others.
 - The panel keeps one height from the first decision to a plain result, so the table holds
   still. "Skip to result" stands where Hint was, and the rest card has the result's shape.
 - The line "A result and a good decision are different things" left the result panel. The
