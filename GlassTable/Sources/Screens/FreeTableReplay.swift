@@ -350,7 +350,9 @@ struct FreeTableReplayPlan {
             p.visuals.winnerProgress = reduced ? 0 : progress
             if let review = table.review, p.visibleBoard.count == 5 {
                 for seat in Set(review.pots.flatMap(\.winners)) where p.visuals.exposed.contains(seat) {
-                    let cards = (p.visibleHole[seat] + p.visibleBoard).compactMap(Card.init)
+                    // Shared cards first, like `BestFivePair`: a hole card that only repeats a shared
+                    // card's rank is not one of the five the hand review counts.
+                    let cards = (p.visibleBoard + p.visibleHole[seat]).compactMap(Card.init)
                     if cards.count == 7 { p.visuals.winnerCards.formUnion(bestFiveCards(cards)) }
                 }
             }

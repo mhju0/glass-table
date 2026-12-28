@@ -1617,6 +1617,8 @@ the learner's own cards at the moment they mattered most. Below the accessibilit
 - When several players are paid (2% of 20,904 simulated hands), a line without a name claims
   only the learner's part: "메인 팟을 이겼어요", "사이드 팟을 나눴어요". A pot the learner had
   no part of names its winners: "토마스와 마이클이 팟을 나눴어요".
+- The cards lit at the table are the five the hand review counts. A hole card that only
+  repeats a shared card's rank stays unlit, so a pot split by the board lights the board.
 - The panel is as tall as the learner's turn from the first decision to a plain result, so
   the table holds still. "결과로 넘기기" stands where the Hint button was after a fold. A
   warning, the hint, a raise or a result with more to say still makes it taller.

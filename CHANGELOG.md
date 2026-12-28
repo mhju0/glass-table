@@ -44,6 +44,8 @@ on the App Store since 2026-11-19; dated entries below describe the app as it wa
 - English counts of one read "1 chip", "1 player" and "1 answer" at the table, in
   explanations, in lessons and in the records.
 - Bets that have been paid out no longer stay in front of their seats at the result.
+- The cards lit after a showdown are the five the hand review counts. A nine in the learner's
+  hand used to light up although the board already held one.
 - The review of a quick game that was left early names the opponents' hidden styles.
 - The three entrances on Learn line up when their labels differ in length.
 - On an iPhone SE, card questions put both hands in one row and sit tighter, so the answer

@@ -204,7 +204,7 @@ struct FreePlayReviewSheet: View {
                 FreePotBreakdown(review: review)
                 if let showdown = review.bestFiveShowdownPair,
                    review.holeCards.indices.contains(showdown.winner),
-                   let cards = Card.parse((review.holeCards[showdown.winner] + review.board).joined()), cards.count == 7 {
+                   let cards = Card.parse((review.board + review.holeCards[showdown.winner]).joined()), cards.count == 7 {
                     let seat = FreeTableWords.seatName(showdown.winner, language: language)
                     let owner = showdown.winner == 0 ? "내" : "\(seat)의"
                     Text(language.text("\(owner) 가장 좋은 다섯 장", "\(seat) · Best five cards"))

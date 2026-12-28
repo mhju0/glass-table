@@ -2263,7 +2263,7 @@ private struct FreeTableInfoSheet: View {
                     }
                 }
                 if review.board.count == 5,
-                   let cards = Card.parse((hole + review.board).joined()), cards.count == 7 {
+                   let cards = Card.parse((review.board + hole).joined()), cards.count == 7 {
                     Text(DrillTerms.hand(bestHand(cards), in: language)).font(GT.semibold(14))
                     HStack(spacing: 4) {
                         ForEach(bestFiveCards(cards), id: \.self) { PlayingCardView(card: $0, size: 34) }

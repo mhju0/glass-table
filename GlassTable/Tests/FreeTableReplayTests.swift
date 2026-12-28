@@ -1,5 +1,6 @@
 import Testing
 import GlassTableDrills
+import GlassTableEngine
 @testable import GlassTable
 
 struct FreeTableReplayTests {
@@ -31,6 +32,21 @@ struct FreeTableReplayTests {
             Array(repeating: index, count: groups[index].count)
         }
         #expect(awards.filter { !$0.odd }.map(\.pot) == expected)
+    }
+
+    /// In "odd" the board plays and two hands hold a nine, like the board. Neither nine is lit.
+    @Test(arguments: ["normal", "odd"])
+    func litCardsAreTheFiveTheHandReviewCounts(kind: String) throws {
+        let table = try FreeTableReplayFixtures.table(kind)
+        let review = try #require(table.review)
+        let seats = try #require(review.bestFiveShowdownPair)
+        let board = try #require(Card.parse(review.board.joined()))
+        let winner = try #require(Card.parse(review.holeCards[seats.winner].joined()))
+        let rival = try #require(Card.parse(review.holeCards[seats.rival].joined()))
+        let pair = BestFivePair(first: winner, firstOwner: .learner,
+                                second: rival, secondOwner: .opponent, board: board)
+        let plan = FreeTableReplayPlan(table: table)
+        #expect(plan.projection(at: plan.duration).visuals.winnerCards == Set(pair.first.used))
     }
 
     @Test func cardsArrivingAreSeparateFromPublicFacesAndHistory() throws {
