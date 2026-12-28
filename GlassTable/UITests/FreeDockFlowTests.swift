@@ -81,7 +81,7 @@ final class FreeDockFlowTests: XCTestCase {
         app.launchEnvironment = ["GT_TEST_STORE_ID": UUID().uuidString, "GT_TEST_FIRST_LESSON": "0",
                                  "GT_DEMO_LANGUAGE": "ko", "GT_DEMO_TAB": "play", "GT_DEMO_PRACTICE": "1",
                                  "GT_DEMO_FREE_MOTION": "fold", "GT_DEMO_FREE_MOTION_MANUAL": "1",
-                                 "GT_DEMO_FREE_MOTION_START": "settle"]
+                                 "GT_DEMO_FREE_MOTION_START": "winners"]
         app.launch()
         let skip = app.buttons["free-skip-result"]
         XCTAssertTrue(skip.waitForExistence(timeout: 20))
@@ -99,6 +99,7 @@ final class FreeDockFlowTests: XCTestCase {
         XCTAssertEqual(dock.frame.maxY, watching.maxY, accuracy: 0.5)
         XCTAssertEqual(dock.frame.height, watching.height, accuracy: 0.5, "The result must not cover more of the table")
         XCTAssertEqual(pot.frame.midY, potWhileWatching, accuracy: 1, "The pot and the shared cards stay put when a hand ends")
+        XCTAssertEqual(pot.label, "팟 2칩", "The label keeps the size of the pot that was won")
     }
 
     func testCheckingKeepsDisabledFoldSlot() {

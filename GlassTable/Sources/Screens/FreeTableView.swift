@@ -444,17 +444,19 @@ struct FreeTableView: View {
         let frame = projection?.frame ?? table.frame(after: shownCount(table))
         let board = projection?.visibleBoard ?? Array((table.review?.board ?? table.visibleBoard).prefix(frame.boardCount))
         let pot = projection?.pot ?? frame.pot
-        let sidePotText = projection?.potIndex.map { index in
+        let pots = table.review?.displayedPots ?? []
+        let award = frame.settled ? nil : projection?.potIndex
+        let sidePotText = pots.count < 2 ? nil : award.map { index in
             let remaining = projection!.remainingPots[index]
             let name = index == 0 ? language.text("메인 팟 · \(remaining)칩", "Main pot · \(remaining)")
                 : language.text("사이드 팟 \(index) · \(remaining)칩", "Side pot \(index) · \(remaining)")
             return name + language.text("\n전체 \(pot)칩", "\nTotal \(pot)")
         }
-        let paidOut = frame.settled && pot == 0 && table.review != nil
-        let potText = sidePotText ?? (paidOut ? language.text("팟 지급 완료", "Pot paid out")
-                                              : language.text("팟 \(pot)칩", "Pot \(pot)"))
-        let potSpoken = sidePotText ?? (paidOut ? potText
-            : language.text("팟 \(pot)칩", "Pot, \(pot) \(pot == 1 ? "chip" : "chips")"))
+        // The chips leave for the winner. The label keeps the size of the pot they came from.
+        let isPaid = award != nil || (frame.settled && !pots.isEmpty)
+        let shownPot = isPaid ? pots.reduce(0) { $0 + $1.amount } : pot
+        let potText = sidePotText ?? language.text("팟 \(shownPot)칩", "Pot \(shownPot)")
+        let potSpoken = sidePotText ?? language.text("팟 \(shownPot)칩", "Pot, \(DrillTerms.count(shownPot, " chips"))")
         return TableSurface(
             seats: (0..<table.seatCount).map { seat($0, table: table, frame: frame) },
             center: TableCenter(board: board.compactMap(Card.init), reservesBoard: true,
