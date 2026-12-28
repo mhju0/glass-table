@@ -15,6 +15,9 @@ struct HandRerunView: View {
     @State private var reruns: [PracticeStreet: HandRerun] = [:]
     /// The first deal waits for the sheet to finish rising. Later ones answer the tap at once.
     @State private var hasSwitched = false
+    // The marks sit in a line of text, so they grow with it.
+    @ScaledMetric(relativeTo: .body) private var ownMark: CGFloat = 14
+    @ScaledMetric(relativeTo: .body) private var legendMark: CGFloat = 13
 
     private static let cardSize: CGFloat = 40
 
@@ -101,13 +104,13 @@ struct HandRerunView: View {
         let rerun = reruns[street]
         return VStack(alignment: .leading, spacing: 4) {
             Text(rerun?.headline(in: language) ?? " ")
-                .font(GT.title(GT.Typography.resultSize).monospacedDigit())
+                .font(GT.title(GT.Typography.resultSize))
                 .accessibilityIdentifier("rerun-headline")
             HStack(alignment: .firstTextBaseline, spacing: 7) {
                 // The mark ties this line to the one gold card on the felt.
-                if let rerun { HandRerunMark(outcome: rerun.actual, height: 14, isPlayed: true, onPaper: true) }
+                if let rerun { HandRerunMark(outcome: rerun.actual, height: ownMark, isPlayed: true, onPaper: true) }
                 Text(rerun?.placement(in: language) ?? " ")
-                    .font(GT.semibold(16).monospacedDigit())
+                    .font(GT.semibold(16))
                     .accessibilityIdentifier("rerun-placement")
             }
         }
@@ -119,7 +122,7 @@ struct HandRerunView: View {
         let basis = language.text("모두의 카드를 보고, 아무도 폴드하지 않는 걸로 셌어요. 선택할 때는 몰랐던 카드라서 내 선택의 점수는 아니에요.",
                                   "This counts with every hand face up and nobody folding. You couldn't see those cards when you chose, so it isn't a score for your choice.")
         guard spot.hasFoldedHand else { return basis }
-        return basis + " " + language.text("폴드한 사람의 카드는 모르는 카드로 셌어요.", "Folded hands count as unknown cards.")
+        return basis + " " + language.text("폴드한 사람의 카드는 모르는 카드로 셌어요.", "Folded cards count as unknown.")
     }
 
     // MARK: The felt
@@ -211,7 +214,7 @@ struct HandRerunView: View {
         FlowRow(spacing: 14) {
             ForEach(HandRerun.Outcome.allCases, id: \.self) { outcome in
                 HStack(spacing: 6) {
-                    HandRerunMark(outcome: outcome, height: 13)
+                    HandRerunMark(outcome: outcome, height: legendMark)
                     Text(name(outcome)).font(GT.body(15))
                     Text(rerun.map { HandRerun.grouped($0.count(outcome)) } ?? " ")
                         .font(GT.semibold(15).monospacedDigit())
@@ -243,9 +246,13 @@ struct HandRerunMark: View {
     var isPlayed = false
     var onPaper = false
 
+    /// Gold on light paper needs a dark edge. On dark paper the gold itself is the edge, as on
+    /// the felt.
+    private static let paperEdge = Color.adaptive(light: 0x846137, dark: 0xFFC86D)
+
     var body: some View {
         let ink = isPlayed ? GT.actionFill : GT.cardFace
-        let edge = onPaper ? GT.actionEdge : ink.opacity(isPlayed || outcome != .loss ? 1 : HandRerunField.hollowOpacity)
+        let edge = onPaper ? Self.paperEdge : ink.opacity(isPlayed || outcome != .loss ? 1 : HandRerunField.hollowOpacity)
         let shape = RoundedRectangle(cornerRadius: height * 0.16)
         shape.fill(outcome == .win ? ink : .clear)
             .overlay(alignment: .bottom) {
@@ -372,7 +379,7 @@ private struct HandRerunRivers: View {
     let rerun: HandRerun
     @State private var shown = false
 
-    private static let gap: CGFloat = 3.5
+    private static let gap: CGFloat = 3
     private static let suits = [3, 2, 1, 0]
     private static let ranks = Array(stride(from: 14, through: 2, by: -1))
 
@@ -382,7 +389,8 @@ private struct HandRerunRivers: View {
         GeometryReader { proxy in
             let columns = CGFloat(Self.ranks.count)
             let size = (proxy.size.width - Self.gap * (columns - 1)) / columns / 0.72
-            VStack(spacing: 8) {
+            let rows = CGFloat(Self.suits.count)
+            VStack(spacing: max(4, (proxy.size.height - size * rows) / (rows - 1))) {
                 ForEach(Self.suits, id: \.self) { suit in
                     HStack(spacing: Self.gap) {
                         ForEach(Self.ranks, id: \.self) { rank in
