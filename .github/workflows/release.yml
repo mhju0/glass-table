@@ -51,15 +51,19 @@ jobs:
           stop() { echo "::error::$1"; exit 1; }
           passed() { gh api "$api/workflows/$1/runs?head_sha=$GITHUB_SHA&status=success" --jq '.workflow_runs[].id'; }
           how="wait for it to pass, then re-run this TestFlight run."
+          # Kept in variables so that a failed call stops the step. Inside a test or a loop its
+          # error text would count as a run.
+          ci_runs=$(passed ci.yml)
+          ui_runs=$(passed ui-tests.yml)
           # CI also succeeds on a documentation push, with every gate skipped. Only a run whose
           # gates ran counts.
           tested=""
-          for run in $(passed ci.yml); do
+          for run in $ci_runs; do
             gates=$(gh api "$api/runs/$run/jobs?per_page=100" --jq '[.jobs[].steps[] | select(.name | startswith("Gate (")) | .conclusion] | unique | join(",")')
             if [ "$gates" = success ]; then tested=$run; fi
           done
           [ -n "$tested" ] || stop "No CI run has tested $GITHUB_SHA. Run it on this tag (gh workflow run ci.yml --ref $GITHUB_REF_NAME), $how"
-          [ -n "$(passed ui-tests.yml)" ] || stop "No passing UI tests run on $GITHUB_SHA. Run it on this tag (gh workflow run ui-tests.yml --ref $GITHUB_REF_NAME), $how"
+          [ -n "$ui_runs" ] || stop "No passing UI tests run on $GITHUB_SHA. Run it on this tag (gh workflow run ui-tests.yml --ref $GITHUB_REF_NAME), $how"
           # The engine gate runs only when the engine changed. Without a run here, the newest on main counts.
           engine=$(gh api "$api/workflows/engine-gate.yml/runs?head_sha=$GITHUB_SHA&per_page=1" --jq '.workflow_runs[] | .conclusion // .status')
           [ -n "$engine" ] || engine=$(gh api "$api/workflows/engine-gate.yml/runs?branch=main&status=completed&per_page=1" --jq '.workflow_runs[].conclusion')
