@@ -42,23 +42,22 @@ struct PlayingCardView: View {
     /// margin a face-down card reads as an empty outline. Only the panel follows the felt;
     /// faces never do.
     private var back: some View {
-        let radius = Self.cornerRadius(for: size)
-        let line = max(0.75, size * 0.0128)
-        let margin = max(1.5, size * 0.05)
-        return RoundedRectangle(cornerRadius: radius)
-            .fill(GT.cardFace)
-            .overlay(RoundedRectangle(cornerRadius: size * 0.043)
-                .fill(felt.deepColor)
-                .padding(margin))
-            .overlay(RoundedRectangle(cornerRadius: size * 0.03)
-                .strokeBorder(GT.onTable.opacity(0.35), lineWidth: line)
-                .padding(margin + size * 0.04))
-            .overlay(RoundedRectangle(cornerRadius: size * 0.018)
-                .strokeBorder(GT.onTable.opacity(0.18), lineWidth: max(0.5, line * 0.67))
-                .padding(margin + size * 0.083))
-            .overlay(RoundedRectangle(cornerRadius: radius)
-                .strokeBorder(GT.cardEdge, lineWidth: edgeWidth))
+        let line: CGFloat = max(0.75, size * 0.0128)
+        let margin: CGFloat = max(1.5, size * 0.05)
+        let stock = RoundedRectangle(cornerRadius: Self.cornerRadius(for: size))
+        return stock.fill(GT.cardFace)
+            .overlay(RoundedRectangle(cornerRadius: size * 0.043).fill(felt.deepColor).padding(margin))
+            .overlay(backLine(radius: size * 0.03, opacity: 0.35, width: line, inset: margin + size * 0.04))
+            .overlay(backLine(radius: size * 0.018, opacity: 0.18, width: max(0.5, line * 0.67),
+                              inset: margin + size * 0.083))
+            .overlay(stock.strokeBorder(GT.cardEdge, lineWidth: edgeWidth))
             .frame(width: size * 0.72, height: size)
+    }
+
+    private func backLine(radius: CGFloat, opacity: Double, width: CGFloat, inset: CGFloat) -> some View {
+        RoundedRectangle(cornerRadius: radius)
+            .strokeBorder(GT.onTable.opacity(opacity), lineWidth: width)
+            .padding(inset)
     }
 
     private var edgeWidth: CGFloat { colorScheme == .dark ? 0.6 : 1 }
