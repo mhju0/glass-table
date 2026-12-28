@@ -1439,8 +1439,8 @@ struct FreeTableView: View {
         }
         if let winner = winners.first {
             if !Self.wentToShowdown(review) {
-                return winner == 0 ? language.text("폴드로 이겼어요", "Won by folds")
-                    : language.text("\(KO.subject(seatName(winner))) 폴드로 이겼어요", "\(seatName(winner)) wins by folds")
+                let seated = review.holeCards.indices.filter { !review.holeCards[$0].isEmpty }
+                return FreeTableWords.foldWin(winner, seated: seated, language: language)
             }
             if let decider {
                 return language.text("\(KO.subject(seatName(winner))) \(KO.instrumental(decider)) 이겼어요",
@@ -1456,10 +1456,10 @@ struct FreeTableView: View {
         return language.text("핸드 결과", "Hand result")
     }
 
-    /// Who won a showdown and no more, for when the reason does not fit beside the chips.
+    /// Who won and no more, for when the reason does not fit beside the chips.
     private func shortTitle(_ table: PracticeTableState) -> String? {
         guard !isReplaying(table), restHandID != table.handID, !awaitsQuestAnswer(table),
-              let review = table.review, Self.wentToShowdown(review) else { return nil }
+              let review = table.review else { return nil }
         let winners = Set(review.pots.flatMap(\.winners))
         return winners.count > 1 ? sharedPots(review, boardPlays: false) : winners.first.map(bareWin)
     }
@@ -1993,6 +1993,22 @@ enum FreeTableWords {
     static func net(_ net: Int, language: LearningLanguage) -> String {
         let sign = net > 0 ? "+" : net < 0 ? "−" : "±"
         return sign + DrillTerms.count(abs(net), language.text("칩", " chips"))
+    }
+
+    /// The result when everyone else folded. It says who folded: "폴드로 이겼어요" reads as if the
+    /// winner had, and a fold never wins.
+    static func foldWin(_ winner: Int, seated: [Int], language: LearningLanguage) -> String {
+        let folded = seated.filter { $0 != winner }
+        let onlyOne = folded.count == 1
+        if winner == 0 {
+            let who = onlyOne ? seatName(folded[0], language: language) : "everyone"
+            return language.text(onlyOne ? "상대가 폴드해서 이겼어요" : "모두 폴드해서 이겼어요",
+                                 "You won: \(who) folded")
+        }
+        let name = seatName(winner, language: language)
+        return onlyOne
+            ? language.text("내가 폴드해서 \(KO.subject(name)) 이겼어요", "\(name) wins: you folded")
+            : language.text("모두 폴드해서 \(KO.subject(name)) 이겼어요", "\(name) wins: everyone folded")
     }
 
     /// The result when more than one seat was paid, from each pot's winners, main pot first.

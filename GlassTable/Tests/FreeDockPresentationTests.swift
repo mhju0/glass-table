@@ -40,6 +40,17 @@ struct FreeDockPresentationTests {
             == ["Small blind 1", "Big blind 2", "Raised to 20", "Called 20", "Called 19", "Folded", "Checked", "Bet 30"])
     }
 
+    /// A fold never wins a hand, so the line says who folded.
+    @Test func aFoldWinSaysWhoFolded() {
+        func line(_ winner: Int, _ seated: [Int]) -> [String] {
+            [LearningLanguage.korean, .english].map { FreeTableWords.foldWin(winner, seated: seated, language: $0) }
+        }
+        #expect(line(0, [0, 1, 2, 3]) == ["모두 폴드해서 이겼어요", "You won: everyone folded"])
+        #expect(line(2, [0, 1, 2, 3]) == ["모두 폴드해서 마이클이 이겼어요", "Mike wins: everyone folded"])
+        #expect(line(0, [0, 3]) == ["상대가 폴드해서 이겼어요", "You won: Alex folded"])
+        #expect(line(1, [0, 1]) == ["내가 폴드해서 토마스가 이겼어요", "Tom wins: you folded"])
+    }
+
     private static let severalWinners: [(pots: [[Int]], korean: String, english: String)] = [
         ([[0, 1]], "팟을 나눴어요", "Split pot"),
         ([[0, 1], [0]], "팟을 나눴어요", "Split pot"),
