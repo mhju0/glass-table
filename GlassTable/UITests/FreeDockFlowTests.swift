@@ -159,7 +159,7 @@ final class FreeDockFlowTests: XCTestCase {
             XCTAssertTrue(net.exists)
             XCTAssertLessThan(net.frame.maxY, app.buttons["free-review"].frame.minY, "The chips sit in the dock's header")
             XCTAssertEqual(app.buttons["free-review"].frame.midY, app.buttons["free-rerun"].frame.midY, accuracy: 0.5)
-            XCTAssertEqual(other.frame.midY, next.frame.midY, accuracy: 0.5)
+            XCTAssertEqual(other.frame.minY, next.frame.minY, accuracy: 0.5, "The faces line up; the amber one has an edge below")
             XCTAssertLessThan(other.frame.maxX, next.frame.minX)
             XCTAssertTrue(other.isHittable && next.isHittable)
             let screenshot = XCTAttachment(screenshot: app.screenshot())

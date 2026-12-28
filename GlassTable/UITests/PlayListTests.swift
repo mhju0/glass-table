@@ -42,7 +42,7 @@ final class PlayListTests: XCTestCase {
         XCTAssertLessThanOrEqual(stop.maxY, body.maxY + 1, "Stop here is cut off: \(stop) in \(body)")
         // Keep playing takes the place Next hand had in the result.
         let keepPlaying = app.buttons["free-rest-continue"].frame
-        XCTAssertEqual(stop.midY, keepPlaying.midY, accuracy: 0.5)
+        XCTAssertEqual(stop.minY, keepPlaying.minY, accuracy: 0.5, "The faces line up; the amber one has an edge below")
         XCTAssertLessThan(stop.maxX, keepPlaying.minX)
         XCTAssertEqual(keepPlaying.minY, nextHand.minY, accuracy: 1)
         XCTAssertEqual(app.descendants(matching: .any)["free-dock"].frame.height, resultPanel.height, accuracy: 1,
