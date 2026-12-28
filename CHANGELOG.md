@@ -15,8 +15,12 @@ on the App Store since 2026-11-19; dated entries below describe the app as it wa
 
 ### Changed (2026-12-28)
 - A finished hand is told on the table. Each seat names its own hand beside its cards, the
-  chips sit in the panel's header, and the two buttons share a row, so the panel no longer
-  covers the learner's own cards (D85).
+  panel's header says how the hand ended and what it won or lost, and the two buttons share
+  a row, so the panel no longer covers the learner's own cards (D85).
+- The panel keeps one height from the first decision to a plain result, so the table holds
+  still. "Skip to result" stands where Hint was, and the rest card has the result's shape.
+- The line "A result and a good decision are different things" left the result panel. The
+  hand review still says it beside the choices.
 - The shared cards on the practice table are as large as the learner's own. Call and raise
   buttons state their price in one line. Card backs have a cream margin.
 - Card questions, the hand review, the river comparison and the first lesson lie on the
@@ -24,6 +28,9 @@ on the App Store since 2026-11-19; dated entries below describe the app as it wa
 - Reasons for a call or a fold are full sentences instead of a "vs" and an arrow.
 
 ### Fixed (2026-12-28)
+- English counts of one read "1 chip", "1 player" and "1 answer" at the table, in
+  explanations, in lessons and in the records.
+- Bets that have been paid out no longer stay in front of their seats at the result.
 - The review of a quick game that was left early names the opponents' hidden styles.
 - The three entrances on Learn line up when their labels differ in length.
 

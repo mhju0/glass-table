@@ -33,6 +33,10 @@ final class PlayListTests: XCTestCase {
         // The panel is sized to this card, so neither action needs a scroll.
         let body = app.scrollViews["free-rest-body"].frame, stop = app.buttons["free-rest-stop"].frame
         XCTAssertLessThanOrEqual(stop.maxY, body.maxY + 1, "Stop here is cut off: \(stop) in \(body)")
+        // Keep playing takes the place Next hand had in the result.
+        let keepPlaying = app.buttons["free-rest-continue"].frame
+        XCTAssertEqual(stop.midY, keepPlaying.midY, accuracy: 0.5)
+        XCTAssertLessThan(stop.maxX, keepPlaying.minX)
         app.buttons["free-rest-stop"].tap()
         XCTAssertTrue(app.buttons["play-continue"].waitForExistence(timeout: 10) || app.buttons["play-quick"].exists)
     }

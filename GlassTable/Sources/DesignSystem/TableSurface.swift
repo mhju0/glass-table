@@ -400,7 +400,6 @@ struct TableSurface: View {
                 }
             }
             .opacity(1 - 0.55 * (visuals.foldProgress[index] ?? (seat.isFolded ? 1 : 0)))
-            .offset(y: reduceMotion ? 0 : (seat.place == .bottomLeading || seat.place == .bottomTrailing ? -2 : 2) * (visuals.foldProgress[index] ?? 0))
             .opacity(1 - visuals.clearProgress)
         }
         else { cards(seat) }

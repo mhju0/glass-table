@@ -22,4 +22,10 @@ struct FreeDockPresentationTests {
         #expect(!choices.bet)
         #expect(!choices.allIn)
     }
+
+    /// Folding the small blind loses one chip, so English needs its singular.
+    @Test func resultStatesTheLearnersChipsInBothLanguages() {
+        #expect([12, -1, 0].map { FreeTableWords.net($0, language: .english) } == ["+12 chips", "−1 chip", "±0 chips"])
+        #expect([12, -1, 0].map { FreeTableWords.net($0, language: .korean) } == ["+12칩", "−1칩", "±0칩"])
+    }
 }

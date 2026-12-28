@@ -1508,7 +1508,8 @@ meets one clear first step.
 
 The long table shows a light card between hands every 20 hands: "여기서 쉬어 가도
 좋아요" with what was done this session and one-tap "계속하기". It never interrupts a
-hand. In a quick game the end-of-game summary plays this role.
+hand. In a quick game the end-of-game summary plays this role. D85 gives the card the
+result panel's shape, with "계속하기" where "다음 핸드" was.
 
 ### D80 · No XP league and no chance rewards
 
@@ -1595,15 +1596,23 @@ With Reduce Motion they appear gathered.
 
 ### D85 · A finished hand is told on the table
 
-**Status: ACTIVE · 2026-12-28, awaiting the owner's test.** Amends D77 and D81; keeps
-F17-B (small result, review link, no grading).
+**Status: ACTIVE · 2026-12-28, awaiting the owner's test.** Amends D77, D79 and D81; keeps
+F17-B (small result, review link, no grading) except for one sentence, named below.
 
 The result panel listed every seat's hand under the table, and on common phones it covered
 the learner's own cards at the moment they mattered most. Below the accessibility sizes:
 
 - Each seat names its own hand beside its cards, or says it folded. The panel's header
-  carries the learner's chips. The list, its inner scroller and the second row of buttons
-  are gone, so the whole table stays above the panel.
+  says how the hand ended, "K 원 페어로 이겼어요", with the learner's chips beside it. The
+  list, its inner scroller and the second row of buttons are gone, so the whole table stays
+  above the panel.
+- The panel is as tall as the learner's turn from the first decision to a plain result, so
+  the table holds still. "결과로 넘기기" stands where the Hint button was after a fold. A
+  warning, the hint, a raise or a result with more to say still makes it taller.
+- F17-B's line "이긴 결과와 좋은 결정은 달라요" is no longer on every result. It added a row
+  to a panel that covers the cards, and it was the same sentence after every hand. The hand
+  review still says it, beside the choices it is about. **Putting it back costs one line in
+  `resultBody` and the equal height.**
 - The pot breakdown appears only when it explains something: more than one pot, a split or
   a refund.
 - The shared cards are drawn at 60 points like the learner's own two (D81 enlarged only the

@@ -455,8 +455,7 @@ struct FreeTableHandCoachView: View {
         if let review = table.review {
             let net = review.endingStacks[0] - review.startingStacks[0]
             section(isExample ? language.text("A의 칩", "Seat A’s chips") : language.text("칩", "Chips")) {
-                Text(net > 0 ? language.text("+\(net)칩", "+\(net) chips")
-                     : net < 0 ? language.text("−\(-net)칩", "−\(-net) chips") : language.text("±0칩", "±0 chips"))
+                Text(FreeTableWords.net(net, language: language))
                     .font(GT.title(24).monospacedDigit())
                 if !isExample {
                     Text(language.text("칩 결과와 초보자 차트의 평가는 달라요. 이 차트는 몇 가지 단순한 규칙이며, 최적의 선택을 계산한 것은 아니에요.",

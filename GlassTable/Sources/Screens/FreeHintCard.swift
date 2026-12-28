@@ -46,7 +46,7 @@ struct FreeHintCard: View {
                             assumptions: comparisonNotes)
             }
         }
-        .padding(.horizontal, 12).padding(.top, 4).padding(.bottom, 12)
+        .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(GT.supportFill, in: shape)
         .overlay(shape.strokeBorder(GT.supportEdge, lineWidth: 1).allowsHitTesting(false))

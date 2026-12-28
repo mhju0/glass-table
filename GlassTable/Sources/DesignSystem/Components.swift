@@ -1458,6 +1458,8 @@ struct GTStableDockLayout: Layout {
 /// Keeps the leading title and the last controls against the dock's visible insets.
 struct GTAnchoredDockFaceLayout: Layout {
     var minimumHeight: CGFloat = 0
+    /// Between the header and the body.
+    var gap: CGFloat = 12
     var scrollsBody = false
     var scrollsHeader = false
 
@@ -1465,7 +1467,7 @@ struct GTAnchoredDockFaceLayout: Layout {
         let width = proposal.width ?? 360
         let heights = subviews.map { $0.sizeThatFits(ProposedViewSize(width: width, height: nil)).height }
         // The scrolling header still needs a viewport tall enough for a 44-point target.
-        let height = (scrollsHeader ? 52 : heights.first ?? 0) + 12
+        let height = (scrollsHeader ? 52 : heights.first ?? 0) + gap
             + (scrollsBody ? 0 : heights.dropFirst().reduce(0, +))
         return CGSize(width: width, height: max(height, minimumHeight, proposal.height ?? height))
     }
@@ -1474,11 +1476,11 @@ struct GTAnchoredDockFaceLayout: Layout {
         guard subviews.count == 2 else { return }
         let natural = ProposedViewSize(width: bounds.width, height: nil)
         let headerHeight = scrollsHeader
-            ? max(0, bounds.height - subviews[1].sizeThatFits(natural).height - 12)
+            ? max(0, bounds.height - subviews[1].sizeThatFits(natural).height - gap)
             : nil
         subviews[0].place(at: bounds.origin, anchor: .topLeading,
                           proposal: ProposedViewSize(width: bounds.width, height: headerHeight))
-        let bodyHeight = scrollsBody ? max(0, bounds.height - subviews[0].sizeThatFits(natural).height - 12) : nil
+        let bodyHeight = scrollsBody ? max(0, bounds.height - subviews[0].sizeThatFits(natural).height - gap) : nil
         subviews[1].place(at: CGPoint(x: bounds.minX, y: bounds.maxY), anchor: .bottomLeading,
                           proposal: ProposedViewSize(width: bounds.width, height: bodyHeight))
     }
