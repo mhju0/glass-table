@@ -14,7 +14,7 @@ final class TerminologyLearningFlowTests: XCTestCase {
         XCTAssertTrue(seat.label.contains("CO · Before dealer"), seat.label)
         let prompt = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Your seat: CO · Before dealer")).firstMatch
         XCTAssertTrue(prompt.exists)
-        XCTAssertTrue(prompt.label.contains("before the flop"), prompt.label)
+        XCTAssertTrue(prompt.label.contains("preflop"), prompt.label)
         XCTAssertEqual(app.staticTexts["position-street"].label, "Before flop")
         XCTAssertFalse(app.staticTexts["position-action-order"].exists, "The question must not show its action order")
         let answer = app.buttons["3"]

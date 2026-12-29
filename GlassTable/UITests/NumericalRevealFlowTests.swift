@@ -17,7 +17,8 @@ final class NumericalRevealFlowTests: XCTestCase {
         let grabber = app.buttons["reveal-sheet-toggle"]
         XCTAssertTrue(grabber.waitForExistence(timeout: 10))
         XCTAssertEqual(grabber.label, "Hide explanation")
-        XCTAssertGreaterThanOrEqual(grabber.frame.height, 44, "Grabber tap target: \(grabber.frame)")
+        // The frame comes back as a difference of two screen positions, so 44 can read 43.999….
+        XCTAssertGreaterThanOrEqual(grabber.frame.height, 43.99, "Grabber tap target: \(grabber.frame)")
         grabber.tap()
         XCTAssertTrue(app.buttons["Show explanation"].waitForExistence(timeout: 5))
     }
@@ -41,7 +42,7 @@ final class NumericalRevealFlowTests: XCTestCase {
         XCTAssertTrue(call.isHittable)
         call.tap()
         let explanation = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@",
-            code == "ko" ? "무승부까지 합친 내 몫" : "Your share of it, including ties")).firstMatch
+            code == "ko" ? "무승부까지 합친 내 몫" : "Your share, including ties")).firstMatch
         XCTAssertTrue(explanation.waitForExistence(timeout: 10))
         let next = app.buttons[code == "ko" ? "다음 문제" : "Next question"].firstMatch
         for _ in 0..<5 {

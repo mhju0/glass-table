@@ -9,7 +9,7 @@ final class AdvancedElectiveFlowTests: XCTestCase {
         let app = launch(nil, language: .english)
         app.openStudy()
         let browse = app.buttons["learn-elective-lessons"]
-        app.reveal(browse, "Browse elective lessons")
+        app.reveal(browse, "Browse optional lessons")
         browse.tap()
         for (unit, firstLesson) in [(TableCourseUnit.expectedValue, TableCourseLesson.k1), (.boardPatterns, .l1)] {
             let entry = app.buttons["learn-table-\(unit.rawValue)"]

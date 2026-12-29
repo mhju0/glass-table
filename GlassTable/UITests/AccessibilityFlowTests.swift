@@ -343,7 +343,7 @@ final class AccessibilityFlowTests: XCTestCase {
         let row = app.buttons["푸는 방법"]
         XCTAssertTrue(scrollUntilHittable(row, in: app))
         row.tap()
-        let sentence = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "내 카드와 공용 카드로")).firstMatch
+        let sentence = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "각자의 카드와 공용 카드를 합쳐")).firstMatch
         XCTAssertTrue(sentence.waitForExistence(timeout: 5))
         XCTAssertFalse(app.otherElements["guided-hint"].exists, "Help never covers the task as a sheet")
         row.tap()

@@ -29,7 +29,7 @@ final class BottomPanelB22Tests: XCTestCase {
         XCTAssertGreaterThanOrEqual(row.frame.height, 44)
         row.tap()
         let cue = app.staticTexts.matching(NSPredicate(
-            format: "label BEGINSWITH %@", code == "ko" ? "내 카드와 공용 카드로" : "Find the best five cards"
+            format: "label BEGINSWITH %@", code == "ko" ? "각자의 카드와 공용 카드를 합쳐" : "Find the best five cards"
         )).firstMatch
         XCTAssertTrue(cue.waitForExistence(timeout: 8), "The row opens with the one-sentence cue")
         XCTAssertFalse(app.descendants(matching: .any)["guided-hint"].firstMatch.exists,

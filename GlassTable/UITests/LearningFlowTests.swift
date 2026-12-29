@@ -462,7 +462,7 @@ final class LearningFlowTests: XCTestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 15))
         XCTAssertFalse(app.buttons["힌트"].exists, "The pill duplicated the row")
         row.tap()
-        let cue = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "내 카드와 공용 카드로")).firstMatch
+        let cue = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "각자의 카드와 공용 카드를 합쳐")).firstMatch
         XCTAssertTrue(cue.waitForExistence(timeout: 5))
         XCTAssertFalse(app.descendants(matching: .any)["guided-hint"].firstMatch.exists)
         XCTAssertFalse(app.buttons["힌트 닫기"].exists, "The row itself is the only way to close it")
@@ -745,11 +745,11 @@ final class LearningFlowTests: XCTestCase {
         let submit = app.buttons["확인"]
         XCTAssertTrue(submit.waitForExistence(timeout: 15))
         XCTAssertFalse(submit.isEnabled)
-        XCTAssertFalse(app.staticTexts["8개"].exists)
+        XCTAssertFalse(app.staticTexts["8콤보"].exists)
         app.buttons["답 입력"].tap()
         app.buttons["숫자 1"].tap()
         app.buttons["숫자 2"].tap()
-        XCTAssertTrue(app.staticTexts["12개"].exists)
+        XCTAssertTrue(app.staticTexts["12콤보"].exists)
         app.buttons["마지막 숫자 지우기"].tap()
         app.buttons["마지막 숫자 지우기"].tap()
         XCTAssertTrue(app.staticTexts["숫자를 입력하세요"].exists)
@@ -758,7 +758,7 @@ final class LearningFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["확인"].isEnabled)
         submit.tap()
         XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(
-            format: "label CONTAINS %@", "선택한 답: 0개"
+            format: "label CONTAINS %@", "선택한 답: 0콤보"
         )).firstMatch.waitForExistence(timeout: 5))
         app.buttons["다음 문제"].tap()
         XCTAssertTrue(app.buttons["답 입력"].waitForExistence(timeout: 5))
