@@ -10,7 +10,7 @@ final class ActionReadTests: XCTestCase {
         let board = try XCTUnwrap(Card.parse("As7h2c"))
         let nit = ActionReadSpot(villainSeat: .co, villain: .nit, board: board, action: .check)
         let tag = ActionReadSpot(villainSeat: .co, villain: .tag, board: board, action: .check)
-        XCTAssertEqual(nit.actionLine, tag.actionLine)
+        XCTAssertEqual(nit.actionLine(in: .korean), tag.actionLine(in: .korean))
         XCTAssertGreaterThan(abs(nit.pairOrBetterPct - tag.pairOrBetterPct), 20)
         for language in [LearningLanguage.korean, .english] {
             XCTAssertNotEqual(nit.gradingAssumption(in: language), tag.gradingAssumption(in: language))
@@ -73,7 +73,7 @@ final class ActionReadTests: XCTestCase {
         for i in 0..<20 {
             let s = ActionReadSpotGenerator.spot(baseSeed: 0xFACE, index: i)
             let r = gradeActionRead(estimate: Estimate(point: 50, lo: 40, hi: 60), spot: s)
-            XCTAssertTrue(r.whyText.contains(s.actedBucketList), r.whyText)
+            XCTAssertTrue(r.whyText.contains(s.actedBucketList(in: .korean)), r.whyText)
             XCTAssertTrue(r.whyText.contains(pctText(s.pairOrBetterPct)), r.whyText)
             XCTAssertTrue(r.whyText.contains(pctText(s.full.pairOrBetter * 100)), r.whyText)
         }

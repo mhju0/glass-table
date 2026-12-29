@@ -34,10 +34,6 @@ public struct ActionReadSpot: Equatable {
     public var pairOrBetterPct: Double { acted.distribution.pairOrBetter * 100 }
 
     /// "플랍에서 팟의 75%를 벳" / "플랍에서 체크".
-    public var actionLine: String {
-        actionLine(in: .korean)
-    }
-
     public func actionLine(in language: LearningLanguage) -> String {
         switch action {
         case .bet: return language.text("플랍에서 팟의 \(pctText(policy.betFraction * 100))%를 벳",
@@ -57,15 +53,11 @@ public struct ActionReadSpot: Equatable {
                       "\(action == .bet ? "Bets" : "Checks") with: \(actedBucketList(in: language, inSentence: true))")
     }
 
-    /// The policy row for this action, in bucket order — what the reveal and the
-    /// walkthrough print so the number is checkable against the rule that made it.
-    public var actedBucketList: String {
-        actedBucketList(in: .korean)
-    }
-
     /// True when the action rules nothing out, so naming all five groups would say nothing.
     var actsWithEverything: Bool { policy.buckets(after: action).count == MadeHand.allCases.count }
 
+    /// The policy row for this action, in bucket order: what the reveal and the
+    /// walkthrough print so the number is checkable against the rule that made it.
     /// `inSentence` keeps the first English group lower case too, for use in prose.
     public func actedBucketList(in language: LearningLanguage, inSentence: Bool = false) -> String {
         let list = actsWithEverything ? language.text("모든 종류의 패", "every kind of hand")
