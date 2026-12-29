@@ -1568,7 +1568,7 @@ counts a skipped job as a success: without it, a failed half would not block a m
 the owner's test on TestFlight.** Builds the *Run It 1000 Times* mode that
 `product-brief.md` planned against outcome bias.
 
-After a showdown, "다시 돌려 보기" deals the missing shared cards again while every revealed
+After a showdown, "보드 다시 깔아 보기" deals the missing shared cards again while every revealed
 hand stays where it is. The learner picks the street to start from; the page opens on the
 last street where they chose with cards still to come.
 
@@ -1664,8 +1664,8 @@ pale panel or none. Cream cards on a cream page had weak edges in Light, and the
 learner earned was visible only at the practice table. They now share one surface with the
 table: the chosen felt, its rail and one stitched line. Card regions keep their size and
 spacing. Charts, text panels and the app background stay off the felt. The Hold'em basics
-lesson and the concept walkthroughs keep their paper background; this release did not change
-them. D77's contrast test covers the new places because they use the same label colours.
+lesson and the concept walkthroughs followed in D89. D77's contrast test covers the new
+places because they use the same label colours.
 
 On an iPhone SE a call-or-fold or outs question puts both hands in one row above the shared
 cards. Stacked in three rows, the learner's cards or the price sat under the answer panel.
@@ -1734,3 +1734,54 @@ Extends D87. Nothing is checked less: the same 975 package tests and 73 tool tes
   beside them. Some of them measure fractions of a second and have failed on a busy machine.
 - In CI the Release smoke step got five more minutes: its build took up to 14 of the 35 it
   had, which left too little room for a second simulator start.
+
+### D89 · Easier to start, to share, and to read in either language
+
+**Status: ACTIVE · 2026-12-29, the owner asked for a more mainstream app and for Korean and
+English screens that match; awaiting the owner's test.** Extends D55, D78, D79 and D86,
+renames D84's page and amends the engagement record of 2026-09-26.
+
+**Starting.** The first-run guide ends with two ways on: follow one hand, or play a quick
+game first. Someone who came to play no longer has to find the Play tab. Learn still offers
+the hand they skipped.
+
+**Sharing.** Finishing a unit of the path shows a picture of the path: 14 cards, ace to ace,
+turned over as units are finished. The daily hand can be sent to a friend as a question. The
+picture never shows the answer, chips won, a score or accuracy.
+
+- A share now carries the plain App Store address. The 2026-09-26 record allowed no link at
+  all, to keep out tracking. This one has no parameter and names no person, so the reason
+  for that rule is kept.
+- It is a picture, not a puzzle file. The format for Lab puzzles stays open
+  (`open-questions.md` #16).
+
+**Asking for a rating.** Before this, only the older skill lessons could reach the request,
+so almost nobody was ever asked. A finished unit, or a second quick game played to its end,
+now makes it due, and the next quiet home screen asks. It never comes at launch, or over a
+lesson, a hand or a result, and at most once for each app version. The due moment is not
+saved. Settings has a link to write a review and one to share the app. iOS does not show
+the request in TestFlight builds.
+
+**Looking back.** The rest card after 20 hands (D79) opens the hands of that visit, with the
+ones worth another look first. The hand history and a quick game's review use the same rows,
+review first and actions after it. "Worth another look" repeats the chart and price checks
+the hand review already makes; nothing new is graded.
+
+**Cards.** The Hold'em basics lesson, the concept walkthroughs and the course lessons lay
+their cards on the learner's felt too. Notes and charts stay on paper.
+
+**Wording.** `glossary.md` lists one wording for each idea. The larger changes:
+
+- The English app shows no Korean. The Korean app keeps the English name beside a term,
+  because players say it at a table.
+- 몫 replaces 지분 for a share of the pot, 본전 replaces 손익분기, and 패 (cards) is kept
+  apart from 핸드 (a deal). D84's page is "보드 다시 깔아 보기".
+- Right and wrong answers are named the same way everywhere.
+- The study guide and 56 glossary entries were rewritten. The guide still described the
+  course as it was before the path.
+
+**Two languages, one layout.** Switching the language must not move anything (DESIGN.md).
+Every lesson text was read again in both languages and fitted to the same number of lines.
+`LessonLineParityTests` measures more than 4,000 lesson texts with the app's own font, so a
+later edit that breaks a pair fails the package tests. `tools/line-parity` compares whole
+screens and also reports rows that sit at another height.

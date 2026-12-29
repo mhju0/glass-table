@@ -289,14 +289,16 @@ same in Korean and English; switching language must not change its layout.
   breaks and no clipped text; matching line counts is not required
   (owner confirmed 2026-09-24; fitting every size would shorten default copy).
 - Fit copy by measuring the rendered text, not by counting characters. The
-  prototype's `audit-lines.cjs` shows the method; for native, the Vision OCR
-  audit in `tools/line-parity/` is the check.
+  prototype's `audit-lines.cjs` shows the method. For native, `LessonLineParityTests`
+  checks every lesson text, and `tools/line-parity/` compares captured screens.
 
 ### One felt, and a hand told on the table, 2026-12-28
 
 Every set of cards lies on the felt the learner picked, with the same rail and stitched
-line as the practice table (`TableFeltSurface`, D86). Text, charts and settings stay on
-paper. Do not add a second felt, a second border or a shadow to a card region.
+line as the practice table (`TableFeltSurface`, D86, D89). Text, charts and settings stay on
+paper. Do not add a second felt, a second border or a shadow to a card region. A picture made
+to be shared uses the default green and fixed text sizes (`ShareTable`), so it looks the same
+from every phone.
 
 When a practice hand ends, the table tells it: each seat names its own hand beside its
 cards, and the panel below keeps to the chips, two links and one row of buttons (D85).

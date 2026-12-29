@@ -2,7 +2,8 @@
 
 Canonical spellings for Glass Table. D55 introduces real poker terms alongside
 plain meanings for every learner; there is no terminology preference. Task headings
-can stay conversational, while their term chip gives the Korean and English names.
+can stay conversational, while their term chip gives the real name: Korean with the
+English beside it in the Korean app, English alone in the English app (D89).
 The searchable bilingual reference is `GlassTable/Sources/LearningReferenceContent.swift`.
 Its stable IDs are independent of the display language and are not persisted.
 
@@ -13,8 +14,9 @@ Its stable IDs are independent of the display language and are not persisted.
 2. Acronyms and seat identifiers stay Latin: EV · GTO · MDF · VPIP · PFR · RFI ·
    UTG · UTG+1 · LJ · HJ · CO · BTN · SB · BB. Write **3벳/4벳** in Korean. `bb` is the unit
    equal to one big blind; `BB` is also the seat identifier.
-3. Introduce the real name with an accessible meaning; pair Korean and English at
-   the first introduction. Glossary chips open that entry, with a route to search
+3. Introduce the real name with an accessible meaning. In Korean, pair it with the
+   English name at the first introduction, because that is what players say at a table;
+   the English app shows no Korean. Glossary chips open that entry, with a route to search
    all terms. Definitions are general and receive no generated question, answer,
    or draft. Looking up terms, formulas and general skill explanations is active
    self-directed learning, including before answering a graded question. Answers
@@ -24,8 +26,35 @@ Its stable IDs are independent of the display language and are not persisted.
    or coaching that advises the current decision use the existing help mark.
 4. 무승부 is the Korean outcome label. Suits do not break a showdown tie. Use
    공용 카드 for the shared-card zone and 내 카드 / 상대 카드 for private-card zones.
-5. Use 원 페어 / 투 페어 with spaces and 풀하우스 as one word.
-   TAG/LAG remain Latin; they are not 태그/래그.
+5. Use 원 페어 / 투 페어 with spaces and 풀하우스 as one word. A named pair drops the
+   number: 8 페어, not 8 원 페어. TAG/LAG remain Latin; they are not 태그/래그.
+6. 핸드 is one deal from the cards to the showdown; 패 is what a player holds or makes.
+   English says "hand" for both, so check the Korean each time.
+7. Both languages say the same thing in the same number of lines on a 375 pt iPhone
+   (DESIGN.md). `LessonLineParityTests` measures the lessons; `tools/line-parity`
+   compares screens.
+
+## One wording for one thing
+
+| Meaning | Korean | English |
+|---|---|---|
+| Right answer / wrong answer | 맞았어요 / 아쉬워요 | That's right / Not quite |
+| Answers before any retry; the second round | 혼자 풀기 · 다시 풀기 | Solo · Retry (score: Retries) |
+| Guess right | 맞히다 (맞혔어요) | get it right |
+| Share of the pot | 몫 (에퀴티 is the taught term) | pot share (equity is the taught term) |
+| Break even | 본전 | break even |
+| Chips needed to call | 콜에 필요한 칩 | chips to call |
+| The pot before the call | 지금 팟 | current pot |
+| Expected value | 기댓값 | expected value |
+| Starting-hand chart | 차트 | chart |
+| The published rule a practice opponent follows | 규칙 | rule |
+| Two players left or seated | 둘만 남았어요 · 두 명 | two players |
+| The other player | 상대 | your opponent, then "they" |
+| One big blind | 1bb는 빅 블라인드만큼의 칩이에요. | 1bb is one big blind's worth of chips. |
+| Learn tab | 배우기 (배우기로 돌아가기) | Learn (Back to Learn) |
+| The older skill lessons | 기술 연습 | Skill practice |
+
+English uses US spelling and straight apostrophes.
 
 ## Canonical lookup IDs and names
 
@@ -83,10 +112,10 @@ Its stable IDs are independent of the display language and are not persisted.
 | `hit-frequency` | 레인지 적중 빈도 | range hit frequency |
 | `action-read` | 행동으로 레인지 좁히기 | action read |
 | `range-advantage` | 레인지 어드밴티지 | range advantage |
-| `grade-bands` | 정확 · 근접 · 다시 살펴볼까요? | Spot-on · Close · Review |
+| `grade-bands` | 정확 · 근접 · 다시 살펴볼까요? | Exact · Close · Review this one |
 | `calibration` | 추정 감각 · 캘리브레이션 | calibration, 90% interval |
 | `review` | 복습 · 간격 반복 | review, spaced repetition, FSRS |
-| `mastery` | 막 시작 · 익히는 중 · 능숙 · 숙달 | Just started · Getting familiar · Strong in app · Mastered in app |
+| `mastery` | 막 시작 · 익히는 중 · 능숙 · 숙달 | Just started · Getting familiar · Strong · Mastered |
 
 Search ignores case, spacing and punctuation within names/aliases. Stable IDs win
 over aliases when routing a chip. Blank search shows all entries; unknown queries

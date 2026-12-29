@@ -7,6 +7,36 @@ on the App Store since 2026-11-19; dated entries below describe the app as it wa
 
 ## [1.2] - TestFlight, not submitted to the App Store
 
+### Added (2026-12-29)
+- The first-run guide can end in a quick game: "Play a quick game first" sits under "Follow
+  a hand" on its last page (D89).
+- Finishing a unit of the path shows a picture of the path to share: 14 cards, turned over as
+  units are finished. Today's hand can be sent to a friend as a question without its answer.
+- Settings has "Rate on the App Store" and "Tell a friend". The rating request can now be
+  reached from the path and from quick games: after a finished unit or a second full game,
+  the next quiet home screen asks, at most once for each version.
+- The rest card after 20 hands opens the hands of that visit, with the ones worth another
+  look first.
+
+### Changed (2026-12-29)
+- Every lesson, screen, glossary entry and study-guide page was read again in both languages.
+  Korean reads like Korean and not like a translation, English speaks to "you", and both say
+  the same thing in the same number of lines, so switching language moves nothing.
+- The English app shows no Korean. Term chips there carry the English name alone.
+- The study guide describes the course as it is now: the path of 14 units, lessons that end
+  without a pass mark, and what skill practice adds.
+- Right and wrong answers are named the same way everywhere: "That's right" and "Not quite".
+- "Run it again" is called "보드 다시 깔아 보기" in Korean.
+- The Hold'em basics lesson, the worked examples and the course lessons lay their cards on the
+  learner's felt.
+- The hand history and a quick game's review share one list. Hands worth another look come
+  first, and a hand's review opens before its list of actions.
+
+### Fixed (2026-12-29)
+- Suit symbols can no longer turn into colour emoji inside a sentence.
+- Korean particles after a number or a card follow how it is read aloud: "A와 K", "10과 9".
+- Bet explanations in the older skill lessons no longer call the opponent "the defender".
+
 ### Added (2026-12-28)
 - **Run it again.** A finished showdown can be dealt out again from preflop, the flop or
   the turn. All 44 rivers and all 990 turn and river pairs are counted exactly; from
