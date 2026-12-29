@@ -240,8 +240,8 @@ enum CombinationUnitContent {
         let weighted = number(handRange.comboCount)
         let physical = handRange.combos().count
         return TableCourseRow(label, Copy(
-            "\(terms) = \(weighted) 가중 콤보 · 가능한 카드 조합 \(physical)개",
-            "\(terms) = \(weighted) weighted combos · \(physical) physical combos"
+            "\(terms)\n= \(weighted) 가중 콤보 · 전체 \(physical)콤보",
+            "\(terms)\n= \(weighted) weighted combos · \(physical) in all"
         ))
     }
 

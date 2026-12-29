@@ -280,7 +280,7 @@ enum BoardPatternsUnitContent {
 
     private static let sizePolicy = Copy(
         "투 페어 이상은 팟만큼, 원 페어와 페어 없는 드로우는 팟의 절반만큼 베팅해요. 빗나간 패는 체크해요.",
-        "Bet the pot with two pair or better. Bet half the pot with exactly one pair or an unpaired draw. Check the misses."
+        "Bet the pot with two pair or better, and half with one pair or an unpaired draw. Check the misses."
     )
 
     private static func sizingShare(
@@ -322,7 +322,7 @@ enum BoardPatternsUnitContent {
             TableCourseRow(Copy("관찰한 행동", "Observed action"), Size.halfPot.label),
             TableCourseRow(policyA, sizePolicy),
             TableCourseRow(policyB, Copy("다른 패는 규칙 A대로 해요. 페어 없는 드로우는 콤보마다 25% 확률로 팟의 절반을 베팅하고 나머지는 체크해요.",
-                                         "Keep Rule A for other hands. With each unpaired draw, bet half the pot 25% of the time and check the rest.")),
+                                         "Use Rule A for other hands. Bet half the pot with an unpaired draw 25% of the time, or else check.")),
         ]
         // After this bet, the remaining mass is one-pair holdings and the fraction of draws
         // assigned to the bet. A quarter of a half-combo is one eighth of a combo.

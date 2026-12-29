@@ -384,9 +384,11 @@ enum WinningCardsUnitContent {
         }
 
         func outcomes(_ label: Copy, _ rivers: Rivers) -> TableCourseRow {
-            TableCourseRow(label,
-                           Copy("리버 후보 \(rivers.total)장 · 승리 \(rivers.wins.count)장 · 무승부 \(rivers.ties.count)장 · 내 몫 \(rivers.share)",
-                                "\(rivers.total) possible rivers · \(rivers.wins.count) wins · \(rivers.ties.count) ties · share \(rivers.share)"))
+            let share = rivers.share.replacingOccurrences(of: " ", with: "")
+            return TableCourseRow(label, Copy(
+                "리버 \(rivers.total)장 · 승리 \(rivers.wins.count)장 · 무승부 \(rivers.ties.count)장 · 내 몫 \(share)",
+                "\(rivers.total) rivers · \(rivers.wins.count) wins · \(rivers.ties.count) ties · share \(share)"
+            ))
         }
         let rows = [possibleHand(firstLabel, a.villain, aw), possibleHand(secondLabel, b.villain, bw)]
         let calculation = "[(\(aRivers.share)) × \(aw) + (\(bRivers.share)) × \(bw)] ÷ \(allWeights) ≈ \(percent(combined))"

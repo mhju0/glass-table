@@ -12,6 +12,15 @@ final class LessonLineParityTests: XCTestCase {
         static let feedback = Slot(name: "feedback", face: .regular, size: 16, width: Slot.card)
         static let choice = Slot(name: "choice", face: .bold, size: 17, width: Slot.page)
         static let halfChoice = Slot(name: "half choice", face: .bold, size: 17, width: (Slot.page - 8) / 2, growth: 0.5)
+        // The panel under a course question (`TableCourseEvidenceView`).
+        static let seatName = Slot(name: "seat name", face: .semibold, size: 13, width: 80, growth: 0)
+        static let seatDetail = Slot(name: "seat detail", face: .regular, size: 12, width: 80, growth: 0)
+        static let factName = Slot(name: "fact name", face: .semibold, size: 14, width: Slot.card)
+        static let fact = Slot(name: "fact", face: .regular, size: 14, width: Slot.card)
+        static let chartName = Slot(name: "chart name", face: .semibold, size: 15, width: Slot.card)
+        static let barsName = Slot(name: "bars name", face: .semibold, size: 16, width: Slot.card)
+        /// Beside its share, "100%" at most.
+        static let barName = Slot(name: "bar name", face: .regular, size: 14, width: Slot.card - 24 - 36)
     }
 
     func testLessonTextWrapsToTheSameNumberOfLinesInBothLanguages() throws {
@@ -106,6 +115,21 @@ final class LessonLineParityTests: XCTestCase {
                 parity.add(activity.id, activity.isExample ? At.prose : At.feedback) { activity.explanation(in: $0) }
                 for index in 0..<activity.optionCount {
                     parity.add("\(activity.id) \(index)", At.choice) { activity.choices(in: $0)[index] }
+                }
+                for panel in [activity.evidence, activity.revealedEvidence].compactMap({ $0 }) {
+                    for seat in panel.seats {
+                        parity.add(activity.id, At.seatName) { seat.label.text(in: $0) }
+                        parity.add(activity.id, At.seatDetail) { seat.detail?.text(in: $0) }
+                    }
+                    for row in panel.rows {
+                        parity.add(activity.id, At.factName) { row.label.text(in: $0) }
+                        parity.add(activity.id, At.fact) { row.value.text(in: $0) }
+                    }
+                    parity.add(activity.id, At.chartName) { panel.chart?.title.text(in: $0) }
+                    for bars in panel.distributions {
+                        parity.add(activity.id, At.barsName) { bars.title.text(in: $0) }
+                        for band in bars.bands { parity.add(activity.id, At.barName) { band.label.text(in: $0) } }
+                    }
                 }
             }
         }

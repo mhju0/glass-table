@@ -209,7 +209,7 @@ enum StartingHandUnitContent {
                  "Early · UTG, UTG+1\nMiddle · LJ, HJ\nLate · CO, BTN\nBlinds · SB, BB")
         )] : []
         let rows = contextRows(learner: seat) + seatOrder + [TableCourseRow(
-            Copy("차트 표시", "Chart key"), Copy("금색(+)은 오픈, 표시 없는 칸은 폴드", "Gold (+) means open. Plain tiles mean fold.")
+            Copy("차트 표시", "Chart key"), Copy("금색(+)은 오픈, 표시 없는 칸은 폴드", "Gold (+) = open, plain = fold")
         )]
         var revealRows = rows
         if let comparison {
@@ -263,7 +263,7 @@ enum StartingHandUnitContent {
         let title = Copy("\(opener.rawValue) 오픈 대응 차트", "Response chart vs. \(opener.rawValue)")
         let rows = contextRows(learner: learner, opener: opener) + [TableCourseRow(
             Copy("차트 표시", "Chart key"),
-            Copy("금색(+)은 3벳, 초록색(●)은 콜, 표시 없는 칸은 폴드", "Gold (+) means raise again. Green (●) means call. Plain tiles mean fold.")
+            Copy("금색(+)은 3벳, 초록색(●)은 콜, 표시 없는 칸은 폴드", "Gold (+) = 3-bet, green (●) = call, plain = fold")
         )]
         let name = hand.description
         let correctChoice: Int

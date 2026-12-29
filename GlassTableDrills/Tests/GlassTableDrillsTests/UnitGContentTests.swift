@@ -156,7 +156,7 @@ final class UnitGContentTests: XCTestCase {
                 XCTAssertEqual(weights.count, 2, activity.id)
                 let result = exactEquityHeadsUp(hero: evidence.cards, villain: combo, board: evidence.board)
                 let breakdown = try XCTUnwrap(row("Against \(letter)", in: reveal))
-                XCTAssertTrue(breakdown.hasPrefix("\(result.total) possible rivers · \(result.wins) wins · \(result.ties) ties"), activity.id)
+                XCTAssertTrue(breakdown.hasPrefix("\(result.total) rivers · \(result.wins) wins · \(result.ties) ties"), activity.id)
                 return (result.equity, weights[0], weights[1])
             }
             XCTAssertEqual(cases[0].2, cases[1].2, activity.id)
