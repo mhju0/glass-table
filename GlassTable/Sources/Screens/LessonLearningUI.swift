@@ -206,7 +206,7 @@ func lessonCueSentence(_ concept: Concept, language: LearningLanguage) -> String
         "Compare the needed win rate with yours.")
     case .rangeNotation: return language.text(
         "같은 숫자, 같은 무늬, 다른 무늬를 먼저 구분해 보세요.",
-        "First separate pairs, same-suit hands, and different-suit hands.")
+        "First tell pairs, suited and offsuit hands apart.")
     case .rfi: return language.text(
         "내 자리 차트에서 내 패가 레인지 안인지 보세요.",
         "Is your hand in range on your seat's chart?")
@@ -355,7 +355,7 @@ struct LessonChartPrimer: View {
                             english: ["Top and left: A down to 2", "Diagonal: two matching ranks", "Above right: the same suit", "Below left: different suits"])
                 .font(GT.body(15)).foregroundStyle(GT.ink)
             Text(language.text("한 칸은 시작 패 한 종류예요. 색은 이 연습 차트에서 그 패를 플레이할지, 어떻게 할지를 뜻해요. 승률은 아니에요.",
-                               "Each cell is one starting hand. Color shows whether and how this practice chart plays it, not your win chance."))
+                               "Each cell is one starting hand. Its color shows how this practice chart plays it, not your chance to win."))
                 .font(GT.body(14)).foregroundStyle(GT.inkSecondary)
         }.padding(14).gtPanel().accessibilityIdentifier("lesson-chart-primer")
     }
@@ -379,7 +379,7 @@ struct DefendChartPrimer: View {
             VStack(alignment: .leading, spacing: 10) {
                 Text(language.text("1bb는 빅 블라인드만큼의 칩이에요. 3bb는 그 세 배예요.",
                                    "1bb is one big blind's worth of chips. 3bb is three times that."))
-                Text(language.text("올린 금액만큼 맞춰 내면 콜, 패를 내려놓으면 폴드예요. 상대가 올린 뒤에 다시 올리면 3벳이라고 해요.",
+                Text(language.text("올린 금액만큼 맞춰 내면 콜, 패를 내려놓으면 폴드예요. 상대가 올린 뒤에 다시 올리면 3벳이에요.",
                                    "Call: match the raise. Fold: give up your hand. Raising over a raise is called a 3-bet."))
                 LessonPairedText(
                     korean: ["내 두 장 숫자가 만나는 칸을 찾으세요.",

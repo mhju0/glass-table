@@ -420,7 +420,7 @@ final class BeginnerReleaseTests: XCTestCase {
         app.launchEnvironment["GT_DEMO_TABLE_STEP"] = "1"
         app.launchEnvironment["GT_DEMO_TABLE_CHART"] = "1"
         app.launch()
-        let enlarge = app.buttons["Enlarge and explore hands"]
+        let enlarge = app.buttons["Enlarge and find a hand"]
         XCTAssertTrue(enlarge.waitForExistence(timeout: 15))
         scrollTo(enlarge, in: app)
         enlarge.tap()
@@ -480,10 +480,10 @@ final class BeginnerReleaseTests: XCTestCase {
         XCTAssertTrue(app.buttons["game-length-quick"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["game-length-quick"].isSelected)
         XCTAssertEqual(app.staticTexts["game-length-detail"].label,
-                       "40 chips each · up to 10 hands · zero chips means out · blinds 1 and 2 chips")
+                       "40 chips each · up to 10 hands · zero chips means out · blinds 1 and 2")
         app.buttons["game-length-long"].tap()
         XCTAssertEqual(app.staticTexts["game-length-detail"].label,
-                       "100 chips each · plays on · blinds 1 and 2 chips")
+                       "100 chips each · until you stop · blinds 1 and 2")
         app.buttons["game-length-quick"].tap()
         app.buttons["2 players"].tap()
         app.buttons["table-start"].tap()
@@ -743,7 +743,7 @@ final class BeginnerReleaseTests: XCTestCase {
         let hero = app.otherElements["equity-hero-cards"]
         let opponent = app.otherElements["equity-opponent-cards"]
         let board = app.otherElements["equity-board-cards"]
-        let question = app.staticTexts["What share of the pot would you win on average?"]
+        let question = app.staticTexts["What % of the pot is yours on average?"]
         let choice = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "lesson-estimate-choice-")).firstMatch
         XCTAssertTrue(choice.waitForExistence(timeout: 15))
         XCTAssertTrue(hero.exists && opponent.exists && board.exists && question.exists)

@@ -2115,8 +2115,8 @@ enum FreeTableWords {
             return language.text("지금은 레이즈할 수 없어요. 콜하면 계속할 수 있어요.",
                                  "You can't raise here. Call to stay in the hand.")
         case (.premium, .check), (.strong, .check), (.topPair, .check):
-            return language.text("지금은 추가로 걸 수 없어요. 체크하면 계속할 수 있어요.",
-                                 "You can't bet here. Check to stay in the hand.")
+            return language.text("지금은 걸 수 없어요. 체크하면 계속할 수 있어요.",
+                                 "You can't bet here. Check to stay in.")
         default:
             break
         }
@@ -2126,13 +2126,13 @@ enum FreeTableWords {
         case .playable: language.text("이 차트는 괜찮은 시작 패면 가격과 관계없이 콜해요. 공짜면 체크해요.",
                                       "The chart calls with decent starting hands regardless of price and checks when free.")
         case .weak: language.text("약한 시작 패는 칩이 들면 포기해요. 공짜면 체크해요.",
-                                  "Fold weak starting hands when they cost chips. Check when it's free.")
+                                  "Fold a weak starting hand. Check if it's free.")
         case .strong, .topPair: language.text("탑 페어 이상이면 벳하거나 레이즈해서 팟을 키워요.",
-                                              "With top pair or better, bet or raise to build the pot.")
+                                              "Top pair or better: bet or raise to grow the pot.")
         case .weakPair: language.text("약한 페어는 체크하고, 작은 벳만 콜해요.",
                                       "Check a weak pair. Call only small bets.")
         case .draw: language.text("이 차트는 가격이 낮을 때만 드로우로 콜해요. 완성 확률은 도움되는 카드에 따라 달라요.",
-                                  "This chart calls with draws only at a low price. Your chances depend on which cards help.")
+                                  "The chart calls with a draw only at a low price. Odds depend on which cards help.")
         case .air: language.text("아무것도 없으면 체크하거나 포기해요.", "With nothing, check or fold.")
         }
     }
@@ -2164,7 +2164,7 @@ enum FreeTableWords {
         let korean = share.contains("/") ? share + "이에요." : KO.copula(share)
         return facts.hasPendingOpponentCall
             ? language.text("다른 상대가 콜하지 않으면 본전에 필요한 몫은 \(korean)",
-                            "If no other player calls, the break-even share is \(share).")
+                            "If no one else calls, the break-even share is \(share).")
             : language.text("본전에 필요한 몫은 \(korean)", "The break-even share is \(share).")
     }
 
@@ -2428,10 +2428,10 @@ private struct FreeTablePolicyDetails: View {
             Text(language.text("공용 카드 전에는 Chen 점수가 높은 순서로 패를 골라요. 이후에는 공개된 족보별 행동 규칙을 따라, ‘\(Archetype.casual.beginnerTitle(in: language))’ 스타일이 아니면 최소 금액으로 벳하거나 올려요. 자기 카드와 공개된 정보만 보고 골라요. 최적 전략이라는 뜻은 아니에요.", "Preflop, bots pick hands by Chen score. Later they follow published hand-type rules and, unless \(Archetype.casual.beginnerTitle(in: language)), bet or raise the minimum. They see only their cards and public information. This isn't optimal play."))
             GlossaryChip(term: "시작 패 점수 (Chen)").accessibilityIdentifier("free-policy-chen-glossary")
             Text(language.text("D는 딜러 버튼이에요. 세 명 이상이면 버튼 다음 두 사람이 1칩과 2칩을 먼저 내요. 두 명이면 버튼이 1칩을 먼저 내고 프리플랍에서 먼저 행동해요.",
-                               "D is the dealer button. With three or more players, the next two players post 1 and 2 chips. With two players, the dealer posts 1 chip and acts first preflop."))
+                               "D is the dealer button. With three or more, the next two players post 1 and 2 chips. With two, the dealer posts 1 chip and acts first preflop."))
             if table.usesKnockouts {
                 Text(language.text("빅 블라인드는 칩이 남은 다음 자리로 이동해요. 탈락 직후에는 딜러 버튼이 같은 자리에 남을 수 있어요.",
-                                   "The big blind moves to the next seat with chips. After a knockout, the dealer button may stay in place."))
+                                   "The big blind moves to the next seat with chips. After a knockout, the button may stay."))
             } else {
                 Text(language.text("매 핸드 버튼이 이동해요.", "The button moves after each hand."))
             }

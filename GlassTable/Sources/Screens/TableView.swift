@@ -109,7 +109,7 @@ struct TableView: View {
                                 LessonPairedText(korean: ["가로·세로는 각각 카드 숫자예요.", "두 숫자가 만나는 칸이 시작 패예요."],
                                                  english: ["Rows and columns show ranks.", "Their crossing shows two cards."])
                                 Text(language.text("AA부터 22까지 대각선은 같은 숫자 두 장인 페어예요. 대각선 위의 s는 같은 무늬, 아래의 o는 다른 무늬예요.",
-                                                   "The diagonal from AA to 22 holds pairs. Above it, s means the same suit; below it, o means different suits."))
+                                                   "Pairs run down the diagonal from AA to 22. Above it, s is same suit; below it, o is different."))
                                 Text(language.text("빨강은 다시 올리기, 주황은 콜, 회색은 폴드예요. 색 옆의 글자도 함께 보세요.",
                                                    "Red is raise again, amber is call, gray is fold. Check the label by each color."))
                             }
@@ -213,7 +213,7 @@ struct TableView: View {
     private var picker: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                Text(language.text("한 번씩 선택하며 배우기", "Learn one decision at a time"))
+                Text(language.text("한 번씩 선택하며 배우기", "One decision at a time"))
                     .font(GT.title(28)).foregroundStyle(GT.ink)
                 Text(language.text("폴드, 콜, 올리기를 직접 골라 보세요. 매번 선택 뒤에 이유를 짧게 짚어드려요.",
                                    "Try folding, calling and raising. After each choice, get one short takeaway."))
@@ -221,8 +221,8 @@ struct TableView: View {
                 Text(language.text("1bb는 빅 블라인드만큼의 칩이에요. 상대가 올린 금액을 더 올리면 ‘다시 올리기(3벳)’예요.",
                                    "1bb is one big blind's worth of chips. Raising the opponent's raise is a re-raise, or 3-bet."))
                     .font(GT.body(15)).foregroundStyle(GT.inkSecondary)
-                Text(language.text("시작 패는 앱 차트와 비교해요. 공용 카드 뒤에는 이후 베팅이 없다고 가정해 비교해요. 실제 포커의 정답은 아니에요.",
-                                   "Starting hands use the app's chart. Later choices assume no more betting. These are practice rules, not perfect poker."))
+                Text(language.text("시작 패는 앱 차트와 비교해요. 공용 카드 뒤에는 이후 베팅이 없다고 가정해요. 실제 포커의 정답은 아니에요.",
+                                   "Starting hands use the app's chart. Later choices assume no more bets. This isn't perfect poker."))
                     .font(GT.body(14)).foregroundStyle(GT.inkSecondary)
                 Text(language.text("상대 고르기", "Choose an opponent"))
                     .font(GT.title(20)).foregroundStyle(GT.ink)
@@ -631,7 +631,7 @@ struct TableView: View {
                     actPreflop(.raise, hand)
                 }.accessibilityIdentifier("table-aggressive")
             }
-            Text(language.text("시작 패는 앱 차트와 비교해요", "Starting hands are compared with the app's chart"))
+            Text(language.text("시작 패는 앱 차트와 비교해요", "Starting hands use the app's chart"))
                 .font(GT.body(14)).foregroundStyle(GT.inkSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }

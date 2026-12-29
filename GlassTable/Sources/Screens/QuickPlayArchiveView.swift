@@ -76,7 +76,7 @@ struct QuickPlayArchiveView: View {
         VStack(alignment: .leading, spacing: GT.Space.compact) {
             title(language.text("돌아볼 만한 핸드", "Hands worth another look"))
             note(language.text("초보자 차트가 다른 선택을 권한 핸드예요. 누르면 그때 한 선택부터 돌아봐요.",
-                               "The beginner chart suggests another choice in these hands. Tap one to look back at it."))
+                               "The beginner chart suggests another choice here. Tap a hand to look back."))
         }
         ReviewHandList(hands: hands, marksRisky: false, onOpen: choose)
     }
@@ -100,7 +100,7 @@ struct QuickPlayArchiveView: View {
             }
         }
         note(language.text("마친 게임은 최대 20개까지, 진행 중인 게임은 따로 보관해요. 새 기록이 쌓이면 풀던 연습 문제가 없는 게임 중 가장 오래된 기록부터 지워요.",
-                           "History keeps up to 20 ended games plus the current game. New records replace the oldest ended game without an unfinished practice question."))
+                           "Up to 20 ended games stay here, plus the current one. New ones replace the oldest game without an unfinished practice question."))
             .accessibilityIdentifier("quick-game-retention")
     }
 
@@ -124,7 +124,7 @@ struct QuickPlayArchiveView: View {
                     .accessibilityIdentifier("quick-game-coverage")
                 if first > 1 {
                     note(language.text("이 게임의 이전 핸드는 저장되지 않았어요. 아래 수치는 저장된 핸드만 포함해요.",
-                                       "Earlier hands from this game were not saved. These counts cover only the saved hands."))
+                                       "Earlier hands of this game weren't saved. These counts cover saved hands only."))
                 }
                 if isNewest {
                     note(language.text("핸드를 누르면 그때 한 선택부터 돌아봐요.", "Tap a hand to look back at your choice."))

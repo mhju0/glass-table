@@ -563,10 +563,10 @@ private struct GuidedHandInvitationView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                Text(language.text("배운 기초를 한 판에서 써 볼까요?", "Try the basics in a hand"))
+                Text(language.text("배운 걸 한 판에서 써 볼까요?", "Try the basics in a hand"))
                     .font(GT.title(24)).accessibilityIdentifier("guided-hand-invitation")
                 Text(language.text("선택 사항이에요. 블라인드부터 카드 공개까지 함께 따라가거나 레슨을 계속할 수 있어요.",
-                                   "Optional: follow a hand from blinds to showdown together, or continue your lessons."))
+                                   "Optional: play one hand from blinds to showdown, or go on with your lessons."))
                     .font(GT.body(17)).fixedSize(horizontal: false, vertical: true)
                 if textSize.isAccessibilitySize { actions }
             }
@@ -620,7 +620,7 @@ struct StoreRecoveryView: View {
     var body: some View {
       ScrollView {
         VStack(alignment: .leading, spacing: 14) {
-            Text(language.text("기록을 열 수 없어요", "Your progress could not be opened")).font(GT.title(20)).foregroundStyle(GT.onFelt)
+            Text(language.text("기록을 열 수 없어요", "Couldn't open your progress")).font(GT.title(20)).foregroundStyle(GT.onFelt)
             Text(language.text("저장된 파일을 읽을 수 없거나 더 새로운 앱 버전이 필요해요. 파일은 그대로 두었어요. 백업이 있으면 불러오고, 없으면 원본 파일을 보관한 뒤 새로 시작할 수 있어요.", "The file could not be read, or it needs a newer app. Your original file is unchanged. Import a backup, or keep a copy of the original before starting again."))
                 .font(GT.body(13)).foregroundStyle(GT.onFeltSecondary)
                 .lineSpacing(GT.Typography.explanationLineSpacing)

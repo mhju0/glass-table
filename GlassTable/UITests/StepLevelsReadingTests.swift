@@ -30,7 +30,7 @@ final class StepLevelsReadingTests: XCTestCase {
         for _ in 0..<8 where !entry.exists { app.swipeUp() }
         XCTAssertTrue(entry.exists)
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@",
-            ko ? "그중 내 뒤에" : "of them act after you")).firstMatch.exists)
+            ko ? "그중 내 뒤에" : "(marked In). How many act after you?")).firstMatch.exists)
         assertNoStepNames(app)
         attach(app, "\(language)-\(ax ? "AX5" : "large")-step3-position")
     }
@@ -69,7 +69,7 @@ final class StepLevelsReadingTests: XCTestCase {
     private func rangeRead(_ language: String, ax: Bool) {
         let ko = language == "ko"
         let app = open("u4-rangeRead.3", language, ax: ax)
-        assertStepLine(app, ko ? "3단계 · 콜만, 공개된 상대, 보기 넷" : "Step 3 · Calls only, stated opponent, four choices")
+        assertStepLine(app, ko ? "3단계 · 콜만, 공개된 상대, 보기 넷" : "Step 3 · Calls only, known opponent, four choices")
         let opponent = app.staticTexts["range-read-opponent"]
         XCTAssertTrue(opponent.exists)
         XCTAssertTrue(opponent.label.hasPrefix(ko ? "이 문제는" : "This exercise assumes"), opponent.label)

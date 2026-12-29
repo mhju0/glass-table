@@ -174,7 +174,7 @@ final class PairLessonFlowTests: XCTestCase {
         app.launch()
         openPairReviewFromLearn(app)
         XCTAssertEqual(element("follow-up-title", app).label, "원 페어 복습")
-        XCTAssertEqual(element("feedback", app).label, "틀렸어요")
+        XCTAssertEqual(element("feedback", app).label, "아쉬워요")
         XCTAssertTrue(button("done", app).isHittable)
         XCTAssertFalse(button("submit", app).exists)
         reveal(element("explanation", app), in: app)

@@ -156,7 +156,7 @@ struct FreeTableDecisionReviewTests {
     @Test func gameRecapHandlesTiedActionsAndNoDecisions() {
         let tied = QuickPlayRecapWords.headline(folds: 0, checks: 3, calls: 3, bets: 0, raises: 1,
                                                 language: .english)
-        #expect(tied.contains("were tied: check, call"))
+        #expect(tied.contains("Tied for most in this game's saved hands: check, call"))
         #expect(tied.contains("3 of 7 decisions each"))
         let zero = QuickPlayRecapWords.headline(folds: 0, checks: 0, calls: 0, bets: 0, raises: 0,
                                                 language: .english)

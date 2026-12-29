@@ -703,7 +703,7 @@ struct PlayTableGuideList: View {
                            "The highlighted seat acts next. Computers move one at a time, and the buttons open on your turn.")),
             ("arrow.up.arrow.down", language.text("버튼마다 드는 칩", "What each action costs"),
              language.text("폴드하면 칩을 더 내지 않아요. 콜은 버튼에 적힌 칩을 내고, 레이즈는 가격을 더 올려요.",
-                           "Folding costs no more chips. Calling pays the chips shown. Raising sets a higher price.")),
+                           "Folding adds no chips. Calling pays the chips shown. Raising sets a higher price.")),
             ("circle.fill", language.text("자리 옆 칩", "Chips beside a seat"),
              language.text("자리 옆 작은 칩과 숫자는 그 사람이 이번 베팅에서 이미 낸 칩이에요. 처음 두 사람은 카드를 받기 전에 1칩, 2칩(블라인드)을 내요.",
                            "The number by a seat is that player's bet this round. Two players post 1 and 2 chips (the blinds) before the cards.")),

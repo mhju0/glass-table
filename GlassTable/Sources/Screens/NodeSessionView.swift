@@ -693,8 +693,8 @@ struct NodeSessionView: View {
         let numbers = marks.enumerated().filter { $0.element == .wrong }.map { $0.offset + 1 }
         guard !numbers.isEmpty else { return nil }
         let list = numbers.map(String.init).joined(separator: ", ")
-        return language.text("놓친 문제: \(list). 설명을 다시 보고 새 카드로 풀어 봐요.",
-                             "You missed \(numbers.count == 1 ? "question" : "questions") \(list). Read the explanation again, then try new cards.")
+        return language.text("놓친 문제: \(list). 설명을 다시 읽고, 새 카드로 같은 연습을 한 번 더 해 봐요.",
+                             "You missed \(numbers.count == 1 ? "question" : "questions") \(list). Reread the explanation, then try new cards.")
     }
 
     private func summaryTitle(passed: Bool, passedBefore: Bool) -> String {

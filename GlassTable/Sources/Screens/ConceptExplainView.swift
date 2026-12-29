@@ -62,15 +62,15 @@ struct ConceptExplainView: View {
         switch concept {
         case .showdown:
             return language.text(
-                "내 카드가 A♠ K♦, 공용 카드가 K♣ 7♥ 7♦ 4♠ 2♣면 K 페어와 7 페어로 투 페어예요. 상대가 Q♠ Q♥면 Q 페어와 7 페어라서 내가 이겨요.",
-                "With A♠ K♦ and shared cards K♣ 7♥ 7♦ 4♠ 2♣, you have two pair, kings and sevens. An opponent with Q♠ Q♥ has queens and sevens, so you win.")
+                "내 카드가 A♠ K♦, 공용 카드가 K♣ 7♥ 7♦ 4♠ 2♣면 K와 7로 투 페어예요. 상대가 Q♠ Q♥면 Q와 7로 투 페어라서 내가 이겨요.",
+                "With A♠ K♦ and shared cards K♣ 7♥ 7♦ 4♠ 2♣, you make kings and sevens. Q♠ Q♥ makes queens and sevens, so you win.")
         case .potMath:
             return language.text(
                 "스몰 블라인드 1칩, 빅 블라인드 2칩이 있고 한 사람이 6칩을 내면 팟은 1 + 2 + 6 = 9칩이에요. 다음 사람이 포기해도 9칩 그대로예요.",
-                "The small blind posts 1 chip and the big blind 2. One player puts in 6, so the pot is 1 + 2 + 6 = 9 chips. If the next player folds, it stays 9.")
+                "The blinds are 1 and 2 chips. One player puts in 6, so the pot is 1 + 2 + 6 = 9 chips. If the next player folds, it's still 9.")
         case .position:
             return language.text(
-                "공용 카드 전에는 빅 블라인드가 마지막이에요. 공용 카드 뒤에는 딜러 왼쪽의 참여 중인 자리부터 행동해요.",
+                "공용 카드 전에는 빅 블라인드가 마지막에 행동해요. 공용 카드 뒤에는 딜러 왼쪽에서 아직 참여 중인 자리부터 행동해요.",
                 "Before shared cards, the big blind acts last. After them, the first active seat left of the dealer starts.")
         case .combos:
             return language.text(
@@ -79,7 +79,7 @@ struct ConceptExplainView: View {
         case .potOdds:
             return language.text(
                 "팟이 10칩이고 상대가 3칩을 걸면 콜은 3칩이에요. 콜한 뒤의 전체 팟은 10 + 3 + 3 = 16칩이라서 3 ÷ 16 = 약 19%예요.",
-                "The pot is 10 chips and the opponent bets 3, so the call is 3. The whole pot after your call is 10 + 3 + 3 = 16, so 3 ÷ 16 is about 19%.")
+                "The pot is 10 chips and the opponent bets 3, so a call costs 3. The pot after your call is 10 + 3 + 3 = 16, and 3 ÷ 16 is about 19%.")
         case .outs:
             return language.text(
                 "같은 무늬 네 장으로 플러시를 기다리면 그 무늬는 13 − 4 = 9장 남아요. 그중 상대에게 더 좋은 패를 만들어 주는 카드가 있으면 빼요.",
@@ -95,7 +95,7 @@ struct ConceptExplainView: View {
         case .callFold:
             return language.text(
                 "콜에 필요한 승률이 25%일 때, 이길 가능성이 35%면 콜하고 20%면 포기해요.",
-                "If the call needs 25% to break even, call with a 35% chance of winning and fold with 20%.")
+                "If the call needs 25%, call with a 35% chance of winning and fold with 20%.")
         case .rangeNotation:
             return language.text(
                 "AKs는 같은 무늬 4콤보, AKo는 다른 무늬 12콤보, KK는 6콤보예요. 99+는 99, TT, JJ, QQ, KK, AA를 모두 뜻해요.",
@@ -111,7 +111,7 @@ struct ConceptExplainView: View {
         case .hitFrequency:
             return language.text(
                 "상대 레인지가 AK와 QJ뿐이고 플랍이 K♠ 7♦ 2♣라면, AK 12콤보는 페어를 만들었고 QJ 16콤보는 못 만들었어요. 12 ÷ 28 = 약 43%예요.",
-                "Suppose the range is only AK and QJ and the flop is K♠ 7♦ 2♣. The 12 AK combos made a pair and the 16 QJ combos did not, so 12 ÷ 28 is about 43%.")
+                "Say the range is only AK and QJ and the flop is K♠ 7♦ 2♣. The 12 AK combos made a pair, the 16 QJ combos did not. 12 ÷ 28 is about 43%.")
         case .rangeAdvantage:
             return language.text(
                 "A가 가장 높은 보드는 먼저 올린 쪽에 유리해요. 그쪽에 A가 더 많거든요. 그래서 평균 승률이 50 대 50에서 한쪽으로 기울어요.",

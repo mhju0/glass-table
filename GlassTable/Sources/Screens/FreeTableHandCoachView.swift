@@ -45,8 +45,8 @@ struct FreeHandReviewHighlight: View {
         if step.verdict != .risky {
             if facts.requiredEquityPercent != nil { return FreeTableWords.breakEven(facts, language: language) }
             if step.action == .check {
-                return language.text("체크하면 칩을 더 내지 않고 상대에게 차례를 넘겨요.",
-                                     "Checking passes the turn without adding chips to the pot.")
+                return language.text("체크하면 칩을 내지 않고 상대에게 차례를 넘겨요.",
+                                     "A check passes the turn at no cost.")
             }
         }
         return FreeTableWords.chartAdvice(step.strength, recommendation: step.recommendation,
@@ -335,9 +335,9 @@ struct FreeTableHandCoachView: View {
         switch pressure.label {
         case "fold": return language.text("\(KO.topic(name)) 폴드했어요.", "\(name) folded.")
         case "check": return language.text("\(KO.topic(name)) 체크했어요. 강한 패라면 보통 벳했을 거예요.",
-                                           "\(name) checked. With a strong hand they would usually bet.")
+                                           "\(name) checked. A strong hand would usually bet.")
         case "call": return language.text("\(KO.topic(name)) \(pressure.chips)칩을 콜했어요. 계속할 만한 패라는 뜻이에요.",
-                                          "\(name) called \(pressure.chips). They have something worth continuing with.")
+                                          "\(name) called \(pressure.chips). They have a hand worth playing.")
         default:
             let amount = language.text("\(KO.topic(name)) \(pressure.chips)칩을 걸었어요.", "\(name) put in \(pressure.chips).")
             if hidden, street != .preflop { return amount }
@@ -431,8 +431,8 @@ struct FreeTableHandCoachView: View {
                 Text(FreeTableWords.net(net, language: language))
                     .font(GT.title(24).monospacedDigit())
                 if !isExample {
-                    Text(language.text("칩 결과와 초보자 차트의 평가는 달라요. 이 차트는 몇 가지 단순한 규칙이며, 최적의 선택을 계산한 것은 아니에요.",
-                                   "Chips won and the chart's rating are separate things. The chart is a few simple rules, not a calculation of the best play."))
+                    Text(language.text("칩 결과와 초보자 차트의 평가는 달라요. 이 차트는 단순한 규칙 몇 가지일 뿐, 최적의 선택은 아니에요.",
+                                   "Chips won and the chart's rating are separate. The chart is a few simple rules, not the best play."))
                         .font(GT.body(14)).foregroundStyle(GT.inkSecondary)
                 }
             }
@@ -454,8 +454,8 @@ struct FreeTableHandCoachView: View {
             let reveals = isExample ? [] : PracticeHandCoach.reveals(for: table)
             if shown.isEmpty {
                 section(language.text("상대 카드", "Their cards")) {
-                    Text(language.text("쇼다운까지 가지 않아서 상대 카드는 공개되지 않았어요.",
-                                       "The hand ended before a showdown, so their cards stayed hidden."))
+                    Text(language.text("쇼다운이 없어서 상대 카드는 공개되지 않았어요.",
+                                       "No showdown, so their cards stayed hidden."))
                         .font(GT.body(15))
                 }
             }

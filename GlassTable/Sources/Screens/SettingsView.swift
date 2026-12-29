@@ -751,7 +751,7 @@ private struct OpenSourceLicenseView: View {
         guard let url = Bundle.main.url(forResource: name, withExtension: "txt"),
               let text = try? String(contentsOf: url, encoding: .utf8) else {
             return language.text("라이선스 문서를 열 수 없어요. 설정의 피드백으로 알려주세요.",
-                                 "The license file could not be opened. Please report this through Feedback in Settings.")
+                                 "The license file couldn't be opened. Please report it with Feedback in Settings.")
         }
         return text
     }

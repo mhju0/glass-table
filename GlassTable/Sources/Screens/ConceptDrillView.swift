@@ -913,7 +913,7 @@ private struct ShowdownDrill: View {
                 }
             } else {
                 VStack(alignment: .leading, spacing: 10) {
-                    Text(language.text("가장 좋은 다섯 장으로 누가 이길까요?", "Who wins with their best five cards?"))
+                    Text(language.text("가장 좋은 다섯 장으로 누가 이길까요?", "Whose best five cards win?"))
                         .font(GT.title(GT.Typography.questionSize)).foregroundStyle(GT.ink)
                     ForEach(Array(["내가 이김", "상대가 이김", "무승부"].enumerated()), id: \.offset) { i, label in
                         GTChoiceButton(title: language == .korean ? label
@@ -1341,12 +1341,12 @@ private struct PositionDrill: View {
         switch spot.question {
         case let .behind(p, preflop):
             return language.text(
-                "내 자리: \(LessonSeatIdentity.label(p, language: language)). \(preflop ? "프리플랍" : "플랍 이후")에 내 뒤에 몇 명이 남았나요?",
-                "Your seat: \(LessonSeatIdentity.label(p, language: language)). How many players act after you \(preflop ? "before the flop" : "after the flop")?")
+                "내 자리: \(LessonSeatIdentity.label(p, language: language))\n\(preflop ? "프리플랍" : "플랍 이후")에 내 뒤에 몇 명이 남았나요?",
+                "Your seat: \(LessonSeatIdentity.label(p, language: language))\nHow many act after you \(preflop ? "preflop" : "on the flop")?")
         case let .behindInHand(p, stillIn):
             return language.text(
-                "내 자리: \(LessonSeatIdentity.label(p, language: language)). 플랍 이후 \(stillIn.count)명이 더 남았어요(참여 표시). 그중 내 뒤에 행동하는 사람은 몇 명인가요?",
-                "Your seat: \(LessonSeatIdentity.label(p, language: language)). After the flop, \(stillIn.count) other \(stillIn.count == 1 ? "player is" : "players are") still in (marked In). How many of them act after you?")
+                "내 자리: \(LessonSeatIdentity.label(p, language: language))\n플랍 이후 \(stillIn.count)명이 더 남았어요(참여 표시). 그중 내 뒤에 행동하는 사람은 몇 명인가요?",
+                "Your seat: \(LessonSeatIdentity.label(p, language: language))\nAfter the flop, \(stillIn.count) \(stillIn.count == 1 ? "other is" : "others are") still in (marked In). How many act after you?")
         case let .whichIsLater(a, b):
             return language.text("플랍 이후, A와 B 중 어느 자리가 더 늦게 행동하나요?", "After the flop, which seat acts later: A or B?")
                 + "\n" + LessonSeatIdentity.label(a, marker: "A", language: language)
@@ -1432,10 +1432,10 @@ private struct EquitySenseDrill: View {
             } else {
                 VStack(alignment: .leading, spacing: 12) {
                     Text(language.text("끝까지 가면 팟을 평균 몇 % 가져올까요?",
-                                       "What's your average share of the pot?"))
+                                       "What % of the pot is yours on average?"))
                         .font(GT.title(GT.Typography.questionSize)).foregroundStyle(GT.ink)
                     Text(language.text("이기면 100%, 둘이 비기면 50%, 지면 0%로 쳐요.",
-                                       "Count a win as 100%, a two-way tie as 50%, a loss as 0%."))
+                                       "A win is 100%, a two-way tie 50%, a loss 0%."))
                         .font(GT.body(14)).foregroundStyle(GT.inkSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                     if simple {
@@ -1524,7 +1524,7 @@ private struct EVCallDrill: View {
                 VStack(alignment: .leading, spacing: 12) {
                     Text(simple && level < .sharp
                         ? language.text("이 콜을 여러 번 하면 평균 몇 bb를 얻거나 잃을까요? 가장 가까운 값을 골라요. (EV)",
-                                        "Over many tries, what does this call average in bb? Pick the closest. (EV)")
+                                        "How many bb does this call average? Pick the closest. (EV)")
                         : language.text("이 콜의 EV는 몇 bb인가요?",
                                         "What is this call's EV in bb?"))
                         .font(GT.title(GT.Typography.questionSize)).foregroundStyle(GT.ink)
@@ -1606,12 +1606,12 @@ private struct CountDrill: View {
                 VStack(alignment: .leading, spacing: 12) {
                     Text(kind == .outs
                         ? language.text("내가 이기는 리버 카드는 몇 장인가요?",
-                                        "How many river cards make you win?")
+                                        "How many river cards win for you?")
                         : simple
                         ? language.text("상대가 이 패를 들 수 있는 두 장 조합(콤보)은 몇 가지인가요?",
                                         "How many exact two-card combos of this hand can they hold?")
-                        : language.text("상대가 들 수 있는 이 패의 콤보는 몇 개인가요?",
-                                        "How many of these combos can they hold?"))
+                        : language.text("상대가 들 수 있는 콤보는 몇 개인가요?",
+                                        "How many combos can they hold?"))
                         .font(GT.title(GT.Typography.questionSize)).foregroundStyle(GT.ink)
                         .fixedSize(horizontal: false, vertical: true)
                     // The third step types the count (owner default 2).
@@ -1703,7 +1703,7 @@ private struct PercentDrill: View {
                     .foregroundStyle(GT.onFeltSecondary)
                 if spot.callers > 0 {
                     Text(language.text("다른 한 명이 먼저 \(spot.bet)\(unit) 콜했어요",
-                                       "Another player has already called \(spot.bet)\(unit)"))
+                                       "Another player called \(spot.bet)\(unit) first"))
                         .font(GT.title(18)).foregroundStyle(GT.onFeltSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("potodds-earlier-call")
@@ -1738,11 +1738,11 @@ private struct PercentDrill: View {
                 VStack(alignment: .leading, spacing: 12) {
                     Text(isMDF
                         ? language.text("이 벳에 최소 몇 %는 방어해야 하나요?",
-                                        "At least how much should you defend?")
+                                        "What's the minimum % to defend?")
                         : simple
                         ? language.text("이 콜이 손해가 아니려면 얼마나 자주 이겨야 할까요?",
                                         "How often must you win for this call to break even?")
-                        : language.text("콜하려면 최소 몇 %의 에퀴티가 필요한가요?",
+                        : language.text("콜에 필요한 최소 에퀴티는 몇 %인가요?",
                                         "What equity does this call need?"))
                         .font(GT.title(GT.Typography.questionSize)).foregroundStyle(GT.ink)
                         .fixedSize(horizontal: false, vertical: true)
@@ -1899,7 +1899,7 @@ private struct RangeNotationDrill: View {
                 VStack(alignment: .leading, spacing: 12) {
                     Text(simple
                         ? language.text("이 표기에 들어가는 두 장 조합(콤보)은 모두 몇 가지인가요?",
-                                        "How many exact two-card hands (combos) does this shorthand cover?")
+                                        "How many two-card combos does this shorthand cover?")
                         : language.text("이 레인지는 몇 콤보인가요?",
                                         "How many combos is this range?"))
                         .font(GT.title(GT.Typography.questionSize)).foregroundStyle(GT.ink)
@@ -1995,8 +1995,8 @@ private struct RFIDrill: View {
                 firstSeatQuestion
             } else {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text(language.text("내 자리: \(LessonSeatIdentity.label(spot.seat, language: language)). 이 패로 먼저 올릴까요?",
-                                       "Your seat: \(LessonSeatIdentity.label(spot.seat, language: language)). Raise first with this hand?"))
+                    Text(language.text("내 자리: \(LessonSeatIdentity.label(spot.seat, language: language))\n이 패로 먼저 올릴까요?",
+                                       "Your seat: \(LessonSeatIdentity.label(spot.seat, language: language))\nRaise first with this hand?"))
                         .fixedSize(horizontal: false, vertical: true)
                         .font(GT.title(GT.Typography.questionSize)).foregroundStyle(GT.ink)
                     HStack(spacing: 10) {
@@ -2015,7 +2015,7 @@ private struct RFIDrill: View {
     private var firstSeatQuestion: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(language.text("이 패는 어느 자리부터 먼저 올리나요?",
-                               "Which is the earliest seat to raise this hand?"))
+                               "What's the first seat to raise this?"))
                 .fixedSize(horizontal: false, vertical: true)
                 .font(GT.title(GT.Typography.questionSize)).foregroundStyle(GT.ink)
             // Two by two, stacked at accessibility sizes so every seat name fits.
@@ -2073,14 +2073,14 @@ private struct RFIDrill: View {
         case .late:
             name = language.text("뒷자리에서 들어가는 패", "Late seats only")
             detail = opens
-                ? language.text("차트는 일부 자리에서만 이 패로 올려요. \(seat)에서는 올려요.",
-                                "The chart raises first with this hand from some seats only. From \(seat) it raises.")
-                : language.text("차트는 일부 자리에서만 이 패로 올려요. \(seat)에서는 접어요.",
-                                "The chart raises first with this hand from some seats only. From \(seat) it folds.")
+                ? language.text("자리에 따라 달라요. \(seat)에서는 올려요.",
+                                "It depends on the seat. \(seat): raise.")
+                : language.text("자리에 따라 달라요. \(seat)에서는 접어요.",
+                                "It depends on the seat. \(seat): fold.")
         case .fold:
             name = language.text("접는 패", "Fold")
             detail = language.text("차트는 어느 자리에서도 이 패로 먼저 올리지 않아요.",
-                                   "The chart does not raise first with this hand from any seat.")
+                                   "No seat raises first with this hand.")
         }
         return VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 8) {
@@ -2247,7 +2247,7 @@ private struct RangeReadDrill: View {
                 }.accessibilityIdentifier("range-estimate-choice-\(option)")
             }
             if isCall {
-                Text(language.text("레이즈할 가장 강한 패를 뺀 콜 범위예요.", "Calling ranges, without the strongest raising hands."))
+                Text(language.text("레이즈할 가장 강한 패를 뺀 콜 범위예요.", "Calling ranges. The strongest hands raise."))
                     .font(GT.body(14)).foregroundStyle(GT.inkSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -3026,11 +3026,11 @@ private struct ActionReadDrill: View {
                     Text(simple
                         ? (spot.action == .bet
                             ? language.text("벳은 무엇을 말해 줄까요? 벳한 상대는 페어 이상을 얼마나 자주 들고 있을까요?",
-                                            "What does a bet tell you? After betting, how often do they have a pair or better?")
-                            : language.text("체크는 무엇을 말해 줄까요? 체크한 뒤 상대가 페어 이상을 들고 있을 때는 얼마나 될까요?",
-                                            "What does a check tell you? After checking, how often do they have a pair or better?"))
+                                            "What does a bet tell you? How often is it a pair or better?")
+                            : language.text("체크는 무엇을 말해 줄까요? 체크한 상대는 페어 이상을 얼마나 자주 들고 있을까요?",
+                                            "What does a check tell you? How often is it a pair or better?"))
                         : language.text("\(KO.subject(spot.action.rawValue)) 남긴 레인지의 몇 %가 페어 이상일까요?",
-                                        "What % of the rest have a pair or better?"))
+                                        "What % of the rest is a pair or better?"))
                         .font(GT.title(GT.Typography.questionSize)).foregroundStyle(GT.ink)
                         .fixedSize(horizontal: false, vertical: true)
                     // Steps of ten keep every answer within the on-target band of some

@@ -120,7 +120,7 @@ struct CourseReviewView: View {
                                     id: "course-review-spaced-mastery", prominent: true) { open(.spacedMastery) }
                     } else if model.state.hasUpcomingMasteryReview {
                         prose(language.text("새 문제 복습은 레슨 다음 날 열려요.",
-                                            "Fresh review opens the day after the lesson."))
+                                            "Fresh review opens the next day."))
                             .accessibilityIdentifier("course-review-spaced-upcoming")
                     }
                     if !missed.isEmpty {
@@ -160,8 +160,8 @@ struct CourseReviewView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("course-review-empty")
-            prose(language.text("레슨을 마치면\n복습할 수 있어요.",
-                                "Finish a lesson to practice with new cards."))
+            prose(language.text("레슨을 마치면\n새 카드로 복습할 수 있어요.",
+                                "Finish a lesson\nto review it with new cards."))
             PrimaryCTAButton(title: language.text("첫 레슨 시작", "Start the first lesson"), action: onStartLesson)
                 .disabled(model.saveError != nil)
                 .accessibilityIdentifier("course-review-start-lesson")

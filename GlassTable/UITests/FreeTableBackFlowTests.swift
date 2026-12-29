@@ -321,7 +321,7 @@ final class FreeTableBackFlowTests: XCTestCase {
             XCTFail("No decision rows in settled review: \(app.debugDescription)"); return
         }
         reveal(last, app: app, scroll: app.scrollViews["free-info-content"], windowBottomInset: 28)
-        let ready = expectation(for: NSPredicate(format: "label CONTAINS %@ AND NOT label CONTAINS %@", "With revealed cards", "…"), evaluatedWith: last)
+        let ready = expectation(for: NSPredicate(format: "label CONTAINS %@ AND NOT label CONTAINS %@", "Your share vs. shown cards", "…"), evaluatedWith: last)
         wait(for: [ready], timeout: 20)
         print("review scroll viewport=\(app.scrollViews["free-info-content"].frame), dock=\(app.descendants(matching: .any)["free-dock"].frame)")
         reveal(first, app: app, scroll: app.scrollViews["free-info-content"], windowBottomInset: 28)

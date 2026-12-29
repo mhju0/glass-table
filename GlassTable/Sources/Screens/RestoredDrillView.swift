@@ -343,7 +343,7 @@ private struct RestoredDrillContextView: View {
                     .font(GT.body(15)).foregroundStyle(GT.onFelt)
             case let .whichIsLater(a, b):
                 LessonSeatLoop(markers: [a: "A", b: "B"], postflop: true)
-                Text(language.text("플랍 이후, A와 B 중 어느 자리가 더 늦게 행동하나요?", "After the flop, which seat acts later: A or B?"))
+                Text(language.text("플랍 이후 A와 B 중 누가 더 늦게 행동하나요?", "After the flop, which seat acts later: A or B?"))
                     .font(GT.body(15)).foregroundStyle(GT.onFelt)
                 Text(LessonSeatIdentity.label(a, marker: "A", language: language))
                     .font(GT.body(15)).foregroundStyle(GT.onFelt)

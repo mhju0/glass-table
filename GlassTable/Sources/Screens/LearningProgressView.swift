@@ -27,8 +27,8 @@ struct NextStepCopy {
         case .resumeOpening:
             let explored = state.pendingFirstLesson?.exploredCount ?? 0
             return .init(title: language.text("시작 안내 이어서 보기", "Continue the getting started guide"),
-                         detail: language.text("예시 \(explored)/5개를 살펴봤어요. 저장한 카드에서 이어가요.",
-                                               "\(explored)/5 examples explored. Resume with your saved cards."),
+                         detail: language.text("예시 \(explored)/5개를 봤어요. 저장한 카드에서 이어가요.",
+                                               "\(explored)/5 examples done. Your cards are saved."),
                          action: language.text("이어서", "Continue"), id: "learn-resume-opening")
         case .resumeCourseReview(let scope):
             return .init(title: language.text("복습 이어서 풀기", "Resume your review"),
@@ -68,7 +68,7 @@ struct NextStepCopy {
                          id: "learn-next-lesson")
         case .courseComplete:
             return .init(title: language.text("플레이로 이동", "Go to Play"),
-                         detail: language.text("추천 과정을 마쳤어요. 배운 것을 테이블에서 써 봐요.",
+                         detail: language.text("추천 과정을 마쳤어요. 이제 테이블에서 써 봐요.",
                                                "You finished the course. Use it at the table."),
                          action: language.text("플레이", "Play"), id: "learn-next-play")
         }
@@ -266,8 +266,8 @@ struct LearningProgressView: View {
             if showsAnswers {
                 ledger(evidence)
                 pilot(evidence)
-                Text(language.text("칩과 테이블 결과는 여기에 세지 않아요. 정확한 답만 맞은 답으로 세요.",
-                                   "Chips and table results are not counted here. Only exact answers count as right."))
+                Text(language.text("칩과 테이블 결과는 세지 않아요. 정확한 답만 맞은 답으로 세요.",
+                                   "Table results don't count. Only exact answers do."))
                     .font(GT.body(12)).foregroundStyle(GT.onFeltMuted)
                     .fixedSize(horizontal: false, vertical: true)
             }

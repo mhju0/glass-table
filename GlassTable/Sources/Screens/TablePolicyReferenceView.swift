@@ -21,7 +21,7 @@ struct TablePolicyReferenceView: View {
                         .accessibilityAddTraits(.isHeader)
                     rangeSummary
                     policySection(title: language.text("포스트플랍 기본 · 상대가 먼저 행동할 때",
-                                                       "After the first betting round · opponent acts first")) { bucket in
+                                                       "Postflop basics · opponent acts first")) { bucket in
                         hand.policy.opens(with: bucket)
                             ? language.text("벳 · 팟의 \(pctText(hand.policy.betFraction * 100))%",
                                             "Bet · \(pctText(hand.policy.betFraction * 100))% of pot")

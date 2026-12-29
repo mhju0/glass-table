@@ -144,7 +144,7 @@ final class ChartFirstUseFlowTests: XCTestCase {
         let chart = app.buttons["table-chart"]
         XCTAssertTrue(chart.waitForExistence(timeout: 15))
         chart.tap()
-        let text = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "The diagonal from AA to 22")).firstMatch
+        let text = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "the diagonal from AA to 22")).firstMatch
         XCTAssertTrue(text.waitForExistence(timeout: 5))
         app.buttons["table-chart-reading-guide"].tap()
         XCTAssertFalse(text.exists)
@@ -158,11 +158,11 @@ final class ChartFirstUseFlowTests: XCTestCase {
         for korean in [false, true] {
             let app = launch(concept: "equitySense", korean: korean, ax: korean)
             let question = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@",
-                korean ? "팟을 평균 몇 % 가져올까요" : "average share of the pot")).firstMatch
+                korean ? "팟을 평균 몇 % 가져올까요" : "of the pot is yours on average")).firstMatch
             XCTAssertTrue(question.waitForExistence(timeout: 15))
             reach(question, app: app)
             XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@",
-                korean ? "둘이 비기면 50%" : "a two-way tie as 50%")).firstMatch.exists)
+                korean ? "둘이 비기면 50%" : "a two-way tie 50%")).firstMatch.exists)
             app.terminate()
         }
     }

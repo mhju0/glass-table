@@ -25,7 +25,7 @@ final class FreeDockFlowTests: XCTestCase {
         let raise = app.buttons["free-raise"]
         XCTAssertEqual(fold.label, "Fold, Give up")
         XCTAssertEqual(call.label, "Call, Match the bet, 2")
-        XCTAssertEqual(raise.label, "Raise, Increase")
+        XCTAssertEqual(raise.label, "Raise, Bet more")
         XCTAssertEqual(fold.frame.height, 87, accuracy: 0.5)
         XCTAssertEqual(call.frame.height, 87, accuracy: 0.5)
         XCTAssertEqual(raise.frame.height, 87, accuracy: 0.5)

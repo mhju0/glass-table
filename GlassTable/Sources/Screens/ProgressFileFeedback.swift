@@ -54,7 +54,7 @@ struct ProgressFileFailure: Identifiable {
         englishMessage: "The file could not be read. Check access to it and try again.")
     static let export = Self(
         message: "백업 파일을 저장하지 못했어요. 저장 공간과 저장 위치를 확인한 뒤 다시 시도해 주세요.",
-        englishMessage: "The backup could not be saved. Check storage space and the destination, then retry.")
+        englishMessage: "The backup wasn't saved. Check storage space and the location, then retry.")
     static let reset = Self(
         message: "기존 기록을 보관하거나 새 기록을 저장하지 못해 초기화하지 않았어요. 저장 공간을 확인한 뒤 다시 시도해 주세요.",
         englishMessage: "Nothing was reset: the old record couldn't be kept or the new one saved. Check storage space and retry.")
@@ -68,7 +68,7 @@ struct ProgressFileFailure: Identifiable {
     static func importing(_ error: Error) -> Self {
         if case .staleImport = error as? ProgressCommandError {
             return Self(message: "백업을 확인하는 동안 기록이 바뀌었어요. 현재 기록은 그대로 두었어요. 파일을 다시 선택해 주세요.",
-                        englishMessage: "Progress changed while the backup was being checked. Nothing was replaced. Select the file again.")
+                        englishMessage: "Progress changed during the backup check. Nothing was replaced. Select the file again.")
         }
         switch error as? StoreError {
         case .notDecodable:
@@ -76,13 +76,13 @@ struct ProgressFileFailure: Identifiable {
                         englishMessage: "Choose a JSON file exported by Glass Table. Your current progress has not changed.")
         case .unsupportedSchemaVersion:
             return Self(message: "더 새로운 버전에서 만든 백업이에요. 앱을 업데이트한 뒤 다시 불러와 주세요. 현재 기록은 바뀌지 않았어요.",
-                        englishMessage: "This backup comes from a newer app version. Update the app before importing it. Your current progress has not changed.")
+                        englishMessage: "This backup is from a newer version. Update the app, then try again. Nothing changed.")
         case .invalidProgress:
             return Self(message: "백업 안의 기록 값이 올바르지 않아요. 다른 백업을 선택해 주세요. 현재 기록은 바뀌지 않았어요.",
-                        englishMessage: "The backup contains invalid progress values. Choose another backup. Your current progress has not changed.")
+                        englishMessage: "The backup has invalid values. Choose another one. Your progress has not changed.")
         case let .fileTooLarge(maximumBytes):
-            return Self(message: "백업 파일이 너무 커요. Glass Table 백업은 \(maximumBytes / 1_048_576)MB 이하여야 해요. 현재 기록은 바뀌지 않았어요.",
-                        englishMessage: "The backup exceeds \(maximumBytes / 1_048_576) MB. Your current progress has not changed.")
+            return Self(message: "백업 파일이 너무 커요. \(maximumBytes / 1_048_576)MB 이하만 불러올 수 있어요. 현재 기록은 바뀌지 않았어요.",
+                        englishMessage: "The backup is over \(maximumBytes / 1_048_576) MB, too large to import. Your progress has not changed.")
         case nil:
             return Self(message: "백업을 저장하지 못해 기록을 바꾸지 않았어요. 저장 공간을 확인한 뒤 다시 시도해 주세요.",
                         englishMessage: "The backup didn't save, so nothing was replaced. Check storage and try again.")

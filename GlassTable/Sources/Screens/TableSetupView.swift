@@ -87,9 +87,9 @@ struct TableSetupView: View {
                         }
                         Text(quick
                              ? language.text("각자 \(Self.quickStack)칩 · \(Self.quickHands)핸드까지 · 칩을 모두 잃으면 탈락 · 블라인드 1칩\u{2060}/\u{2060}2칩",
-                                             "\(Self.quickStack) chips each · up to \(Self.quickHands) hands · zero chips means out · blinds 1 and 2 chips")
-                             : language.text("각자 100칩 · 그만할 때까지 계속해요 · 블라인드 1칩\u{2060}/\u{2060}2칩",
-                                             "100 chips each · until you stop · blinds 1 and 2 chips"))
+                                             "\(Self.quickStack) chips each · up to \(Self.quickHands) hands · zero chips means out · blinds 1 and 2")
+                             : language.text("각자 100칩 · 그만할 때까지 · 블라인드 1칩\u{2060}/\u{2060}2칩",
+                                             "100 chips each · until you stop · blinds 1 and 2"))
                             .font(GT.body(14)).foregroundStyle(GT.inkSecondary)
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityIdentifier("game-length-detail")
@@ -102,7 +102,7 @@ struct TableSetupView: View {
                     Button { showGuide = true } label: {
                         TapCardLabel(title: language.text("스타일 자세히 보기", "About the styles"),
                                      detail: language.text("스타일은 실력이 아니라 들어오고 올리는 습관이에요.",
-                                                           "A style is how often it plays and raises, not a skill level."))
+                                                           "A style is a habit of playing and raising, not skill."))
                     }
                     .buttonStyle(GTPress())
                     .accessibilityIdentifier("style-guide")
@@ -212,8 +212,8 @@ struct StyleGuideView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     Text(language.text("스타일 자세히 보기", "About the styles")).font(GT.title(28))
-                    Text(language.text("실력 순서는 아니에요. 들어오는 패와 올리는 습관이 달라요.",
-                                       "These aren't skill levels. Each differs in which hands it plays and how often it raises."))
+                    Text(language.text("실력 순서가 아니라, 들어오고 올리는 습관의 차이예요.",
+                                       "Not skill levels. Each plays and raises differently."))
                         .font(GT.body(14)).foregroundStyle(GT.inkSecondary)
                     // The default style has no published chart, so it has no detail page.
                     VStack(alignment: .leading, spacing: 5) {

@@ -174,13 +174,13 @@ struct RecordsView: View {
                     let prior = earlier.eligibleCorrectSeconds / Double(earlier.eligibleCorrectCount)
                     Text(language.text(
                         "목표 안에 든 답의 평균 시간: 최근 \(String(format: "%.1f", current))초 · 이전 \(String(format: "%.1f", prior))초",
-                        "Average time on on-target answers: \(String(format: "%.1f", current))s recently · \(String(format: "%.1f", prior))s before"))
+                        "On-target answer time: \(String(format: "%.1f", current))s recently · \(String(format: "%.1f", prior))s before"))
                         .font(GT.semibold(13)).foregroundStyle(GT.ink)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Text(language.text(
                     "속도는 도움 없이, 중간에 끊기지 않고 목표 안에 든 답만 재요. 답과 날짜가 충분히 쌓인 같은 유형끼리만 비교해요.",
-                    "Timing counts only on-target answers with no help or breaks. It compares one format after enough answers and days."))
+                    "Timing uses on-target answers without help or breaks. Only the same format is compared, over time."))
                     .font(GT.body(12)).foregroundStyle(GT.inkMuted)
                     .fixedSize(horizontal: false, vertical: true)
             } else {
@@ -414,7 +414,7 @@ struct RecordsView: View {
                     .fixedSize(horizontal: false, vertical: true)
                 }
                 Text(language.text("이 값은 공개된 체크다운 가정으로 채점한 연습 기록이에요.",
-                                   "This practice result uses the app's disclosed checkdown assumption."))
+                                   "Graded with the app's checkdown assumption."))
                     .font(GT.body(13)).foregroundStyle(GT.inkSecondary)
                     .lineSpacing(GT.Typography.explanationLineSpacing)
                     .fixedSize(horizontal: false, vertical: true)
@@ -427,7 +427,7 @@ struct RecordsView: View {
 
     private func calibrationDescription(count: Int) -> String {
         language.text("최근 저장된 구간 답변 \(count)개의 결과예요. 표본이 적을 때는 이 수치만으로 실력을 판단하지 않아요.",
-                      "This uses \(count) recent saved interval answers. A small sample cannot establish skill on its own.")
+                      "From your last \(count) saved interval answers. A small sample can't prove skill on its own.")
     }
 
     private var emptyState: some View {

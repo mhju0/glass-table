@@ -8,7 +8,7 @@ struct CombinationExampleView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(language.text("카드가 다르면 다른 조합이에요", "Different cards, different combinations"))
+            Text(language.text("카드가 다르면 다른 조합이에요", "Different cards, different combos"))
                 .font(GT.title(18)).foregroundStyle(GT.ink)
                 .fixedSize(horizontal: false, vertical: true)
             pair(examples[0])

@@ -19,7 +19,7 @@ struct FreePlayQuestReviewNotice: ViewModifier {
             Button(language.text("취소", "Cancel"), role: .cancel) {}
         } message: {
             Text(language.text("돌아보기를 열면 이 핸드의 퀘스트는 건너뛰어요.",
-                               "Opening review skips the quest for this hand."))
+                               "Opening review skips this hand's quest."))
         }
     }
 }
@@ -72,12 +72,12 @@ struct FreePlayQuestSheet: View {
                             }
                         }
                     } else {
-                        Text(language.text("쇼다운까지 간 핸드에서 내 패의 족보를 골라 보세요.",
-                                           "After you reach a showdown, name the best hand you made.")).font(GT.body(16))
+                        Text(language.text("쇼다운까지 간 핸드에서 내 족보를 골라 보세요.",
+                                           "After a showdown, name your best hand.")).font(GT.body(16))
                     }
                 } else {
                     Text(language.text("쇼다운에서 내 패의 족보를 두 번 맞혀 보세요. 핸드의 승패는 상관없어요.",
-                                       "Name your best hand at two showdowns. Your answer counts whether you win or lose."))
+                                       "Name your best hand at two showdowns. Winning or losing doesn't matter."))
                         .font(GT.body(16))
                     Text(language.text("평소처럼 플레이하세요. 돌아보기에서 정답을 먼저 본 핸드는 건너뛰어요.",
                                        "Play each hand as usual. If you review a hand first, the quest skips that hand."))
@@ -210,7 +210,7 @@ struct FreePlayReviewSheet: View {
                         cards: bestFiveCards(cards))])
                 } else {
                     Text(language.text("쇼다운에서 비교할 카드가 없어요.",
-                                       "There were no showdown cards to compare.")).font(GT.body(16))
+                                       "No showdown cards to compare.")).font(GT.body(16))
                 }
             }
             .foregroundStyle(GT.ink)

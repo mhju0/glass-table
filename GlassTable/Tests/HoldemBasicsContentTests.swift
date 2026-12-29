@@ -77,7 +77,7 @@ final class HoldemBasicsContentTests: XCTestCase {
     func testCheckAnswerNamesTheWinnerInLowercase() {
         XCTAssertEqual(HoldemBasics.checkFlush.name(in: .english), "Flush")
         XCTAssertEqual(HoldemBasics.answerText(winner: HoldemBasics.checkFlush, in: .english),
-                       "The flush wins. Compare the hand types first; when they match, compare the combination's ranks. Suits have no ranking.")
+                       "The flush wins. Compare the hand types first; if they match, compare the ranks. Suits don't rank.")
         XCTAssertEqual(HoldemBasics.answerText(winner: HoldemBasics.checkFlush, in: .korean),
                        "플러시 쪽이 이겨요. 먼저 족보를 비교하고, 같은 족보라면 조합을 만든 숫자부터 비교해요. 무늬에는 우열이 없어요.")
         XCTAssertEqual(HoldemBasics.ladder.map { $0.sentenceName(in: .english) },

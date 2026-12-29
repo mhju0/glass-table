@@ -104,9 +104,9 @@ final class GradedLearningFlowTests: XCTestCase {
         XCTAssertFalse(app.descendants(matching: .any)["defend-selected-evidence"].exists)
         let guide = app.buttons["table-chart-reading-guide"]
         XCTAssertTrue(guide.exists)
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "The diagonal from AA to 22")).firstMatch.exists)
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "the diagonal from AA to 22")).firstMatch.exists)
         guide.tap()
-        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "The diagonal from AA to 22")).firstMatch.exists)
+        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "the diagonal from AA to 22")).firstMatch.exists)
         XCTAssertFalse(app.descendants(matching: .any)["defend-selected-evidence"].exists)
         app.buttons["Close"].tap()
         XCTAssertTrue(app.buttons["table-fold"].exists)
@@ -183,7 +183,7 @@ final class GradedLearningFlowTests: XCTestCase {
 
     func testChartGuideOpensOnlyTheFirstTime() {
         let app = launch()
-        let guideText = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "The diagonal from AA to 22")).firstMatch
+        let guideText = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "the diagonal from AA to 22")).firstMatch
         app.buttons["table-chart"].tap()
         XCTAssertTrue(guideText.waitForExistence(timeout: 5), "The first chart opens with its reading guide")
         app.buttons["Close"].tap()

@@ -760,11 +760,11 @@ struct FirstLessonView: View {
                     (language.text("폴드", "Fold"),
                      language.text("카드를 내려놓고 이번 판을 포기해요.", "Give up your cards and this hand.")),
                     (language.text("체크", "Check"),
-                     language.text("아무도 걸지 않았으면, 칩을 내지 않고 넘겨요.", "If no one has bet, pass without adding chips.")),
+                     language.text("아무도 걸지 않았으면 칩 없이 넘겨요.", "If no one has bet, pass for free.")),
                     (language.text("콜", "Call"),
                      language.text("앞사람이 건 만큼 똑같이 내요.", "Match the chips someone has bet.")),
                     (language.text("벳 · 레이즈", "Bet · Raise"),
-                     language.text("먼저 걸거나, 이미 건 금액을 올려요.", "Put chips in first, or raise a bet already made.")),
+                     language.text("먼저 걸거나, 이미 건 금액을 올려요.", "Bet first, or raise someone's bet.")),
                 ]
                 ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
                     actionRow(row.0, row.1)
@@ -804,7 +804,7 @@ struct FirstLessonView: View {
         VStack(alignment: .leading, spacing: GT.Space.section) {
             intro(language.text("카드가 나올 때마다 베팅해요", "A round of betting after each deal"),
                   language.text("공용 카드 5장은 세 번에 나눠 펼쳐요. 펼칠 때마다 한 바퀴씩 베팅하고, 폴드하지 않은 사람만 다음으로 가요.",
-                                "The five shared cards arrive in three steps. Each step gets a round of betting, and only players who haven't folded go on."))
+                                "Five shared cards come in three steps, with a round of betting at each. Fold and you're out."))
             VStack(spacing: 0) {
                 let board = HoldemBasics.board
                 let streets: [(String, String, [Card])] = [
@@ -890,7 +890,7 @@ struct FirstLessonView: View {
                 Text(language.text("테두리가 있는 5장만 이 패에 들어가요. 흐린 2장은 이번에 쓰지 않아요.",
                                    "Only the five outlined cards make this hand. The two faded cards don't play."))
                 Text(language.text("내 카드는 2장, 1장, 또는 하나도 안 써도 돼요.",
-                                   "You can use both of your cards, one or none."))
+                                   "Use both of your cards, one or none."))
                 Text(language.text("두 사람의 가장 좋은 5장이 같으면 팟을 나눠요.",
                                    "If both best fives are equal, the pot is split."))
                     .accessibilityIdentifier("firstLesson.splitPot")
@@ -991,14 +991,14 @@ struct FirstLessonView: View {
             return language.text("이길 것 같은 패를 눌러 고르세요.", "Tap the hand you think wins.")
         }
         return language.text("내 카드 2장과 공용 카드 5장, 7장 중 가장 좋은 5장으로 겨뤄요. 이길 것 같은 패를 눌러 고르세요.",
-                             "Your two cards plus the five shared cards make seven, and the best five count. Tap the hand you think wins.")
+                             "From your two cards and the five shared, the best five count. Tap the hand you think wins.")
     }
 
     private var comparisonRuleText: String {
         switch comparisonRule {
         case .pairOverHighCard:
             let first = language.text("숫자나 글자가 같은 두 장이 페어예요.",
-                                      "Two matching numbers or letters make a pair.")
+                                      "Two matching ranks make a pair.")
             let second = language.text("페어가 있는 패는 아무것도 없는 패를 이겨요.",
                                        "A pair beats a hand with nothing.")
             return [first, second].joined(separator: dynamicTypeSize.isAccessibilitySize ? " " : "\n")
@@ -1007,7 +1007,7 @@ struct FirstLessonView: View {
                                  "If both have a pair, the higher pair wins. Ace is high, then K, Q, J, 10, 9 down to 2.")
         case .trips:
             return language.text("같은 숫자 3장이면 트리플이에요. 트리플은 원 페어와 투 페어보다 강해요.",
-                                 "Three cards of one rank make three of a kind, or trips. Trips beat one pair and two pair.")
+                                 "Three of one rank make three of a kind, or trips. Trips beat one pair and two pair.")
         case .straight:
             return language.text("숫자가 이어지는 5장이면 스트레이트예요. 스트레이트는 트리플보다 강해요.",
                                  "Five consecutive ranks make a straight. A straight beats trips.")

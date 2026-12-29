@@ -303,8 +303,8 @@ struct GuidedHandView: View {
                     (nil, hand.stage == .preflop
                         ? language.text("A-K는 가장 좋은 시작 패 중 하나이고, 계속하는 데 1칩이면 돼요.",
                                         "A-K is one of the best starting hands, and staying in costs only 1 chip.")
-                        : language.text("에이스 페어를 들고 있고, 계속하는 데 \(hand.owed)칩이면 돼요.",
-                                        "You hold a pair of aces, and staying in costs \(hand.owed) chips."))]
+                        : language.text("에이스 페어가 있고, \(hand.owed)칩이면 계속할 수 있어요.",
+                                        "A pair of aces, and only \(hand.owed) chips to stay in."))]
         }
         switch hand.stage {
         case .seats:
@@ -319,11 +319,11 @@ struct GuidedHandView: View {
                                          "The 1 and 2 by the seats, and the pot.")),
                     (nil, language.text("카드를 보기 전에 두 사람이 꼭 내야 하는 칩이 블라인드예요. 나는 1칩, \(KO.topic(name)) 2칩을 냈어요.",
                                         "Before seeing cards, both must put in chips: the blinds. You put in 1, \(name) put in 2.")),
-                    (nil, language.text("그래서 팟은 3칩이에요. 이기는 사람이 팟을 가져가요.",
-                                        "So the pot is 3 chips. Whoever wins the hand takes the pot."))]
+                    (nil, language.text("그래서 팟은 3칩이에요. 이긴 사람이 가져가요.",
+                                        "So the pot is 3 chips. The winner takes it."))]
         case .preflop:
             return [(now, language.text("\(KO.topic(name)) 2칩, 나는 1칩을 냈어요. 내 차례예요.",
-                                        "\(name) has 2 chips in, you have 1. It is your turn.")),
+                                        "\(name) has 2 chips in, you have 1. Your turn.")),
                     (look, language.text("아래의 ‘콜하려면 1칩’. 2 − 1 = 1칩을 더 내면 같은 금액이 돼요.",
                                          "“To call: 1 chip” below. 2 − 1 = 1 more chip matches \(name).")),
                     (think, language.text("A-K는 좋은 시작 패예요. 1칩으로 공용 카드 세 장을 볼 수 있어요.",
@@ -332,7 +332,7 @@ struct GuidedHandView: View {
             return [(now, language.text("공용 카드 세 장(플랍)이 나왔어요. \(KO.topic(name)) 체크했어요. 팟은 \(pot)칩.",
                                         "Three shared cards came out: the flop. \(name) checked. The pot is \(pot).")),
                     (look, language.text("공용 카드의 A와 내 A. 에이스 페어가 됐어요.",
-                                         "The table's A and your A make a pair of aces.")),
+                                         "The table's A and your A: a pair of aces.")),
                     (think, language.text("아직 벳이 없어서 그냥 넘길(체크) 수 있어요. 좋은 패라면 먼저 걸어(벳) 팟을 키울 수도 있어요.",
                                           "Nothing to match, so you can pass (check) for free. Or bet first to grow the pot."))]
         case .turn:

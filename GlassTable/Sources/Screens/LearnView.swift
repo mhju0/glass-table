@@ -579,8 +579,8 @@ struct LearnView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(language.text("연습 레슨을 마쳤어요", "Practice lessons complete"))
                         .font(GT.semibold(15)).foregroundStyle(GT.onFelt)
-                    Text(language.text("궁금한 주제를 다시 연습하거나 복습할 때가 되면 돌아오세요.",
-                                       "Practice a topic again, or come back when a review is ready."))
+                    Text(language.text("궁금한 주제를 다시 연습하거나 복습할 때 돌아오세요.",
+                                       "Practice any topic again, or return for a review."))
                         .font(GT.body(13)).foregroundStyle(GT.onFeltSecondary)
                 }
                 .fixedSize(horizontal: false, vertical: true)

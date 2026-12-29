@@ -211,7 +211,7 @@ struct PairLessonView: View {
                 heading(language.text("누가 더 높은 페어로 이길까요?", "Who wins with the higher pair?"))
                 if lesson.phase == .guided {
                     prose(language.text("각자 같은 숫자나 글자 두 장을 찾아 높은 쪽을 골라요.",
-                                        "Find the matching ranks in each hand, then choose the higher one."))
+                                        "Find each player's pair. Which one is higher?"))
                 }
             }
         }
@@ -304,8 +304,8 @@ struct PairLessonView: View {
             if lesson.phase == .solo {
                 prose(lesson.currentHelpUsed
                       ? language.text("이 문제에서 힌트를 열었어요.", "You used a hint on this hand.")
-                      : language.text("힌트를 쓰면 맞혀도 혼자 풀기 점수에 들어가지 않아요.",
-                                      "A correct answer with a hint won't count in your solo score."),
+                      : language.text("힌트를 쓰면 맞혀도 혼자 푼 답으로 세지 않아요.",
+                                      "Answers with a hint don't count as solo."),
                       secondary: true)
             }
             Button(lesson.hintVisible ? language.text("힌트 닫기", "Hide hint")
@@ -316,8 +316,8 @@ struct PairLessonView: View {
             .disabled(model.saveError != nil)
             .accessibilityIdentifier("pair-lesson-hint")
             if lesson.hintVisible {
-                prose(language.text("두 사람의 패에서 같은 숫자나 글자 두 장을 찾아요. 높은 순서는 A, K, Q, J, 10부터 2까지예요.",
-                                    "Find two cards of the same rank for each player. The order starts A, K, Q, J, then 10 down to 2."))
+                prose(language.text("두 사람의 패에서 같은 숫자나 글자 두 장을 찾아요. A, K, Q, J, 10부터 2까지 차례로 낮아져요.",
+                                    "Find each player's two matching cards. The order runs A, K, Q, J, then 10 down to 2."))
                     .accessibilityIdentifier("pair-lesson-hint-content")
             }
         }

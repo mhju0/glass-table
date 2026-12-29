@@ -26,8 +26,8 @@ struct FreeHintCard: View {
             // Shown open or closed: the advice follows the chart even when the numbers
             // seem to point the other way (F23).
             if Self.numbersAreReference(hint) {
-                Text(language.text("이 앱의 조언은 초보자 차트를 따라요. 아래 숫자는 참고예요.",
-                                   "This app's advice follows the beginner chart. The numbers below are for reference."))
+                Text(language.text("이 앱의 조언은 초보자 차트를 따라요. 아래 숫자는 참고용이라 조언과 다를 수 있어요.",
+                                   "The advice follows the beginner chart. The numbers are for reference and may not agree."))
                     .font(GT.semibold(13)).foregroundStyle(GT.supportInk)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("free-hint-reference-note")
@@ -166,8 +166,8 @@ struct FreeHintCard: View {
         VStack(alignment: .leading, spacing: 6) {
             if hint.winPercent != nil {
                 Text(hint.winFollowsActions
-                     ? language.text("상대 행동에 맞는 가능한 패로 추정했어요. 무승부면 팟을 나눠요.",
-                                     "Estimated from possible hands that fit their actions. Ties split the pot.")
+                     ? language.text("상대 행동에 맞는 패로 추정했어요. 무승부면 팟을 나눠요.",
+                                     "Based on hands that fit their play. Ties split the pot.")
                      : language.text("행동만으로 패를 좁힐 수 없는 상대는 모든 패를 넣고 계산했어요. 무승부면 팟을 나눠요.",
                                      "If actions don't narrow a player's hand, all hands are counted. Ties split the pot."))
                     .font(GT.body(13)).foregroundStyle(GT.supportInk)
@@ -175,7 +175,7 @@ struct FreeHintCard: View {
                     .accessibilityIdentifier("free-hint-win-basis")
             } else if hint.hasContestedSidePot {
                 Text(language.text("사이드 팟이 생길 수 있어 예상 몫을 표시하지 않아요.",
-                                   "A side pot can change your share, so no estimate is shown."))
+                                   "No estimate here: a side pot can change your share."))
                     .font(GT.body(13)).foregroundStyle(GT.supportInk)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("free-hint-win-basis")

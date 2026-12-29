@@ -223,9 +223,9 @@ struct ProgressSummaryView: View {
 
     private var startCard: some View {
         card(highlighted: true, kicker: nil,
-             title: language.text("첫 문제를 풀면 여기에 기록이 쌓여요.", "Your progress starts with your first question."),
+             title: language.text("첫 문제를 풀면 여기에 기록이 쌓여요.", "Your record starts with your first answer."),
              detail: language.text("공부한 결정과 능숙 단계에 오른 기술이 여기에 보여요.",
-                                   "Decisions studied and skills at Strong collect here."),
+                                   "Decisions studied and Strong skills show here."),
              action: language.text("배우기 시작", "Start learning"),
              actionID: "records-continue", perform: onContinue)
             .accessibilityIdentifier("progress-start")
