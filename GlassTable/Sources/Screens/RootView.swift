@@ -60,7 +60,10 @@ struct RootView: View {
         .onChange(of: model.saveError) { previous, current in
             if previous != nil, current == nil { routeSavedOpeningFinish() }
         }
-        .onChange(of: model.epoch) { _, _ in pendingOpeningFinishEpoch = nil }
+        .onChange(of: model.epoch) { _, _ in
+            pendingOpeningFinishEpoch = nil
+            playsAfterOpening = false
+        }
         .overlay {
             if showRatingNotice { RatingLaunchNotice().transition(.opacity) }
         }
@@ -148,7 +151,10 @@ struct RootView: View {
         pendingOpeningFinishResumed = resumed
         playsAfterOpening = plays
         if model.completeFirstLesson(expectedEpoch: model.epoch) { routeSavedOpeningFinish() }
-        else if model.saveError == nil { pendingOpeningFinishEpoch = nil }
+        else if model.saveError == nil {
+            pendingOpeningFinishEpoch = nil
+            playsAfterOpening = false
+        }
     }
 
     private func routeSavedOpeningFinish() {
@@ -211,10 +217,10 @@ struct RootView: View {
         }
     }
 
-    /// Learn's first page with nothing over it and nothing about to open.
-    private var learnIsAtRest: Bool {
-        tab == .learn && learnRoute.isEmpty && journey.presented == nil && journey.queued == nil
-            && !showFreePlay && !showReview && practiceConcept == nil && !showPlacement && !showRatingNotice
+    /// Nothing lies over the tabs and nothing is about to open.
+    private var tabsAreClear: Bool {
+        journey.presented == nil && journey.queued == nil && !showFreePlay && !showReview
+            && practiceConcept == nil && !showPlacement && !showRatingNotice
     }
 
     private func openCourseReview(_ scope: CourseReviewScope?) {
@@ -284,7 +290,7 @@ struct RootView: View {
                           onOpenSkillReview: { showReview = true },
                           onOpenPlay: { tab = .play },
                           onReturnToLearn: { learnRoute = [] })
-                    .modifier(AsksForRating(atRest: learnIsAtRest))
+                    .modifier(AsksForRating(atRest: tab == .learn && learnRoute.isEmpty && tabsAreClear))
                     .toolbar(.hidden, for: .navigationBar)
             }
             .modifier(ProgressSaveNotice())
@@ -293,7 +299,8 @@ struct RootView: View {
             .tag(Tab.learn)
 
             NavigationStack {
-                PlayView(startsQuickGame: $startsQuickGame, onResumeReview: { openCourseReview($0) })
+                PlayView(isInFront: tab == .play && tabsAreClear, startsQuickGame: $startsQuickGame,
+                         onResumeReview: { openCourseReview($0) })
                     .modifier(ProgressSaveNotice())
                     .toolbar(.hidden, for: .navigationBar)
             }

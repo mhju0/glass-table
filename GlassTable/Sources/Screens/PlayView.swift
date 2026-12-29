@@ -6,6 +6,8 @@ struct PlayView: View {
     @Environment(ProgressionModel.self) private var model
     @Environment(\.learningLanguage) private var language
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    /// Play is the open tab and no lesson or notice covers it.
+    let isInFront: Bool
     /// Set by the opening guide: deal a quick game as soon as Play is on screen.
     @Binding var startsQuickGame: Bool
     let onResumeReview: (CourseReviewScope) -> Void
@@ -167,7 +169,7 @@ struct PlayView: View {
             }
         }
         .navigationDestination(isPresented: $showGraded) { TableView() }
-        .modifier(AsksForRating(atRest: !showTable && !showSetup && !showGraded && !showStyles
+        .modifier(AsksForRating(atRest: isInFront && !showTable && !showSetup && !showGraded && !showStyles
                                 && archiveDestination == nil))
         .onChange(of: showTable) { _, open in
             if open { lastGameBeforeTable = finishedGames.last?.id }

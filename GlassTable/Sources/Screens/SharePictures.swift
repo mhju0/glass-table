@@ -151,6 +151,13 @@ struct MilestoneShareSection: View {
     let date: Date?
     @State private var image: UIImage?
 
+    /// What the picture is drawn from. The page learns the finish date a moment after it
+    /// appears, so a new date draws the picture again.
+    private struct Drawing: Equatable {
+        let language: LearningLanguage
+        let date: Date?
+    }
+
     private var path: [Bool] {
         guard case .unitFinished = milestone else { return [] }
         return LearnPath(state: model.state).units.map { $0.doneCount == $0.cards.count }
@@ -181,9 +188,13 @@ struct MilestoneShareSection: View {
                 .accessibilityIdentifier("milestone-share")
             }
         }
-        .task(id: language) {
-            image = SharePicture.render(MilestoneCardView(milestone: milestone, date: date, path: path, language: language))
-        }
+        // Drawn before the page first shows, so nothing below the picture moves.
+        .onAppear(perform: draw)
+        .onChange(of: Drawing(language: language, date: date)) { draw() }
+    }
+
+    private func draw() {
+        image = SharePicture.render(MilestoneCardView(milestone: milestone, date: date, path: path, language: language))
     }
 }
 
