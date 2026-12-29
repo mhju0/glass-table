@@ -1703,9 +1703,9 @@ private struct PercentDrill: View {
                 // drill's job. MDF's bar needs no caption at all.
                 if !isMDF {
                     Text(simple
-                        ? language.text("콜 \(spot.bet)칩은 아직 내지 않아서 점선이에요",
+                        ? language.text("콜 \(spot.bet)칩은 아직 내지 않아서 점선이에요.",
                                         "Dashed: the \(spot.bet)-chip call you haven't paid yet.")
-                        : language.text("콜 \(spot.bet)bb는 아직 내지 않아서 점선이에요",
+                        : language.text("콜 \(spot.bet)bb는 아직 내지 않아서 점선이에요.",
                                         "Dashed: the \(spot.bet)bb call you haven't paid yet."))
                         .font(GT.body(14)).foregroundStyle(GT.onFeltSecondary)
                 }
@@ -3075,7 +3075,7 @@ private struct DefendDrill: View {
                     .fixedSize(horizontal: false, vertical: true)
                 // The third step leaves the opener's width to the learner (D53).
                 if level < .sharp {
-                    Text(language.text("상위 약 \(pctText(RFIChart.openPercent[spot.opener] ?? 0))%를 오픈하는 자리예요",
+                    Text(language.text("상위 약 \(pctText(RFIChart.openPercent[spot.opener] ?? 0))%를 오픈하는 자리예요.",
                                        "This seat opens with about the top \(pctText(RFIChart.openPercent[spot.opener] ?? 0))%."))
                         .font(GT.body(11)).foregroundStyle(GT.onFeltMuted)
                         .accessibilityIdentifier("defend-opening-width")

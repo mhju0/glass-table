@@ -408,8 +408,10 @@ struct HoldemBasicsView: View {
                         }
                     }
             }
-            Text(hand.owner.title(in: language))
+            // Narrower than the card, so the two cards stand in the same place in both languages.
+            Text(hand.owner == .learner ? language.text("내 패", "Yours") : language.text("상대 패", "Theirs"))
                 .font(GT.semibold(12)).foregroundStyle(GT.inkSecondary)
+                .accessibilityLabel(hand.owner.title(in: language))
         }
         .accessibilityElement(children: .combine)
     }

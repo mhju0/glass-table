@@ -95,7 +95,7 @@ struct TableView: View {
                         Text(language.text("시작 패 차트", "Starting-hand chart"))
                             .font(GT.title(22)).foregroundStyle(GT.onFelt)
                             .fixedSize(horizontal: false, vertical: true)
-                        Text(language.text("상대가 \(hand.villainSeat.plainName(in: language))에서 먼저 올렸을 때의 기준이에요. 공용 카드가 나온 뒤의 행동을 알려주는 차트는 아니에요.",
+                        Text(language.text("상대가 \(hand.villainSeat.plainName(in: language))에서 먼저 올렸을 때의 기준이에요. 공용 카드가 나온 뒤의 행동을 알려 주는 차트는 아니에요.",
                                            "A baseline against a raise from \(hand.villainSeat.plainName(in: language)). It does not advise decisions after the shared cards."))
                             .font(GT.body(13)).foregroundStyle(GT.onFeltSecondary)
                         Text(language.text("1bb는 빅 블라인드만큼의 칩이에요. 상대가 올린 금액을 더 올리면 ‘다시 올리기(3벳)’예요.",

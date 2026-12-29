@@ -138,10 +138,12 @@ struct SettingsView: View {
                 sectionHeader(language.text("소리·진동·알림", "Sound, haptics and reminder"))
                 VStack(alignment: .leading, spacing: 0) {
                     Toggle(language.text("효과음", "Sound"), isOn: $soundOn)
+                        .font(GT.semibold(15)).foregroundStyle(GT.ink)
                         .frame(minHeight: 48)
                         .accessibilityIdentifier("settings-sound")
                     Divider()
                     Toggle(language.text("진동", "Haptics"), isOn: $hapticsOn)
+                        .font(GT.semibold(15)).foregroundStyle(GT.ink)
                         .frame(minHeight: 48)
                         .accessibilityIdentifier("settings-haptics")
                     Divider()
@@ -162,7 +164,7 @@ struct SettingsView: View {
                     Divider().padding(.leading, 56)
                     Button { showGuide = true } label: {
                         settingsRow("rectangle.stack", language.text("공부 방법", "How learning works"),
-                            language.text("레슨과 복습이 이어지는 방식을 알아봐요", "See how lessons and reviews fit together."), chevron: true)
+                            language.text("레슨과 복습이 이어지는 방식을 알아봐요", "See how lessons and reviews fit together"), chevron: true)
                     }
                     .buttonStyle(GTPress())
                     Divider().padding(.leading, 56)
@@ -174,7 +176,7 @@ struct SettingsView: View {
                         showGlossary = true
                     } label: {
                         settingsRow("book.fill", language.text("용어집", "Glossary"),
-                            language.text("포커 용어를 쉬운 말로 설명해요.", "Poker terms in plain words."), chevron: true)
+                            language.text("포커 용어를 쉬운 말로 설명해요", "Poker terms in plain words"), chevron: true)
                     }
                     .buttonStyle(GTPress())
                     .accessibilityFocused($glossaryButtonFocused)
@@ -186,7 +188,7 @@ struct SettingsView: View {
                 sectionHeader(language.text("진행 기록", "Progress data"))
                 Button { showBackup = true } label: {
                     settingsRow("externaldrive", language.text("백업과 복원", "Backup and restore"),
-                                language.text("파일로 보관하고, 불러오고, 초기화해요", "Export, import or reset progress."),
+                                language.text("파일로 보관하고, 불러오고, 초기화해요", "Export, import or reset progress"),
                                 chevron: true)
                 }
                 .buttonStyle(GTPress())
@@ -213,7 +215,7 @@ struct SettingsView: View {
                     }
                     Link(destination: StoreLink.review) {
                         settingsRow("star.fill", language.text("App Store에 평가 남기기", "Rate on the App Store"),
-                            language.text("별점만 남겨도 큰 도움이 돼요", "A star rating alone helps a lot."),
+                            language.text("별점만 남겨도 큰 도움이 돼요", "A star rating alone helps a lot"),
                             chevron: false, external: true)
                     }
                     .buttonStyle(GTPress())
@@ -223,14 +225,14 @@ struct SettingsView: View {
                               message: Text(language.text("카드 앱 Glass Table로 홀덤을 배워 보세요.",
                                                           "Learn Hold'em with Glass Table."))) {
                         settingsRow("square.and.arrow.up", language.text("친구에게 알려 주기", "Tell a friend"),
-                            language.text("App Store 링크를 보내요", "Send the App Store link."), chevron: false)
+                            language.text("App Store 링크를 보내요", "Send the App Store link"), chevron: false)
                     }
                     .buttonStyle(GTPress())
                     .accessibilityIdentifier("settings-share-app")
                     Divider().padding(.leading, 56)
                     Link(destination: Self.feedbackURL) {
                         settingsRow("envelope.fill", language.text("피드백 보내기", "Send feedback"),
-                            language.text("버그·아이디어를 메일로", "Email a bug or idea."),
+                            language.text("버그·아이디어를 메일로", "Email a bug or idea"),
                             chevron: false, external: true)
                     }
                     .buttonStyle(GTPress())
@@ -323,7 +325,7 @@ struct SettingsView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(language.text("매일 알림", "Daily reminder"))
                         .font(GT.semibold(15)).foregroundStyle(GT.ink)
-                    Text(language.text("하루 한 번, 정한 시간에 알려 드려요.", "Once a day, at your chosen time."))
+                    Text(language.text("하루 한 번, 정한 시간에 알려 드려요", "Once a day, at your chosen time"))
                         .font(GT.body(12)).foregroundStyle(GT.inkMuted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -452,7 +454,7 @@ private struct BackupRestoreView: View {
                         } catch { fileFailure = .export }
                     } label: {
                         settingsRow("square.and.arrow.up", language.text("백업 만들기", "Export progress"),
-                            language.text("진행 기록을 파일로 보관해요", "Save a copy of your local progress."), chevron: true)
+                            language.text("진행 기록을 파일로 보관해요", "Save your progress as a file"), chevron: true)
                     }
                     .buttonStyle(GTPress())
                     .disabled(isReadingImport)
@@ -468,7 +470,7 @@ private struct BackupRestoreView: View {
                         settingsRow("square.and.arrow.down", language.text("백업 불러오기", "Import backup"),
                             isReadingImport
                                 ? language.text("파일을 확인하고 있어요", "Checking the file…")
-                                : language.text("저장한 파일에서 기록을 가져와요", "Restore progress from a saved file."),
+                                : language.text("저장한 파일에서 기록을 가져와요", "Restore progress from a saved file"),
                             chevron: true)
                     }
                     .buttonStyle(GTPress())
@@ -492,7 +494,7 @@ private struct BackupRestoreView: View {
                 VStack(spacing: 0) {
                     Button { confirmation = .reset } label: {
                         settingsRow("arrow.counterclockwise", language.text("진행 초기화", "Reset progress"),
-                            language.text("모든 기록을 지우고 처음부터", "Clear local progress and start again."),
+                            language.text("모든 기록을 지우고 처음부터", "Erase all progress and start over"),
                             chevron: true, destructive: true)
                     }
                     .buttonStyle(GTPress())

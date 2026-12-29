@@ -506,19 +506,15 @@ struct GlossaryChip: View {
     var body: some View {
         let label = Self.label(for: term, in: language)
         Button { open = true } label: {
-            HStack(spacing: 4) {
-                Image(systemName: "text.book.closed.fill").font(.system(size: 9.5))
-                // Where the whole name does not fit on one line, the entry gives the rest.
-                ViewThatFits(in: .horizontal) {
-                    let own = GlossaryView.displayName(for: term, language: language)
-                    name(label)
-                    name(own)
-                    name(own.range(of: " · ").map { String(own[..<$0.lowerBound]) } ?? own)
-                }
+            // Where the whole name does not fit on one line, the entry gives the rest. Each
+            // candidate is a whole chip: beside the icon, a rounded width could pick a shorter
+            // name and center it in the room of the longer one.
+            ViewThatFits(in: .horizontal) {
+                let own = GlossaryView.displayName(for: term, language: language)
+                chip(label)
+                chip(own)
+                chip(own.range(of: " · ").map { String(own[..<$0.lowerBound]) } ?? own)
             }
-            .foregroundStyle(GT.inkSecondary)
-            .padding(.horizontal, 11).padding(.vertical, 6)
-            .background(GT.surface, in: Capsule())
             // The capsule stays chip-sized; the tap target meets the 44pt floor.
             .frame(minHeight: 44)
             .contentShape(Rectangle())
@@ -528,11 +524,17 @@ struct GlossaryChip: View {
         .sheet(isPresented: $open) { GlossaryView(focus: term) }
     }
 
-    private func name(_ label: String) -> some View {
-        Text("\(language.text("용어", "Term")) · \(label)")
-            .font(GT.semibold(11))
-            .multilineTextAlignment(.leading)
-            .fixedSize(horizontal: false, vertical: true)
+    private func chip(_ name: String) -> some View {
+        HStack(spacing: 4) {
+            Image(systemName: "text.book.closed.fill").font(.system(size: 9.5))
+            Text("\(language.text("용어", "Term")) · \(name)")
+                .font(GT.semibold(11))
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .foregroundStyle(GT.inkSecondary)
+        .padding(.horizontal, 11).padding(.vertical, 6)
+        .background(GT.surface, in: Capsule())
     }
 }
 

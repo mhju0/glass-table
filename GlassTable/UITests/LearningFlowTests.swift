@@ -33,7 +33,7 @@ final class LearningFlowTests: XCTestCase {
         tap("firstLesson.next")
         tap("firstLesson.moreRules")
         for title in ["포커는 팟을 가져가는 게임이에요", "블라인드를 내고 카드 2장을 받아요",
-                      "카드가 나올 때마다 베팅해요", "7장 중 가장 좋은 5장만 세요"] {
+                      "카드가 나올 때마다 베팅해요", "7장 중 가장 좋은 5장만 써요"] {
             XCTAssertTrue(app.staticTexts[title].waitForExistence(timeout: 5), title)
             tap("firstLesson.next")
         }

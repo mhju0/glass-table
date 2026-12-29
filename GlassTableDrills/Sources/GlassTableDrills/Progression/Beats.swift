@@ -171,7 +171,7 @@ public enum BeatScript {
                                   focus: .grid(allOuts)))
             }
         } else {
-            beats.append(Beat(t("나를 이기게 해주는 카드", "Cards that make you win"),
+            beats.append(Beat(t("나를 이기게 해 주는 카드", "Cards that make you win"),
                               detail: t("이 중 한 장이 리버에 오면 단독으로 이겨요.",
                                         "One of these on the river wins outright."),
                               focus: .grid(allOuts)))

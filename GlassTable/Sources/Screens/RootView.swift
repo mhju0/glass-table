@@ -571,10 +571,12 @@ private struct GuidedHandInvitationView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 Text(language.text("배운 걸 한 판에서 써 볼까요?", "Try the basics in a hand"))
-                    .font(GT.title(24)).accessibilityIdentifier("guided-hand-invitation")
+                    .font(GT.title(24)).foregroundStyle(GT.ink)
+                    .accessibilityIdentifier("guided-hand-invitation")
                 Text(language.text("선택 사항이에요. 블라인드부터 카드 공개까지 함께 따라가거나 레슨을 계속할 수 있어요.",
                                    "Optional: play one hand from blinds to showdown, or go on with your lessons."))
-                    .font(GT.body(17)).fixedSize(horizontal: false, vertical: true)
+                    .font(GT.body(17)).foregroundStyle(GT.inkSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
                 if textSize.isAccessibilitySize { actions }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -603,7 +605,7 @@ private struct GuidedHandInvitationView: View {
     }
     private var actions: some View {
         VStack(spacing: 12) {
-            PrimaryCTAButton(title: language.text("함께 한 판", "A hand together"), action: onHand)
+            PrimaryCTAButton(title: language.text("함께 한 판 해 보기", "Play a hand together"), action: onHand)
                 .accessibilityIdentifier("guided-hand-invitation-start")
             GTChoiceButton(title: continuesLessons ? language.text("레슨 계속하기", "Continue lessons")
                                                     : language.text("지금은 닫기", "Close for now"),

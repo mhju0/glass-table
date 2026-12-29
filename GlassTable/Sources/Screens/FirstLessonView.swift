@@ -666,10 +666,10 @@ struct FirstLessonView: View {
                                 "The chips in the middle are called the pot. There are two ways to win it."))
             VStack(alignment: .leading, spacing: 16) {
                 numberedRow(1, title: language.text("모두 폴드시키기", "Everyone else folds"),
-                            detail: language.text("다른 사람이 모두 카드를 내려놓으면(폴드) 카드를 보여주지 않고 이겨요.",
+                            detail: language.text("다른 사람이 모두 카드를 내려놓으면(폴드) 카드를 보여 주지 않고 이겨요.",
                                                   "If everyone else gives up their cards (folds), you win without showing yours."))
                 numberedRow(2, title: language.text("끝까지 가서 비교하기", "Best hand at the end"),
-                            detail: language.text("마지막까지 남은 사람끼리 패를 보여주고, 더 좋은 패가 이겨요.",
+                            detail: language.text("마지막까지 남은 사람끼리 패를 보여 주고, 더 좋은 패가 이겨요.",
                                                   "Players still in at the end show their hands, and the better hand wins."))
             }
             .gtInset(GT.Space.card, firstText: .title(16)).frame(maxWidth: .infinity, alignment: .leading)
@@ -865,9 +865,9 @@ struct FirstLessonView: View {
 
     private var bestFivePage: some View {
         VStack(alignment: .leading, spacing: GT.Space.section) {
-            intro(language.text("7장 중 가장 좋은 5장만 세요", "Only your best five count"),
-                  language.text("내 카드 2장과 공용 카드 5장, 모두 7장이에요. 이 중 가장 좋은 5장으로만 겨루고, 나머지 2장은 쓰지 않아요.",
-                                "Your two cards plus five shared cards make seven. Only the best five compete; the other two don't count."))
+            intro(language.text("7장 중 가장 좋은 5장만 써요", "Only your best five count"),
+                  language.text("내 카드 2장과 공용 카드 5장을 합치면 7장이에요. 남는 2장은 쓰지 않아요.",
+                                "Your two cards and the five shared make seven. The other two don't count."))
             VStack(alignment: .center, spacing: 12) {
                 VStack(spacing: 9) {
                     sevenCards(hole: HoldemBasics.hole, board: HoldemBasics.board, size: 54)
@@ -912,7 +912,7 @@ struct FirstLessonView: View {
                 checkRow(language.text("족보가 높은 패가 이겨요", "The higher hand type wins"))
                 checkRow(language.text("같은 족보면 높은 숫자부터 비교해요", "If the types match, compare the ranks"))
                 checkRow(language.text("내 차례에는 체크, 벳, 콜, 레이즈, 폴드", "Your turn: check, bet, call, raise or fold"))
-                SecondaryCTAButton(title: language.text("한 판의 흐름 더 보기", "Explore how a hand runs")) { transition(to: .pot) }
+                SecondaryCTAButton(title: language.text("한 판의 흐름 더 보기", "See how a hand runs")) { transition(to: .pot) }
                     .accessibilityIdentifier("firstLesson.moreRules")
             }
             .gtInset(GT.Space.card, firstText: .semibold(15)).frame(maxWidth: .infinity, alignment: .leading)

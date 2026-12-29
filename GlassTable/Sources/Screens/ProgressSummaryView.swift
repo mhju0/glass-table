@@ -24,7 +24,7 @@ struct ProgressSummaryView: View {
         VStack(alignment: .leading, spacing: 0) {
             if overview.hasSkillPractice {
                 SectionLabel(text: language.text("기술 연습", "Skill practice"), onDark: true)
-                if hasReview || overview.isReturning { nextAction }
+                if hasReview || overview.isReturning { nextAction.padding(.top, GT.Space.compact) }
                 hero
                 weekLine
                 if !hasReview && !overview.isReturning { refreshCard }
