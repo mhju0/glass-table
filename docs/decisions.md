@@ -1782,6 +1782,8 @@ their cards on the learner's felt too. Notes and charts stay on paper.
 
 **Two languages, one layout.** Switching the language must not move anything (DESIGN.md).
 Every lesson text was read again in both languages and fitted to the same number of lines.
-`LessonLineParityTests` measures more than 4,000 lesson texts with the app's own font, so a
-later edit that breaks a pair fails the package tests. `tools/line-parity` compares whole
-screens and also reports rows that sit at another height.
+The line-parity tests measure about 2,700 lesson, name and skill-practice texts with the
+app's own font, on a 375pt and a 402pt iPhone, so a later edit that breaks a pair fails the
+package tests. Measuring texts alone was not enough: reading the place of every element on
+each screen in both languages found 61 screens where a heading, a label beside a value or a
+settings row still moved. `tools/line-parity` compares captured screens the same way.
