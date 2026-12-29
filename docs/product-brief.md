@@ -1,16 +1,9 @@
 # Glass Table — Product Brief
 
-> Historical product rationale. This document retains the original competitive
-> positioning and proposed behavior; it is not a current feature or competitor
-> audit. For the implemented app and testing status, read [README](../README.md)
-> and the [learner-trust delivery](specs/2026-09-20-learner-trust-audit.md).
-> The 2026-09-23 [combined delivery](specs/2026-09-23-beginner-native-release.md)
-> supersedes the old audience wording, mode scope, path count and store gates below.
-> The app remains an adult learning tool, now with everyday language, Korean and
-> English, an open nine-unit/eighteen-concept path, and a separate four-seat
-> factual practice table. The historical thesis and proposed modes stay below.
-> On 2026-10-03 the owner replaced the "serious-minded amateur" goal with a casual,
-> hand-held app for new players; see [D46](decisions.md).
+> Historical product rationale: the original positioning, the thesis and the proposed modes.
+> It is not a current feature list or competitor audit. For the app as it is, read
+> [`CONTEXT.md`](../CONTEXT.md). On 2026-10-03 the owner replaced the "serious-minded
+> amateur" audience with a casual, hand-held app for new players ([D46](decisions.md)).
 
 > An iOS app that teaches serious-minded amateurs to think about No-Limit Texas Hold'em in **ranges and EV**, not in hands and hunches.
 

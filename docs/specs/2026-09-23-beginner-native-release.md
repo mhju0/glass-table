@@ -194,7 +194,7 @@ the worktree's `.build/device-combined-*` paths; do not commit private saves.
 
 ## Synthetic large-history check
 
-The separate `tools/CapacityProbe` app exercised local decode/save/reload on the
+The separate `tools/CapacityProbe` app (removed since; in git at `0689b94`) exercised local decode/save/reload on the
 physical Mini in Release. It used synthetic records only and was uninstalled
 after measurement; it did not replace or reset the main app's data.
 

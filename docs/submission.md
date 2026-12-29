@@ -1,22 +1,12 @@
-# App Store preparation: v1.0 (4)
-
-> **2026-11-06: store copy rewritten for build 38** (owner approved). The name is
-> "Glass Table" in both languages, matching the GRAC title. Review notes and
-> screenshots were updated the same day.
-
-> **2026-09-23: local dogfood build, not submitted.** Release 1.0 (4) was installed
-> in place and launched on the owner's iPhone 12 mini. Schema-1 progress migrated
-> to schema 2 with its original nine answers, two concepts, one node and streak
-> preserved; the original bytes were retained in a migration copy and the saved
-> state survived relaunch. See the
-> [combined delivery](specs/2026-09-23-beginner-native-release.md). Adult-beginner
-> comprehension, physical VoiceOver, iOS 17, signed distribution validation,
-> current store screenshots, App Store Connect metadata, age rating and regional
-> requirements remain release gates.
+# App Store text and answers
 
 Single source of truth for everything entered into App Store Connect.
 Field limits: name 30, subtitle 30, keywords 100, promotional text 170,
-description 4000 characters.
+description 4000 characters. Changing anything in App Store Connect and submitting a
+version are the owner's steps (D23).
+
+**On the store now:** 1.1 (43), in Korea and the United States since 2026-12-19. 1.0 opened on
+2026-11-19. Everything below that is not yet entered says "draft" in its heading.
 
 ## App record
 
@@ -28,7 +18,7 @@ description 4000 characters.
 | Bundle ID | com.michaelju.glasstable |
 | SKU | glass-table-ios |
 | Price | Free |
-| Availability | US and Korea prioritized; final territories pending regional-rating review |
+| Availability | Korea and the United States |
 | Category | Education (primary), Games – Card (secondary) |
 | Support URL | https://mhju0.github.io/glass-table/support.html |
 | Privacy policy URL | https://mhju0.github.io/glass-table/privacy-policy.html |
@@ -134,17 +124,11 @@ The educational purpose does not remove the table's simulated betting content.
 | User-generated content / communication | No | None |
 | In-app purchases | No | None |
 
-For South Korea, Apple currently requires a **Rating Classification Number (RCN)**
-for frequent/intense simulated gambling. Confirm the final questionnaire and
-territories before scheduling release; education categorization does not waive this.
-GRAC rated the app 청소년이용불가 · 사행성 on 2026-11-05: RCN **`CC-NM-261105-006`**.
-Enter it under Age Rating → Add RCN ("Not permitted for use by juveniles"). All
-territories launch together once it is entered (D58). App Store Korea users see the
-GRAC launch notice and Settings → 등급 정보 (D59).
-
-**Record after answering:** actual global rating = ____; Korean regional rating
-and any registration requirement = ____; approved distribution territories = ____.
-Do not submit while those decisions are unresolved.
+For South Korea, Apple requires a **Rating Classification Number (RCN)** for frequent
+simulated gambling, and an education category does not waive it. GRAC rated the app
+청소년이용불가 · 사행성 on 2026-11-05: RCN **`CC-NM-261105-006`**, entered under Age Rating.
+The answers give 18+ worldwide and 19+ in Korea. App Store Korea users see the GRAC launch
+notice and Settings → 등급 정보 (D59).
 
 ## App Privacy (nutrition label)
 
@@ -203,36 +187,12 @@ image for its on-screen copy before submitting.
 These are raw frames with no caption layer. If App Store Connect ends up
 wanting captioned marketing shots, that is a separate pass.
 
-## Distribution gates
+## Before each submission
 
-### Enrollment and territory decisions, 2026-09-18
-
-The owner intends to enroll as an individual. Use the legal personal name and an
-Apple Account with two-factor authentication; the legal name becomes the public
-seller name. No studio name or organization enrollment is needed for this route.
-Apple lists USD 99 per membership year, with local pricing shown at enrollment.
-The owner reviews the agreement and pays personally. [Enrollment requirements](https://developer.apple.com/programs/enroll/)
-
-US and Korea are priority storefronts, not confirmed eligible territories. Korea's
-simulated-gambling/RCN assessment remains unresolved and is a release gate. Candidate
-additional markets are Canada, UK, Australia, New Zealand and selected Asian
-storefronts; check the final app's regional requirements before enabling each.
-There is no assumed universally easy first-release country set. Defer EU rollout
-for now per the owner's preference. No App Store Connect availability was changed.
-
-The combined native implementation covers the beginner learning and table
-practice changes. Accounts and purchases remain absent. A free introductory unit plus
-one-time course unlock is a proposal for a later implementation phase, not shipped
-functionality or an active offer; update all free/pricing claims before that phase
-is released.
-
-- Release 1.0 (4) was installed in place on iPhone 12 mini with migration and
-  relaunch preservation verified. Still test interrupted lessons and backup
-  import/export on device, plus physical Dynamic Type and spoken VoiceOver.
-- Validate the signed archive and privacy report in Xcode Organizer. The local
-  unsigned archive checks do not validate distribution entitlements or App Review.
-- Publish the reviewed privacy policy draft: the live policy was reachable on
-  2026-09-14 but still showed the older July text.
-- Review third-party notices (Pretendard OFL and FSRS MIT) in Settings and archive.
-- Korean remains the primary App Store language; Release 1.0 (4) has a complete
-  English interface as well. Verify both metadata sets in App Store Connect.
+- The build is VALID in TestFlight and the owner has used it on a phone.
+- What's New covers every build since the version that is on the store.
+- The screenshots, the review notes and the description name the same things as the app.
+- Another storefront needs its own check of the simulated-gambling rules first. The EU is
+  deferred (owner, 2026-09-18).
+- A purchase would change the price, the privacy answers and the review notes together. None is
+  planned before the business registration in [`ROADMAP.md`](ROADMAP.md).
