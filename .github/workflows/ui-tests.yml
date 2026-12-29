@@ -1,8 +1,8 @@
 # The full UI flow suite, too slow for every push (D62). Runs nightly on `main` and by
 # hand; a TestFlight tag needs a passing run on its commit (release.yml checks).
 # Test classes are split across five shards by measured minutes; a new class runs
-# without a workflow edit. UXAuditCrawl skips itself without GT_AUDIT_OUT. A pull
-# request that changes this file runs it too, so a workflow edit is proven before it merges.
+# without a workflow edit. A pull request that changes this file runs it too, so a workflow
+# edit is proven before it merges.
 name: UI tests
 on:
   schedule:
@@ -157,7 +157,6 @@ jobs:
               'DeviceFeedbackBoundsTests': 0.9,
               'RatingNoticeFlowTests': 0.8,
               'ReleaseSmokeTests': 0.8,
-              'UXAuditCrawl': 0.0,
           }
           classes, declared = {}, 0
           for path in sorted(pathlib.Path('GlassTable/UITests').glob('*.swift')):

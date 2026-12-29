@@ -20,10 +20,11 @@ class InventoryTests(unittest.TestCase):
 
     def test_missing_duplicate_failed_and_unexpected_skip(self):
         passed = "Test Case '-[GlassTableUITests.Flow testOne]' passed (1.234 seconds)."
-        methods = {'Flow': {'testOne'}, 'UXAuditCrawl': {'testOne'}}
-        audit = passed.replace('Flow', 'UXAuditCrawl').replace('passed', 'skipped')
-        self.assertEqual(len(reconcile(methods, list(methods), [passed, audit])), 2)
-        for lines in ([], [passed, passed], [passed, audit], [passed.replace('passed', 'failed')],
+        twins, twin = 'BilingualConsistencyB20Tests', 'testAX5DarkCaptureMatrix'
+        methods = {'Flow': {'testOne'}, twins: {twin}}
+        dark = f"Test Case '-[GlassTableUITests.{twins} {twin}]' skipped (0.012 seconds)."
+        self.assertEqual(len(reconcile(methods, list(methods), [passed, dark])), 2)
+        for lines in ([], [passed, passed], [passed, dark], [passed.replace('passed', 'failed')],
                       [passed.replace('passed', 'skipped')], [passed.replace('One', 'Two')]):
             with self.subTest(lines=lines), self.assertRaises(ValueError):
                 reconcile(methods, ['Flow'], lines)
@@ -32,6 +33,8 @@ class InventoryTests(unittest.TestCase):
         failed = "Test Case '-[GlassTableUITests.Flow testOne]' failed (1.234 seconds)."
         passed = failed.replace('failed', 'passed')
         methods = {'Flow': {'testOne'}}
+        twins, twin = 'BilingualConsistencyB20Tests', 'testAX5DarkCaptureMatrix'
+        dark = f"Test Case '-[GlassTableUITests.{twins} {twin}]' skipped (0.012 seconds)."
         retry = [('Flow', 'testOne')]
         reconcile(methods, methods, [failed], retry)
         reconcile(methods, methods, [passed], allow_opt_in_skip=False)
@@ -41,6 +44,4 @@ class InventoryTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             reconcile({'Flow': {'testOne', 'testTwo'}}, ['Flow'], [failed], retry)
         with self.assertRaises(ValueError):
-            reconcile({'UXAuditCrawl': {'testOne'}}, ['UXAuditCrawl'],
-                      [passed.replace('Flow', 'UXAuditCrawl').replace('passed', 'skipped')],
-                      allow_opt_in_skip=False)
+            reconcile({twins: {twin}}, [twins], [dark], allow_opt_in_skip=False)
