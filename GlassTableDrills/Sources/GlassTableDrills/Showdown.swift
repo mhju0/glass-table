@@ -182,8 +182,9 @@ func showdownWhy(winner winnerHand: HandBrief, loser loserHand: HandBrief, winFi
     }
     let w = rankLabel(winnerHand.topRank), l = rankLabel(loserHand.topRank)
     guard w == l else {
-        let both = t("둘 다 \(KO.copula(DrillTerms.handKind(winnerHand, in: .korean)))",
-                     "Both have \(DrillTerms.handKindHeld(winnerHand)).") + "\n"
+        // The lower hand names the kind: against a royal flush it is a plain straight flush.
+        let both = t("둘 다 \(KO.copula(DrillTerms.handKind(loserHand, in: .korean)))",
+                     "Both have \(DrillTerms.handKindHeld(loserHand)).") + "\n"
         switch category {
         case 0: return both + higherCard(w, l)
         case 1, 2: return both + higherPair(w, l)

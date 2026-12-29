@@ -134,6 +134,15 @@ final class ShowdownTests: XCTestCase {
                        "Both have one pair.\nYour pair of Ks beats their pair of Qs.")
     }
 
+    /// Only the winner has the ace, so the kind they share is not the royal flush.
+    func testARoyalFlushIsNotGivenToTheLowerStraightFlush() {
+        let flushes = spot("AsKs", "9s8s", "QsJsTs2d3c")
+        XCTAssertEqual(gradeShowdown(answer: 0, spot: flushes, language: .english).whyText,
+                       "Both have a straight flush.\nYour A-high beats their Q-high.")
+        XCTAssertEqual(gradeShowdown(answer: 0, spot: flushes).whyText,
+                       "둘 다 스트레이트 플러시예요.\n내 A 하이가 상대 Q 하이를 이겨요.")
+    }
+
     func testTieNamesTheHandInLowercase() {
         XCTAssertEqual(gradeShowdown(answer: 2, spot: spot("2c3d", "4h5c", "AsKsQsJsTs"), language: .english).whyText,
                        "The five shared cards are best: a tie.\nBoth players make a royal flush.")
