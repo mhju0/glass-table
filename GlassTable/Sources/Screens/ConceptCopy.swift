@@ -31,7 +31,7 @@ func conceptBlurb(_ c: Concept, language: LearningLanguage = .korean) -> String 
     case .rangeRead:     return language.text("상대의 패를 좁혀 가요", "Narrow down their hands")
     case .hitFrequency:  return language.text("몇 %가 보드와 맞는지 봐요", "See what % of hands connect")
     case .rangeAdvantage: return language.text("두 레인지의 몫을 비교해요", "Compare the two ranges")
-    case .evLoss:      return language.text("그 선택으로 놓친 값을 봐요", "See what a choice gave up")
+    case .evLoss:      return language.text("그 선택으로 놓친 이득을 봐요", "See what a choice gave up")
     case .actionRead:  return language.text("어떤 패가 벳하는지 봐요", "See which hands would bet")
     case .defend:      return language.text("폴드, 콜, 3벳을 골라요", "Choose fold, call or 3-bet")
     case .mdf:         return language.text("폴드해도 되는 한도를 구해요", "Find how much you can fold")

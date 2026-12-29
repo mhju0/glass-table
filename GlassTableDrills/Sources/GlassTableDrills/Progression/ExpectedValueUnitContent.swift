@@ -162,7 +162,7 @@ enum ExpectedValueUnitContent {
             rows: rows, steps: steps, choices: [net, wholeHand, outcome == .fold ? -100 * call.cost : payout].map { chips($0, signed: true) },
             order: order,
             explanation: Copy("지금 받는 칩에서 지금 내는 칩을 빼요. 이미 낸 칩은 핸드 전체의 손익을 셀 때 빼요.",
-                              "What you get minus what you pay now. Earlier chips count only in the whole hand."),
+                              "What you get minus what you pay now. Earlier chips count in the hand's total."),
             worked: worked
         )
     }
@@ -279,7 +279,7 @@ enum ExpectedValueUnitContent {
             choices = [minimum, share(bet, of: total), share(pot, of: pot + 2 * bet)].map(same)
             steps.append(Row(Copy("이 빈도에서 블러프의 EV", "Bluff EV at this frequency"),
                              same("(\(bet) × \(pot) − \(pot) × \(bet)) ÷ \(total) = 0")))
-            explanation = Copy("콜이 충분히 많으면 폴드로 얻는 칩을 콜로 잃는 칩이 상쇄해요. 두 값이 같아지는 콜 빈도는 벳 전 팟을 그 팟과 벳의 합으로 나눈 값이에요. 이 기준은 레인지 전체에 적용돼요.",
+            explanation = Copy("콜이 충분히 많으면 콜에 잃는 칩이 폴드로 얻는 칩을 상쇄해요. 두 값이 같아지는 콜 빈도는 벳 전 팟을 그 팟과 벳의 합으로 나눈 값이에요. 이 기준은 레인지 전체에 적용돼요.",
                                "With enough calls, chips lost to calls cancel chips won from folds. That call rate is the pot before the bet divided by that pot plus the bet. It covers the whole range.")
         case .bluffValue(let calls):
             title = Copy("이 빈도면 블러프가 이득일까요?", "Does this bluff pay off?")

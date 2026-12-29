@@ -19,7 +19,7 @@ struct FreePlayQuestReviewNotice: ViewModifier {
             Button(language.text("취소", "Cancel"), role: .cancel) {}
         } message: {
             Text(language.text("돌아보기를 열면 이 핸드의 퀘스트는 건너뛰어요.",
-                               "Opening review skips this hand's quest."))
+                               "If you open review, this hand's quest is skipped."))
         }
     }
 }

@@ -1064,7 +1064,7 @@ private struct PotMathDrill: View {
             Button(language.text("합계 보기", "Show totals")) { _ = help?.mark() }
             Button(language.text("직접 세기", "Keep counting"), role: .cancel) {}
         } message: {
-            Text(language.text("각자 지금까지 낸 칩을 보여줘요. 지금 팟도 함께 확인할 수 있어요.",
+            Text(language.text("각자 지금까지 낸 칩을 보여 줘요. 지금 팟도 함께 확인할 수 있어요.",
                                "This shows what each player has put in, so you can check the pot."))
         }
         .sheet(isPresented: $showingHelp) {
@@ -2150,7 +2150,7 @@ private struct RangeReadDrill: View {
                 actionList
                 if !asksInWords {
                 SectionLabel(text: reveal == nil
-                    ? language.text("내 예상 범위", "Your estimate")
+                    ? language.text("내 예상 레인지", "Your estimate")
                     : language.text("정답 · 선택한 답 비교", "Answer · your estimate"))
                     .padding(.top, 4)
                     .revealEvidenceStart()
@@ -2214,7 +2214,7 @@ private struct RangeReadDrill: View {
 
     private var beginnerRanges: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(language.text("이 행동에 맞는 패 범위는 어느 쪽일까요?", "Which range fits these actions?"))
+            Text(language.text("이 행동에 맞는 레인지는 어느 쪽일까요?", "Which range fits these actions?"))
                 .font(GT.title(GT.Typography.questionSize)).foregroundStyle(GT.ink)
                 .fixedSize(horizontal: false, vertical: true)
             let candidates = RangeReadChoices.estimates(spot: spot, seed: seed &+ UInt64(index), level: level)
@@ -2231,7 +2231,7 @@ private struct RangeReadDrill: View {
                 }.accessibilityIdentifier("range-estimate-choice-\(option)")
             }
             if isCall {
-                Text(language.text("레이즈할 가장 강한 패를 뺀 콜 범위예요.", "Calling ranges. The strongest hands raise."))
+                Text(language.text("레이즈할 가장 강한 패를 뺀 콜 레인지예요.", "Calling ranges. The strongest hands raise."))
                     .font(GT.body(14)).foregroundStyle(GT.inkSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -2325,10 +2325,10 @@ private struct RangeReadDrill: View {
                     .contentTransition(.numericText())
             }
             Slider(value: $width, in: 3...80, step: 1).tint(GT.cta)
-                .accessibilityLabel(language.text("범위 넓이", "Range width"))
+                .accessibilityLabel(language.text("레인지 넓이", "Range width"))
                 .accessibilityValue(language.text("전체의 \(pctText(width))퍼센트",
                                                    "\(pctText(width)) percent of hands"))
-            AdjustmentButtons(label: language.text("범위 넓이", "Range width"),
+            AdjustmentButtons(label: language.text("레인지 넓이", "Range width"),
                               decrement: { width = max(3, width - 1) },
                               increment: { width = min(80, width + 1) })
             if isCall { raisedTopControl }
@@ -2337,7 +2337,7 @@ private struct RangeReadDrill: View {
                                              "Which hands are more common? (optional)"), onDark: false)
             chips(saturated)
             if !saturated.isEmpty {
-                Text(language.text("\u{2261} 표시가 있는 패는 지금 넓이에 이미 다 들어 있어요.",
+                Text(language.text("\u{2261} 표시가 있는 패는 지금 고른 넓이에 이미 다 들어 있어요.",
                                    "The \u{2261} mark means every such hand is already included."))
                     .font(GT.body(10)).foregroundStyle(GT.inkMuted)
                     .fixedSize(horizontal: false, vertical: true)

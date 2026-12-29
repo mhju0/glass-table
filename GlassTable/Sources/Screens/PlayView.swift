@@ -75,7 +75,7 @@ struct PlayView: View {
             return language.text("이 게임은 이 문제를 마칠 때까지 지워지지 않아요.",
                                  "This game is kept until you finish the question.")
         }
-        return language.text("연습 문제를 풀기 전에 보던 장면이에요.", "You were here before the question.")
+        return language.text("연습 문제를 풀기 전에 보던 장면이에요.", "What you saw before the question.")
     }
 
     /// Saved replay and table entries share Continue, ahead of new games and the archive.
@@ -105,7 +105,7 @@ struct PlayView: View {
                         PlayGlyph(kind: .review)
                     }
                 } else if let review = unfinishedReview {
-                    row(title: language.text("연습 문제 이어서 풀기", "Resume practice question"),
+                    row(title: language.text("연습 문제 이어서 풀기", "Resume practice"),
                         detail: language.text("저장한 문제를 이어서 풀어요.", "Finish the question you saved."),
                         id: "play-replay-resume-review", featured: true, open: { onResumeReview(review.scope) }) {
                         PlayGlyph(kind: .review)

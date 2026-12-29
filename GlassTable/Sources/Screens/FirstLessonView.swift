@@ -753,7 +753,7 @@ struct FirstLessonView: View {
 
     private var actionsPage: some View {
         VStack(alignment: .leading, spacing: GT.Space.section) {
-            intro(language.text("내 차례엔 넷 중 하나를 골라요", "On your turn, pick one of four"),
+            intro(language.text("내 차례엔 넷 중 하나를 골라요", "Four choices on your turn"),
                   language.text("행동은 한 사람씩 돌아가며 해요.", "Players act one at a time, in turn."))
             VStack(spacing: 0) {
                 let rows = [
@@ -802,7 +802,7 @@ struct FirstLessonView: View {
     /// The whole hand on one screen: each street's cards, then its betting round.
     private var flowPage: some View {
         VStack(alignment: .leading, spacing: GT.Space.section) {
-            intro(language.text("카드가 나올 때마다 베팅해요", "A round of betting after each deal"),
+            intro(language.text("카드가 나올 때마다 베팅해요", "Betting after every deal"),
                   language.text("공용 카드 5장은 세 번에 나눠 펼쳐요. 펼칠 때마다 한 바퀴씩 베팅하고, 폴드하지 않은 사람만 다음으로 가요.",
                                 "Five shared cards come in three steps, with a round of betting at each. Fold and you're out."))
             VStack(spacing: 0) {
@@ -865,7 +865,7 @@ struct FirstLessonView: View {
 
     private var bestFivePage: some View {
         VStack(alignment: .leading, spacing: GT.Space.section) {
-            intro(language.text("7장 중 가장 좋은 5장만 세요", "Only your best five of seven count"),
+            intro(language.text("7장 중 가장 좋은 5장만 세요", "Only your best five count"),
                   language.text("내 카드 2장과 공용 카드 5장, 모두 7장이에요. 이 중 가장 좋은 5장으로만 겨루고, 나머지 2장은 쓰지 않아요.",
                                 "Your two cards plus five shared cards make seven. Only the best five compete; the other two don't count."))
             VStack(alignment: .center, spacing: 12) {

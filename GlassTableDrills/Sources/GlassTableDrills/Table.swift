@@ -22,7 +22,8 @@ public struct TableEvent: Equatable {
         self.position = position; self.opponent = opponent
     }
 
-    /// `plain` explains the action while retaining its poker term and seat code.
+    /// `plain` explains the action while retaining its poker term and seat code: the seat
+    /// on the first line, the action on the second.
     public func text(in language: LearningLanguage, plain: Bool = false) -> String {
         if action == .runout {
             return language.text("올인 · 남은 보드 공개", "All-in · reveal the rest of the board")
@@ -59,7 +60,7 @@ public struct TableEvent: Equatable {
         case .runout: verb = ""
         }
         let seat = position.map {
-            plain ? "\($0.rawValue) · \($0.seatName(in: language).replacingOccurrences(of: "\n", with: " ")) "
+            plain ? "\($0.rawValue) · \($0.seatName(in: language).replacingOccurrences(of: "\n", with: " "))\n"
                 : "\($0.rawValue) "
         } ?? ""
         if actor == .hero && language == .english {

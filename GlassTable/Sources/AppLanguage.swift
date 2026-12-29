@@ -82,7 +82,7 @@ func rangeMatchTitle(_ band: GradeBand, language: LearningLanguage) -> String {
     switch band {
     case .spotOn: language.text("많은 패가 맞아요", "Many hands match")
     case .close: language.text("일부 패가 맞아요", "Some hands match")
-    case .off: language.text("빠진 패와 더 고른 패를 비교해요", "Compare missing and extra hands")
+    case .off: language.text("빠진 패와 더 고른 패를 비교해요", "Missing and extra hands")
     }
 }
 

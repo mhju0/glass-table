@@ -306,7 +306,7 @@ enum UnitBContentV1 {
                 showFives: false, includeTie: true),
         five("B13-02", "9sTsJdQc4d", "Kd2h", .straight, using: 1,
              pickFive, Copy("내 K를 쓰면 9부터 K까지 이어진 스트레이트예요. 2는 쓰지 않아요.",
-                            "Your king completes a straight from nine through king. The two stays out.")),
+                            "Your king completes a straight from nine through king. The two isn't used.")),
         compare("B13-03", "6c6hAs3c2d", "Qc8h", "Qs9d", .pair, .pair, .opponent,
                 Copy("6 페어와 A, Q가 같아요. 마지막 키커는 상대의 9가 더 높아요.",
                      "Both have sixes, then ace and queen. The opponent's nine beats your eight."),

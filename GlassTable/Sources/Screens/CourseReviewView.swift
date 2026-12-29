@@ -120,7 +120,7 @@ struct CourseReviewView: View {
                                     id: "course-review-spaced-mastery", prominent: true) { open(.spacedMastery) }
                     } else if model.state.hasUpcomingMasteryReview {
                         prose(language.text("새 문제 복습은 레슨 다음 날 열려요.",
-                                            "Fresh review opens the next day."))
+                                            "New-question review opens the next day."))
                             .accessibilityIdentifier("course-review-spaced-upcoming")
                     }
                     if !missed.isEmpty {

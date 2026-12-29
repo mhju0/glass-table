@@ -186,7 +186,7 @@ struct SettingsView: View {
                 sectionHeader(language.text("진행 기록", "Progress data"))
                 Button { showBackup = true } label: {
                     settingsRow("externaldrive", language.text("백업과 복원", "Backup and restore"),
-                                language.text("파일로 보관하고, 불러오고, 초기화해요", "Export, import or reset your local progress."),
+                                language.text("파일로 보관하고, 불러오고, 초기화해요", "Export, import or reset progress."),
                                 chevron: true)
                 }
                 .buttonStyle(GTPress())
@@ -323,7 +323,7 @@ struct SettingsView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(language.text("매일 알림", "Daily reminder"))
                         .font(GT.semibold(15)).foregroundStyle(GT.ink)
-                    Text(language.text("하루 한 번, 정한 시간에 알려 드려요.", "One gentle note a day, at the time you choose."))
+                    Text(language.text("하루 한 번, 정한 시간에 알려 드려요.", "Once a day, at your chosen time."))
                         .font(GT.body(12)).foregroundStyle(GT.inkMuted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -548,7 +548,7 @@ private struct BackupRestoreView: View {
         }
         .fullScreenCover(item: $fileFailure) { failure in
             BackupDecisionPage(
-                title: language.text("기록 파일을 처리하지 못했어요", "Could not process the progress file"),
+                title: language.text("기록 파일을 처리하지 못했어요", "Couldn't process the progress file"),
                 detail: failure.message(in: language),
                 dismissTitle: language.text("확인", "OK"), onDismiss: { fileFailure = nil }
             )
@@ -565,11 +565,11 @@ private struct BackupRestoreView: View {
         let replacing = kind == .replace
         return BackupDecisionPage(
             title: replacing
-                ? language.text("지금 기록을 백업 내용으로 바꿀까요?", "Replace current progress with this backup?")
-                : language.text("모든 진행 기록을 지울까요?", "Delete all local progress?"),
+                ? language.text("지금 기록을 백업 내용으로 바꿀까요?", "Replace your progress with this backup?")
+                : language.text("모든 진행 기록을 지울까요?", "Delete all progress?"),
             detail: replacing
                 ? language.text("지금까지의 진행이 백업 시점의 기록으로 돌아가요.",
-                                "Your current progress will return to the state saved in that backup.")
+                                "Your progress returns to the saved point.")
                 : language.text("되돌릴 수 없어요. 남겨두고 싶으면 먼저 백업을 만들어 두세요.",
                                 "This cannot be undone. Export a backup first if you want to keep a copy."),
             fileName: replacing ? selectedFilename : nil,
@@ -750,7 +750,7 @@ private struct OpenSourceLicenseView: View {
     private func license(named name: String) -> String {
         guard let url = Bundle.main.url(forResource: name, withExtension: "txt"),
               let text = try? String(contentsOf: url, encoding: .utf8) else {
-            return language.text("라이선스 문서를 열 수 없어요. 설정의 피드백으로 알려주세요.",
+            return language.text("라이선스 문서를 열 수 없어요. 설정의 피드백으로 알려 주세요.",
                                  "The license file couldn't be opened. Please report it with Feedback in Settings.")
         }
         return text

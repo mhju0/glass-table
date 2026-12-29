@@ -60,7 +60,7 @@ func whyText(for spot: OutsSpot, language: LearningLanguage = .korean) -> String
     }
     let apparent = outs + spot.excluded.count
     return language.text("아웃처럼 보이는 \(apparent)장 중 \(outs)장만 이겨요.\n",
-                         "Only \(outs) of the \(apparent) likely outs \(outs == 1 ? "wins" : "win").\n")
+                         "Only \(outs) of the \(apparent) apparent outs \(outs == 1 ? "wins" : "win").\n")
         + excludedRiverReasons(spot, language: language)
 }
 

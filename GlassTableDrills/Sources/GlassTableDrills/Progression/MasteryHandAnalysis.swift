@@ -36,7 +36,7 @@ extension MasteryCourseContent {
         ]
         let evidence = TableCourseEvidence(cards: hero, board: board, opponent: villain, rows: rows)
         let assumptions = Copy("턴에 둘만 남았어요. 상대가 먼저 올인했고, 내 칩은 콜할 만큼 있어요. 상대 패는 보이는 대로 가정해요. 콜하면 추가 베팅 없이 쇼다운해요. 수수료는 없어요.",
-                          "Two players are on the turn. Your opponent is all in and you can call. Assume the hand shown. A call goes to showdown, with no fees.")
+                          "Two players are on the turn. Your opponent is all in and you can call. Their hand is assumed. A call goes to showdown, with no fees.")
         let common = history.map {
             Copy("\($0.text(in: .korean)) \(assumptions.text(in: .korean))",
                  "\($0.text(in: .english)) \(assumptions.text(in: .english))")
@@ -131,7 +131,7 @@ extension MasteryCourseContent {
         ]
         return scenario(id, Copy("리버 결과가 턴 판단의 답일까요?", "Does the river settle it?"),
             Copy("턴에서 둘만 남았고 상대가 \(pot) 팟에 \(call) 올인했어요. 내 스택은 충분하고 수수료는 없어요. 상대 카드는 보이는 대로 가정해요. 맨 오른쪽 카드가 리버예요. 턴부터의 EV와 이 리버의 결과를 따로 판단해 보세요.",
-                 "Two players are on the turn. Your opponent shoves \(call) into \(pot) and you can call. No fees. Assume the hand shown. The last card is the river. Judge the turn EV apart from the result."),
+                 "Two players are on the turn. Your opponent shoves \(call) into \(pot) and you can call. No fees. Their hand is assumed. The last card is the river. Judge the turn EV apart from the result."),
             group, answer: won ? (paidOff ? 0 : 1) : (paidOff ? 2 : 3),
             Copy("턴의 판단은 그때 가능했던 모든 리버를 바탕으로 해요. 실제로 어떤 리버가 나왔든 턴에 어느 쪽 EV가 컸는지는 바뀌지 않아요.",
                  "Judge the turn using all rivers possible then. The one that came doesn't change which action had higher EV."),
@@ -160,7 +160,7 @@ extension MasteryCourseContent {
                  evidence: .init(cards: cards("JsTs")), example: true),
         scenario("N3-01", Copy("프리플랍, 주어진 규칙으로 결정하기", "Preflop, decide by the stated rule"),
                  Copy("1/2 블라인드예요. 첫 자리가 폴드했고 내 뒤에 두 블라인드가 남았어요. 모두 칩이 6개 이상이에요. 이 연습에서는 앞이 모두 폴드하면 버튼에서 JTs를 6으로 오픈해요. 어떤 행동이 맞나요?",
-                      "Blinds are 1/2. The first seat folded, two blinds are behind you and everyone has at least 6 chips. If everyone before folds, this exercise's button opens JTs to 6. What action fits?"),
+                      "Blinds are 1/2. The first seat folded, two blinds are behind you and stacks are at least 6. Here the button opens JTs to 6 if everyone before folds. What action fits?"),
                  [Copy("2를 콜해요", "Call 2"), Copy("6으로 레이즈해요", "Raise to 6"), Copy("체크해요", "Check")],
                  answer: 1, Copy("빅 블라인드가 2일 때 6은 규칙에 맞는 오픈이고 연습 규칙에도 맞아요. 스택이나 상대가 바뀌면 전략이 달라질 수 있어요.",
                                  "Raising to 6 is legal over the big blind of 2 and fits the practice rule. Other stacks or opponents can change the strategy."),
@@ -213,7 +213,7 @@ extension MasteryCourseContent {
         let callWins = (2 * wins + ties) * finalPot > 2 * rivers.count * call
         return scenario(id, Copy("처음 보는 핸드의 턴 판단", "Work through a new hand"),
             Copy("블라인드는 1/2, 앤티와 수수료는 없어요. 버튼인 내가 \(KO.instrumental(open)) 오픈했어요. 스몰 블라인드는 폴드, 빅 블라인드는 콜했어요. 플랍에서 둘 다 체크했고 턴에 상대가 \(call) 올인했어요. 내 스택은 충분해요. 표시한 상대 패를 가정하고 리버 한 장 뒤 쇼다운한다고 할 때, 어느 분석이 맞을까요?",
-                 "Blinds are 1/2 with no antes or fees. You open to \(open) on the button, the small blind folds and the big blind calls. Both check the flop, then the opponent shoves \(call) on the turn. You can call. Assume the hand shown, one river and a showdown. Which analysis is right?"),
+                 "Blinds are 1/2 with no antes or fees. You open to \(open) on the button, the small blind folds and the big blind calls. Both check the flop, then the opponent shoves \(call) on the turn. You can call. Assume the hand shown, then one river and a showdown. Which analysis is right?"),
             [Copy("플랍에서 마지막 차례예요. \(call)/\(finalPot)보다 평균 팟 몫이 낮아 폴드가 나아요.",
                   "You act last on the flop. Your share falls below \(call)/\(finalPot), so folding has higher EV."),
              Copy("플랍에서 마지막 차례예요. \(call)/\(finalPot)보다 평균 팟 몫이 높아 콜이 나아요.",

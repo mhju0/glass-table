@@ -51,7 +51,7 @@ struct BucketBarView: View {
             } else if typeSize.isAccessibilitySize {
                 VStack(alignment: .leading, spacing: 4) { legend }
             } else {
-                FlowRow(spacing: GT.Space.compact) { legend }
+                FlowRow(spacing: GT.Space.compact, perRow: 3) { legend }
             }
         }
         .accessibilityElement(children: .ignore)
@@ -114,17 +114,19 @@ struct BucketBarView: View {
 }
 
 /// Minimal wrapping row. `LazyVGrid` cannot do variable-width items and an `HStack`
-/// clips; five bucket labels need to wrap on a 12 mini.
+/// clips; five bucket labels need to wrap on a 12 mini. `perRow` breaks the row at the
+/// same item in both languages, whatever the length of the words.
 struct FlowRow: Layout {
     var spacing: CGFloat = 8
+    var perRow = Int.max
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews,
                       cache: inout ()) -> CGSize {
         let maxWidth = proposal.width ?? .infinity
         var x: CGFloat = 0, y: CGFloat = 0, rowHeight: CGFloat = 0
-        for s in subviews {
+        for (index, s) in subviews.enumerated() {
             let size = s.sizeThatFits(.unspecified)
-            if x > 0 && x + size.width > maxWidth {
+            if x > 0 && (x + size.width > maxWidth || index.isMultiple(of: perRow)) {
                 x = 0; y += rowHeight + spacing; rowHeight = 0
             }
             x += size.width + spacing
@@ -136,9 +138,9 @@ struct FlowRow: Layout {
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews,
                        cache: inout ()) {
         var x = bounds.minX, y = bounds.minY, rowHeight: CGFloat = 0
-        for s in subviews {
+        for (index, s) in subviews.enumerated() {
             let size = s.sizeThatFits(.unspecified)
-            if x > bounds.minX && x + size.width > bounds.maxX {
+            if x > bounds.minX && (x + size.width > bounds.maxX || index.isMultiple(of: perRow)) {
                 x = bounds.minX; y += rowHeight + spacing; rowHeight = 0
             }
             s.place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(size))

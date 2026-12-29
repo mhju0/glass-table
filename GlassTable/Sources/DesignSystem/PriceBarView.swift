@@ -72,7 +72,7 @@ struct PriceBarView: View {
             HStack(spacing: 5) {
                 mark(segment)
                     .frame(width: 12, height: 12)
-                Text("\(displayLabel(segment.label)) \(amount(segment.bb))")
+                Text("\(displayLabel(segment.label)) \(shownAmount(segment.bb))")
                     .font(GT.semibold(13).monospacedDigit())
                     .foregroundStyle(GT.onFelt)
                     .fixedSize(horizontal: false, vertical: true)
@@ -87,6 +87,12 @@ struct PriceBarView: View {
                     Rectangle().strokeBorder(GT.green, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
                 }
             }
+    }
+
+    /// Four parts fit beside each other only as bare numbers. The amounts above the bar
+    /// name the unit, and `spokenAmount` always says it.
+    private func shownAmount(_ value: Int) -> String {
+        segments.count > 3 ? "\(value)" : amount(value)
     }
 
     private func amount(_ value: Int) -> String {

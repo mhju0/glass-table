@@ -26,7 +26,7 @@ struct RiverReplayView: View {
         let result = outcome(selection)
         VStack(alignment: .leading, spacing: GT.Space.related) {
             Text(language.text("두 사람의 패와 공용 카드 처음 네 장은 그대로예요.",
-                               "Both hands and the first four cards stay."))
+                               "Same hands, same first four cards."))
                 .font(GT.body(15)).foregroundStyle(GT.inkSecondary)
 
             VStack(alignment: .leading, spacing: GT.Space.related) {

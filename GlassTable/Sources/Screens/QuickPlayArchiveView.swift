@@ -100,7 +100,7 @@ struct QuickPlayArchiveView: View {
             }
         }
         note(language.text("마친 게임은 최대 20개까지, 진행 중인 게임은 따로 보관해요. 새 기록이 쌓이면 풀던 연습 문제가 없는 게임 중 가장 오래된 기록부터 지워요.",
-                           "Up to 20 ended games stay here, plus the current one. New ones replace the oldest game without an unfinished practice question."))
+                           "Up to 20 ended games stay here, plus the current one. The oldest goes first, unless it has an unfinished practice question."))
             .accessibilityIdentifier("quick-game-retention")
     }
 

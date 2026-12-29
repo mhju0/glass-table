@@ -186,7 +186,7 @@ extension JourneyCaseContent {
         let best = comparison > 0 ? 0 : comparison < 0 ? 1 : 2
         return MasteryCourseContent.scenario(id, Copy("가능한 리버를 모두 고려한 결정", "Decide across every river"),
             Copy("둘만 남았고 팟은 \(KO.copula(deal.turnPot)) \(deal.turnOpening.text(in: .korean)) 콜할 칩은 충분해요. 상대 패는 연습용 가정이에요. 콜하면 리버를 열고 추가 베팅과 수수료 없이 쇼다운해요. 어느 쪽의 EV가 더 높을까요?",
-                 "Two players, pot \(deal.turnPot). \(deal.turnOpening.text(in: .english)) You can call. Assume the hand shown. A call deals the river, with no more bets or fees. Which has the higher EV?"),
+                 "Two players, pot \(deal.turnPot). \(deal.turnOpening.text(in: .english)) You can call. Their hand is assumed. A call deals the river, with no more bets or fees. Which has the higher EV?"),
             [Copy("콜", "Call"), Copy("폴드", "Fold"), Copy("둘 다 같아요", "Same EV")], answer: best,
             Copy("이기는 리버는 팟 전부, 비기는 리버는 절반을 받아요. 가능한 리버의 평균 팟 몫과 콜의 본전 기준을 비교해요.",
                  "A win pays the whole pot and a tie pays half. Compare your average share across the rivers with the break-even price."),

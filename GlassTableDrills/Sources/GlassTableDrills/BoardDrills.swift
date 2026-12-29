@@ -136,7 +136,7 @@ public func gradeRangeAdvantage(estimate: Estimate, spot: RangeAdvantageSpot,
         intervalAnswer: estimate.answer(truth: correct),
         whyText: [who,
                   language.text("보드: ", "Board: ") + DrillTerms.board(spot.texture, in: language),
-                  language.text("가장 크게 갈린 패: ", "Biggest gap: ") + DrillTerms.madeHandInSentence(gap, in: language),
+                  language.text("차이가 가장 큰 패: ", "Biggest gap: ") + DrillTerms.madeHandInSentence(gap, in: language),
                   language.text("오프너 ", "Opener ") + "\(pctText(o.share(gap) * 100))% · "
                     + language.text("콜러 ", "caller ") + "\(pctText(c.share(gap) * 100))%",
                   language.text("8,000회 표본으로 추정했어요.", "Estimated from 8,000 samples.")]

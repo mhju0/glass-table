@@ -67,22 +67,22 @@ struct ProgressFileFailure: Identifiable {
 
     static func importing(_ error: Error) -> Self {
         if case .staleImport = error as? ProgressCommandError {
-            return Self(message: "백업을 확인하는 동안 기록이 바뀌었어요. 현재 기록은 그대로 두었어요. 파일을 다시 선택해 주세요.",
+            return Self(message: "확인하는 동안 기록이 바뀌어 그대로 두었어요. 파일을 다시 선택해 주세요.",
                         englishMessage: "Progress changed during the backup check. Nothing was replaced. Select the file again.")
         }
         switch error as? StoreError {
         case .notDecodable:
-            return Self(message: "Glass Table의 백업 만들기로 저장한 JSON 파일인지 확인해 주세요. 현재 기록은 바뀌지 않았어요.",
+            return Self(message: "Glass Table에서 만든 백업 파일(JSON)인지 확인해 주세요. 지금 기록은 그대로예요.",
                         englishMessage: "Choose a JSON file exported by Glass Table. Your current progress has not changed.")
         case .unsupportedSchemaVersion:
-            return Self(message: "더 새로운 버전에서 만든 백업이에요. 앱을 업데이트한 뒤 다시 불러와 주세요. 현재 기록은 바뀌지 않았어요.",
+            return Self(message: "더 새로운 버전의 백업이에요. 앱을 업데이트한 뒤 불러와 주세요. 지금 기록은 그대로예요.",
                         englishMessage: "This backup is from a newer version. Update the app, then try again. Nothing changed.")
         case .invalidProgress:
-            return Self(message: "백업 안의 기록 값이 올바르지 않아요. 다른 백업을 선택해 주세요. 현재 기록은 바뀌지 않았어요.",
-                        englishMessage: "The backup has invalid values. Choose another one. Your progress has not changed.")
+            return Self(message: "백업 안의 기록 값이 올바르지 않아요. 다른 백업을 선택해 주세요. 지금 기록은 그대로예요.",
+                        englishMessage: "The backup has invalid values. Choose another one. Your progress is unchanged.")
         case let .fileTooLarge(maximumBytes):
-            return Self(message: "백업 파일이 너무 커요. \(maximumBytes / 1_048_576)MB 이하만 불러올 수 있어요. 현재 기록은 바뀌지 않았어요.",
-                        englishMessage: "The backup is over \(maximumBytes / 1_048_576) MB, too large to import. Your progress has not changed.")
+            return Self(message: "백업 파일이 너무 커요. \(maximumBytes / 1_048_576)MB 이하만 불러올 수 있어요. 지금 기록은 그대로예요.",
+                        englishMessage: "The backup is over \(maximumBytes / 1_048_576) MB, too large to import. Your progress is unchanged.")
         case nil:
             return Self(message: "백업을 저장하지 못해 기록을 바꾸지 않았어요. 저장 공간을 확인한 뒤 다시 시도해 주세요.",
                         englishMessage: "The backup didn't save, so nothing was replaced. Check storage and try again.")

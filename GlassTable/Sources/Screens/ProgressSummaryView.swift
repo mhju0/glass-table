@@ -15,6 +15,8 @@ struct ProgressSummaryView: View {
     @State private var showsWholeJournal = false
 
     private static let visibleSkills = 6
+    /// Room for the longest stage word, "Getting familiar", beside a skill name on one line.
+    private static let stageWidth: CGFloat = 94
     private static let visibleJournal = 3
     private var stacks: Bool { textSize.isAccessibilitySize }
 
@@ -51,7 +53,7 @@ struct ProgressSummaryView: View {
         let decisions = cell(value: overview.decisionsStudied,
                              label: language.text("공부한 결정",
                                                    overview.decisionsStudied == 1 ? "decision studied" : "decisions studied"),
-                             detail: language.text("지금까지 모두", "in all, since you started"),
+                             detail: language.text("지금까지 모두", "since you started"),
                              placeholder: language.text("다음 답부터 세어요", "Counting starts with your next answer"))
             .accessibilityIdentifier("progress-decisions")
         let mastered = overview.masteredSkills
@@ -202,7 +204,7 @@ struct ProgressSummaryView: View {
         let due = overview.due.count
         if reviewOpen || due > 0 {
             card(highlighted: true, kicker: nil,
-                 title: language.text("다시 오셨네요. 기록은 그대로예요.", "Welcome back. Your progress is kept."),
+                 title: language.text("다시 오셨네요. 기록은 그대로예요.", "Welcome back. It's all here."),
                  detail: reviewOpen
                     ? language.text("멈춘 복습부터 이어서 풀어요.", "Pick up the review where you stopped.")
                     : language.text("기술 \(due)개를 가볍게 다시 볼 수 있어요.",
@@ -213,7 +215,7 @@ struct ProgressSummaryView: View {
                 .accessibilityIdentifier("progress-welcome-back")
         } else {
             card(highlighted: true, kicker: nil,
-                 title: language.text("다시 오셨네요. 기록은 그대로예요.", "Welcome back. Your progress is kept."),
+                 title: language.text("다시 오셨네요. 기록은 그대로예요.", "Welcome back. It's all here."),
                  detail: language.text("멈춘 곳부터 이어가요.", "Pick up where you left off."),
                  action: language.text("이어서 배우기", "Continue learning"),
                  actionID: "records-continue", perform: onContinue)
@@ -331,7 +333,7 @@ struct ProgressSummaryView: View {
                     .fixedSize(horizontal: false, vertical: true)
                 StageBar(filled: skill.stage, of: skill.stageCount)
             }
-            .frame(width: stacks ? nil : 112)
+            .frame(width: stacks ? nil : Self.stageWidth)
             .frame(maxWidth: stacks ? .infinity : nil)
         }
         .padding(.vertical, 8)
@@ -412,7 +414,7 @@ struct ProgressSummaryView: View {
         case let .firstStrong(concept):
             (language.text("첫 능숙", "First Strong"), skillName(concept))
         case let .mastered(concept):
-            (language.text("숙달 단계", "Mastered in the app"), skillName(concept))
+            (language.text("숙달 단계", "Mastered"), skillName(concept))
         case let .trackPassed(id):
             (language.text("트랙 도전 통과", "Track challenge passed"), id.title(in: language))
         case let .decisions(count):

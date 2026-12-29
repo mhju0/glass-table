@@ -154,8 +154,10 @@ show an explicit no-results message and can be cleared.
   캐주얼형 / Casual is a separate style. The names do not rank player strength.
 - **Skill stages** describe recorded learning inside the app, not certification.
   `Tried` / `Familiar` remain search aliases for older terminology. The Progress UI
-  uses 막 시작 / 익히는 중 / 능숙 단계 / 숙달 단계. A stage and a lesson pass are
-  separate. See `Mastery.swift` and `LearningGuideContent` for the exact criteria.
+  uses 막 시작 / 익히는 중 / 능숙 단계 / 숙달 단계 (Just started / Getting familiar /
+  Strong / Mastered). Only the share picture says "Mastered in the app", because people
+  see it outside the app. A stage and a lesson pass are separate. See `Mastery.swift`
+  and `LearningGuideContent` for the exact criteria.
 
 ## Definition checks
 

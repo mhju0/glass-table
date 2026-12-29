@@ -508,10 +508,11 @@ struct GlossaryChip: View {
         Button { open = true } label: {
             HStack(spacing: 4) {
                 Image(systemName: "text.book.closed.fill").font(.system(size: 9.5))
-                Text("\(language.text("용어", "Term")) · \(label)")
-                    .font(GT.semibold(11))
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
+                // Where both names do not fit on one line, the entry gives the English one.
+                ViewThatFits(in: .horizontal) {
+                    name(label)
+                    name(GlossaryView.displayName(for: term, language: language))
+                }
             }
             .foregroundStyle(GT.inkSecondary)
             .padding(.horizontal, 11).padding(.vertical, 6)
@@ -523,6 +524,13 @@ struct GlossaryChip: View {
         .buttonStyle(GTPress())
         .accessibilityLabel(language.text("용어집에서 \(label) 보기", "Open glossary entry for \(label)"))
         .sheet(isPresented: $open) { GlossaryView(focus: term) }
+    }
+
+    private func name(_ label: String) -> some View {
+        Text("\(language.text("용어", "Term")) · \(label)")
+            .font(GT.semibold(11))
+            .multilineTextAlignment(.leading)
+            .fixedSize(horizontal: false, vertical: true)
     }
 }
 

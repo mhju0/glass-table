@@ -111,7 +111,7 @@ final class BestFivePairTests: XCTestCase {
         let pair = BestFivePair(s)
         XCTAssertEqual(pair.winner, 0)
         XCTAssertEqual(pair.why(in: .korean),
-                       "둘 다 5 풀하우스예요.\n함께 쓰는 페어가 승부를 갈랐어요.\n내 9 페어가 상대 7 페어를 이겨요.")
+                       "둘 다 5 풀하우스예요.\n풀하우스의 페어가 승부를 갈랐어요.\n내 9 페어가 상대 7 페어를 이겨요.")
         XCTAssertEqual(pair.why(in: .english),
                        "Both have a full house of 5s.\nThe pair decides it.\nYour pair of 9s beats their pair of 7s.")
     }

@@ -236,7 +236,7 @@ struct TableCourseView: View {
                 onReview(.spacedMastery)
             }
         } else if model.state.hasUpcomingMasteryReview {
-            prose(language.text("새 문제 복습은 레슨 다음 날 열려요.", "Fresh review opens the next day."))
+            prose(language.text("새 문제 복습은 레슨 다음 날 열려요.", "New-question review opens the next day."))
                 .accessibilityIdentifier("table-course-review-upcoming")
         }
     }

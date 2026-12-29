@@ -95,7 +95,7 @@ final class ProgressTabTests: XCTestCase {
             app.launch()
             let welcome = element("progress-welcome-back", in: app)
             XCTAssertTrue(welcome.waitForExistence(timeout: 15))
-            XCTAssertTrue(app.staticTexts[code == "ko" ? "다시 오셨네요. 기록은 그대로예요." : "Welcome back. Your progress is kept."].exists)
+            XCTAssertTrue(app.staticTexts[code == "ko" ? "다시 오셨네요. 기록은 그대로예요." : "Welcome back. It's all here."].exists)
             XCTAssertTrue(app.staticTexts[code == "ko" ? "기술 3개를 가볍게 다시 볼 수 있어요." : "3 skills are ready for a quick refresh."].exists)
             XCTAssertTrue(app.buttons["progress-refresh-start"].exists)
             XCTAssertTrue(element("progress-decisions", in: app).label.hasPrefix("412 "))

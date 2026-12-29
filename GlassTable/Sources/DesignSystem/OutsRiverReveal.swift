@@ -17,21 +17,22 @@ struct OutsRiverReveal: View {
 
     private static let rowCardSize: CGFloat = 40
     private static let listCardSize: CGFloat = 30
-    /// The type names' column beside the river cards; nine 30pt cards fit after it on
-    /// a 375pt-wide phone.
-    private static let labelWidth: CGFloat = 88
+    /// The type names' column beside the river cards: every name on one line in both
+    /// languages, and nine 30pt cards after it on a 375pt-wide phone.
+    private static let labelWidth: CGFloat = 102
+    private static let listCardGap: CGFloat = 3
 
     var body: some View {
         let groups = OutsOutcomeGroups.make(hero: spot.hero, villain: spot.villain,
                                             board: spot.board, candidates: spot.outs)
         let river = picked ?? groups.first?.cards.first ?? spot.excluded.first
-        // Tighter than GT.Space.related so the English labels, which stack more often,
-        // still leave every river card above the folded sheet on a 375×812 phone.
+        // Tighter than GT.Space.related so every river card stays above the folded sheet
+        // on a 375×812 phone.
         VStack(alignment: .leading, spacing: 8) {
             if let river { rows(river) }
             SectionLabel(text: language.text("이기는 리버 \(spot.outCount)장 · 눌러서 비교",
                                              "Winning rivers · \(spot.outCount) · tap to compare"))
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 4) {
                 ForEach(Array(groups.enumerated()), id: \.offset) { index, group in
                     groupRow(title: typeName(group), count: countText(group.cards.count),
                              cards: group.cards, dead: false, river: river)
@@ -92,14 +93,10 @@ struct OutsRiverReveal: View {
         let number = count.map {
             Text($0).font(GT.body(13).monospacedDigit()).foregroundStyle(GT.onFeltSecondary)
         }
-        // The count sits beside a short name and under a long one.
-        let label = ViewThatFits(in: .horizontal) {
-            HStack(alignment: .firstTextBaseline, spacing: 5) { name; number }.fixedSize()
-            VStack(alignment: .leading, spacing: 0) { name; number }
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .accessibilityElement(children: .combine)
-        let list = FlowRow(spacing: 5) {
+        let label = VStack(alignment: .leading, spacing: 0) { name; number }
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityElement(children: .combine)
+        let list = FlowRow(spacing: Self.listCardGap) {
             ForEach(cards, id: \.self) { card in riverButton(card, dead: dead, picked: card == river) }
         }
         // At accessibility sizes the name takes its own line above the fixed-size cards.

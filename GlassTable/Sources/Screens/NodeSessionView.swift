@@ -535,7 +535,7 @@ struct NodeSessionView: View {
                    let challenge = Curriculum.skipAheadChallenge(after: node, in: model.state) {
                     VStack(alignment: .leading, spacing: 10) {
                         Text(language.text("세 레슨을 연달아 깔끔하게 풀었어요. 쉽다면 섞어 풀기 한 번으로 이 트랙의 나머지를 건너뛰어도 돼요.",
-                                           "Three clean lessons in a row. If this track is easy, one mixed round skips the rest."))
+                                           "Three lessons in a row without a miss. If this track is easy, one mixed round skips the rest."))
                             .font(GT.body(15)).foregroundStyle(GT.onFelt)
                             .fixedSize(horizontal: false, vertical: true)
                         SecondaryCTAButton(title: language.text("짧은 도전으로 건너뛰기",
@@ -707,11 +707,11 @@ struct NodeSessionView: View {
     }
 
     private func summaryDetail(right: Int, passed: Bool, passedBefore: Bool) -> String {
-        let score = language.text("\(itemCount)문제 중 \(right)문제를 맞혔어요.",
+        let score = language.text("\(itemCount)문제 중 \(right)개를 맞혔어요.",
                                   "You got \(right) of \(itemCount) right.")
         if passed { return score }
         let required = PassMark.required(questions: itemCount)
-        let need = language.text(" 통과하려면 \(required)문제를 맞혀야 해요.", " You need \(required) to pass.")
+        let need = language.text(" \(required)개부터 통과예요.", " You need \(required) to pass.")
         let earlier = passedBefore
             ? language.text(" 앞서 통과한 기록은 그대로예요.", " Your earlier pass still stands.") : ""
         return score + need + earlier

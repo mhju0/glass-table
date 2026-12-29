@@ -215,14 +215,14 @@ struct TableView: View {
             VStack(alignment: .leading, spacing: 16) {
                 Text(language.text("한 번씩 선택하며 배우기", "One decision at a time"))
                     .font(GT.title(28)).foregroundStyle(GT.ink)
-                Text(language.text("폴드, 콜, 올리기를 직접 골라 보세요. 매번 선택 뒤에 이유를 짧게 짚어드려요.",
+                Text(language.text("폴드, 콜, 올리기를 직접 골라 보세요. 매번 선택 뒤에 이유를 짧게 짚어 드려요.",
                                    "Try folding, calling and raising. After each choice, get one short takeaway."))
                     .font(GT.body(16)).foregroundStyle(GT.inkSecondary)
                 Text(language.text("1bb는 빅 블라인드만큼의 칩이에요. 상대가 올린 금액을 더 올리면 ‘다시 올리기(3벳)’예요.",
                                    "1bb is one big blind's worth of chips. Raising the opponent's raise is a re-raise, or 3-bet."))
                     .font(GT.body(15)).foregroundStyle(GT.inkSecondary)
-                Text(language.text("시작 패는 앱 차트와 비교해요. 공용 카드 뒤에는 이후 베팅이 없다고 가정해요. 실제 포커의 정답은 아니에요.",
-                                   "Starting hands use the app's chart. Later choices assume no more bets. This isn't perfect poker."))
+                Text(language.text("시작 패는 앱 차트와 비교해요. 공용 카드가 나온 뒤에는 이후 베팅이 없다고 가정해요. 실제 포커의 정답은 아니에요.",
+                                   "Starting hands use the app's chart. Later choices assume no more bets. Real poker may differ."))
                     .font(GT.body(14)).foregroundStyle(GT.inkSecondary)
                 Text(language.text("상대 고르기", "Choose an opponent"))
                     .font(GT.title(20)).foregroundStyle(GT.ink)

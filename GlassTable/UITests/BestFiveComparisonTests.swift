@@ -167,7 +167,7 @@ final class BestFiveComparisonTests: XCTestCase {
             advance.tap()
         }
 
-        let result = app.staticTexts[ko ? "3문제 중 2문제를 맞혔어요." : "You got 2 of 3 right."]
+        let result = app.staticTexts[ko ? "3문제 중 2개를 맞혔어요." : "You got 2 of 3 right."]
         XCTAssertTrue(result.waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["summary-next-lesson"].exists)
         reach(offer, app: app)

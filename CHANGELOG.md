@@ -31,15 +31,27 @@ on the App Store since 2026-11-19; dated entries below describe the app as it wa
   learner's felt.
 - The hand history and a quick game's review share one list. Hands worth another look come
   first, and a hand's review opens before its list of actions.
+- Lesson and unit names are shorter, so each fits its row on one line in both languages.
+- Skill stages read "Just started", "Getting familiar", "Strong" and "Mastered". Only the
+  picture to share still says "Mastered in the app".
+- The winning-card list always puts the count under the kind of hand, and a question's term
+  chip and price key stay on one line.
+- Reasons after an answer are one short sentence per line, with the result first.
 
 ### Fixed (2026-12-29)
+- A saved answer reads the same as it did right after the question.
+- The page after a lesson no longer moves when its picture to share arrives.
+- The opponent page and a few other screens no longer draw some text in plain black.
+- Three labels in skill practice were wrong: hit frequency counted hands with a draw as "no
+  pair", the minimum-defense formula named the bet where it divides the call, and blocker
+  counts wrote the ten as "T".
 - Suit symbols can no longer turn into colour emoji inside a sentence.
 - Korean particles after a number or a card follow how it is read aloud: "A와 K", "10과 9".
 - Bet explanations in the older skill lessons no longer call the opponent "the defender".
 
 ### Added (2026-12-28)
 - **Run it again.** A finished showdown can be dealt out again from preflop, the flop or
-  the turn. All 44 rivers and all 990 turn and river pairs are counted exactly; from
+  the turn. Every river, or every pair of turn and river, is counted exactly; from
   preflop the hand runs 1,000 times. It opens from the result and from the end of the hand
   review, says how often the hand wins and saves nothing (D84).
 

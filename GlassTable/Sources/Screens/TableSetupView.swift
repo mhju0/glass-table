@@ -101,8 +101,8 @@ struct TableSetupView: View {
                     }
                     Button { showGuide = true } label: {
                         TapCardLabel(title: language.text("스타일 자세히 보기", "About the styles"),
-                                     detail: language.text("스타일은 실력이 아니라 들어오고 올리는 습관이에요.",
-                                                           "A style is a habit of playing and raising, not skill."))
+                                     detail: language.text("스타일은 실력이 아니라 참여하고 올리는 습관이에요.",
+                                                           "A style is how someone plays, not how good they are."))
                     }
                     .buttonStyle(GTPress())
                     .accessibilityIdentifier("style-guide")
@@ -213,7 +213,7 @@ struct StyleGuideView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     Text(language.text("스타일 자세히 보기", "About the styles")).font(GT.title(28))
-                    Text(language.text("실력 순서가 아니라, 들어오고 올리는 습관의 차이예요.",
+                    Text(language.text("실력 순서가 아니라, 참여하고 올리는 습관의 차이예요.",
                                        "Not skill levels. Each plays and raises differently."))
                         .font(GT.body(14)).foregroundStyle(GT.inkSecondary)
                     // The default style has no published chart, so it has no detail page.

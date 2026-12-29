@@ -197,7 +197,7 @@ struct HoldemBasicsView: View {
 
     private var ladderPage: some View {
         VStack(alignment: .leading, spacing: GT.Space.section) {
-            intro(language.text("족보 순서, 강한 패부터", "Hand ranks, strongest first"),
+            intro(language.text("족보 순서, 강한 패부터", "Hand ranks, best first"),
                   language.text("위에 있을수록 강해요. 무늬에는 우열이 없어요.",
                                 "Higher is stronger. All suits are equal."))
             VStack(spacing: 0) {

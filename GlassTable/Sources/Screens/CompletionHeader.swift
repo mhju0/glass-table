@@ -8,8 +8,8 @@ extension MasteryTier {
         switch self {
         case .attempted: language.text("막 시작", "Just started")
         case .familiar: language.text("익히는 중", "Getting familiar")
-        case .proficient: language.text("능숙 단계", "Strong in the app")
-        case .mastered: language.text("숙달 단계", "Mastered in the app")
+        case .proficient: language.text("능숙 단계", "Strong")
+        case .mastered: language.text("숙달 단계", "Mastered")
         }
     }
 }
@@ -79,10 +79,14 @@ struct CompletionHeader: View {
                     .accessibilityIdentifier("completion-new-felt")
             }
             ForEach(rises, id: \.concept) { rise in
-                Text("\(skillNames(rise.concept, language: language).lead) · \(rise.from.stageWord(language)) → \(rise.to.stageWord(language))")
-                    .font(GT.semibold(15)).foregroundStyle(GT.onFeltSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("completion-stage-\(rise.concept.rawValue)")
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(skillNames(rise.concept, language: language).lead)
+                    Text("\(rise.from.stageWord(language)) → \(rise.to.stageWord(language))")
+                }
+                .font(GT.semibold(15)).foregroundStyle(GT.onFeltSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("completion-stage-\(rise.concept.rawValue)")
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

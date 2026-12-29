@@ -240,7 +240,7 @@ struct LearningLanguageTests {
             .first { $0.caption == "Where it leans" }
         if let leans, let value = leans.value {
             #expect(value.first?.isUppercase == true)
-            #expect(leans.detail?.contains("of this range is \(value.lowercased()).") == true, "\(leans.detail ?? "")")
+            #expect(leans.detail?.hasPrefix("\(value) make up ") == true, "\(leans.detail ?? "")")
         }
     }
 }

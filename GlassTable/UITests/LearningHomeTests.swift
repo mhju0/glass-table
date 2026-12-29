@@ -71,7 +71,7 @@ final class LearningHomeTests: XCTestCase {
         let reset = app.buttons["backup-reset"]
         app.reveal(reset, "Reset progress")
         reset.tap()
-        XCTAssertTrue(app.staticTexts["Delete all local progress?"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Delete all progress?"].waitForExistence(timeout: 10))
         let destructive = app.buttons["backup-decision-confirm"]
         app.reveal(destructive, "Delete progress and start over")
         let cancel = app.buttons["backup-decision-cancel"]

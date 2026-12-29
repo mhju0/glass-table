@@ -167,7 +167,7 @@ struct FreeHintCard: View {
             if hint.winPercent != nil {
                 Text(hint.winFollowsActions
                      ? language.text("상대 행동에 맞는 패로 추정했어요. 무승부면 팟을 나눠요.",
-                                     "Uses hands that fit their play. Ties split the pot.")
+                                     "Counts hands that fit their play. Ties split the pot.")
                      : language.text("행동만으로 패를 좁힐 수 없는 상대는 모든 패를 넣고 계산했어요. 무승부면 팟을 나눠요.",
                                      "Players whose actions say little could hold any hand. Ties split the pot."))
                     .font(GT.body(13)).foregroundStyle(GT.supportInk)
@@ -252,13 +252,13 @@ struct FreeHintCard: View {
             }
         }
         if hint.winPercent != nil, hint.boardCount == 5, !hint.potAfterCall.isMultiple(of: 2) {
-            notes.append(language.text("추정치는 무승부 팟을 똑같이 나눠요. 남는 칩은 자리 순서대로 가요.",
+            notes.append(language.text("무승부면 팟을 똑같이 나눠 추정해요. 남는 칩은 자리 순서대로 가요.",
                                        "The estimate splits ties. An odd chip goes by seat order."))
         }
         if let fallsShort = hint.isEstimateBelowBreakEven {
             notes.append(fallsShort
                          ? language.text("예상 몫이 본전에 못 미쳐요.", "The estimate is below break-even.")
-                         : language.text("예상 몫이 본전 이상이에요.", "The estimate covers break-even."))
+                         : language.text("예상 몫이 본전 이상이에요.", "The estimate reaches break-even."))
         }
         return notes.joined(separator: " ")
     }

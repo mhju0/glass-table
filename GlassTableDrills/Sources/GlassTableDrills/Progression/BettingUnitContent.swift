@@ -543,7 +543,7 @@ enum BettingUnitContent {
                               "Seats 1 and 2 still need to act. Seat 1 is next in this round.")),
         nextTurn(Spot("C9-review-03", count: 2, [.call, .raise(to: 5)]), after: .call,
                  reason: Copy("버튼이 콜하면 두 자리 모두 칩 5개를 내고 차례도 마쳐요. 플랍 카드를 공개해요.",
-                              "After the call, both seats have paid 5 chips and acted. Deal the flop.")),
+                              "After the button calls, both seats have paid 5 chips and acted. Deal the flop.")),
     ]
 
 }

@@ -207,7 +207,7 @@ func showdownWhy(winner winnerHand: HandBrief, loser loserHand: HandBrief, winFi
         return "\(both)\n" + t("두 번째 페어가 승부를 갈랐어요.", "The second pair decides it.") + "\n" + higherPair(a, b)
     }
     if category == 6 {
-        return "\(both)\n" + t("함께 쓰는 페어가 승부를 갈랐어요.", "The pair decides it.") + "\n" + higherPair(a, b)
+        return "\(both)\n" + t("풀하우스의 페어가 승부를 갈랐어요.", "The pair decides it.") + "\n" + higherPair(a, b)
     }
     return "\(both)\n" + (category == 5
         ? t("높은 카드부터 차례로 비교해요.", "Compare the cards from the top down.")

@@ -361,8 +361,8 @@ struct FreeTableHandCoachView: View {
         guard facts.netCallCost < facts.toCall else { return threshold }
         let cost = DrillTerms.count(facts.netCallCost, " chips")
         let afterRefund = facts.hasPendingOpponentCall
-            ? language.text("그때는 반환 후 \(facts.netCallCost)칩이 들어요.", "The call then costs \(cost) after refunds.")
-            : language.text("반환 후 \(facts.netCallCost)칩이 들어요.", "The call costs \(cost) after refunds.")
+            ? language.text("그때는 남는 칩을 돌려받아 \(facts.netCallCost)칩이 들어요.", "The call then costs \(cost) after refunds.")
+            : language.text("남는 칩을 돌려받고 나면 \(facts.netCallCost)칩이 들어요.", "After refunds, the call costs \(cost).")
         return threshold + "\n" + afterRefund
     }
 

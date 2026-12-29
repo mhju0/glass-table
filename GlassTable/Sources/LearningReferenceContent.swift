@@ -48,7 +48,7 @@ enum GlossaryCatalog {
               "D 또는 BTN 표시예요. 핸드마다 한 자리씩 옮겨 가며 블라인드와 행동 순서의 기준이 돼요.",
               "The D or BTN marker. It moves each hand and sets the blinds and the action order.", aliases: ["D", "BTN", "button", "버튼"]),
         entry("position", "포지션", "Position",
-              "버튼을 기준으로 한 자리예요. 앱의 8인 테이블 연습에서 UTG는 앞자리, UTG+1은 그다음 앞자리예요. LJ(로우잭)와 HJ(하이잭)는 중간 자리, CO는 버튼 바로 앞자리, BTN은 버튼, SB·BB는 블라인드예요. 공용 카드 뒤에는 남은 사람 중 버튼 왼쪽부터 행동해요.",
+              "버튼을 기준으로 한 자리예요. 앱의 8인 테이블 연습에서 UTG는 앞자리, UTG+1은 그다음 앞자리예요. LJ(로우잭)와 HJ(하이잭)는 중간 자리, CO는 버튼 바로 앞자리, BTN은 버튼, SB·BB는 블라인드예요. 공용 카드가 나온 뒤에는 남은 사람 중 버튼 왼쪽부터 행동해요.",
               "Your seat relative to the button. In the eight-seat drill, UTG is first, then UTG+1. LJ (lojack) and HJ (hijack) are in the middle, CO (cutoff) is before the button (BTN), and SB and BB are blinds. After the flop, play starts left of the button.", aliases: ["UTG", "UTG+1", "UTG1", "under-the-gun+1", "LJ", "lojack", "HJ", "CO", "cutoff", "hijack", "under the gun", "자리"]),
         entry("hand", "핸드 · 패", "Hand",
               "핸드는 카드를 받고 승부가 날 때까지의 한 판, 패는 내가 가진 카드예요. 홀덤은 내 카드 두 장과 공용 카드 다섯 장 중 가장 좋은 다섯 장을 비교해요. 내 카드를 꼭 쓰지 않아도 돼요.",
@@ -136,7 +136,7 @@ enum GlossaryCatalog {
               "콜 금액 ÷ (상대 벳을 포함한 지금 팟 + 내 콜 금액)이에요. 추가 베팅과 수수료가 없다고 치면, 에퀴티가 이 비율과 같을 때 본전이에요. 지금 팟에는 상대 벳이 이미 들어 있으니, 벳을 두 번 더하지 않게 조심하세요.",
               "Your call ÷ (current pot including their bet + your call). With no more betting or rake, you break even when your equity equals this. The current pot already includes their bet, so don't add it twice.", aliases: ["break-even equity", "필요 승률", "needed share", "call or fold", "콜 아니면 폴드"]),
         entry("ev", "EV · 기댓값", "EV · Expected value",
-              "같은 상황에서 같은 결정을 여러 번 반복할 때 칩이 평균 얼마나 늘거나 줄어드는지예요. 앱은 지금부터 내고 받는 칩만 따져요. 이미 팟에 낸 칩은 빼고 보니 폴드의 EV는 0이에요. 한 번의 승패와는 달라요.",
+              "같은 상황에서 같은 결정을 여러 번 반복할 때 칩이 평균 얼마나 늘거나 줄어드는지예요. 앱은 지금부터 내고 받는 칩만 따져요. 이미 팟에 낸 칩은 빼므로 폴드의 EV는 0이에요. 한 번의 승패와는 달라요.",
               "The chips a decision wins or loses on average over many repeats. The app counts only chips from now on, not ones you already paid, so folding is worth 0. One hand can turn out differently.", aliases: ["expected value", "기댓값", "기대값"]),
         entry("ev-loss", "EV 손실", "EV loss",
               "가장 높은 EV에서 내가 고른 행동의 EV를 뺀 값이에요. 0bb는 최선, 0.5bb까지는 거의 최선, 2bb까지는 부정확, 그보다 크면 실수예요. 최선만 정답이고, 거의 최선은 근접으로 기록돼요.",
@@ -163,8 +163,8 @@ enum GlossaryCatalog {
               "프리플랍에서 스스로 칩을 더 낸 핸드의 비율이에요. 블라인드만 낸 핸드는 세지 않아요. 앱의 상대 정보에 나오는 값은 실제 통계가 아니라 연습용으로 정해 둔 성향이에요.",
               "How often a player chooses to put chips in preflop. Posting a blind doesn't count. In the app's opponent info it's a habit set for practice, not a measured statistic.", aliases: ["voluntarily put in pot", "voluntarily put money in pot"]),
         entry("pfr", "PFR · 프리플랍 레이즈 비율", "PFR · Preflop raise",
-              "프리플랍에서 레이즈한 핸드의 비율이에요. 앱에서는 상대마다 미리 정해 둔 값이에요. VPIP에서 이 값을 빼면 콜로만 들어온 핸드의 비율이에요. 실력 순위를 뜻하지는 않아요.",
-              "How often a player raises preflop. The app sets it in advance for each opponent. VPIP minus this is how often they come in with just a call. It isn't a skill ranking.", aliases: ["preflop raise"]),
+              "프리플랍에서 레이즈한 핸드의 비율이에요. 앱에서는 상대마다 미리 정해 둔 값이에요. VPIP에서 이 값을 빼면 콜로만 참여한 핸드의 비율이에요. 실력 순위를 뜻하지는 않아요.",
+              "How often a player raises preflop. The app sets it in advance for each opponent. VPIP minus this is how often they just call to join. It isn't a skill ranking.", aliases: ["preflop raise"]),
         entry("archetype", "상대 스타일", "Opponent style",
               "신중형·선별형·공격형·콜 위주형·매우 공격형은 공개된 규칙을 따르는 연습 상대예요. 포커 용어로는 차례대로 Nit·TAG·LAG·Calling Station·Maniac이에요. 자유 플레이의 캐주얼형은 따로 있는 스타일이에요. 이 순서가 실력 순서는 아니에요.",
               "Cautious, Selective, Aggressive, Caller and Very aggressive are practice opponents with published rules. In poker terms they are Nit, TAG, LAG, Calling Station and Maniac. Casual, in free play, is a separate style. This isn't a skill order.", aliases: ["Nit", "TAG", "LAG", "Calling Station", "Maniac", "Casual", "캐주얼형", "신중형", "선별형", "공격형", "콜 위주형", "매우 공격형"]),
@@ -191,7 +191,7 @@ enum GlossaryCatalog {
               "Recalling what you learned after some time has passed. The app uses your answers to decide when the next review comes. The method is called FSRS.", aliases: ["spaced repetition", "FSRS", "복습 일정"]),
         entry("mastery", "기술 단계", "Skill stages",
               "기술마다 막 시작, 익히는 중, 능숙, 숙달 순으로 올라가는 단계예요. 레슨 통과와는 별개이고, 도움 없이 푼 결과와 도전 결과로 올라가요. 나중에 틀려도 얻은 단계는 내려가지 않아요. 정확한 조건은 공부 방법에 있어요.",
-              "Skills go from Just started to Getting familiar, Strong and Mastered, apart from lessons. Answers without help and challenges raise them. Misses never lower them. See How learning works.", aliases: ["숙달", "능숙", "익숙", "시도", "Strong", "Mastered", "Familiar", "Tried", "막 시작", "익히는 중", "Just started", "Getting familiar"]),
+              "Skills go from Just started to Getting familiar, Strong and Mastered, separately from lessons. Challenges and answers without help raise them. Misses never lower them. See How learning works.", aliases: ["숙달", "능숙", "익숙", "시도", "Strong", "Mastered", "Familiar", "Tried", "막 시작", "익히는 중", "Just started", "Getting familiar"]),
     ]
 
     private static func normalized(_ value: String) -> String {
@@ -252,7 +252,7 @@ enum LearningGuideContent {
         LearningGuideTopic(id: "help", title: ReferenceText("찾아봐도 괜찮아요", "It's fine to look it up"), paragraphs: [
             ReferenceText("용어집과 기술 설명은 언제든 볼 수 있어요. 답을 고르기 전에 봐도 스스로 푼 답으로 기록해요. 닫으면 풀던 문제로 그대로 돌아와요.",
                           "Open the glossary or a skill explanation any time. Your answer still counts as your own. Close it to return to your question."),
-            ReferenceText("계산을 대신해 주는 힌트나 선택을 알려 주는 코칭을 쓰면 도움받은 문제로 남아요. 이런 문제는 공부한 결정에는 들어가지만 통과, 정확도, 복습 일정에는 쓰지 않아요. 능숙이나 숙달로 올라가는 데도 세지 않아요.",
+            ReferenceText("계산을 대신해 주는 힌트나 선택을 알려 주는 코칭을 쓰면 도움받은 문제로 남아요. 이런 문제는 공부한 결정 수에는 들어가지만 통과, 정확도, 복습 일정에는 쓰지 않아요. 능숙이나 숙달로 올라가는 데도 세지 않아요.",
                           "A hint that does the math, or advice on what to choose, marks a question as assisted. It counts as studied, but not toward passing, accuracy, reviews, Strong or Mastered."),
             ReferenceText("따라 풀기와 풀이 예시는 함께 배우는 문제라서 점수에 넣지 않아요. 여기서 방법을 익히고 다음 문제에 써 보세요.",
                           "Guided questions and worked examples aren't scored. Use them to learn the method, then try it on the next question.")
@@ -276,7 +276,7 @@ enum LearningGuideContent {
         LearningGuideTopic(id: "tables", title: ReferenceText("자유 플레이와 1:1 연습", "Free play and 1:1 practice"), paragraphs: [
             ReferenceText("자유 플레이에서는 두 명에서 네 명까지 연습용 칩으로 치고, 끝난 핸드를 돌아볼 수 있어요. 상대 봇의 규칙은 모두 공개돼 있어요. 프리플랍 선택은 초보자 차트와 비교해 주지만 점수로 남기지는 않아요. 좋은 선택을 해도 한 핸드는 질 수 있어요.",
                           "In free play, two to four players use practice chips, and you can review each hand. The bots' rules are published. Preflop choices are compared with the beginner chart, not scored. A good choice can still lose."),
-            ReferenceText("1:1 채점 연습에는 따로 정한 기준이 있어요. 프리플랍은 공개된 디펜드 차트로 보고, 그 뒤에는 이번 라운드가 끝나면 아무도 더 베팅하지 않는다고 가정해요(체크다운). 기댓값(EV)이 가장 높은 선택만 정답이에요. 공부한 결정에는 더하지만 정확도, 복습 일정, 기술 단계는 바꾸지 않아요. 모든 게임의 정답이나 GTO 해답은 아니에요.",
+            ReferenceText("1:1 채점 연습에는 따로 정한 기준이 있어요. 프리플랍은 공개된 디펜드 차트로 보고, 그 뒤에는 이번 라운드가 끝나면 아무도 더 베팅하지 않는다고 가정해요(체크다운). 기댓값(EV)이 가장 높은 선택만 정답이에요. 공부한 결정 수에는 더하지만 정확도, 복습 일정, 기술 단계는 바꾸지 않아요. 모든 게임의 정답이나 GTO 해답은 아니에요.",
                           "Graded 1:1 practice has its own model: the published defend chart before the flop, then no more betting after this round (checkdown). Only the best expected value (EV) is right. Choices count as studied but don't change accuracy, reviews or skill stages. It isn't a GTO solution or right for every game.")
         ], termIDs: ["defend-chart", "ev", "ev-loss", "checkdown", "gto"]),
     ]

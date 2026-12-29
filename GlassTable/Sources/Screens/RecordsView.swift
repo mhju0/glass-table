@@ -173,14 +173,14 @@ struct RecordsView: View {
                     let current = recent.eligibleCorrectSeconds / Double(recent.eligibleCorrectCount)
                     let prior = earlier.eligibleCorrectSeconds / Double(earlier.eligibleCorrectCount)
                     Text(language.text(
-                        "목표 안에 든 답의 평균 시간: 최근 \(String(format: "%.1f", current))초 · 이전 \(String(format: "%.1f", prior))초",
-                        "On-target answer time: \(String(format: "%.1f", current))s recently · \(String(format: "%.1f", prior))s before"))
+                        "맞힌 답의 평균 시간: 최근 \(String(format: "%.1f", current))초 · 이전 \(String(format: "%.1f", prior))초",
+                        "Right answers took \(String(format: "%.1f", current))s recently, \(String(format: "%.1f", prior))s before"))
                         .font(GT.semibold(13)).foregroundStyle(GT.ink)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Text(language.text(
-                    "속도는 도움 없이, 중간에 끊기지 않고 목표 안에 든 답만 재요. 답과 날짜가 충분히 쌓인 같은 유형끼리만 비교해요.",
-                    "Timing uses on-target answers without help or breaks. A format is compared only with itself, after enough of them."))
+                    "속도는 도움 없이, 중간에 끊기지 않고 맞힌 답만 재요. 답과 날짜가 충분히 쌓인 같은 유형끼리만 비교해요.",
+                    "Only right answers without help or breaks are timed. A format is compared with itself, after enough of them."))
                     .font(GT.body(12)).foregroundStyle(GT.inkMuted)
                     .fixedSize(horizontal: false, vertical: true)
             } else {
@@ -276,19 +276,19 @@ struct RecordsView: View {
                         if let participation = report.participationInterval {
                             Text(language.text(
                                 "참여 비율의 95% 추정 구간 \(Int((participation.lowerBound * 100).rounded()))–\(Int((participation.upperBound * 100).rounded()))%",
-                                "95% interval, hands joined: \(Int((participation.lowerBound * 100).rounded()))–\(Int((participation.upperBound * 100).rounded()))%"))
+                                "Hands played, 95% interval: \(Int((participation.lowerBound * 100).rounded()))–\(Int((participation.upperBound * 100).rounded()))%"))
                         }
                         if let raises = report.raiseShareInterval {
                             Text(language.text(
                                 "참여 후 레이즈 비율의 95% 추정 구간 \(Int((raises.lowerBound * 100).rounded()))–\(Int((raises.upperBound * 100).rounded()))%",
-                                "95% interval, raise after entry: \(Int((raises.lowerBound * 100).rounded()))–\(Int((raises.upperBound * 100).rounded()))%"))
+                                "Raises after joining, 95% interval: \(Int((raises.lowerBound * 100).rounded()))–\(Int((raises.upperBound * 100).rounded()))%"))
                         }
                     }
                     if let first = report.firstDay, let last = report.lastDay {
                         Text("\(first) – \(last)")
                     }
                     Text(language.text(
-                        "공개된 컴퓨터 규칙에서의 프리플랍 행동만 보여줘요. 최소 100핸드, 5일, 자발적 참여 40번이 필요하고, 경계에 걸치면 이름을 붙이지 않아요. 실력 평가는 아니에요.",
+                        "공개된 컴퓨터 규칙에서의 프리플랍 행동만 보여 줘요. 최소 100핸드, 5일, 자발적 참여 40번이 필요하고, 경계에 걸치면 이름을 붙이지 않아요. 실력 평가는 아니에요.",
                         "Preflop play under the published bot rules. Labels need 100 hands, 5 days, 40 voluntary entries; borderline cases stay unnamed. Not a skill rating."))
                 }
                 .font(GT.body(13)).foregroundStyle(GT.inkSecondary)
@@ -426,8 +426,8 @@ struct RecordsView: View {
     }
 
     private func calibrationDescription(count: Int) -> String {
-        language.text("최근 저장된 구간 답변 \(count)개의 결과예요. 표본이 적을 때는 이 수치만으로 실력을 판단하지 않아요.",
-                      "From your last \(count) saved interval answers. A small sample can't prove skill on its own.")
+        language.text("최근에 범위로 답한 문제 \(count)개의 결과예요. 표본이 적을 때는 이 수치만으로 실력을 판단하지 않아요.",
+                      "From your last \(count) answers given as a range. A small sample can't prove skill on its own.")
     }
 
     private var emptyState: some View {
@@ -517,8 +517,8 @@ struct RecordsView: View {
         switch t {
         case .attempted:  return language.text("막 시작", "Just started")
         case .familiar:   return language.text("익히는 중", "Getting familiar")
-        case .proficient: return language.text("능숙 단계", "Strong in the app")
-        case .mastered:   return language.text("숙달 단계", "Mastered in the app")
+        case .proficient: return language.text("능숙 단계", "Strong")
+        case .mastered:   return language.text("숙달 단계", "Mastered")
         }
     }
 }

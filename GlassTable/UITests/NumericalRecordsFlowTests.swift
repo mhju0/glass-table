@@ -37,7 +37,7 @@ final class NumericalRecordsFlowTests: XCTestCase {
         let nowLabel = code == "ko" ? "지금 복습" : "review now"
         XCTAssertFalse(row.label.contains(nowLabel), row.label)
         let tomorrow = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS %@",
-            code == "ko" ? "가능한 두 장 조합" : "Possible two-card hands",
+            code == "ko" ? "가능한 두 장 조합" : "Two-card combos",
             code == "ko" ? "5문제" : "5 answers")).firstMatch
         XCTAssertTrue(tomorrow.label.contains(code == "ko" ? "내일 복습" : "review tomorrow"), tomorrow.label)
 

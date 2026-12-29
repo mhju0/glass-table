@@ -2408,11 +2408,11 @@ private struct FreeTablePolicyDetails: View {
                 let style = entry.style
                 Text("\(FreeTableWords.seatName(entry.seat, language: language)): \(style.beginnerTitle(in: language))")
                     .font(GT.semibold(16))
-                Text(language.text("처음 들어오는 패: Chen 점수 상위 \(Int(style.vpip))%, 올리는 패: 상위 \(Int(style.pfr))%",
+                Text(language.text("처음 참여하는 패: Chen 점수 상위 \(Int(style.vpip))%, 올리는 패: 상위 \(Int(style.pfr))%",
                                    "Hands played: top \(Int(style.vpip))% by Chen score; hands raised: top \(Int(style.pfr))%"))
                 if style == .casual {
-                    Text(language.text("공용 카드가 나온 뒤에는 탑 페어 이상이면 팟의 절반을 걸어요. 아무것도 없을 때도 일곱 번에 한 번쯤은 같은 금액을 걸어요(블러프). 페어나 드로우가 있으면 콜하고, 아무것도 없으면 대부분 포기해요. 자기 카드와 공개된 정보, 테이블마다 정해 둔 주사위 값만 보고 골라요.",
-                                       "Once shared cards are out, it bets half the pot with top pair or better, and about one time in seven with nothing (a bluff). It calls with a pair or draw and mostly folds with nothing. It sees only its own cards, public information and a dice roll fixed per table."))
+                    Text(language.text("공용 카드가 나온 뒤에는 탑 페어 이상이면 팟의 절반을 걸어요. 아무것도 없을 때도 일곱 번에 한 번쯤은 같은 금액을 걸어요(블러프). 페어나 드로우가 있으면 콜하고, 아무것도 없으면 대부분 포기해요. 자기 카드와 공개된 정보, 테이블마다 정해 둔 무작위 값만 보고 골라요.",
+                                       "Once shared cards are out, it bets half the pot with top pair or better, and about one time in seven with nothing (a bluff). It calls with a pair or draw and mostly folds with nothing. It sees only its own cards, public information and a random number fixed per table."))
                 }
                 ForEach(style == .casual ? [] : MadeHand.allCases, id: \.self) { bucket in
                     let policy = style.postflop

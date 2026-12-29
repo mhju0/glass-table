@@ -70,7 +70,7 @@ struct ConceptExplainView: View {
                 "The blinds are 1 and 2 chips. One player puts in 6, so the pot is 1 + 2 + 6 = 9 chips. If the next player folds, it's still 9.")
         case .position:
             return language.text(
-                "공용 카드 전에는 빅 블라인드가 마지막에 행동해요. 공용 카드 뒤에는 딜러 왼쪽에서 아직 참여 중인 자리부터 행동해요.",
+                "공용 카드가 나오기 전에는 빅 블라인드가 마지막에 행동해요. 나온 뒤에는 딜러 왼쪽에서 아직 참여 중인 자리부터 행동해요.",
                 "Before shared cards, the big blind acts last. After them, the first active seat left of the dealer starts.")
         case .combos:
             return language.text(

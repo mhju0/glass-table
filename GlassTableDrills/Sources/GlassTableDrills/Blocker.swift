@@ -106,7 +106,7 @@ func whyText(for spot: BlockerSpot, language: LearningLanguage = .korean) -> Str
         (0...3).filter { !removed.contains(Card(rank: rank, suit: $0)) }.count
     }
     func line(_ rank: Int) -> String {
-        t("\(rankName(rank)): \(left(rank))장 남음", "\(rankName(rank)): \(left(rank)) left")
+        t("\(rankLabel(rank)): \(left(rank))장 남음", "\(rankLabel(rank)): \(left(rank)) left")
     }
     let na = left(spot.rankA), nb = left(spot.rankB), count = spot.count
     let combos = t("\(count)콤보", DrillTerms.count(count, " combos"))

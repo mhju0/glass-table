@@ -254,7 +254,7 @@ extension MasteryCourseContent {
         .m4: blindDepth("M4-spaced-01", stack: 5_200, oldBlind: 200, newBlind: 400),
         .m5: scenario("M5-spaced-01", Copy("칩 더미가 겹쳐 보일 때", "When the chips overlap"),
                       Copy("토너먼트 플랍에서 상대가 말없이 칩을 밀었어요. 내 차례인데 큰 칩이 작은 칩에 가려져 액수가 안 보여요. 먼저 무엇을 할까요?",
-                           "You're on a tournament flop and it's your turn. Your opponent bet without a word, but small chips hide a big one. What do you do first?"),
+                           "You're on a tournament flop and it's your turn. Your opponent bet without a word, and a big chip is hidden under small ones. What do you do first?"),
                       [Copy("딜러에게 내가 맞춰야 할 금액을 물어요", "Ask the dealer what amount you face"),
                        Copy("짐작해서 일부만 내요", "Guess and put in part of the amount"),
                        Copy("옆 사람에게 콜할지 물어요", "Ask a neighbor whether to call")],
