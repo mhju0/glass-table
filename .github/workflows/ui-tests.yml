@@ -6,7 +6,9 @@
 name: UI tests
 on:
   schedule:
-    - cron: '0 18 * * *'   # daily 18:00 UTC = 03:00 KST
+    # GitHub starts schedules late when it is busy, most of all on the hour: 1.5 to 21 hours
+    # late over the 60 runs to 2026-12-27.
+    - cron: '23 18 * * *'   # daily 18:23 UTC = 03:23 KST
   pull_request:
     paths: ['.github/workflows/ui-tests.yml']
   workflow_dispatch:
@@ -53,7 +55,7 @@ jobs:
             echo "::error::UI tests already failed on $GITHUB_SHA and main has not moved; not re-running the suite. Fix it, or run 'UI tests' by hand."
             exit 1
           fi
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         if: steps.tested.outputs.skip != 'true'
       - name: Check the retry allowlist against open flaky-test issues
         id: check
@@ -71,14 +73,15 @@ jobs:
     runs-on: macos-26
     # Runner speed varies about 2x: one four-shard run took 47 to 117 min per shard. A job
     # killed at its limit uploads no evidence, so the test step stops first and the upload
-    # below still runs. A hung test is stopped after 15 min (the longest seen took under 6).
+    # below still runs. A hung test is stopped after 20 min: the longest one took 9.5 min in the
+    # runs of December 2026, and a slow runner may double that.
     timeout-minutes: 180
     strategy:
       fail-fast: false
       matrix:
         shard: [0, 1, 2, 3, 4]
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - uses: ./.github/actions/prepare
       - name: Check UI observer process boundaries
         run: |
@@ -86,69 +89,71 @@ jobs:
           python3 -m unittest discover -s tools/tests -p test_ci_ui_observer.py -v > ui-observer-tests.log 2>&1 || status=$?
           cat ui-observer-tests.log || true
           exit "$status"
-      # Weights are the summed test-case minutes from run 48968547009
-      # (first attempts in the ui-observer timelines). A class
-      # not in the table is estimated from its test count, so a new
-      # class still runs; add its measured minutes here once a run has shown them.
+      # Weights are the summed test-case minutes of run 52374465904, printed by
+      # tools/ui_shard_minutes.py from its ui-observer artifacts (without the four dark
+      # tests of BilingualConsistencyB20Tests that CI skips since then). A class not in
+      # the table is estimated from its test count, so a new class still runs; print the
+      # table again once a run has measured it.
       - name: Pick this shard's test classes
         run: |
           python3 - "${{ strategy.job-index }}" "${{ strategy.job-total }}" > only-testing.txt <<'EOF'
           import pathlib, re, sys
           shard, shards = map(int, sys.argv[1:])
           minutes = {
-              'BilingualConsistencyB20Tests': 75.3,
-              'BestFiveComparisonTests': 33.5,
-              'FreeTableBackFlowTests': 16.7,
-              'LearningFlowTests': 14.1,
-              'AccessibilityFlowTests': 14.0,
-              'BeginnerReleaseTests': 13.5,
-              'WelcomeFirstFlowTests': 11.6,
-              'ExpandedCourseFlowTests': 10.2,
-              'FreePlayQuestFlowTests': 10.0,
-              'FinalPresentationVerificationTests': 9.9,
-              'FreeTableMotionFlowTests': 9.9,
-              'LearningReferenceFlowTests': 9.4,
-              'PairLessonFlowTests': 9.0,
-              'RestoredPresentationTests': 8.9,
-              'DeviceFeedbackLessonTests': 7.1,
-              'TableCourseFlowTests': 6.6,
-              'LearnListTests': 6.5,
-              'BasicsGuidedHandInvitationTests': 6.4,
-              'QuickPlayArchiveFlowTests': 6.3,
-              'FreeDockFlowTests': 6.2,
-              'LearningHomeTests': 6.1,
-              'PlayListTests': 5.1,
-              'ChartFirstUseFlowTests': 4.9,
-              'FirstLessonFeedbackFlowTests': 4.7,
-              'GuidedHandFlowTests': 4.6,
-              'FreeRaiseFlowTests': 4.2,
-              'LearningOrderChenStepRowTests': 3.7,
-              'UnitAFlowTests': 3.6,
-              'ProgressTabTests': 3.5,
-              'CourseReviewFlowTests': 3.0,
-              'StepLevelsMathTests': 2.9,
-              'StepLevelsReadingTests': 2.7,
-              'ReviewTeachingFollowupTests': 2.6,
-              'UnitBFlowTests': 2.5,
-              'NativeRefinementTests': 2.5,
+              'BilingualConsistencyB20Tests': 58.8,
+              'BestFiveComparisonTests': 35.4,
+              'FreeTableBackFlowTests': 21.2,
+              'AccessibilityFlowTests': 14.5,
+              'BeginnerReleaseTests': 14.4,
+              'ExpandedCourseFlowTests': 13.7,
+              'LearningFlowTests': 13.5,
+              'WelcomeFirstFlowTests': 13.0,
+              'FinalPresentationVerificationTests': 12.0,
+              'PairLessonFlowTests': 10.9,
+              'RestoredPresentationTests': 10.8,
+              'FreePlayQuestFlowTests': 9.8,
+              'LearningReferenceFlowTests': 9.8,
+              'FreeTableMotionFlowTests': 9.5,
+              'BasicsGuidedHandInvitationTests': 7.5,
+              'DeviceFeedbackLessonTests': 7.0,
+              'QuickPlayArchiveFlowTests': 6.9,
+              'LearningHomeTests': 6.8,
+              'FreeDockFlowTests': 6.5,
+              'LearnListTests': 6.3,
+              'PlayListTests': 6.2,
+              'TableCourseFlowTests': 6.0,
+              'ChartFirstUseFlowTests': 5.6,
+              'FreeRaiseFlowTests': 4.8,
+              'LearningOrderChenStepRowTests': 4.4,
+              'BottomPanelB22Tests': 4.2,
+              'ProgressTabTests': 4.2,
+              'GuidedHandFlowTests': 4.0,
+              'UnitAFlowTests': 4.0,
+              'CourseReviewFlowTests': 3.8,
+              'HandRerunFlowTests': 3.8,
+              'StepLevelsTests': 3.3,
+              'StepLevelsMathTests': 3.1,
+              'AppearanceFlowTests': 3.0,
+              'StepLevelsReadingTests': 2.9,
+              'FirstLessonFeedbackFlowTests': 2.8,
+              'NativeRefinementTests': 2.7,
+              'UnitBFlowTests': 2.7,
+              'NavigationChromeTests': 2.6,
+              'AccessibilityAuditTests': 2.5,
+              'ReviewTeachingFollowupTests': 2.5,
               'TerminologyLearningFlowTests': 2.4,
-              'AccessibilityAuditTests': 2.4,
-              'NavigationChromeTests': 2.4,
-              'StepLevelsTests': 2.4,
-              'AdvancedElectiveFlowTests': 2.2,
-              'BottomPanelB22Tests': 2.1,
-              'GradedLearningFlowTests': 2.1,
-              'LearnDeckFlowTests': 2.1,
-              'NumericalRevealFlowTests': 1.8,
-              'RestoredLessonParityFlowTests': 1.8,
-              'DeviceFeedbackSettingsTests': 1.8,
-              'AppearanceFlowTests': 1.7,
-              'LargestTextCapTests': 1.5,
-              'OutsRevealTests': 1.4,
-              'GradedTableRecoveryFlowTests': 1.4,
-              'DailyHandFlowTests': 1.4,
-              'NumericalRecordsFlowTests': 1.1,
-              'GradedDockFlowTests': 1.0,
+              'LearnDeckFlowTests': 2.3,
+              'RestoredLessonParityFlowTests': 2.2,
+              'AdvancedElectiveFlowTests': 2.1,
+              'NumericalRevealFlowTests': 2.0,
+              'OutsRevealTests': 2.0,
+              'DeviceFeedbackSettingsTests': 1.9,
+              'GradedLearningFlowTests': 1.8,
+              'GradedTableRecoveryFlowTests': 1.5,
+              'DailyHandFlowTests': 1.3,
+              'GradedDockFlowTests': 1.3,
+              'LargestTextCapTests': 1.3,
+              'NumericalRecordsFlowTests': 1.3,
               'DeviceFeedbackBoundsTests': 0.9,
               'RatingNoticeFlowTests': 0.8,
               'ReleaseSmokeTests': 0.8,
@@ -211,7 +216,7 @@ jobs:
               xcodebuild -project GlassTable.xcodeproj -scheme GlassTable \
               -destination "platform=iOS Simulator,id=$test_simulator" \
               -resultBundlePath "$name.xcresult" \
-              -test-timeouts-enabled YES -default-test-execution-time-allowance 900 \
+              -test-timeouts-enabled YES -default-test-execution-time-allowance 1200 \
               CODE_SIGNING_ALLOWED=NO "$@"
           }
           status=0
@@ -250,7 +255,7 @@ jobs:
           printf '%s\n' $failed | sed 's/^/::warning::Flaky, passed on retry: /'
       - name: Retain failure evidence
         if: failure() || cancelled()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: ui-tests-shard-${{ strategy.job-index }}
           path: |
@@ -260,7 +265,7 @@ jobs:
             ui-tests-retry.xcresult
       - name: Retain bounded observer evidence
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: ui-observer-shard-${{ strategy.job-index }}
           path: |

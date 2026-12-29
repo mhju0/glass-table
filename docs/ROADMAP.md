@@ -16,7 +16,7 @@ phase can run in parallel.
 |---|---|
 | Territories for 1.0 | Korea and the US together, once the age rating is settled. No EU (it would require DSA trader status and a public address). |
 | Age rating | **Frequent simulated gambling, 18+** (owner, 2026-09-25: the safe answer without counsel). In Korea this requires a GRAC Rating Classification Number (RCN) before sale. The US can launch without it. |
-| Business model | A free download plus one ₩9,900 / $6.99 unlock, with no ads. **1.0 launches free**. The unlock comes in 1.1, after Korean business registration. |
+| Business model | A free download plus one ₩9,900 / $6.99 unlock, with no ads. **1.0 launches free**. The unlock comes in a later version, after Korean business registration. |
 | Beta | One week of internal TestFlight, then 10–20 invited beginners. |
 | Security | Fix audit findings #1 (live privacy page) and #2 (personal email) before submitting. #3 and #4 come later. |
 | Push `feat/shared-learning-table` | Done 2026-09-25 on the owner's "yes push everything": merged to `main` as PR #6. |
@@ -40,7 +40,7 @@ phase can run in parallel.
    record: bundle ID `com.michaelju.glasstable`, name reservation, and Korean-law
    compliance email verification.
 6. **Name check.** The store name is "Glass Table" in Korea and the US (owner, 2026-10-16, as filed with GRAC). Search it in KIPRIS and USPTO.
-7. **For 1.1, not blocking 1.0, and done by the owner without an accountant:** 사업자등록 on
+7. **For the unlock, not blocking 1.0, and done by the owner without an accountant:** 사업자등록 on
    홈택스, industry code 722000 or the closest match found in 홈택스's industry-code search.
    In the Seoul area, 722000 is reportedly excluded from the simplified tier
    (간이과세), so expect a general taxpayer (일반과세자). Questions go to the 국세청 126
@@ -105,9 +105,9 @@ Each item gets a short spec or issue under `.scratch/` before it is built.
 
 ## After 1.0
 
-- **1.1:** one-time unlock (after registration), milestones (a small set tied to
+- **1.1 or later:** one-time unlock (after registration), milestones (a small set tied to
   mastery, no XP), a What's New sheet, MDF as a full slice, pot-relative EV-loss
-  bands, pinning Actions by SHA, pruning recovery copies.
+  bands, pruning recovery copies. 1.1 shipped on 2026-12-19 without the unlock.
 - **First month after 1.0:** read App Store Connect Analytics and Xcode Organizer
   weekly (free, no code) and write down the questions they cannot answer.
 - **1.1 or later, optional — in-app analytics (owner, 2026-10-05):** 1.0 ships with
@@ -119,8 +119,9 @@ Each item gets a short spec or issue under `.scratch/` before it is built.
 - **Later:** home-screen widget (needs an App Group, i.e. a `progression.json`
   location migration), optional sounds, `KO.wordJoined` coverage for `Text`
   literals and button titles.
-- **Decided against:** daily hand puzzle, iCloud sync, Shortcuts / Spotlight / TipKit,
-  Game Center, ads, subscriptions.
+- **Decided against:** iCloud sync, Shortcuts / Spotlight / TipKit, Game Center, ads,
+  subscriptions. The daily hand, once on this list, was built for 1.1 without streaks or
+  grading (D78).
 
 ## Still considered, not committed
 

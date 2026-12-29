@@ -48,8 +48,8 @@ regressions and verification limits.
   Do not reveal the correct choice before the user commits.
 - Device reinstall policy: every owner-requested reinstall starts with fresh local data. Uninstall the existing app first, then install and verify first-run welcome. Preserve data only when explicitly requested for that reinstall. Do not copy phone progress off-device unless asked.
 - The product is offline, with no accounts, analytics, ads, or real-money
-  wagering. 1.0 has no purchases; 1.1 plans one one-time unlock (StoreKit, no
-  subscriptions, consumables or ads) after Korean business registration, per
+  wagering. 1.0 and 1.1 have no purchases; a later version plans one one-time unlock
+  (StoreKit, no subscriptions, consumables or ads) after Korean business registration, per
   `docs/ROADMAP.md`. Chips never have or buy value. Preserve local progress and
   recovery bytes when changing the `progression.json` schema or persistence flows.
   Any new persisted key, or new meaning for an existing one, bumps

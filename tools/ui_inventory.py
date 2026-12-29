@@ -4,6 +4,19 @@ from pathlib import Path
 import re
 import sys
 
+# Tests that skip themselves unless an environment switch is set. Any other skip fails the
+# inventory, so that no test drops out of the suite unnoticed.
+OPT_IN = {
+    'UXAuditCrawl': None,  # every method, GT_AUDIT_OUT
+    'BilingualConsistencyB20Tests': {  # dark twins of light tests, GT_CAPTURE_EVIDENCE
+        'testNormalDarkCaptureMatrixAndPairedRootHeadings', 'testAX5DarkCaptureMatrix',
+        'testRemainingComparisonsB22Dark', 'testRemainingComparisonsB22DarkAX5'},
+}
+
+
+def is_opt_in(name, test):
+    return name in OPT_IN and (OPT_IN[name] is None or test in OPT_IN[name])
+
 
 def inventory(folder):
     methods = {}
@@ -17,7 +30,7 @@ def inventory(folder):
     return methods
 
 
-def reconcile(methods, selected, lines, retry=(), allow_audit_skip=True):
+def reconcile(methods, selected, lines, retry=(), allow_opt_in_skip=True):
     expected = {(name, test) for name in selected for test in methods[name]}
     pending = set(retry)
     seen = collections.Counter()
@@ -31,7 +44,7 @@ def reconcile(methods, selected, lines, retry=(), allow_audit_skip=True):
         seen[name, test] += 1
         if status == 'failed' and (name, test) in pending:
             pending.remove((name, test))
-        elif status == 'skipped' and name == 'UXAuditCrawl' and allow_audit_skip:
+        elif status == 'skipped' and is_opt_in(name, test) and allow_opt_in_skip:
             skipped.append(test)
         elif status != 'passed':
             raise ValueError(f'{name}/{test} {status}')
@@ -41,7 +54,7 @@ def reconcile(methods, selected, lines, retry=(), allow_audit_skip=True):
         raise ValueError(f'Retry list does not match first failures: {pending}')
     if not expected or expected != set(seen) or extra:
         raise ValueError(f'Missing {expected - set(seen)}, unexpected or repeated {extra}')
-    print(f'Inventory {len(expected)}, audit skips {len(skipped)}, slowest {max(durations)}')
+    print(f'Inventory {len(expected)}, opt-in skips {len(skipped)}, slowest {max(durations)}')
     return durations
 
 
@@ -55,4 +68,4 @@ if __name__ == '__main__':
         for name, test in retry:
             subset[name].add(test)
         with open(sys.argv[2], errors='replace') as log:
-            reconcile(subset, subset, log, allow_audit_skip=False)
+            reconcile(subset, subset, log, allow_opt_in_skip=False)

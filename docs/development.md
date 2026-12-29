@@ -37,6 +37,7 @@ GT_SIM='Audit Glass Table Learning Home 13 mini' ~/.agents/bin/heavy xcode -- to
     -destination "platform=iOS Simulator,id=$GATE_SIMULATOR_UDID" \
     -only-testing:GlassTableTests/PracticePeriodsTests \
     -only-testing:GlassTableUITests/NumericalRecordsFlowTests CODE_SIGNING_ALLOWED=NO test'
+~/.agents/bin/heavy xcode -- scripts/check.sh --part release-smoke
 ~/.agents/bin/heavy xcode -- scripts/check.sh --part release
 ```
 
@@ -87,7 +88,11 @@ same inputs is equivalent-tree evidence. It cannot prove direct execution on mai
 Check the head SHA and job conclusions for both CI and UI tests. A workflow edit
 starts PR UI automatically. Dispatch ui-tests.yml once on the relevant ref if
 no valid run exists. Inspect all five shards, including inventory and skip counts.
-Run 48968547009 took 119 minutes including setup and queue. Replaying its test
-durations with the updated allocation projects 75–76 minutes of test work per
-shard before setup. Main CI 48968546294 took 32 minutes. These are planning
-references. Local queue time is separate. Shut down only devices you started.
+Plan with the times in `docs/ci-cd.md`. Start the full suite once CI has its four runners;
+that page says why and in which order. Local queue time is separate. Shut down only devices
+you started.
+
+The runners build the unit and UI jobs with an older Xcode than most Macs. Its type
+checker gives up on long modifier chains with inline arithmetic that a newer Xcode
+accepts ("unable to type-check this expression in reasonable time"). Split such a view
+into named values and a helper, and let CI compile a new view before starting the suite.

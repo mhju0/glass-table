@@ -667,10 +667,9 @@ struct FreeTableView: View {
 
     private func scrollingDockFace(_ table: PracticeTableState, height: CGFloat) -> some View {
         ScrollView { dockFace(table, minimumHeight: height) }
+            .flashesScrollBar(when: raising)
             .showsRaisedEdge()
             .scrollBounceBehavior(.basedOnSize)
-            // Raise opens in a scroll view of its own, so the cue belongs to its appearance.
-            .scrollIndicatorsFlash(onAppear: raising)
             .accessibilityIdentifier("free-dock-content")
     }
 
@@ -760,7 +759,7 @@ struct FreeTableView: View {
             if scrollsHeader {
                 let hintIsOpen = hint.face(at: PracticeHintPanel.decision(table)) != .closed
                 ScrollView { dockHeading(table) }
-                    .scrollIndicatorsFlash(onAppear: hintIsOpen)
+                    .flashesScrollBar(when: hintIsOpen)
                     .id(hintIsOpen)
                     .scrollBounceBehavior(.basedOnSize)
                     .accessibilityIdentifier(hintIsOpen ? "free-hint-content" : "free-turn-content")
@@ -775,13 +774,13 @@ struct FreeTableView: View {
                 }
             } else if table.review != nil, restHandID == table.handID {
                 ScrollView { restCard(table).frame(maxWidth: .infinity, alignment: .leading) }
+                    .flashesScrollBar(when: typeSize.isAccessibilitySize)
                     .showsRaisedEdge()
-                    .scrollIndicatorsFlash(onAppear: typeSize.isAccessibilitySize)
                     .accessibilityIdentifier("free-rest-body")
             } else if let review = table.review {
                 ScrollView { result(review, table: table).frame(maxWidth: .infinity, alignment: .leading) }
+                    .flashesScrollBar(when: typeSize.isAccessibilitySize)
                     .showsRaisedEdge()
-                    .scrollIndicatorsFlash(onAppear: typeSize.isAccessibilitySize)
                     .accessibilityIdentifier("free-result-body")
             } else if raising {
                 raisePanel(table)

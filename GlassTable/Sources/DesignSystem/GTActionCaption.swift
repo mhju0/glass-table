@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Michael Ju (github.com/mhju0)
 import SwiftUI
+import GlassTableDrills
 
 struct GTActionCaption: View {
     enum Weight {
@@ -59,7 +60,7 @@ struct GTActionCaption: View {
     }
 }
 
-private struct NativeActionCaption: UIViewRepresentable {
+struct NativeActionCaption: UIViewRepresentable {
     let text: String
     let font: UIFont
     let ink: UIColor
@@ -84,9 +85,11 @@ private struct NativeActionCaption: UIViewRepresentable {
         configure(label)
     }
 
-    private func configure(_ label: UILabel) {
-        let sizingChanged = label.text != text || label.font != font
-        label.text = text
+    func configure(_ label: UILabel) {
+        // A label draws its own string, so it joins "20번째" itself, as `Text` does.
+        let shown = KO.wordJoined(text)
+        let sizingChanged = label.text != shown || label.font != font
+        label.text = shown
         label.font = font
         label.textColor = ink
         label.textAlignment = .natural

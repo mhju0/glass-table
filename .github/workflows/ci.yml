@@ -18,13 +18,16 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # The checks run side by side (D60). The focused UI flows take the longest, so two runners
-# share them.
+# share them. Each gate step stops about 15 minutes before its job would, and the logs go up
+# before the much larger result bundle: a job that reaches its own limit is cut off and leaves
+# nothing. Three release jobs that hung in December 2026 ended like that, the last of them with
+# five minutes between the two limits.
 jobs:
   unit:
     runs-on: macos-26
-    timeout-minutes: 30
+    timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           fetch-depth: 2
       - id: changes
@@ -33,23 +36,37 @@ jobs:
         uses: ./.github/actions/prepare
       - name: Gate (unit)
         if: steps.changes.outputs.code == 'true'
+        timeout-minutes: 36
         run: scripts/check.sh --part unit
-      - name: Retain failure evidence
+      # On the simulator that the unit tests have just used. Should that one stall, the limit
+      # has room for the build and two starts of up to 13 minutes each. release.yml finds the
+      # gates by a name that starts with "Gate (".
+      - name: Gate (release smoke)
+        if: steps.changes.outputs.code == 'true'
+        timeout-minutes: 35
+        run: scripts/check.sh --part release-smoke
+      - name: Keep the logs
         if: failure()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: unit-logs
-          path: app-tests.log
+          path: "*.log"
+      - name: Keep the result bundle
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: unit-result
+          path: "*.xcresult"
 
   focused-ui-half:
     runs-on: macos-26
-    timeout-minutes: 45
+    timeout-minutes: 65
     strategy:
       fail-fast: false
       matrix:
         half: [1, 2]
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           fetch-depth: 2
       - id: changes
@@ -58,19 +75,24 @@ jobs:
         uses: ./.github/actions/prepare
       - name: Gate (focused-ui)
         if: steps.changes.outputs.code == 'true'
+        timeout-minutes: 50
         env:
           FOCUSED_UI_HALF: ${{ matrix.half }}
           TEST_DEVICE: iPhone 17
           TEST_RUNTIME: com.apple.CoreSimulator.SimRuntime.iOS-26-2
         run: scripts/check.sh --part focused-ui
-      - name: Retain failure evidence
+      - name: Keep the logs
         if: failure()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: focused-ui-logs-${{ matrix.half }}
-          path: |
-            focused-ui.log
-            focused-ui.xcresult
+          path: "*.log"
+      - name: Keep the result bundle
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: focused-ui-result-${{ matrix.half }}
+          path: "*.xcresult"
 
   # The required check. always() matters: GitHub counts a skipped job as a success, so
   # without it a failed half would not block the merge.
@@ -87,11 +109,13 @@ jobs:
           echo "focused-ui-half: $RESULT"
           [ "$RESULT" = success ]
 
+  # Builds for a device with the Xcode that ships the app. It starts no simulator, because one
+  # release job in four failed on this runner (D87).
   release:
     runs-on: xcode-27
-    timeout-minutes: 45
+    timeout-minutes: 35
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           fetch-depth: 2
       - id: changes
@@ -102,12 +126,11 @@ jobs:
           xcode-version: "27.2"
       - name: Gate (release)
         if: steps.changes.outputs.code == 'true'
+        timeout-minutes: 20
         run: scripts/check.sh --part release
-      - name: Retain failure evidence
+      - name: Keep the logs
         if: failure()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: release-logs
-          path: |
-            release-build.log
-            release-smoke.log
+          path: "*.log"
