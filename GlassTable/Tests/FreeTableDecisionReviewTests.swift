@@ -160,7 +160,7 @@ struct FreeTableDecisionReviewTests {
         #expect(tied.contains("3 of 7 decisions each"))
         let zero = QuickPlayRecapWords.headline(folds: 0, checks: 0, calls: 0, bets: 0, raises: 0,
                                                 language: .english)
-        #expect(zero == "No player decisions in this game's saved hands · 0 decisions")
+        #expect(zero == "You made no choices in the saved hands")
         #expect(!zero.contains("most often"))
     }
 

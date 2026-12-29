@@ -164,7 +164,7 @@ struct RecordsView: View {
                     let average = recent.decisionLossBB / Double(recent.decisionLossCount)
                     Text(language.text(
                         "최근 7일 선택당 평균 손실 \(bbText(average))bb · \(recent.decisionLossCount)개 결정",
-                        "Last 7 days: \(bbText(average))bb average loss per choice · \(DrillTerms.count(recent.decisionLossCount, " decisions"))"))
+                        "Last 7 days: \(bbText(average))bb lost per choice · \(DrillTerms.count(recent.decisionLossCount, " decisions"))"))
                         .font(GT.semibold(13)).foregroundStyle(GT.ink)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -189,8 +189,8 @@ struct RecordsView: View {
                     .font(GT.body(14)).foregroundStyle(GT.inkSecondary)
             }
             if let started = model.state.detailedTrackingStartedAt {
-                Text(language.text("자세한 기록은 \(DayKey(started).raw)부터예요. 이전 답변은 날짜별로 나누지 않아요.",
-                                   "Detailed tracking began \(DayKey(started).raw). Earlier answers aren't split by day."))
+                Text(language.text("날짜별 기록은 \(DayKey(started).raw)부터예요.\n그전에 답한 문제는 날짜 없이 남아 있어요.",
+                                   "Daily records start \(DayKey(started).raw).\nAnswers from before then have no date."))
                     .font(GT.body(12)).foregroundStyle(GT.inkMuted)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -268,8 +268,8 @@ struct RecordsView: View {
             // The evidence stays disclosed, one tap down, so the card reads at a glance.
             DisclosureGroup(language.text("어떻게 정하나요", "How this works")) {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(language.text("최근 30일, 현재 컴퓨터 규칙 · 최대 200핸드 중 \(report.hands)핸드 · \(report.days)일",
-                                       "Last 30 days, current bot rules · \(report.hands) of up to 200 recent hands · \(DrillTerms.count(report.days, " days"))"))
+                    Text(language.text("최근 30일, 현재 컴퓨터 규칙\n최대 200핸드 중 \(report.hands)핸드 · \(report.days)일",
+                                       "Last 30 days, current bot rules\n\(report.hands) of up to 200 recent hands · \(DrillTerms.count(report.days, " days"))"))
                     if report.hands > 0 {
                         Text(EnteredHandsText.entriesDetail(entries: report.voluntaryEntries, hands: report.hands,
                                                             raises: report.preflopRaises, language: language))
@@ -332,7 +332,7 @@ struct RecordsView: View {
         case .selectiveCaller: language.text("골라서 자주 따라감", "Selective caller")
         case .wideRaiser: language.text("여러 패로 자주 올림", "Frequent raiser")
         case .wideCaller: language.text("여러 패로 자주 따라감", "Frequent caller")
-        case .mixed: language.text("참여와 레이즈 모두 중간", "Midrange participation and raising")
+        case .mixed: language.text("참여와 레이즈 모두 중간", "Joins and raises moderately")
         }
     }
 

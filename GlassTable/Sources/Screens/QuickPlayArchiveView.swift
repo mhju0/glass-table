@@ -217,9 +217,9 @@ struct QuickPlayArchiveView: View {
 
     private func opponentStyles(_ hand: PracticeTableState) -> String {
         hand.computerSeats.map {
-            "\(FreeTableWords.seatName($0.seat, language: language)) \($0.style.beginnerTitle(in: language))"
+            "\(FreeTableWords.seatName($0.seat, language: language)): \($0.style.beginnerTitle(in: language))"
         }
-        .joined(separator: ", ")
+        .joined(separator: "\n")
     }
 
     /// The place a finished game ended in, or the chips won or lost so far.
@@ -235,7 +235,7 @@ struct QuickPlayArchiveView: View {
         }
         return switch reason {
         case .completed: language.text("게임 완료", "Game complete")
-        case .learnerBusted: language.text("칩을 모두 잃어 끝난 게임", "Game ended with no chips remaining")
+        case .learnerBusted: language.text("칩을 모두 잃어 끝난 게임", "Ended with no chips left")
         case .endedEarly: language.text("중간에 마친 게임", "Game ended early")
         case nil: language.text("현재 게임", "Current game")
         }
@@ -257,8 +257,8 @@ enum QuickPlayRecapWords {
                        ("콜", "call", calls), ("벳", "bet", bets), ("레이즈", "raise", raises)]
         let total = actions.reduce(0) { $0 + $1.2 }
         guard let most = actions.map(\.2).max(), most > 0 else {
-            return language.text("이 게임의 저장된 핸드에서는 직접 고른 행동이 없어요 · 0회",
-                                 "No player decisions in this game's saved hands · 0 decisions")
+            return language.text("저장된 핸드에서는 직접 고른 행동이 없어요",
+                                 "You made no choices in the saved hands")
         }
         let leaders = actions.filter { $0.2 == most }
         let names = leaders.map { language.text($0.0, $0.1) }
