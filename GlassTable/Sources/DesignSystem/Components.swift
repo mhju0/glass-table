@@ -508,10 +508,12 @@ struct GlossaryChip: View {
         Button { open = true } label: {
             HStack(spacing: 4) {
                 Image(systemName: "text.book.closed.fill").font(.system(size: 9.5))
-                // Where both names do not fit on one line, the entry gives the English one.
+                // Where the whole name does not fit on one line, the entry gives the rest.
                 ViewThatFits(in: .horizontal) {
+                    let own = GlossaryView.displayName(for: term, language: language)
                     name(label)
-                    name(GlossaryView.displayName(for: term, language: language))
+                    name(own)
+                    name(own.range(of: " · ").map { String(own[..<$0.lowerBound]) } ?? own)
                 }
             }
             .foregroundStyle(GT.inkSecondary)

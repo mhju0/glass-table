@@ -117,7 +117,7 @@ final class ProgressTabTests: XCTestCase {
             XCTAssertTrue(app.staticTexts[code == "ko" ? "모두 복습했어요" : "All caught up"].exists)
             XCTAssertTrue(element("progress-decisions", in: app).label.hasPrefix("1 "))
             XCTAssertEqual(element("progress-strong", in: app).label,
-                           code == "ko" ? "아직 능숙 단계인 기술은 없어요" : "No skill is at Strong yet")
+                           code == "ko" ? "아직 능숙 기술이 없어요" : "No Strong skills yet")
             assertNoZeroOrStreak(in: app, code)
             capture(app, "progress-caught-up-\(code)")
             app.buttons["records-continue"].tap()

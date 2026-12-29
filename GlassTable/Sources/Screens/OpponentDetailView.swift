@@ -60,7 +60,7 @@ struct OpponentDetailView: View {
                             .font(GT.semibold(16).monospacedDigit())
                         Text(language.text("VPIP는 스스로 참여하는 비율, PFR은 공용 카드 전에 올리는 비율이에요. 원래 이름은 \(KO.copula(opponent.name))", "VPIP is how often they pay to join, PFR how often they raise preflop. Known as \(opponent.name(in: language))."))
                             .font(GT.body(15)).foregroundStyle(GT.inkSecondary)
-                        Text(language.text("이 모델에 정해 둔 기준 수치예요. 두 비율 모두 전체 핸드가 기준이고, 실제 선택은 카드와 베팅 상황에 따라 달라요. 실제 기록이나 난이도는 아니에요.", "These are the model's published targets, per hand dealt. Choices vary with cards and betting. They aren't results or difficulty levels."))
+                        Text(language.text("이 스타일에 정해 둔 기준 수치예요. 두 비율 모두 전체 핸드가 기준이고, 실제 선택은 카드와 베팅 상황에 따라 달라요. 실제 기록이나 난이도는 아니에요.", "These are this style's published targets, per hand dealt. Choices vary with cards and betting. They aren't results or difficulty levels."))
                             .font(GT.body(13)).foregroundStyle(GT.inkMuted)
                     }
                 }

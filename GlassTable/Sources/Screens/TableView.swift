@@ -674,8 +674,8 @@ struct TableView: View {
         let reference: String
         switch turn.verdict {
         case let .ev(loss, best):
-            title = language.text("모델 기준 · ", "In this model · ") + evLossLabel(loss: loss, language: language)
-            reference = language.text("모델 선택: ", "Model choice: ") + best.label(in: language)
+            title = language.text("계산 기준 · ", "By the numbers · ") + evLossLabel(loss: loss, language: language)
+            reference = language.text("가장 유리한 선택: ", "Best on average: ") + best.label(in: language)
         case let .chart(verdict):
             title = verdict.matched ? language.text("차트와 일치해요", "Matches the chart")
                                     : language.text("차트와 달라요", "Different from the chart")
@@ -710,12 +710,12 @@ struct TableView: View {
     private func evPrices(_ turn: TurnRecord) -> some View {
         if case let .ev(loss, best) = turn.verdict {
             VStack(spacing: 8) {
-                priceRow(tag: language.text("모델 선택", "Model choice"), action: best.label(in: language),
+                priceRow(tag: language.text("가장 유리한 선택", "Best on average"), action: best.label(in: language),
                          amount: "\(bbText(best.ev))bb", ink: GTBand.spotOnInk)
                 Divider().overlay(GT.border)
                 priceRow(tag: language.text("선택한 행동", "Your choice"), action: turn.label(in: language),
                          amount: "\(bbText(best.ev - loss))bb", ink: turn.band.ink)
-                Text(language.text("모델 선택과 선택한 행동의 평균값 차이: \(bbText(loss))bb",
+                Text(language.text("두 선택의 평균값 차이: \(bbText(loss))bb",
                                    "Difference in average value: \(bbText(loss))bb"))
                     .font(GT.body(10)).foregroundStyle(GT.inkMuted)
                     .frame(maxWidth: .infinity, alignment: .leading)

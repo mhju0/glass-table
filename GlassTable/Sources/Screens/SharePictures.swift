@@ -66,7 +66,7 @@ struct MilestoneCardView: View {
                 .font(GT.semibold(16)).foregroundStyle(GT.tableAccent)
                 .padding(.top, 22)
             Text(KO.wordJoined(milestone.title(in: language)))
-                .font(GT.title(28)).foregroundStyle(GT.onTable)
+                .font(GT.title(26)).foregroundStyle(GT.onTable)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 4)
             if !path.isEmpty { pathCards.padding(.top, 20) }
@@ -116,7 +116,7 @@ struct DailyHandCardView: View {
                 .font(GT.semibold(16)).foregroundStyle(GT.tableAccent)
                 .padding(.top, 22)
             Text(language.text("콜할까요, 폴드할까요?", "Call or fold?"))
-                .font(GT.title(28)).foregroundStyle(GT.onTable)
+                .font(GT.title(26)).foregroundStyle(GT.onTable)
                 .padding(.top, 4)
             HStack(alignment: .top, spacing: 0) {
                 region(language.text("내 카드", "Your cards"), spot.hero.sorted(by: BeatScript.byRank))

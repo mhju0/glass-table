@@ -54,8 +54,8 @@ final class BeginnerReleaseTests: XCTestCase {
         XCTAssertTrue(play.exists && settings.exists)
         XCTAssertLessThan(learn.frame.midX, play.frame.midX)
         XCTAssertLessThan(play.frame.midX, settings.frame.midX)
-        XCTAssertGreaterThanOrEqual(settings.frame.width, 44)
-        XCTAssertGreaterThanOrEqual(settings.frame.height, 44)
+        XCTAssertGreaterThanOrEqual(settings.frame.width, smallestTapTarget)
+        XCTAssertGreaterThanOrEqual(settings.frame.height, smallestTapTarget)
         XCTAssertFalse(app.buttons["language-menu"].exists)
         XCTAssertEqual(app.buttons.matching(identifier: "Settings").count, 1,
                        "Settings should only be a tab, not a top button")
@@ -396,7 +396,7 @@ final class BeginnerReleaseTests: XCTestCase {
         let verdict = app.descendants(matching: .any)["table-verdict"].firstMatch
         XCTAssertTrue(verdict.waitForExistence(timeout: 15))
         XCTAssertTrue(verdict.label.contains("Your choice:"), verdict.label)
-        XCTAssertTrue(verdict.label.contains("Model choice:") || verdict.label.contains("Chart · vs "),
+        XCTAssertTrue(verdict.label.contains("Best on average:") || verdict.label.contains("Chart · vs "),
                       verdict.label)
         XCTAssertTrue(app.descendants(matching: .any)["table-takeaway"].firstMatch.exists)
         XCTAssertTrue(app.descendants(matching: .any)["table-decision-details"].firstMatch.exists)
@@ -427,8 +427,8 @@ final class BeginnerReleaseTests: XCTestCase {
         let own = app.buttons["chart-cell-76o"]
         XCTAssertTrue(own.waitForExistence(timeout: 5))
         XCTAssertTrue(own.isHittable)
-        XCTAssertGreaterThanOrEqual(own.frame.height, 44)
-        XCTAssertGreaterThanOrEqual(own.frame.width, 44)
+        XCTAssertGreaterThanOrEqual(own.frame.height, smallestTapTarget)
+        XCTAssertGreaterThanOrEqual(own.frame.width, smallestTapTarget)
         own.tap()
         let selection = app.staticTexts["chart-explorer-selection"]
         XCTAssertTrue(selection.label.contains("Your hand 76o"))

@@ -49,12 +49,15 @@ struct ProgressSummaryView: View {
 
     // MARK: Two numbers that only grow
 
+    /// Two equal columns, or one count above the other where the longer one needs more than
+    /// half the width. Only the counts decide, so both languages are laid out alike.
     private var hero: some View {
+        let widest = max(overview.decisionsStudied, overview.strongSkills)
         let decisions = cell(value: overview.decisionsStudied,
                              label: language.text("공부한 결정",
                                                    overview.decisionsStudied == 1 ? "decision studied" : "decisions studied"),
                              detail: language.text("지금까지 모두", "since you started"),
-                             placeholder: language.text("다음 답부터 세어요", "Counting starts with your next answer"))
+                             placeholder: language.text("다음 답부터 세어요", "Counting starts now"))
             .accessibilityIdentifier("progress-decisions")
         let mastered = overview.masteredSkills
         let strong = cell(value: overview.strongSkills,
@@ -65,30 +68,25 @@ struct ProgressSummaryView: View {
                                             "of \(overview.skillCount) · \(mastered) Mastered")
                             : language.text("\(overview.skillCount)개 중 · 다음은 숙달",
                                             "of \(overview.skillCount) · next: Mastered"),
-                          placeholder: language.text("아직 능숙 단계인 기술은 없어요", "No skill is at Strong yet"))
+                          placeholder: language.text("아직 능숙 기술이 없어요", "No Strong skills yet"))
             .accessibilityIdentifier("progress-strong")
+        let stacked = VStack(alignment: .leading, spacing: 0) {
+            decisions
+            Rectangle().fill(GT.border).frame(height: 1)
+            strong
+        }
         return Group {
             if stacks {
-                VStack(alignment: .leading, spacing: 0) {
-                    decisions
-                    Rectangle().fill(GT.border).frame(height: 1)
-                    strong
-                }
+                stacked
             } else {
-                // Side by side only when the whole number fits; otherwise the second
-                // count moves below. A number is never split or shrunk.
                 ViewThatFits(in: .horizontal) {
-                    HStack(alignment: .center, spacing: 14) {
-                        decisions.fixedSize(horizontal: true, vertical: false)
+                    HStack(alignment: .top, spacing: 14) {
+                        decisions.modifier(RoomForCount(value: widest))
                         Rectangle().fill(GT.border).frame(width: 1).padding(.vertical, 10)
-                        strong.fixedSize(horizontal: true, vertical: false)
+                        strong.modifier(RoomForCount(value: widest))
                     }
                     .fixedSize(horizontal: false, vertical: true)
-                    VStack(alignment: .leading, spacing: 0) {
-                        decisions
-                        Rectangle().fill(GT.border).frame(height: 1)
-                        strong
-                    }
+                    stacked
                 }
             }
         }
@@ -98,36 +96,36 @@ struct ProgressSummaryView: View {
         .padding(.top, 12)
     }
 
+    private static func count(_ value: Int) -> some View {
+        Text(value.formatted())
+            .font(GT.title(44).monospacedDigit()).foregroundStyle(GT.onFelt)
+            .lineLimit(1).fixedSize()
+    }
+
+    /// A column that asks for the width of the longer count and nothing more. Its words wrap
+    /// in the width it is given.
+    private struct RoomForCount: ViewModifier {
+        let value: Int
+
+        func body(content: Content) -> some View {
+            ZStack(alignment: .topLeading) {
+                ProgressSummaryView.count(value).frame(height: 0).hidden()
+                content.frame(minWidth: 0, idealWidth: 0, maxWidth: .infinity, alignment: .leading)
+            }
+        }
+    }
+
     /// A count, or before the first one a line about what comes next: never a bare 0.
     private func cell(value: Int, label: String, detail: String, placeholder: String) -> some View {
         Group {
             if value > 0 {
-                let count = Text(value.formatted())
-                    .font(GT.title(44).monospacedDigit()).foregroundStyle(GT.onFelt)
-                let description = VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: 0) {
+                    Self.count(value)
                     Text(label).font(GT.semibold(14)).foregroundStyle(GT.onFelt)
                     Text(detail).font(GT.body(12)).foregroundStyle(GT.onFeltSecondary)
+                        .padding(.top, 2)
                 }
                 .fixedSize(horizontal: false, vertical: true)
-                Group {
-                    if stacks {
-                        VStack(alignment: .leading, spacing: 4) {
-                            count.lineLimit(1).fixedSize()
-                            description
-                        }
-                    } else {
-                        ViewThatFits(in: .horizontal) {
-                            HStack(alignment: .center, spacing: 10) {
-                                count.lineLimit(1).fixedSize()
-                                description.fixedSize()
-                            }
-                            VStack(alignment: .leading, spacing: 4) {
-                                count.lineLimit(1).fixedSize()
-                                description
-                            }
-                        }
-                    }
-                }
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("\(value.formatted()) \(label), \(detail)")
             } else {
