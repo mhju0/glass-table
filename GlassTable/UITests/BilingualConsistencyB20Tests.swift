@@ -224,8 +224,8 @@ final class BilingualConsistencyB20Tests: XCTestCase {
                 if !ax, let identifier = fixture.primaryActionID {
                     let action = app.buttons[identifier]
                     XCTAssertTrue(action.exists)
-                    XCTAssertGreaterThanOrEqual(action.frame.height, 44)
-                    XCTAssertGreaterThanOrEqual(action.frame.width, 44)
+                    XCTAssertGreaterThanOrEqual(action.frame.height, smallestTapTarget)
+                    XCTAssertGreaterThanOrEqual(action.frame.width, smallestTapTarget)
                     XCTAssertFalse(action.label.contains("…"))
                     print("B20_NORMAL_ACTION \(fixture.name) \(code) \(appearance) \(identifier) frame=\(action.frame)")
                 }

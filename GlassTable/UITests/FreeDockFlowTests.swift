@@ -90,7 +90,7 @@ final class FreeDockFlowTests: XCTestCase {
         let watching = dock.frame
         let pot = app.descendants(matching: .any)["table-pot"]
         let potWhileWatching = pot.frame.midY
-        XCTAssertGreaterThanOrEqual(skip.frame.height, 44)
+        XCTAssertGreaterThanOrEqual(skip.frame.height, smallestTapTarget)
         XCTAssertLessThanOrEqual(skip.frame.maxY, app.buttons["free-fold"].frame.minY + 0.5)
         app.buttons["motion-start"].tap()
         let next = app.buttons["free-next-hand"]

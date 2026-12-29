@@ -73,7 +73,7 @@ final class PlayListTests: XCTestCase {
         XCTAssertEqual(hands.count, 3)
         let first = hands.element(boundBy: 0)
         for _ in 0..<8 where !first.isHittable { list.swipeUp() }
-        XCTAssertGreaterThanOrEqual(first.frame.height, 44)
+        XCTAssertGreaterThanOrEqual(first.frame.height, smallestTapTarget)
         attach(app, "\(language)-\(ax ? "ax5" : "large")-rest-hands")
         first.tap()
         // The review opens on the choice that put the hand on the list.

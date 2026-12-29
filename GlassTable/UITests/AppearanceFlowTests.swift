@@ -77,7 +77,7 @@ final class AppearanceFlowTests: XCTestCase {
         XCTAssertTrue(picker.waitForExistence(timeout: 15))
         for _ in 0..<12 where !picker.isHittable { app.swipeUp() }
         XCTAssertTrue(picker.isHittable)
-        XCTAssertGreaterThanOrEqual(picker.frame.height, 44)
+        XCTAssertGreaterThanOrEqual(picker.frame.height, smallestTapTarget)
     }
 
     private func choose(_ mode: String, in app: XCUIApplication) {

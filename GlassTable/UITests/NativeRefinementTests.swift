@@ -108,7 +108,7 @@ final class NativeRefinementTests: XCTestCase {
             let raise = app.buttons["free-raise"]
             for control in [fold, call, raise] {
                 XCTAssertGreaterThan(control.frame.width, app.frame.width * 0.65)
-                XCTAssertGreaterThanOrEqual(control.frame.height, 44)
+                XCTAssertGreaterThanOrEqual(control.frame.height, smallestTapTarget)
             }
             XCTAssertLessThan(fold.frame.maxY, call.frame.minY)
             XCTAssertLessThan(call.frame.maxY, raise.frame.minY)

@@ -36,7 +36,7 @@ final class NavigationChromeTests: XCTestCase {
         let skip = app.buttons["firstLesson.skip"]
         XCTAssertTrue(skip.waitForExistence(timeout: 15))
         XCTAssertTrue(skip.isHittable)
-        XCTAssertGreaterThanOrEqual(skip.frame.height, 44)
+        XCTAssertGreaterThanOrEqual(skip.frame.height, smallestTapTarget)
         capture(app, "navigation-lesson-\(suffix)")
         print("NAVIGATION_TEXT_HOLD epoch=\(Date().timeIntervalSince1970) mode=\(suffix)")
         skip.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
@@ -55,8 +55,8 @@ final class NavigationChromeTests: XCTestCase {
         let close = app.buttons["glossary-close"]
         XCTAssertTrue(close.waitForExistence(timeout: 15))
         XCTAssertEqual(close.label, korean ? "닫기" : "Close")
-        XCTAssertGreaterThanOrEqual(close.frame.width, 44)
-        XCTAssertGreaterThanOrEqual(close.frame.height, 44)
+        XCTAssertGreaterThanOrEqual(close.frame.width, smallestTapTarget)
+        XCTAssertGreaterThanOrEqual(close.frame.height, smallestTapTarget)
         let closeFrame = close.frame
         capture(app, "navigation-glossary-\(suffix)")
         print("NAVIGATION_GLYPH_HOLD epoch=\(Date().timeIntervalSince1970) mode=\(suffix)")

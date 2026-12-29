@@ -26,7 +26,7 @@ final class BottomPanelB22Tests: XCTestCase {
         XCTAssertFalse(app.buttons[code == "ko" ? "힌트" : "Hint"].exists)
         for _ in 0..<6 where !row.isHittable { app.swipeUp() }
         XCTAssertTrue(row.isHittable)
-        XCTAssertGreaterThanOrEqual(row.frame.height, 44)
+        XCTAssertGreaterThanOrEqual(row.frame.height, smallestTapTarget)
         row.tap()
         let cue = app.staticTexts.matching(NSPredicate(
             format: "label BEGINSWITH %@", code == "ko" ? "각자의 카드와 공용 카드를 합쳐" : "Find the best five cards"

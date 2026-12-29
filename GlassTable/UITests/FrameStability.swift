@@ -1,6 +1,10 @@
 // Copyright (c) 2026 Michael Ju (github.com/mhju0)
 import XCTest
 
+/// The smallest side a control may have: 44 points. A frame comes back as the difference of two
+/// screen positions, so an exact 44 can read 43.999….
+let smallestTapTarget: CGFloat = 43.99
+
 extension XCUIElement {
     /// Waits until the frame reads the same on two polls in a row, so a measurement or
     /// tap never lands while a scroll is still decelerating.
