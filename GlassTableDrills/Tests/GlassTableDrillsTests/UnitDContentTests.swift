@@ -62,9 +62,9 @@ final class UnitDContentTests: XCTestCase {
         let ledgers = replay.map { $0.evidence.seats.map { $0.detail?.text(in: .english) } }
         XCTAssertEqual(ledgers, [
             ["Paid 6", "Paid 1", "Paid 6", "Paid 6"],
-            ["4 this round · 10 total", "0 this round · 1 total", "0 this round · 6 total", "4 this round · 10 total"],
-            ["13 this round · 23 total", "0 this round · 1 total", "0 this round · 6 total", "13 this round · 23 total"],
-            ["0 this round · 23 total", "0 this round · 1 total", "0 this round · 6 total", "0 this round · 23 total"]
+            ["4 this round\n10 total", "0 this round\n1 total", "0 this round\n6 total", "4 this round\n10 total"],
+            ["13 this round\n23 total", "0 this round\n1 total", "0 this round\n6 total", "13 this round\n23 total"],
+            ["0 this round\n23 total", "0 this round\n1 total", "0 this round\n6 total", "0 this round\n23 total"]
         ])
         XCTAssertTrue(replay.allSatisfy { $0.evidence.rows.isEmpty && $0.revealedEvidence == nil })
     }

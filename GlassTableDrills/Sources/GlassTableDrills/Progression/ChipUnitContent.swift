@@ -337,7 +337,7 @@ public enum ChipUnitContent {
             let total = frame.committed[seat]
             let detail = frame.street == .preflop
                 ? t("낸 칩 \(total)개", "Paid \(total)")
-                : t("이번 라운드 \(round)개 · 전체 \(total)개", "\(round) this round · \(total) total")
+                : t("이번 라운드 \(round)\n전체 \(total)", "\(round) this round\n\(total) total")
             return TableCourseSeat(label(seat), detail: detail, chips: frame.stacks[seat],
                                    folded: frame.folded[seat])
         }
