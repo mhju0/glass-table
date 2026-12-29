@@ -105,7 +105,7 @@ enum MasteryCourseContent {
             ? Copy("노리밋 홀덤 토너먼트이고 빅 블라인드는 2예요. 플랍에서 A가 먼저 벳했고 B는 올인했어요.",
                    "A no-limit Hold'em tournament, big blind 2. A bet first on the flop and B went all in.")
             : Copy("노리밋 홀덤 토너먼트 규칙을 적용해요. 이 스트리트에서 A가 먼저 벳했고, B는 가진 칩을 모두 냈어요.",
-                          "Use the rules of a no-limit Hold'em tournament. A bet first on this street and B put in every chip.")
+                          "Use no-limit Hold'em tournament rules. A bet first on this street and B put in every chip.")
         let call = Copy("콜 또는 폴드", "Call or fold")
         let raise = Copy("콜, 폴드 또는 레이즈", "Call, fold, or raise")
         switch task {
@@ -117,7 +117,7 @@ enum MasteryCourseContent {
                        "\(common.text(in: .english)) C called B's all-in. A and C can each put in at least \(minimum) total on this flop. Action returns to A.")
                 : Copy(
                 "\(common.text(in: .korean)) C도 올인을 콜했고, A와 C에게는 칩이 충분해요. 다시 A 차례예요.",
-                "\(common.text(in: .english)) C calls the all-in. A and C still have chips, and action returns to A.")
+                "\(common.text(in: .english)) C calls the all-in. A and C still have chips. It is A's turn again.")
             return scenario(id, title, situation,
                 [raise, call, Copy("체크 또는 콜", "Check or call")], answer: short ? 1 : 0,
                 short

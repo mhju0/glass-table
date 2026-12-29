@@ -11,13 +11,13 @@ final class LessonLineParityTests: XCTestCase {
         static let prose = Slot(name: "prose", face: .regular, size: 16, width: Slot.page)
         static let feedback = Slot(name: "feedback", face: .regular, size: 16, width: Slot.card)
         static let choice = Slot(name: "choice", face: .bold, size: 17, width: Slot.page)
-        static let halfChoice = Slot(name: "half choice", face: .bold, size: 17, width: (Slot.page - 8) / 2)
+        static let halfChoice = Slot(name: "half choice", face: .bold, size: 17, width: (Slot.page - 8) / 2, growth: 0.5)
     }
 
     func testLessonTextWrapsToTheSameNumberOfLinesInBothLanguages() throws {
         let parity = try Self.lessonTexts()
         XCTAssertGreaterThan(parity.blocks.count, 4_000)
-        try parity.check("lessons")
+        try parity.check("lessons", wide: 3)
     }
 
     /// A name stands on Learn's card and unit line, in the course list and on the result page.
@@ -46,7 +46,7 @@ final class LessonLineParityTests: XCTestCase {
             }
         }
         XCTAssertGreaterThan(parity.blocks.count, 400)
-        try parity.check("names")
+        try parity.check("names", wide: 0)
     }
 
     /// "2을" and "13가" read wrong aloud, so each particle after a digit, a Latin letter or a %

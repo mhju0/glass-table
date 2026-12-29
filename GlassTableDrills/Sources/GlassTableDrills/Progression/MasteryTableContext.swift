@@ -137,8 +137,8 @@ extension MasteryCourseContent {
             Copy("토너먼트의 다음 레벨이 시작됐어요. 그사이 핸드를 하지 않아 내 칩은 그대로예요. 이제 내 스택은 빅 블라인드 몇 개만큼인가요?",
                  "The next tournament level starts. You played no hands in between, so your chips are the same. How many big blinds is your stack now?"),
             [same("\(before) bb"), same("\(before + after) bb"), same("\(after) bb")], answer: 2,
-            Copy("칩의 개수는 그대로지만 빅 블라인드는 커졌어요. 내 칩 \(KO.object(stack)) 새 빅 블라인드 \(KO.instrumental(newBlind)) 나누면 \(after)bb예요. 정해진 블라인드로 하는 캐시 게임과 다른 점이에요.",
-                 "Your chips are the same, but the big blind grew. Your \(stack) divided by the new \(newBlind) is \(after) bb. Cash games with fixed blinds don't do this."),
+            Copy("칩 개수는 그대로지만 빅 블라인드가 커졌어요. 내 칩 \(KO.object(stack)) 새 빅 블라인드 \(KO.instrumental(newBlind)) 나누면 \(after)bb예요. 정해진 블라인드로 하는 캐시 게임과는 다른 점이에요.",
+                 "Your chips are the same, but the big blind grew. Your \(stack) divided by the new \(newBlind) is \(after) bb. In cash games the blinds don't change."),
             evidence: .init(rows: [
                 Row(Copy("내 칩", "Your chips"), same("\(stack)")),
                 Row(Copy("이전 빅 블라인드", "Old big blind"), same("\(oldBlind)")),

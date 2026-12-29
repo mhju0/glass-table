@@ -16,6 +16,8 @@ struct LineParity {
     /// Where a screen draws a text.
     struct Slot {
         let name: String, face: Face, size: CGFloat, width: CGFloat
+        /// The part of a wider phone's extra width that the text gets.
+        var growth: CGFloat = 1
         /// A 375 pt screen without its edges, and the text of a card on it.
         static let page: CGFloat = 375 - 2 * 18, card = page - 2 * 16
         /// The same two on a sheet.
@@ -45,14 +47,20 @@ struct LineParity {
         if !(ko.isEmpty && en.isEmpty) { blocks.append(Block(id: id, slot: slot, ko: ko, en: en)) }
     }
 
-    /// Fails with every text whose line count depends on the language.
+    /// Fails with every text whose line count depends on the language. Not every text has a
+    /// wording that also matches on a 402 pt iPhone 17, so `wide` is how many may differ there.
     /// `GT_PARITY_OUT=<folder>` also writes the measurements there, as `<name>.json`.
-    func check(_ name: String, file: StaticString = #filePath, line: UInt = #line) throws {
-        var records: [[String: Any]] = [], broken: [String] = [], seen: Set<String> = []
+    func check(_ name: String, wide limit: Int? = nil, file: StaticString = #filePath, line: UInt = #line) throws {
+        var records: [[String: Any]] = [], broken: [String] = [], wide: [String] = [], seen: Set<String> = []
         for block in blocks where seen.insert("\(block.slot.name)\n\(block.ko)\n\(block.en)").inserted {
             let ko = lines(block.ko, block.slot), en = lines(block.en, block.slot)
             if ko.count != en.count || block.ko.isEmpty != block.en.isEmpty {
                 broken.append("\(block.id) \(block.slot.name): \(ko.count) and \(en.count) lines\n  \(block.ko)\n  \(block.en)")
+            }
+            let room = Slot(name: "", face: block.slot.face, size: block.slot.size,
+                            width: block.slot.width + (402 - 375) * block.slot.growth)
+            if limit != nil, lines(block.ko, room).count != lines(block.en, room).count {
+                wide.append("\(block.id) \(block.slot.name)\n  \(block.ko)\n  \(block.en)")
             }
             records.append(["id": block.id, "slot": block.slot.name, "ko": block.ko, "en": block.en,
                             "koLines": ko.count, "enLines": en.count, "koLast": ko.fill, "enLast": en.fill])
@@ -63,6 +71,8 @@ struct LineParity {
         }
         XCTAssertTrue(broken.isEmpty, "\(broken.count) of \(records.count) texts differ:\n" + broken.joined(separator: "\n"),
                       file: file, line: line)
+        XCTAssertLessThanOrEqual(wide.count, limit ?? 0, "On a 402 pt phone these differ:\n" + wide.joined(separator: "\n"),
+                                 file: file, line: line)
     }
 
     func width(_ text: some StringProtocol, _ face: Face, _ size: CGFloat) -> CGFloat {

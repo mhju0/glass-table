@@ -26,7 +26,7 @@ final class SkillPracticeLineParityTests: XCTestCase {
             }
         }
         XCTAssertGreaterThan(parity.blocks.count, 500)
-        try parity.check("skills")
+        try parity.check("skills", wide: 3)
     }
 
     private func introduction(_ concept: Concept, in parity: inout LineParity) {

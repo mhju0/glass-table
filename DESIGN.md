@@ -277,6 +277,8 @@ same in Korean and English; switching language must not change its layout.
 - At the default text size on a compact 375pt iPhone, each heading, paragraph,
   note, button and label wraps to the same number of lines in both languages.
   When they differ, rewrite toward the shorter version rather than padding.
+  The line-parity tests hold lesson texts to this at 375pt, and on a 402pt iPhone 17
+  they let six texts through that no wording fits at both widths.
 - A wrapped block's last line fills at least half its width. Rewrite or trim
   copy instead of leaving one word or syllable, such as 요., on its own line.
 - Blocks that share a line count end at similar widths (within 25% of the width).
