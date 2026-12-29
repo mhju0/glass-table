@@ -101,28 +101,41 @@ def measure(run):
     widest = max(l['w'] for l in run)
     return {'lines': len(run), 'last': round(run[-1]['w'] / widest, 2), 'text': [l['text'] for l in run], 'x': run[0]['x'], 'widest': widest, 'w': [l['w'] for l in run], 'h': [l['h'] for l in run]}
 
+# Card ranks, lone digits and symbols are drawn, not written: OCR reads them now and then.
+DRAWN = re.compile(r'(?:10|[0-9AKQJXO]|[^\w])+', re.I)
+
 def rows(lines):
-    """OCR lines grouped into rows: [middle height, left edge, right edge, line height, text]."""
+    """OCR lines grouped into rows: (middle height, line height, [(left, right, text), ...])."""
     out = []
     for l in sorted(lines, key=lambda l: l['y'] + l['h'] / 2):
-        mid = l['y'] + l['h'] / 2
-        if out and abs(mid - out[-1][0]) < min(l['h'], out[-1][3]) * 0.5:
-            r = out[-1]
-            r[1], r[2], r[4] = min(r[1], l['x']), max(r[2], l['x'] + l['w']), r[4] + '  ' + l['text']
+        if DRAWN.fullmatch(l['text']) or len(norm(l['text'])) < 2:
+            continue
+        mid, part = l['y'] + l['h'] / 2, (l['x'], l['x'] + l['w'], l['text'])
+        if out and abs(mid - out[-1][0]) < min(l['h'], out[-1][1]) * 0.5:
+            out[-1][2].append(part)
         else:
-            out.append([mid, l['x'], l['x'] + l['w'], l['h'], l['text']])
+            out.append((mid, l['h'], [part]))
     return out
 
+def aligned(r, o):
+    """Every text of the row with fewer texts shares an edge or its middle with one opposite."""
+    few, many = sorted((r[2], o[2]), key=len)
+    def near(a, b):
+        return min(abs(a[0] - b[0]), abs(a[1] - b[1]), abs(a[0] + a[1] - b[0] - b[1]) / 2) <= r[1] * 0.6
+    return all(any(near(a, b) for b in many) for a in few)
+
 def layout(ko, en):
-    """Rows of one language with no partner at the same height, and partners that share no edge."""
+    """Rows of one language with no partner at the same height, and partners out of line."""
     a, b = rows(ko), rows(en)
     def partner(r, others):
         near = min(others, key=lambda o: abs(o[0] - r[0]), default=None)
-        return near if near and abs(near[0] - r[0]) < max(r[3], near[3]) * 0.5 else None
+        return near if near and abs(near[0] - r[0]) < max(r[1], near[1]) * 0.5 else None
     lost = [('ko', r) for r in a if not partner(r, b)] + [('en', r) for r in b if not partner(r, a)]
-    moved = [(r, o) for r in a if (o := partner(r, b))
-             and min(abs(r[1] - o[1]), abs(r[2] - o[2]), abs(r[1] + r[2] - o[1] - o[2]) / 2) > r[3] * 0.6]
+    moved = [(r, o) for r in a if (o := partner(r, b)) and not aligned(r, o)]
     return sorted(lost, key=lambda x: x[1][0]), moved
+
+def words(row):
+    return '  '.join(text for _, _, text in sorted(row[2]))
 
 def main():
     ko_dir, en_dir = sys.argv[1], sys.argv[2]
@@ -133,9 +146,9 @@ def main():
         lost, moved = layout(ko[n], en[n])
         same += not lost and not moved
         if lost:
-            print(f"* {n[:-4]}: {len(lost)} rows at other heights, first {lost[0][0]} \"{lost[0][1][4][:60]}\" at {int(lost[0][1][0])}")
+            print(f"* {n[:-4]}: {len(lost)} rows at other heights, first {lost[0][0]} \"{words(lost[0][1])[:60]}\" at {int(lost[0][1][0])}")
         for r, o in moved[:3]:
-            print(f"* {n[:-4]}: no shared edge \"{r[4][:40]}\" / \"{o[4][:40]}\" at {int(r[0])}")
+            print(f"* {n[:-4]}: no shared edge \"{words(r)[:40]}\" / \"{words(o)[:40]}\" at {int(r[0])}")
     print(f"{same} of {len(names)} screens keep every text row in place")
     found = []
     for p in pairs():
@@ -165,4 +178,5 @@ def main():
     if '--json' in sys.argv:
         json.dump(uniq, open(sys.argv[sys.argv.index('--json') + 1], 'w'), ensure_ascii=False, indent=1)
 
-main()
+if __name__ == '__main__':
+    main()
