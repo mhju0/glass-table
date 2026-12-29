@@ -80,7 +80,7 @@ struct FreeTableDecisionReview: View {
                     // Without an equity to fill it, the track would read as 0%.
                     if row.hasEquity { BreakEvenTrack(share: equity, threshold: row.breakEvenShare) }
                     let chance = Text(chanceText(row, equity: equity))
-                    let needed = Text(language.text("콜에 필요한 몫 ", "The call needs ")
+                    let needed = Text(language.text("콜에 필요한 몫 ", "Call needs ")
                                       + FreeTableWords.neededPercent(callCost: row.callCost, pot: row.potAfterCall,
                                                                      comparedTo: equity))
                     ViewThatFits(in: .horizontal) {
@@ -117,7 +117,7 @@ struct FreeTableDecisionReview: View {
     }
     private func chanceText(_ row: FreeTableDecisionSnapshot, equity: Double?) -> String {
         if row.isMultiway {
-            return language.text("상대가 한 명일 때만 내 몫을 계산해요", "Share shown only against one opponent")
+            return language.text("상대가 한 명일 때만 내 몫을 계산해요", "Only shown against one opponent")
         }
         guard row.villain != nil else {
             return language.text("확인된 상대 패 없음", "Opponent cards unknown")

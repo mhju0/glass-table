@@ -336,13 +336,13 @@ struct FreeTableHandCoachView: View {
         case "fold": return language.text("\(KO.topic(name)) 폴드했어요.", "\(name) folded.")
         case "check": return language.text("\(KO.topic(name)) 체크했어요. 강한 패라면 보통 벳했을 거예요.",
                                            "\(name) checked. A strong hand would usually bet.")
-        case "call": return language.text("\(KO.topic(name)) \(pressure.chips)칩을 콜했어요. 계속할 만한 패라는 뜻이에요.",
+        case "call": return language.text("\(KO.topic(name)) \(pressure.chips)칩을 콜했어요. 계속할 만하다는 뜻이에요.",
                                           "\(name) called \(pressure.chips). They have a hand worth playing.")
         default:
             let amount = language.text("\(KO.topic(name)) \(pressure.chips)칩을 걸었어요.", "\(name) put in \(pressure.chips).")
             if hidden, street != .preflop { return amount }
             guard street != .preflop, let style else {
-                return amount + " " + language.text("시작 패가 좋다는 뜻이에요.", "That says their starting hand is good.")
+                return amount + " " + language.text("시작 패가 좋다는 뜻이에요.", "It signals a good starting hand.")
             }
             if style == .casual {
                 return amount + " " + language.text("보통 탑 페어 이상이지만, 가끔은 아무것도 없이 걸어요(블러프).",
@@ -359,12 +359,11 @@ struct FreeTableHandCoachView: View {
         guard !isExample, facts.requiredEquityPercent != nil else { return nil }
         let threshold = FreeTableWords.breakEven(facts, language: language)
         guard facts.netCallCost < facts.toCall else { return threshold }
+        let cost = DrillTerms.count(facts.netCallCost, " chips")
         let afterRefund = facts.hasPendingOpponentCall
-            ? language.text("그 경우 반환 후 \(facts.netCallCost)칩이 들어요.",
-                            "In that case, the cost after refunds is \(DrillTerms.count(facts.netCallCost, " chips")).")
-            : language.text("반환 후 \(facts.netCallCost)칩이 들어요.",
-                            "The cost after refunds is \(DrillTerms.count(facts.netCallCost, " chips")).")
-        return threshold + " " + afterRefund
+            ? language.text("그때는 반환 후 \(facts.netCallCost)칩이 들어요.", "The call then costs \(cost) after refunds.")
+            : language.text("반환 후 \(facts.netCallCost)칩이 들어요.", "The call costs \(cost) after refunds.")
+        return threshold + "\n" + afterRefund
     }
 
     // MARK: Last page

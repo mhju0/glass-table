@@ -57,8 +57,7 @@ final class FreeTableBackFlowTests: XCTestCase {
                                    evaluatedWith: bar)
         wait(for: [estimate], timeout: 10)
         XCTAssertTrue(bar.label.contains("To break even you need 40% of the pot"), bar.label)
-        XCTAssertTrue(bar.label.contains("assumes no further betting"), bar.label)
-        XCTAssertTrue(bar.label.contains("Estimated from sampled deals"), bar.label)
+        XCTAssertTrue(bar.label.contains("Estimated from sampled deals, with no further betting."), bar.label)
         XCTAssertFalse(show.exists)
         // The actions stay usable, and the suggested one is marked.
         for id in ["free-fold", "free-call", "free-raise"] { XCTAssertTrue(app.buttons[id].isHittable, id) }
@@ -86,7 +85,7 @@ final class FreeTableBackFlowTests: XCTestCase {
         XCTAssertTrue(win.label.contains("33%"), win.label)
         app.buttons["free-hint-details"].tap()
         XCTAssertTrue(app.staticTexts["free-hint-win-basis"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["free-hint-assumptions"].label.contains("assumes no further betting"))
+        XCTAssertTrue(app.staticTexts["free-hint-assumptions"].label.contains("with no further betting"))
         XCTAssertFalse(app.descendants(matching: .any)["free-hint-bar"].exists)
         XCTAssertEqual(why.label, "Hide")
         fold.waitForStableFrame()
@@ -241,7 +240,8 @@ final class FreeTableBackFlowTests: XCTestCase {
             let verdict = app.staticTexts["coach-verdict"]
             for _ in 0..<6 where !verdict.exists { app.swipeUp() }
             XCTAssertTrue(verdict.exists)
-            XCTAssertTrue(["Good:", "Fine:", "Risky:"].contains { verdict.label.hasPrefix($0) }, verdict.label)
+            XCTAssertTrue(["The same choice as the chart.", "The chart accepts this choice, too.",
+                           "The chart suggests another choice."].contains(verdict.label), verdict.label)
             attach(app, "hand-coach-step-\(page)")
             app.buttons["coach-next"].tap()
         }
@@ -521,8 +521,8 @@ final class FreeTableBackFlowTests: XCTestCase {
         let app = launch(language, ax: true, back: "rules")
         let body = app.scrollViews["free-info-content"]
         let text = language == "ko"
-            ? "크림색 자리가 나예요. 내 카드 두 장은 상대에게 보이지 않아요."
-            : "The cream seat is yours. Only you see your cards."
+            ? "크림색 자리가 나예요. 내 카드는 나만 볼 수 있어요."
+            : "The cream seat is yours. Only you can see your cards."
         let detail = app.staticTexts.matching(NSPredicate(format: "label == %@", text)).firstMatch
         XCTAssertTrue(detail.waitForExistence(timeout: 5))
         let window = app.windows.firstMatch.frame

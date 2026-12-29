@@ -39,7 +39,7 @@ private struct ReviewHandRow: View {
             FreeTableWords.street($0.street, language: language) + " · " + FreeTableWords.choice($0, language: language)
         } ?? language.text("고를 일이 없었어요", "No choice to make")
         let mark = marksRisky && moment?.verdict == .risky
-            ? language.text("한 번 더 볼 만해요", "Worth another look") : nil
+            ? language.text("한 번 더 볼 만해요", "Worth a look") : nil
         let net = hand.review.map {
             FreeTableWords.net($0.endingStacks[0] - $0.startingStacks[0], language: language)
         } ?? ""
@@ -58,8 +58,8 @@ private struct ReviewHandRow: View {
                 } else {
                     HStack(spacing: GT.Space.related) {
                         holeCards
-                        words(decision, mark: mark)
-                        Spacer(minLength: 0)
+                        // A full-width column, not a spacer: the spacer's own gap would wrap the words.
+                        words(decision, mark: mark).frame(maxWidth: .infinity, alignment: .leading)
                         chips(net).layoutPriority(1)
                         chevron
                     }

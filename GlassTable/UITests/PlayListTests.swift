@@ -80,7 +80,7 @@ final class PlayListTests: XCTestCase {
         let verdict = app.staticTexts["free-review-verdict"]
         XCTAssertTrue(verdict.waitForExistence(timeout: 5))
         XCTAssertEqual(verdict.label, ko ? "초보자 차트는 다른 선택을 권해요."
-                                         : "Risky: the chart suggests another choice.")
+                                         : "The chart suggests another choice.")
         XCTAssertFalse(app.buttons["free-review-next-hand"].exists, "A past hand deals nothing")
         attach(app, "\(language)-\(ax ? "ax5" : "large")-rest-hand-review")
         app.buttons["free-progress-close"].tap()

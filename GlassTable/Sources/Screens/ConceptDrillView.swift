@@ -336,7 +336,11 @@ struct DrillCompletionNote: View {
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
-            HStack(spacing: GT.Space.related) { note.frame(maxWidth: .infinity, alignment: .leading); share }
+            HStack(spacing: GT.Space.related) {
+                note.frame(maxWidth: .infinity, alignment: .leading)
+                // Without the priority the row is halved and "Send to a friend" wraps beside free space.
+                share.layoutPriority(1)
+            }
             VStack(alignment: .leading, spacing: GT.Space.compact) { note; share }
         }
     }

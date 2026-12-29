@@ -72,6 +72,7 @@ struct OpponentDetailView: View {
                         .accessibilityIdentifier("opponent-start")
                 }
             }
+            .foregroundStyle(GT.onFelt)
             .gtContentEdge()
         }
         .background(FeltBackground())

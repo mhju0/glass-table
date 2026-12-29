@@ -381,7 +381,8 @@ struct LearnView: View {
         let count = Text(verbatim: shortCompletion)
             .font(GT.semibold(15).monospacedDigit()).foregroundStyle(GT.onFelt)
             .fixedSize(horizontal: false, vertical: true)
-        return layoutStack(spacing: 4) {
+        // The spacer is the whole gap: a long English unit name needs the rest of the row.
+        return layoutStack(spacing: stacks ? 4 : 0) {
             text
             if !stacks { Spacer(minLength: GT.Space.compact) }
             count

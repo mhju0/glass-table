@@ -175,7 +175,7 @@ public struct PracticeDecisionFacts: Equatable {
 
     /// `startingHandTopPercent` in words that say whose ranking it is.
     public static func startingHandRank(_ top: Int, language: LearningLanguage) -> String {
-        language.text("앱의 시작 패 순위에서 상위 \(top)%", "Top \(top)% in the app's hand ranking")
+        language.text("앱의 시작 패 순위에서 상위 \(top)%", "Top \(top)% in the app's ranking")
     }
 
     /// Only the learner's contestable chips count; unmatched excess is returned.

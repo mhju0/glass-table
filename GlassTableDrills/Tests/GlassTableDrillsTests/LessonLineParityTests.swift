@@ -29,9 +29,11 @@ final class LessonLineParityTests: XCTestCase {
                 let line = { (language: LearningLanguage) in
                     language.text("\(number)단원 · ", "Unit \(number) · ") + unit.title(in: language)
                 }
-                // The suit takes 25 pt and the count its own width before the name.
-                let count = parity.width("\(unit.lessons.count)개 중 \(unit.lessons.count)개 완료", .semibold, 15)
-                parity.add(unit.id, Slot(name: "Learn unit", face: .semibold, size: 15, width: Slot.page - 25 - 8 - count), line)
+                // The heart takes 29 pt before the name; the gap and the count, in even digits, stand
+                // behind it. English has the longer names, so its count sets the width.
+                let count = parity.width("0 of 0 done".replacingOccurrences(of: "0", with: "\(unit.lessons.count)")
+                    .replacingOccurrences(of: "1", with: "0"), .semibold, 15)
+                parity.add(unit.id, Slot(name: "Learn unit", face: .semibold, size: 15, width: Slot.page - 29 - 8 - count), line)
                 parity.add(unit.id, Slot(name: "course unit", face: .bold, size: 16, width: Slot.sheetCard - 13 - 8 - 52), line)
             }
             for lesson in unit.lessons {

@@ -74,9 +74,9 @@ struct QuickPlayArchiveView: View {
 
     @ViewBuilder private var visit: some View {
         VStack(alignment: .leading, spacing: GT.Space.compact) {
-            title(language.text("돌아볼 만한 핸드", "Hands worth another look"))
-            note(language.text("초보자 차트가 다른 선택을 권한 핸드예요. 누르면 그때 한 선택부터 돌아봐요.",
-                               "The beginner chart suggests another choice here. Tap a hand to look back."))
+            title(language.text("돌아볼 만한 핸드", "Worth another look"))
+            note(language.text("초보자 차트가 다른 선택을 권한 핸드예요.\n핸드를 누르면 그때 한 선택부터 돌아봐요.",
+                               "The beginner chart suggests another choice.\nTap a hand to look back at your choice."))
         }
         ReviewHandList(hands: hands, marksRisky: false, onOpen: choose)
     }

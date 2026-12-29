@@ -32,7 +32,8 @@ Its stable IDs are independent of the display language and are not persisted.
    English says "hand" for both, so check the Korean each time.
 7. Both languages say the same thing in the same number of lines on a 375 pt iPhone
    (DESIGN.md). `LessonLineParityTests` measures the lessons and their names,
-   `SkillPracticeLineParityTests` skill practice; `tools/line-parity` compares screens.
+   `SkillPracticeLineParityTests` skill practice, `FreeTableLineParityTests` the practice
+   table's hint and hand review; `tools/line-parity` compares screens.
 
 ## One wording for one thing
 

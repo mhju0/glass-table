@@ -289,9 +289,10 @@ same in Korean and English; switching language must not change its layout.
   breaks and no clipped text; matching line counts is not required
   (owner confirmed 2026-09-24; fitting every size would shorten default copy).
 - Fit copy by measuring the rendered text, not by counting characters. The
-  prototype's `audit-lines.cjs` shows the method. For native, `LessonLineParityTests`
-  and `SkillPracticeLineParityTests` measure the lesson texts, the lesson names and skill
-  practice, and `tools/line-parity/` compares captured screens.
+  prototype's `audit-lines.cjs` shows the method. For native, `LessonLineParityTests`,
+  `SkillPracticeLineParityTests` and `FreeTableLineParityTests` measure the lesson texts, the
+  lesson names, skill practice and the practice table's hint and review, and
+  `tools/line-parity/` compares captured screens.
 
 ### One felt, and a hand told on the table, 2026-12-28
 

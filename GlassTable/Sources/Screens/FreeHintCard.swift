@@ -124,7 +124,7 @@ struct FreeHintCard: View {
                 }
                 if hint.breakEvenShare != nil {
                     Divider().overlay(GT.supportEdge.opacity(0.5))
-                    row(language.text("본전에 필요한 몫", "Share to break even"),
+                    row(language.text("본전에 필요한 몫", "Break-even share"),
                         FreeTableWords.neededPercent(callCost: hint.callCost, pot: hint.potAfterCall,
                                                      comparedTo: Self.comparedWinShare(hint)), id: "need")
                     if let winText = Self.estimatedShare(hint) {
@@ -167,15 +167,15 @@ struct FreeHintCard: View {
             if hint.winPercent != nil {
                 Text(hint.winFollowsActions
                      ? language.text("상대 행동에 맞는 패로 추정했어요. 무승부면 팟을 나눠요.",
-                                     "Based on hands that fit their play. Ties split the pot.")
+                                     "Uses hands that fit their play. Ties split the pot.")
                      : language.text("행동만으로 패를 좁힐 수 없는 상대는 모든 패를 넣고 계산했어요. 무승부면 팟을 나눠요.",
-                                     "If actions don't narrow a player's hand, all hands are counted. Ties split the pot."))
+                                     "Players whose actions say little could hold any hand. Ties split the pot."))
                     .font(GT.body(13)).foregroundStyle(GT.supportInk)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("free-hint-win-basis")
             } else if hint.hasContestedSidePot {
                 Text(language.text("사이드 팟이 생길 수 있어 예상 몫을 표시하지 않아요.",
-                                   "No estimate here: a side pot can change your share."))
+                                   "No estimate: a side pot can change your share."))
                     .font(GT.body(13)).foregroundStyle(GT.supportInk)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("free-hint-win-basis")
@@ -189,38 +189,7 @@ struct FreeHintCard: View {
         }
     }
 
-    private var comparisonNotes: String {
-        var notes: [String] = []
-        if hint.hasPendingOpponentCall {
-            notes.append(language.text("다른 상대가 콜하지 않을 때의 계산이에요.",
-                                       "Pot and price assume no other player calls."))
-            if hint.winPercent != nil {
-                notes.append(language.text("예상 몫은 남은 상대 모두와 견준 값이에요.",
-                                           "The estimate counts every opponent left."))
-            }
-        }
-        if !expanded, hint.winPercent != nil, !hint.winFollowsActions {
-            notes.append(language.text("행동만으로 패를 좁힐 수 없는 상대는 모든 패를 넣고 계산했어요.",
-                                       "If actions don't narrow a player's hand, all hands are counted."))
-        }
-        if hint.winPercent != nil && hint.winIsSampled {
-            notes.append(language.text("가능한 경우 중 일부를 뽑아 추정했어요.", "Estimated from sampled deals."))
-        }
-        if hint.winPercent != nil && hint.boardCount < 5 {
-            notes.append(language.text("예상 몫은 추가 베팅이 없다고 보고 계산해요.",
-                                       "The estimate assumes no further betting."))
-        }
-        if hint.winPercent != nil, hint.boardCount == 5, !hint.potAfterCall.isMultiple(of: 2) {
-            notes.append(language.text("추정치는 무승부 팟을 똑같이 나눠요. 남는 칩은 자리 순서대로 가요.",
-                                       "The estimate splits ties evenly. The table awards an odd chip by seat order."))
-        }
-        if let fallsShort = hint.isEstimateBelowBreakEven {
-            notes.append(fallsShort
-                         ? language.text("예상 몫이 본전에 못 미쳐요.", "The estimate falls short of break-even.")
-                         : language.text("예상 몫이 본전 이상이에요.", "The estimate covers the break-even share."))
-        }
-        return notes.joined(separator: " ")
-    }
+    private var comparisonNotes: String { Self.comparisonNotes(hint, expanded: expanded, in: language) }
 
     private func row(_ label: String, _ value: String, id: String) -> some View {
         let layout = typeSize.isAccessibilitySize
@@ -251,6 +220,47 @@ struct FreeHintCard: View {
         case .raise: hint.toCall == 0 && hint.boardCount >= 3
             ? language.text("벳", "Bet") : language.text("레이즈", "Raise")
         }
+    }
+
+    /// What the numbers assume. The dock grows with this note, so `FreeTableLineParityTests`
+    /// holds every combination to the same number of lines in both languages.
+    static func comparisonNotes(_ hint: PracticeHint, expanded: Bool, in language: LearningLanguage) -> String {
+        var notes: [String] = []
+        if hint.hasPendingOpponentCall {
+            notes.append(language.text("다른 상대가 콜하지 않을 때의 계산이에요.",
+                                       "This assumes no other player calls."))
+            if hint.winPercent != nil {
+                notes.append(language.text("예상 몫은 남은 상대 모두와 견준 값이에요.",
+                                           "The estimate is against everyone left."))
+            }
+        }
+        if !expanded, hint.winPercent != nil, !hint.winFollowsActions {
+            notes.append(language.text("행동만으로 패를 좁힐 수 없는 상대는 모든 패를 넣고 계산했어요.",
+                                       "Players whose actions say little could hold any hand."))
+        }
+        if hint.winPercent != nil {
+            switch (hint.winIsSampled, hint.boardCount < 5) {
+            case (true, true):
+                notes.append(language.text("추가 베팅이 없다고 보고, 가능한 경우 중 일부를 뽑아 추정했어요.",
+                                           "Estimated from sampled deals, with no further betting."))
+            case (true, false):
+                notes.append(language.text("가능한 경우 중 일부를 뽑아 추정했어요.", "Estimated from sampled deals."))
+            case (false, true):
+                notes.append(language.text("예상 몫은 추가 베팅이 없다고 보고 계산해요.",
+                                           "The estimate assumes no further betting."))
+            case (false, false): break
+            }
+        }
+        if hint.winPercent != nil, hint.boardCount == 5, !hint.potAfterCall.isMultiple(of: 2) {
+            notes.append(language.text("추정치는 무승부 팟을 똑같이 나눠요. 남는 칩은 자리 순서대로 가요.",
+                                       "The estimate splits ties. An odd chip goes by seat order."))
+        }
+        if let fallsShort = hint.isEstimateBelowBreakEven {
+            notes.append(fallsShort
+                         ? language.text("예상 몫이 본전에 못 미쳐요.", "The estimate is below break-even.")
+                         : language.text("예상 몫이 본전 이상이에요.", "The estimate covers break-even."))
+        }
+        return notes.joined(separator: " ")
     }
 
     /// One short line about the hand as it stands.

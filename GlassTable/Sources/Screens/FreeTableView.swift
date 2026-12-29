@@ -2056,7 +2056,7 @@ enum FreeTableWords {
                 : language.text("\(korean) 이겼어요", "\(english) win")
         }
         if pots.allSatisfy({ $0.contains(0) }) {
-            return boardPlays ? language.text("공용 카드로 팟을 나눴어요", "Split pot on the shared cards")
+            return boardPlays ? language.text("공용 카드로 팟을 나눴어요", "Split on the shared cards")
                 : language.text("팟을 나눴어요", "Split pot")
         }
         return switch (mine == 0, pots[mine].count == 1) {
@@ -2108,7 +2108,7 @@ enum FreeTableWords {
                             isRefundedCall: Bool, language: LearningLanguage) -> String {
         if recommendation == .call && isRefundedCall {
             return language.text("받아 주는 상대가 없는 칩은 돌아와요. 이 콜은 무료예요.",
-                                 "Unmatched chips come back, so calling here costs nothing.")
+                                 "Unmatched chips come back, so this call is free.")
         }
         switch (strength, recommendation) {
         case (.premium, .call), (.strong, .call), (.topPair, .call):
@@ -2123,8 +2123,8 @@ enum FreeTableWords {
         return switch strength {
         case .premium: language.text("강한 시작 패(상위 \(PracticeHandCoach.premiumPercent)%)는 레이즈해요.",
                                      "Raise strong starting hands (the top \(PracticeHandCoach.premiumPercent)%).")
-        case .playable: language.text("이 차트는 괜찮은 시작 패면 가격과 관계없이 콜해요. 공짜면 체크해요.",
-                                      "The chart calls with decent starting hands regardless of price and checks when free.")
+        case .playable: language.text("이 차트는 시작 패가 괜찮으면 가격과 관계없이 콜하고, 칩이 들지 않으면 체크해요.",
+                                      "The chart calls with decent starting hands at any price, and checks when it's free.")
         case .weak: language.text("약한 시작 패는 칩이 들면 포기해요. 공짜면 체크해요.",
                                   "Fold a weak starting hand. Check if it's free.")
         case .strong, .topPair: language.text("탑 페어 이상이면 벳하거나 레이즈해서 팟을 키워요.",
@@ -2151,9 +2151,9 @@ enum FreeTableWords {
 
     static func verdict(_ verdict: PracticeCoachStep.Verdict, language: LearningLanguage) -> String {
         switch verdict {
-        case .good: language.text("초보자 차트와 같은 선택이에요.", "Good: matches the chart.")
-        case .fine: language.text("초보자 차트도 괜찮다고 보는 선택이에요.", "Fine: the chart accepts this choice.")
-        case .risky: language.text("초보자 차트는 다른 선택을 권해요.", "Risky: the chart suggests another choice.")
+        case .good: language.text("초보자 차트와 같은 선택이에요.", "The same choice as the chart.")
+        case .fine: language.text("초보자 차트도 괜찮다고 보는 선택이에요.", "The chart accepts this choice, too.")
+        case .risky: language.text("초보자 차트는 다른 선택을 권해요.", "The chart suggests another choice.")
         }
     }
 
@@ -2163,8 +2163,8 @@ enum FreeTableWords {
         // "1/4" is read 사분의 일, so it takes 이에요 where a percentage takes 예요.
         let korean = share.contains("/") ? share + "이에요." : KO.copula(share)
         return facts.hasPendingOpponentCall
-            ? language.text("다른 상대가 콜하지 않으면 본전에 필요한 몫은 \(korean)",
-                            "If no one else calls, the break-even share is \(share).")
+            ? language.text("다른 상대가 콜하지 않으면\n본전에 필요한 몫은 \(korean)",
+                            "If no one else calls,\nthe break-even share is \(share).")
             : language.text("본전에 필요한 몫은 \(korean)", "The break-even share is \(share).")
     }
 

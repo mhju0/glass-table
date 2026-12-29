@@ -20,6 +20,7 @@ It reports two things:
 
 Screenshots show one state of a screen. Lesson texts, lesson names and skill practice are also
 measured without a simulator, by `LessonLineParityTests` and `SkillPracticeLineParityTests` in
-the Drills package.
+the Drills package. `FreeTableLineParityTests` in the app's tests does the same for the
+practice table's hint and hand review.
 
 History and the copy-fitting helpers used once in 2026-09: `docs/records/2026-09-23-consistent-learning-table.md`.

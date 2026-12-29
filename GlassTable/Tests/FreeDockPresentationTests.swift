@@ -74,7 +74,7 @@ struct FreeDockPresentationTests {
     /// The shared cards explain only a split the learner is part of.
     @Test func aBoardSplitNamesTheSharedCardsToTheLearner() {
         #expect(FreeTableWords.sharedPots([[0, 1, 2]], boardPlays: true, language: .korean) == "공용 카드로 팟을 나눴어요")
-        #expect(FreeTableWords.sharedPots([[0, 1, 2]], boardPlays: true, language: .english) == "Split pot on the shared cards")
+        #expect(FreeTableWords.sharedPots([[0, 1, 2]], boardPlays: true, language: .english) == "Split on the shared cards")
         #expect(FreeTableWords.sharedPots([[1, 2]], boardPlays: true, language: .english) == "Tom and Mike split the pot")
     }
 

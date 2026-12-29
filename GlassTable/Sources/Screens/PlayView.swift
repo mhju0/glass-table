@@ -72,10 +72,10 @@ struct PlayView: View {
         if model.state.unfinishedReplayReview != nil,
            endedGames.count == ProgressState.quickPlayCompletedSessionCap,
            endedGames.first?.id == point.sessionID {
-            return language.text("이 문제를 마치기 전에 끝난 빠른 게임이 기록에 추가되면, 이 게임을 제외한 가장 오래된 기록이 지워져요.",
-                                 "Until you finish this question, each quick game added to History removes the oldest game other than this one.")
+            return language.text("이 게임은 이 문제를 마칠 때까지 지워지지 않아요.",
+                                 "This game is kept until you finish the question.")
         }
-        return language.text("연습 문제를 풀기 전에 보던 장면이에요.", "The step you left for a practice question.")
+        return language.text("연습 문제를 풀기 전에 보던 장면이에요.", "You were here before the question.")
     }
 
     /// Saved replay and table entries share Continue, ahead of new games and the archive.
@@ -346,7 +346,7 @@ struct PlayView: View {
         let remaining = table.remainingPlayers(settled: table.street == .finished)
         let players = remaining == table.seatCount
             ? language.text("\(remaining)명", "\(remaining) players")
-            : language.text("\(remaining)명 남음", "\(DrillTerms.count(remaining, " players")) left")
+            : language.text("\(remaining)명 남음", "\(remaining) still in")
         let title = table.handLimit == nil ? language.text("긴 테이블", "Long table")
                                            : language.text("빠른 게임", "Quick game")
         let hand = table.handNumber + 1
@@ -528,12 +528,10 @@ struct PlayView: View {
             layoutStack(spacing: stacks ? 8 : 12) {
                 glyph()
                 text
-                if !stacks {
+                if !stacks && !marked {
                     Spacer(minLength: 0)
-                    if !marked {
-                        Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold))
-                            .foregroundStyle(leadingActivity ? GT.tableAccent : GT.onFeltSecondary)
-                    }
+                    Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(leadingActivity ? GT.tableAccent : GT.onFeltSecondary)
                 }
             }
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
@@ -685,11 +683,11 @@ struct PlayTableGuideList: View {
         [
             ("person.crop.square", language.text("내 카드", "Your cards"),
              language.text(dynamicTypeSize.isAccessibilitySize
-                ? "크림색 자리가 나예요. 내 카드 두 장은 상대에게 보이지 않아요."
-                : "오른쪽 아래 크림색 자리가 나예요. 내 카드 두 장은 상대에게 보이지 않아요.",
+                ? "크림색 자리가 나예요. 내 카드는 나만 볼 수 있어요."
+                : "오른쪽 아래 크림색 자리가 나예요.\n내 카드는 나만 볼 수 있어요.",
                 dynamicTypeSize.isAccessibilitySize
-                ? "The cream seat is yours. Only you see your cards."
-                : "The cream seat at the bottom right is yours. Only you see your cards.")),
+                ? "The cream seat is yours. Only you can see your cards."
+                : "The cream seat, bottom right, is yours.\nOnly you can see your cards.")),
             ("rectangle.on.rectangle", language.text("상대 카드", "Opponents' cards"),
              language.text("상대 카드는 뒤집혀 있어요. 여럿이 끝까지 남으면 카드를 펼쳐 비교해요.",
                            "Opponents' cards stay face down. They turn over at a showdown.")),
@@ -704,7 +702,7 @@ struct PlayTableGuideList: View {
                            "The highlighted seat acts next. Computers move one at a time, and the buttons work on your turn.")),
             ("arrow.up.arrow.down", language.text("버튼마다 드는 칩", "What each action costs"),
              language.text("폴드하면 칩을 더 내지 않아요. 콜은 버튼에 적힌 칩을 내고, 레이즈는 가격을 더 올려요.",
-                           "Folding adds no chips. Calling pays the chips shown. Raising sets a higher price.")),
+                           "Folding is free. Calling pays the chips shown. Raising sets a higher price.")),
             ("circle.fill", language.text("자리 옆 칩", "Chips beside a seat"),
              language.text("자리 옆 작은 칩과 숫자는 그 사람이 이번 베팅에서 이미 낸 칩이에요. 처음 두 사람은 카드를 받기 전에 1칩, 2칩(블라인드)을 내요.",
                            "The number by a seat is that player's bet this round. Two players post 1 and 2 chips (the blinds) before the cards.")),

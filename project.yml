@@ -53,6 +53,9 @@ targets:
     platform: iOS
     sources:
       - GlassTable/Tests
+      # The package's tests measure text with it, too.
+      - path: GlassTableDrills/Tests/GlassTableDrillsTests/LineParity.swift
+        group: GlassTable/Tests
     dependencies:
       - target: GlassTable
       - package: GlassTableDrills
