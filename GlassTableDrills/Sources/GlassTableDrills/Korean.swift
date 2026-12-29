@@ -70,8 +70,10 @@ public enum KO {
     ///
     /// iOS allows a line break at that boundary, so "최소 100핸드" could wrap as
     /// "최소 100 / 핸드" and "상위 9%를" as "상위 9% / 를", splitting one 어절.
-    /// Spaces are untouched, so ordinary word breaks still happen. The bundled font has no
-    /// ♠, ♦ or ♣, and without the text selector (U+FE0E) iOS may draw those as colour emoji.
+    /// Spaces are untouched, so ordinary word breaks still happen, except before a "%" that
+    /// stands alone ("평균 몇 % 가져갈까요?", "What % of hands"): a line must not start with it.
+    /// The bundled font has no ♠, ♦ or ♣, and without the text selector (U+FE0E) iOS may draw
+    /// those as colour emoji.
     public static func wordJoined(_ s: String) -> String {
         var out = String.UnicodeScalarView()
         var previous: Unicode.Scalar?
@@ -83,6 +85,11 @@ public enum KO {
             }
             if let p = previous, joinsForward(p), (0xAC00...0xD7A3).contains(scalar.value) {
                 out.append("\u{2060}")
+                changed = true
+            }
+            if scalar == "%", previous == " " {
+                out.removeLast()
+                out.append("\u{00A0}")
                 changed = true
             }
             out.append(scalar)

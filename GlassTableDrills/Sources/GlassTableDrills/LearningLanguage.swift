@@ -155,7 +155,7 @@ public struct ConceptIntroduction: Sendable {
         case .rfi:
             copy = ("먼저 레이즈할까요?", "Should you raise first?", "뒤에 남은 사람이 많으면 더 신중히 골라요.", "With more players behind you, be pickier.", "연습 차트에서 내 자리와 카드를 찾아요.", "Find your seat and cards on the chart.")
         case .rangeRead:
-            copy = ("상대의 가능한 카드", "What could they hold?", "상대 패를 하나로만 단정하지 않아요.", "Don't put them on just one hand.", "상대의 행동과 습관에 맞는 패 범위가 얼마나 넓은지 골라요.", "Pick how wide a range of hands fits the opponent's actions and habits.")
+            copy = ("상대는 어떤 패일까요?", "What could they hold?", "상대 패를 하나로만 단정하지 않아요.", "Don't put them on just one hand.", "상대의 행동과 습관에 맞는 패 범위가 얼마나 넓은지 골라요.", "Pick how wide a range of hands fits the opponent's actions and habits.")
         case .hitFrequency:
             copy = ("공용 카드와 잘 맞을까요?", "Does the board help?", "같은 보드라도 시작 카드에 따라 잘 맞기도, 빗나가기도 해요.", "The same board can fit one starting hand and miss another.", "가능한 패 중 페어 이상이 몇 %인지 예상해요.", "Estimate how many have a pair or better.")
         case .rangeAdvantage:

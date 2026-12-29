@@ -80,6 +80,13 @@ final class KoreanTests: XCTestCase {
         XCTAssertEqual(KO.wordJoined("K♥\u{FE0E}, 2♦\u{FE0E}가"), "K♥\u{FE0E}, 2♦\u{FE0E}\u{2060}가")
     }
 
+    /// "평균 몇 / % 가져갈까요?": a line must not start with the sign.
+    func testWordJoinedKeepsALonePercentSignWithTheWordBeforeIt() {
+        XCTAssertEqual(KO.wordJoined("평균 몇 % 가져갈까요?"), "평균 몇\u{00A0}% 가져갈까요?")
+        XCTAssertEqual(KO.wordJoined("몇 %로 체크했을까요?"), "몇\u{00A0}%\u{2060}로 체크했을까요?")
+        XCTAssertEqual(KO.wordJoined("What % of hands"), "What\u{00A0}% of hands")
+    }
+
     /// Spaces stay break opportunities, and text without such a boundary is unchanged.
     func testWordJoinedLeavesOrdinaryBreaksAlone() {
         XCTAssertEqual(KO.wordJoined("팟 12bb + 상대 벳 4bb"), "팟 12bb + 상대 벳 4bb")
