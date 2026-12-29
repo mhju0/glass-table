@@ -56,6 +56,10 @@ on the App Store since 2026-11-19; dated entries below describe the app as it wa
   under the answer panel.
 - An answer button with a short name and its meaning, such as "3-bet" and "Raise again", puts
   the meaning on its own line, so both languages break in the same place.
+- One action has one name in both languages. Charts, answers and results say "3-bet" where
+  the English ones said "Raise again", an opening question is answered with "Open", and
+  computer opponents are no longer "bots" on three pages.
+- Seven small notes and labels are larger. None is drawn under 11 points any more.
 - "Pair or better" is one number everywhere. The answer and the bar beneath it could differ by
   one point, in about one range out of seven.
 - When a royal flush beats a lower straight flush, the reason no longer says that both hands

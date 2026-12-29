@@ -140,7 +140,7 @@ final class UnitEContentTests: XCTestCase {
             XCTAssertEqual(Set(cells.filter(\.active).map(\.label)), Set(raises.map(\.description)), activity.id)
             XCTAssertEqual(Set(cells.filter(\.secondary).map(\.label)), Set(calls.map(\.description)), activity.id)
             XCTAssertFalse(cells.contains { $0.active && $0.secondary }, activity.id)
-            XCTAssertEqual(chart.activeLabel?.text(in: .english), "Raise again", activity.id)
+            XCTAssertEqual(chart.activeLabel?.text(in: .english), "3-bet", activity.id)
             XCTAssertEqual(chart.secondaryLabel?.text(in: .english), "Call", activity.id)
             XCTAssertEqual(chart.inactiveLabel?.text(in: .english), "Fold", activity.id)
             if !activity.isExample {

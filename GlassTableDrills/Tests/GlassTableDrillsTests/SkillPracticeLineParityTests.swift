@@ -47,7 +47,7 @@ final class SkillPracticeLineParityTests: XCTestCase {
                 assertFits(RFIFirstSeat.label(answer, in: language), .semibold, 17, in: half)
             }
             for action in DefendAction.allCases {
-                assertFits(DrillTerms.answer(action, in: language), .semibold, 17, in: third)
+                assertFits(DrillTerms.action(action, in: language), .semibold, 17, in: third)
             }
             assertFits(language.text("다시 올리기", "Raise again"), .regular, 14, in: third)
             for seed in 1...200 as ClosedRange<UInt64> {

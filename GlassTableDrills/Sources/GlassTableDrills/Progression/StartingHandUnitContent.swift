@@ -292,12 +292,12 @@ enum StartingHandUnitContent {
             prompt: prompt,
             evidence: .init(cards: cards, rows: rows,
                             chart: chart(title, active: raiseRange, secondary: callRange, highlight: worked ? hand : nil,
-                                         activeLabel: Copy("3벳", "Raise again"), secondaryLabel: Copy("콜", "Call"))),
-            choices: worked ? [] : [Copy("폴드", "Fold"), Copy("콜", "Call"), Copy("3벳", "Raise again")],
+                                         activeLabel: Copy("3벳", "3-bet"), secondaryLabel: Copy("콜", "Call"))),
+            choices: worked ? [] : [Copy("폴드", "Fold"), Copy("콜", "Call"), Copy("다시 올리기(3벳)", "Raise again (3-bet)")],
             correctChoice: worked ? nil : correctChoice, explanation: worked ? nil : explanation,
             revealedEvidence: worked ? nil : .init(cards: cards, rows: rows,
                                                     chart: chart(title, active: raiseRange, secondary: callRange, highlight: hand,
-                                                                 activeLabel: Copy("3벳", "Raise again"), secondaryLabel: Copy("콜", "Call")))
+                                                                 activeLabel: Copy("3벳", "3-bet"), secondaryLabel: Copy("콜", "Call")))
         )
     }
 

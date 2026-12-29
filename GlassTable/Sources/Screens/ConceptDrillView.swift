@@ -810,8 +810,8 @@ private struct IntervalInput: View {
                                   })
             }
             Text(language.text("10번 중 9번쯤은 정답이 들어갈 것 같은 범위를 잡아요.",
-                               "Pick a range you expect to contain the answer 9 times in 10."))
-                .font(GT.body(10.5)).foregroundStyle(GT.inkMuted)
+                               "Pick a range you expect to hold the answer 9 times in 10."))
+                .font(GT.body(12)).foregroundStyle(GT.inkMuted)
                 .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -1987,9 +1987,9 @@ private struct RFIDrill: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .font(GT.title(GT.Typography.questionSize)).foregroundStyle(GT.ink)
                     HStack(spacing: 10) {
-                        ForEach([("폴드", false), ("오픈", true)], id: \.0) { label, opens in
-                            GTChoiceButton(title: language == .korean ? label
-                                : (opens ? "Raise" : "Fold"), minHeight: 56) {
+                        ForEach([false, true], id: \.self) { opens in
+                            GTChoiceButton(title: opens ? language.text("오픈", "Open")
+                                                        : language.text("폴드", "Fold"), minHeight: 56) {
                                 reveal = gradeRFI(userOpens: opens, spot: spot, language: language)
                             }
                         }
@@ -2034,8 +2034,8 @@ private struct RFIDrill: View {
         RangeGridView(range: RFIChart.range(for: spot.seat),
                       highlight: spot.handClass)
         Text(language.text("8인 차트는 공개된 9인·6인 레인지 사이를 추정해 만든 값이에요.",
-                           "The 8-player chart is estimated from published 9- and 6-player ranges."))
-            .font(GT.body(10.5)).foregroundStyle(GT.onFeltMuted)
+                           "Estimated for 8 players from published 9- and 6-player ranges."))
+            .font(GT.body(12)).foregroundStyle(GT.onFeltMuted)
             .padding(.top, 2)
     }
 
@@ -2048,18 +2048,18 @@ private struct RFIDrill: View {
         let detail: String
         switch group {
         case .always:
-            name = language.text("항상 들어가는 패", "Always play")
+            name = language.text("항상 오픈하는 패", "Always open")
             detail = language.text("어느 자리든 이 패로 오픈해요.",
                                    "Every seat opens with this hand.")
         case .late:
-            name = language.text("뒷자리에서 들어가는 패", "Late seats only")
+            name = language.text("뒷자리에서만 오픈하는 패", "Open from late seats only")
             detail = opens
-                ? language.text("자리에 따라 달라요. \(seat)에서는 올려요.",
-                                "It depends on the seat. \(seat): raise.")
-                : language.text("자리에 따라 달라요. \(seat)에서는 접어요.",
+                ? language.text("자리에 따라 달라요. \(seat)에서는 오픈해요.",
+                                "It depends on the seat. \(seat): open.")
+                : language.text("자리에 따라 달라요. \(seat)에서는 폴드해요.",
                                 "It depends on the seat. \(seat): fold.")
         case .fold:
-            name = language.text("접는 패", "Fold")
+            name = language.text("항상 폴드하는 패", "Always fold")
             detail = language.text("어느 자리도 이 패로 오픈하지 않아요.",
                                    "No seat opens with this hand.")
         }
@@ -2338,7 +2338,7 @@ private struct RangeReadDrill: View {
             if !saturated.isEmpty {
                 Text(language.text("\u{2261} 표시가 있는 패는 지금 고른 넓이에 이미 다 들어 있어요.",
                                    "The \u{2261} mark means every such hand is already included."))
-                    .font(GT.body(10)).foregroundStyle(GT.inkMuted)
+                    .font(GT.body(12)).foregroundStyle(GT.inkMuted)
                     .fixedSize(horizontal: false, vertical: true)
             }
             PrimaryCTAButton(title: language.text("확인", "Check answer")) {
@@ -3130,7 +3130,7 @@ private struct DefendDrill: View {
                         ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
                     choices {
                         ForEach(DefendAction.allCases.reversed(), id: \.self) { a in
-                            GTChoiceButton(title: DrillTerms.answer(a, in: language),
+                            GTChoiceButton(title: DrillTerms.action(a, in: language),
                                            caption: a == .threeBet ? language.text("다시 올리기", "Raise again") : nil,
                                            minHeight: 56) {
                                 reveal = gradeDefend(chosen: a, spot: spot, language: language)
@@ -3193,8 +3193,8 @@ private struct DefendRevealSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            VerdictRow(band: reveal.band, mine: DrillTerms.answer(reveal.chosen, in: language),
-                       correct: DrillTerms.answer(reveal.correct, in: language),
+            VerdictRow(band: reveal.band, mine: DrillTerms.action(reveal.chosen, in: language),
+                       correct: DrillTerms.action(reveal.correct, in: language),
                        title: matched ? language.text("차트와 일치해요", "Matches the chart")
                                       : language.text("차트와 달라요", "Different from the chart"),
                        mineTitle: language.text("선택한 답", "Your answer"),

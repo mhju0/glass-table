@@ -50,6 +50,10 @@ Its stable IDs are independent of the display language and are not persisted.
 | Starting-hand chart | 차트 | chart |
 | The published rule a practice opponent follows | 규칙 | rule |
 | Two players left or seated | 둘만 남았어요 · 두 명 | two players |
+| An opponent the app plays | 컴퓨터 | computer, never "bot" |
+| The first raise of a hand | 오픈 · 오픈하다 | Open · opens |
+| Raising over a raise, on a chart, an answer or a result | 3벳 | 3-bet |
+| The same action on the 1:1 table's button, or under the term | 다시 올리기 | Raise again |
 | The other player | 상대 | your opponent, then "they" |
 | One big blind | 1bb는 빅 블라인드만큼의 칩이에요. | 1bb is one big blind's worth of chips. |
 | Learn tab | 배우기 (배우기로 돌아가기) | Learn (Back to Learn) |
@@ -174,4 +178,4 @@ General terminology was checked against these primary teaching references:
 - [PokerTracker: basic HUD statistics](https://docs.pokertracker.com/pt4/tutorials/the-hud/basic-hud-guide/)
 
 These references support the words and assumptions; they do not establish that the
-app's charts or bot policies are optimal real-game strategies.
+app's charts or computer opponents' rules are optimal real-game strategies.

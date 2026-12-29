@@ -99,13 +99,8 @@ public enum DrillTerms {
         switch action {
         case .fold: return "Fold"
         case .call: return "Call"
-        case .threeBet: return "Raise again"
+        case .threeBet: return "3-bet"
         }
-    }
-
-    /// The same action as its answer button names it, where "Raise again" stands under the term.
-    public static func answer(_ action: DefendAction, in language: LearningLanguage) -> String {
-        action == .threeBet && language == .english ? "3-bet" : self.action(action, in: language)
     }
 
     /// The made-hand group as a label: "Top pair", "Two pair or better".

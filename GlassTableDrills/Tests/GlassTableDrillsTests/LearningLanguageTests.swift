@@ -140,7 +140,7 @@ struct LearningLanguageTests {
 
     @Test func englishTerminologyUsesSemanticCategories() {
         #expect(DrillTerms.madeHand(.draw, in: .english) == "Draw")
-        #expect(DrillTerms.action(.threeBet, in: .english) == "Raise again")
+        #expect(DrillTerms.action(.threeBet, in: .english) == "3-bet")
         #expect(DrillTerms.tendency(.connectors, in: .english) == "Neighboring ranks")
         #expect(DrillTerms.suit(2, in: .english) == "hearts")
         #expect(DrillTerms.hand(FirstLesson.example.heroBest, in: .english).contains("Pair"))

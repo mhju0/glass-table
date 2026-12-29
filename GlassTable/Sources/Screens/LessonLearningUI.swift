@@ -322,7 +322,7 @@ struct LessonSeatLoop: View {
             }.font(GT.semibold(17))
             Text(position.seatName(in: language)).font(GT.semibold(12))
                 .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-            Text(position.rawValue).font(GT.body(10))
+            Text(position.rawValue).font(GT.body(11))
         }
         .frame(maxWidth: .infinity).frame(minHeight: 80)
         .foregroundStyle(active == position ? GT.actionInk : (markers[position] == nil ? GT.ink : GT.supportInk))

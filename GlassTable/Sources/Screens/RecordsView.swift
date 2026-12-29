@@ -269,7 +269,7 @@ struct RecordsView: View {
             DisclosureGroup(language.text("어떻게 정하나요", "How this works")) {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(language.text("최근 30일, 현재 컴퓨터 규칙\n최대 200핸드 중 \(report.hands)핸드 · \(report.days)일",
-                                       "Last 30 days, current bot rules\n\(report.hands) of up to 200 recent hands · \(DrillTerms.count(report.days, " days"))"))
+                                       "Last 30 days, current computer rules\n\(report.hands) of up to 200 recent hands · \(DrillTerms.count(report.days, " days"))"))
                     if report.hands > 0 {
                         Text(EnteredHandsText.entriesDetail(entries: report.voluntaryEntries, hands: report.hands,
                                                             raises: report.preflopRaises, language: language))
@@ -289,7 +289,7 @@ struct RecordsView: View {
                     }
                     Text(language.text(
                         "공개된 컴퓨터 규칙에서의 프리플랍 행동만 보여 줘요. 최소 100핸드, 5일, 자발적 참여 40번이 필요하고, 경계에 걸치면 이름을 붙이지 않아요. 실력 평가는 아니에요.",
-                        "Preflop play under the published bot rules. Labels need 100 hands, 5 days, 40 voluntary entries; borderline cases stay unnamed. Not a skill rating."))
+                        "Preflop play under the published computer rules. Labels need 100 hands, 5 days, 40 voluntary entries; borderline cases stay unnamed. Not a skill rating."))
                 }
                 .font(GT.body(13)).foregroundStyle(GT.inkSecondary)
                 .fixedSize(horizontal: false, vertical: true)

@@ -274,8 +274,8 @@ enum LearningGuideContent {
                           "Stages show what you've studied in the app, not a certified level. Progress is saved only on this device. If a save fails, save again or back up in Settings before closing the app.")
         ], termIDs: ["mastery", "grade-bands"]),
         LearningGuideTopic(id: "tables", title: ReferenceText("자유 플레이와 1:1 연습", "Free play and 1:1 practice"), paragraphs: [
-            ReferenceText("자유 플레이에서는 두 명에서 네 명까지 연습용 칩으로 치고, 끝난 핸드를 돌아볼 수 있어요. 상대 봇의 규칙은 모두 공개돼 있어요. 프리플랍 선택은 초보자 차트와 비교해 주지만 점수로 남기지는 않아요. 좋은 선택을 해도 한 핸드는 질 수 있어요.",
-                          "In free play, two to four players use practice chips, and you can review each hand. The bots' rules are published. Preflop choices are compared with the beginner chart, not scored. A good choice can still lose."),
+            ReferenceText("자유 플레이에서는 두 명에서 네 명까지 연습용 칩으로 치고, 끝난 핸드를 돌아볼 수 있어요. 컴퓨터의 규칙은 모두 공개돼 있어요. 프리플랍 선택은 초보자 차트와 비교해 주지만 점수로 남기지는 않아요. 좋은 선택을 해도 한 핸드는 질 수 있어요.",
+                          "In free play, two to four players use practice chips, and you can review each hand. The computers' rules are published. Preflop choices are compared with the beginner chart, not scored. A good choice can still lose."),
             ReferenceText("1:1 채점 연습에는 따로 정한 기준이 있어요. 프리플랍은 공개된 디펜드 차트로 보고, 그 뒤에는 이번 라운드가 끝나면 아무도 더 베팅하지 않는다고 가정해요(체크다운). 기댓값(EV)이 가장 높은 선택만 정답이에요. 공부한 결정 수에는 더하지만 정확도, 복습 일정, 기술 단계는 바꾸지 않아요. 모든 게임의 정답이나 GTO 해답은 아니에요.",
                           "Graded 1:1 practice has its own model: the published defend chart before the flop, then no more betting after this round (checkdown). Only the best expected value (EV) is right. Choices count as studied but don't change accuracy, reviews or skill stages. It isn't a GTO solution or right for every game.")
         ], termIDs: ["defend-chart", "ev", "ev-loss", "checkdown", "gto"]),

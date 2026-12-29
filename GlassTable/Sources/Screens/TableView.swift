@@ -99,7 +99,7 @@ struct TableView: View {
                                            "A baseline against a raise from \(hand.villainSeat.plainName(in: language)). It does not advise decisions after the shared cards."))
                             .font(GT.body(13)).foregroundStyle(GT.onFeltSecondary)
                         Text(language.text("1bb는 빅 블라인드만큼의 칩이에요. 상대가 올린 금액을 더 올리면 ‘다시 올리기(3벳)’예요.",
-                                           "1bb is one big blind's worth of chips. Raising the opponent's raise is a re-raise, or 3-bet."))
+                                           "1bb is one big blind's worth of chips. Raising over their raise is “Raise again” (3-bet)."))
                             .font(GT.body(14)).foregroundStyle(GT.onFeltSecondary)
                             .fixedSize(horizontal: false, vertical: true)
                         DisclosureGroup(isExpanded: $chartGuideExpanded) {
@@ -110,8 +110,8 @@ struct TableView: View {
                                                  english: ["Rows and columns show ranks.", "Their crossing shows two cards."])
                                 Text(language.text("AA부터 22까지 대각선은 같은 숫자 두 장인 페어예요. 대각선 위의 s는 같은 무늬, 아래의 o는 다른 무늬예요.",
                                                    "Pairs run down the diagonal from AA to 22. Above it, s is same suit; below it, o is different."))
-                                Text(language.text("빨강은 다시 올리기, 주황은 콜, 회색은 폴드예요. 색 옆의 글자도 함께 보세요.",
-                                                   "Red is raise again, amber is call, gray is fold. Check the label by each color."))
+                                Text(language.text("빨강은 다시 올리기(3벳), 주황은 콜, 회색은 폴드예요. 색 옆의 글자도 함께 보세요.",
+                                                   "Red is raise again (3-bet), amber is call, gray is fold. Check the label by each color."))
                             }
                             .font(GT.body(15)).foregroundStyle(GT.onFeltSecondary)
                             .fixedSize(horizontal: false, vertical: true)
@@ -217,7 +217,7 @@ struct TableView: View {
                                    "Try folding, calling and raising. After each choice, get one short takeaway."))
                     .font(GT.body(16)).foregroundStyle(GT.inkSecondary)
                 Text(language.text("1bb는 빅 블라인드만큼의 칩이에요. 상대가 올린 금액을 더 올리면 ‘다시 올리기(3벳)’예요.",
-                                   "1bb is one big blind's worth of chips. Raising the opponent's raise is a re-raise, or 3-bet."))
+                                   "1bb is one big blind's worth of chips. Raising over their raise is “Raise again” (3-bet)."))
                     .font(GT.body(15)).foregroundStyle(GT.inkSecondary)
                 Text(language.text("시작 패는 앱 차트와 비교해요. 공용 카드가 나온 뒤에는 이후 베팅이 없다고 가정해요. 실제 포커의 정답은 아니에요.",
                                    "Starting hands use the app's chart. Later choices assume no more bets. Real poker may differ."))
@@ -715,7 +715,7 @@ struct TableView: View {
                          amount: "\(bbText(best.ev - loss))bb", ink: turn.band.ink)
                 Text(language.text("두 선택의 평균값 차이: \(bbText(loss))bb",
                                    "Difference in average value: \(bbText(loss))bb"))
-                    .font(GT.body(10)).foregroundStyle(GT.inkMuted)
+                    .font(GT.body(12)).foregroundStyle(GT.inkMuted)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             .gtInset(GT.Space.card, firstText: .semibold(12.5))

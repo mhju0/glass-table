@@ -2425,7 +2425,7 @@ private struct FreeTablePolicyDetails: View {
                 }
                 Divider()
             }
-            Text(language.text("공용 카드 전에는 Chen 점수가 높은 순서로 패를 골라요. 이후에는 공개된 족보별 행동 규칙을 따라, ‘\(Archetype.casual.beginnerTitle(in: language))’ 스타일이 아니면 최소 금액으로 벳하거나 올려요. 자기 카드와 공개된 정보만 보고 골라요. 최적 전략이라는 뜻은 아니에요.", "Preflop, bots pick hands by Chen score. Later they follow published hand-type rules and, unless \(Archetype.casual.beginnerTitle(in: language)), bet or raise the minimum. They see only their cards and public information. This isn't optimal play."))
+            Text(language.text("공용 카드 전에는 Chen 점수가 높은 순서로 패를 골라요. 이후에는 공개된 족보별 행동 규칙을 따라, ‘\(Archetype.casual.beginnerTitle(in: language))’ 스타일이 아니면 최소 금액으로 벳하거나 올려요. 자기 카드와 공개된 정보만 보고 골라요. 최적 전략이라는 뜻은 아니에요.", "Preflop, computers pick hands by Chen score. Later they follow published hand-type rules and, unless \(Archetype.casual.beginnerTitle(in: language)), bet or raise the minimum. They see only their cards and public information. This isn't optimal play."))
             GlossaryChip(term: "시작 패 점수 (Chen)").accessibilityIdentifier("free-policy-chen-glossary")
             Text(language.text("D는 딜러 버튼이에요. 세 명 이상이면 버튼 다음 두 사람이 1칩과 2칩을 먼저 내요. 두 명이면 버튼이 1칩을 먼저 내고 프리플랍에서 먼저 행동해요.",
                                "D is the dealer button. With three or more, the next two players post 1 and 2 chips. With two, the dealer posts 1 chip and acts first preflop."))
@@ -2435,7 +2435,7 @@ private struct FreeTablePolicyDetails: View {
             } else {
                 Text(language.text("매 핸드 버튼이 이동해요.", "The button moves after each hand."))
             }
-            Text(language.text("컴퓨터는 각 베팅 라운드에 벳하거나 올리는 행동을 한 번만 해요. 그 뒤에는 콜하거나 체크해요. 사람의 벳 횟수를 제한하는 규칙은 아니에요.", "Each computer bets or raises at most once per betting round. After that, it calls or checks. This is a bot policy, not a limit on your raises."))
+            Text(language.text("컴퓨터는 각 베팅 라운드에 벳하거나 올리는 행동을 한 번만 해요. 그 뒤에는 콜하거나 체크해요. 사람의 벳 횟수를 제한하는 규칙은 아니에요.", "Each computer bets or raises at most once per betting round. After that, it calls or checks. This does not limit your own raises."))
         }
         .font(GT.body(14)).foregroundStyle(GT.ink)
         .fixedSize(horizontal: false, vertical: true)

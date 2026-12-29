@@ -471,7 +471,7 @@ public enum BeatScript {
             Beat(t("\(KO.subject(seat)) 오픈하는 레인지", "What \(seat) opens"), value: t("상위 \(percent)%", "Top \(percent)%"),
                  detail: t("점수가 높은 순서로 위에서 \(percent)%까지예요.", "The \(percent)% of hands with the highest scores."),
                  focus: chart),
-            Beat(t("차트의 답", "Chart answer"), value: s.opens ? t("레이즈", "Raise") : t("폴드", "Fold"),
+            Beat(t("차트의 답", "Chart answer"), value: s.opens ? t("오픈", "Open") : t("폴드", "Fold"),
                  detail: answer, focus: chart),
         ]
     }
@@ -647,7 +647,7 @@ public enum BeatScript {
             Beat(t("남은 패", "Hands still possible"), value: t("\(acted.combos)콤보", DrillTerms.count(acted.combos, " combos")),
                  detail: s.actedBucketList(in: language),
                  focus: bars),
-            Beat(t("행동한 뒤 페어 이상", "Pair or better after it"), value: "\(after)%",
+            Beat(t("행동한 뒤 페어 이상", "Pair or better after the action"), value: "\(after)%",
                  detail: before == after
                     ? t("행동하기 전에도 \(before)%였어요. 이번 행동으로는 거의 달라지지 않았어요.",
                         "It was \(before)% before, too. This action hardly changed anything.")
@@ -683,7 +683,7 @@ public enum BeatScript {
                      t("나머지 → 폴드", "The rest → fold"),
                  ], lit: nil)),
             Beat(t("내 패 찾기", "Find your hand"), value: hand,
-                 detail: t("빨강은 다시 올리기, 주황은 콜이에요.", "Red raises again, amber calls."), focus: chart),
+                 detail: t("빨강은 3벳, 주황은 콜이에요.", "Red is 3-bet, amber is call."), focus: chart),
             Beat(t("차트의 답", "Chart answer"), value: DrillTerms.action(s.correct, in: language),
                  detail: t("테이블의 프리플랍도 같은 차트로 봐요.", "The table uses this chart before the flop."), focus: chart),
         ]

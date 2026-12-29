@@ -80,7 +80,7 @@ struct DefendGridView: View {
                             .overlay(RoundedRectangle(cornerRadius: 2)
                                 .strokeBorder(Self.bandEdge(a), lineWidth: 1))
                             .frame(width: 9, height: 9)
-                        Text(DrillTerms.action(a, in: language)).font(GT.body(10)).foregroundStyle(GT.inkSecondary)
+                        Text(DrillTerms.action(a, in: language)).font(GT.body(12)).foregroundStyle(GT.inkSecondary)
                     }
                 }
             }
@@ -240,7 +240,7 @@ private struct DefendChartExplorer: View {
                                                     .font(GT.body(11))
                                                 if isOwn {
                                                     Text(language.text("내 패", "Your hand"))
-                                                        .font(GT.semibold(10))
+                                                        .font(GT.semibold(11))
                                                         .multilineTextAlignment(.center)
                                                         .fixedSize(horizontal: false, vertical: true)
                                                 }

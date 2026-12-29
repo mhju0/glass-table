@@ -72,7 +72,7 @@ public struct ConceptReveal: Equatable, Sendable {
         case let (.rfi, .boolean(value)):
             let result = gradeRFI(userOpens: value,
                 spot: RFISpotGenerator.spot(baseSeed: seed, index: index, level: level), language: language)
-            func open(_ opens: Bool) -> String { opens ? language.text("오픈", "Raise") : language.text("폴드", "Fold") }
+            func open(_ opens: Bool) -> String { opens ? language.text("오픈", "Open") : language.text("폴드", "Fold") }
             self.init(mine: open(value), correct: open(result.correctOpens), why: result.whyText)
         case let (.rfi, .integer(value)):
             let result = gradeRFIFirstSeat(answer: value,
@@ -100,8 +100,8 @@ public struct ConceptReveal: Equatable, Sendable {
             guard let selected = DefendAction(rawValue: raw) else { return nil }
             let result = gradeDefend(chosen: selected,
                 spot: DefendSpotGenerator.spot(baseSeed: seed, index: index, level: level), language: language)
-            self.init(mine: DrillTerms.answer(selected, in: language),
-                      correct: DrillTerms.answer(result.correct, in: language), why: result.whyText)
+            self.init(mine: DrillTerms.action(selected, in: language),
+                      correct: DrillTerms.action(result.correct, in: language), why: result.whyText)
         case let (.equitySense, .interval(point, lo, hi)):
             self.init(estimate: gradeEquitySense(estimate: Estimate(point: point, lo: lo, hi: hi),
                 spot: EquitySenseSpotGenerator.spot(baseSeed: seed, index: index, level: level), language: language),
