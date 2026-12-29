@@ -720,27 +720,3 @@ struct PlayTableGuideList: View {
         }
     }
 }
-
-struct PlayTableGuideView: View {
-    @Environment(\.learningLanguage) private var language
-    let onClose: () -> Void
-
-    var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    Text(language.text("테이블 보는 법", "How to read the table"))
-                        .font(GT.title(26)).foregroundStyle(GT.ink)
-                    PlayTableGuideList()
-                    PrimaryCTAButton(title: language.text("테이블로 가기", "Go to the table"), action: onClose)
-                        .accessibilityIdentifier("play-table-guide-close")
-                }
-                .gtContentEdge()
-            }
-            .background(FeltBackground())
-            .gtChrome(leading: { ChromeButton.close(onClose) })
-            .gtSheetSurface()
-        }
-        .accessibilityIdentifier("play-table-guide-sheet")
-    }
-}

@@ -38,15 +38,6 @@ public enum Calibration {
         return Double(intervals.filter(\.containsTruth).count) / Double(intervals.count)
     }
 
-    /// Mean Winkler score across the log; `nil` with no estimation answers.
-    public static func meanScore(in state: ProgressState,
-                                 confidence: Double = nominalConfidence) -> Double? {
-        let intervals = state.answers.compactMap(\.interval)
-        guard !intervals.isEmpty else { return nil }
-        return intervals.reduce(0) { $0 + winklerScore($1, confidence: confidence) }
-            / Double(intervals.count)
-    }
-
     /// Tolerance band around the nominal rate before we call it either way. Wide
     /// enough that a handful of answers doesn't produce a confident-sounding verdict.
     public static let tolerance = 0.05

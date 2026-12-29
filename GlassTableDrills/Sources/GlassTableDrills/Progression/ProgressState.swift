@@ -143,17 +143,6 @@ public struct FirstLessonSnapshot: Codable, Equatable, Sendable {
         case comparison0, comparison1, comparison2
         case comparisonAnswer0, comparisonAnswer1, comparisonAnswer2
         case actions, wrapUp, pot, blinds, flow, bestFive, teachPair, preference
-
-        public var revealIndex: Int? {
-            switch self {
-            case .exampleAnswer: 0
-            case .transferAnswer: 1
-            case .comparisonAnswer0: 2
-            case .comparisonAnswer1: 3
-            case .comparisonAnswer2: 4
-            default: nil
-            }
-        }
     }
 
     public enum Response: Codable, Equatable, Sendable {

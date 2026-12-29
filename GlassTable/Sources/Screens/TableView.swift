@@ -881,11 +881,6 @@ private struct GradedFooterViewport: Equatable {
 #endif
 
 private extension GradedOption {
-    /// Fold/check/call/raise sit on one compact row; bets get the two-line §A button.
-    var isCompact: Bool {
-        if case .bet = choice { return false }
-        return true
-    }
     /// "75%" for a bet — §A: the pro unit leads postflop.
     func headline(in language: LearningLanguage) -> String {
         if case let .bet(f) = choice { return "\(pctText(f * 100))%" }

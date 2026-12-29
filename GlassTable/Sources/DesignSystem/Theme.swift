@@ -135,16 +135,11 @@ enum GT {
     /// light enough to read against the table in both appearances.
     static let tableRight = Color(hex: 0xBFE4AE)
     static let tableWrong = Color(hex: 0xF0A39A)
-    static let tableSeat = Color(hex: 0x104E3A)
-    static let tableSeatLine = Color(hex: 0x487A64)
     static let tableSeatActive = tableAccent
     static let tableStatus = onTableSecondary
     static let chipTop = Color(hex: 0xF2ECDD)
     static let chipSide = Color(hex: 0xD6CCB4)
     static let chipEdge = Color(hex: 0x2F3B40)
-    static let cardBack = Color(hex: 0x2C3A42)
-    static let cardBackLine = Color(hex: 0xE9E2CF)
-    static let feltDeep = tableFeltDeep
 
     // MARK: Action and feedback
 
@@ -319,7 +314,6 @@ extension TableFelt {
     var feltColor: Color { Color(hex: shades.felt) }
     var lightColor: Color { Color(hex: shades.light) }
     var deepColor: Color { Color(hex: shades.deep) }
-    var hairlineColor: Color { Color(hex: shades.hairline) }
     var railColor: Color { Color(hex: shades.rail) }
     var seatLineColor: Color { Color(hex: shades.seatLine) }
 

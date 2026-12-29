@@ -105,36 +105,6 @@ struct PlayingCardView: View {
 
 }
 
-#if DEBUG
-struct PlayingCardDeckSpecimen: View {
-    private var ranks: [Int] {
-        ProcessInfo.processInfo.environment["GT_DEMO_CARD_DECK"] == "high"
-            ? [14, 13, 12, 11, 10, 9, 8]
-            : [2, 3, 4, 5, 6, 7, 8]
-    }
-
-    var body: some View {
-        ScrollView([.horizontal, .vertical]) {
-            VStack(alignment: .leading, spacing: GT.Space.related) {
-                ForEach(0 ..< 4, id: \.self) { suit in
-                    HStack(spacing: 8) {
-                        ForEach(ranks, id: \.self) { rank in
-                            PlayingCardView(card: Card(rank: rank, suit: suit))
-                        }
-                    }
-                }
-                HStack(spacing: 8) {
-                    PlayingCardView(card: Card(rank: 14, suit: 2), dead: true)
-                    PlayingCardView(card: Card(rank: 14, suit: 3), faceDown: true)
-                }
-            }
-            .padding()
-        }
-        .background(GT.felt)
-    }
-}
-#endif
-
 #Preview {
     HStack {
         PlayingCardView(card: Card("Ah")!)

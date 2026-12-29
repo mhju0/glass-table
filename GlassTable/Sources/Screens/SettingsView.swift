@@ -278,9 +278,6 @@ struct SettingsView: View {
             if ProcessInfo.processInfo.environment["GT_DEMO_RESPONSIBLE"] != nil {
                 showResponsible = true
             }
-            if ProcessInfo.processInfo.environment["GT_DEMO_RATING_INFO"] != nil, isKorea {
-                showRatingInfo = true
-            }
             switch ProcessInfo.processInfo.environment["GT_DEMO_REMINDER"] {
             case "on": reminder.showPreview(enabled: true, refused: false)
             case "refused": reminder.showPreview(enabled: false, refused: true)

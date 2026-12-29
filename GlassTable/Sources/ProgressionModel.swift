@@ -139,10 +139,6 @@ final class ProgressionModel {
 
     var calibrationHitRate: Double? { Calibration.hitRate(in: state) }
 
-    var calibrationVerdict: Calibration.Verdict? {
-        calibrationHitRate.map { Calibration.verdict(hitRate: $0) }
-    }
-
     /// A legacy or imported learner should land where they left off. Unknown concept
     /// and node keys count too because they can be valid history from another build.
     var shouldPresentFirstLesson: Bool {
@@ -1122,13 +1118,6 @@ final class ProgressionModel {
     }
 
     @discardableResult
-    func markIntroductionSeen(_ concept: Concept, expectedEpoch: UUID) -> Bool {
-        guard expectedEpoch == epoch else { return false }
-        if state.introducedConcepts.contains(concept.rawValue) { return true }
-        return commit { $0.introducedConcepts.insert(concept.rawValue) }
-    }
-
-    @discardableResult
     func setPlacement(report: PlacementSelfReport?, answers: [String: String],
                       skipped: Bool, expectedEpoch: UUID, now: Date = Date()) -> Bool {
         guard expectedEpoch == epoch,
@@ -1276,12 +1265,6 @@ final class ProgressionModel {
             $0.tableState = nil
             $0.freePlayQuest = nil
         }
-    }
-
-    @discardableResult
-    func leaveFinishedTable(handID: String, expectedEpoch: UUID) -> Bool {
-        guard state.tableState?.street == .finished else { return false }
-        return endTable(handID: handID, expectedEpoch: expectedEpoch)
     }
 
     func observedStyle(asOf now: Date = Date()) -> PracticeStyleReport {
