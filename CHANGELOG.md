@@ -48,6 +48,11 @@ on the App Store since 2026-11-19; dated entries below describe the app as it wa
   them amber.
 - The page after a lesson no longer moves when its picture to share arrives.
 - The opponent page and a few other screens no longer draw some text in plain black.
+- Rows that open to show more look the same everywhere: a bordered heading with a turning
+  arrow. Inside lessons and sheets some had the system's plain black arrow.
+- Charts fill the page in every lesson and review. They had three narrower widths.
+- An answer button with a short name and its meaning, such as "3-bet" and "Raise again", puts
+  the meaning on its own line, so both languages break in the same place.
 - "Pair or better" is one number everywhere. The answer and the bar beneath it could differ by
   one point, in about one range out of seven.
 - When a royal flush beats a lower straight flush, the reason no longer says that both hands

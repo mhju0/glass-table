@@ -100,14 +100,8 @@ public struct ConceptReveal: Equatable, Sendable {
             guard let selected = DefendAction(rawValue: raw) else { return nil }
             let result = gradeDefend(chosen: selected,
                 spot: DefendSpotGenerator.spot(baseSeed: seed, index: index, level: level), language: language)
-            func label(_ action: DefendAction) -> String {
-                switch action {
-                case .fold: language.text("폴드", "Fold")
-                case .call: language.text("콜", "Call")
-                case .threeBet: language.text("3벳", "3-bet")
-                }
-            }
-            self.init(mine: label(selected), correct: label(result.correct), why: result.whyText)
+            self.init(mine: DrillTerms.answer(selected, in: language),
+                      correct: DrillTerms.answer(result.correct, in: language), why: result.whyText)
         case let (.equitySense, .interval(point, lo, hi)):
             self.init(estimate: gradeEquitySense(estimate: Estimate(point: point, lo: lo, hi: hi),
                 spot: EquitySenseSpotGenerator.spot(baseSeed: seed, index: index, level: level), language: language),

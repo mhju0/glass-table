@@ -2379,12 +2379,12 @@ private struct FreeTableInfoSheet: View {
     @ViewBuilder private var rules: some View {
         PlayTableGuideList()
         DisclosureGroup {
-            FreeTablePolicyDetails(table: table).padding(.top, 12)
+            FreeTablePolicyDetails(table: table)
         } label: {
             Text(language.text("컴퓨터 선택", "Computer choices"))
                 .accessibilityIdentifier("free-table-policy-toggle")
         }
-        .font(GT.semibold(15)).foregroundStyle(GT.ink)
+        .gtDisclosure()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("free-table-policy")
     }

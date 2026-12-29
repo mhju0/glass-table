@@ -1236,12 +1236,9 @@ private struct PotMathRevealSheet: View {
                         .font(GT.body(15).monospacedDigit())
                         .foregroundStyle(GT.ink)
                         .lineSpacing(GT.Typography.explanationLineSpacing)
-                        .padding(.top, 8)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                .font(GT.semibold(15))
-                .foregroundStyle(GT.ink)
-                .gtInset(GT.Space.card, firstText: .semibold(15))
+                .gtDisclosure(inPanel: true)
                 .gtExplanation(band: reveal.band)
                 if let term { GlossaryChip(term: term) }
             }
@@ -1356,7 +1353,9 @@ private struct PositionDrill: View {
         case let .whichIsLater(a, b):
             HStack(spacing: 10) {
                 ForEach(Array([a, b].enumerated()), id: \.offset) { i, p in
-                    GTChoiceButton(title: LessonSeatIdentity.label(p, marker: ["A", "B"][i], language: language), minHeight: 54) {
+                    let marker = ["A", "B"][i]
+                    GTChoiceButton(title: "\(marker) · \(p.rawValue)",
+                                   caption: LessonSeatIdentity.name(p, language: language), minHeight: 56) {
                         reveal = gradePosition(answer: i, spot: spot, language: language)
                     }
                     .accessibilityIdentifier("position-choice-\(i)")
@@ -1600,11 +1599,13 @@ private struct CountDrill: View {
                         .fixedSize(horizontal: false, vertical: true)
                     // The third step types the count (owner default 2).
                     if simple && !level.typesExactAnswer(kind == .outs ? .outs : .combos) {
-                        LessonCountChoices(values: BeginnerQuestionChoices.integers(
+                        let choices = BeginnerQuestionChoices.integers(
                             answer: kind == .outs ? makeOutsSpot().outCount : makeComboSpot().count,
                             bounds: kind == .outs ? 0...46 : 0...1326, seed: seed &+ UInt64(index),
-                            level: kind == .outs ? level : .learn),
-                            suffix: kind == .outs ? language.text("장", " cards") : language.text("콤보", " combos")) { value in
+                            level: kind == .outs ? level : .learn)
+                        // Four in a row have no room for "cards"; the question names the unit.
+                        LessonCountChoices(values: choices, suffix: choices.count > 3 ? ""
+                                           : kind == .outs ? language.text("장", " cards") : language.text("콤보", " combos")) { value in
                             countEntry = String(value); submit()
                         }
                     } else {
@@ -1868,7 +1869,6 @@ private struct RangeNotationDrill: View {
                         .padding(.top, 6)
                         .revealEvidenceStart()
                     RangeGridView(range: spot.range)
-                        .frame(maxWidth: 320)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -1954,7 +1954,7 @@ private struct RFIDrill: View {
                             .padding(.top, 10)
                             .revealEvidenceStart()
                         DisclosureGroup(language.text("전체 차트 보기", "See the full chart")) { chart }
-                            .foregroundStyle(GT.onFelt)
+                            .gtDisclosure()
                             .accessibilityIdentifier("rfi-chart-detail")
                     } else {
                         chart.padding(.top, 10).revealEvidenceStart()
@@ -2015,18 +2015,13 @@ private struct RFIDrill: View {
     private var firstSeatChoices: some View {
         ForEach(RFIFirstSeat.choices(answer: RFIFirstSeat.answer(for: spot.hand),
                                      seed: seed &+ UInt64(index)), id: \.self) { choice in
-            GTChoiceButton(title: firstSeatLabel(choice), minHeight: 56) {
+            let seat = RFIFirstSeat.answers.indices.contains(choice) ? RFIFirstSeat.answers[choice] : nil
+            GTChoiceButton(title: RFIFirstSeat.label(choice, in: language),
+                           caption: seat.map { LessonSeatIdentity.name($0, language: language) }, minHeight: 56) {
                 firstSeatReveal = gradeRFIFirstSeat(answer: choice, spot: spot, language: language)
             }
             .accessibilityIdentifier("rfi-first-seat-\(choice)")
         }
-    }
-
-    private func firstSeatLabel(_ choice: Int) -> String {
-        guard RFIFirstSeat.answers.indices.contains(choice), let seat = RFIFirstSeat.answers[choice] else {
-            return RFIFirstSeat.label(choice, in: language)
-        }
-        return LessonSeatIdentity.label(seat, language: language)
     }
 
     @ViewBuilder
@@ -2035,7 +2030,6 @@ private struct RFIDrill: View {
                                           "\(spot.seat.rawValue) opening range"))
         RangeGridView(range: RFIChart.range(for: spot.seat),
                       highlight: spot.handClass)
-            .frame(maxWidth: 320)
         Text(language.text("8인 차트는 공개된 9인·6인 레인지 사이를 추정해 만든 값이에요.",
                            "The 8-player chart is estimated from published 9- and 6-player ranges."))
             .font(GT.body(10.5)).foregroundStyle(GT.onFeltMuted)
@@ -3091,7 +3085,7 @@ private struct DefendDrill: View {
                         else if help?.mark() == true { chartPractice.chartVisible = true }
                     }.buttonStyle(GTOutlinedAction()).accessibilityIdentifier("defend-practice-chart-toggle")
                     if chartPractice.chartVisible, guidedChart || help?.isUsed == true {
-                        DefendGridView(opener: spot.opener, highlight: nil).frame(maxWidth: 320)
+                        DefendGridView(opener: spot.opener, highlight: nil)
                     }
                 }
                 if reveal != nil {
@@ -3099,7 +3093,6 @@ private struct DefendDrill: View {
                     // question. The shell scrolls its start to the top, and the graded
                     // sheet folds down if the chart runs under it.
                     DefendGridView(opener: spot.opener, highlight: spot.handClass, folded: simple)
-                        .frame(maxWidth: 320)
                         .padding(.top, 10)
                         .revealEvidenceStart()
                 }
@@ -3133,7 +3126,9 @@ private struct DefendDrill: View {
                         ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
                     choices {
                         ForEach(DefendAction.allCases.reversed(), id: \.self) { a in
-                            GTChoiceButton(title: defendAction(a), minHeight: 56) {
+                            GTChoiceButton(title: DrillTerms.answer(a, in: language),
+                                           caption: a == .threeBet ? language.text("다시 올리기", "Raise again") : nil,
+                                           minHeight: 56) {
                                 reveal = gradeDefend(chosen: a, spot: spot, language: language)
                             }
                         }
@@ -3162,17 +3157,9 @@ private struct DefendDrill: View {
             }
             .buttonStyle(GTOutlinedAction())
             .accessibilityIdentifier("defend-chart-keep-open")
-        }.padding(14).gtPanel()
+        }.gtInset(GT.Space.card, firstText: .body(15)).gtPanel()
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("defend-chart-invitation")
-    }
-
-    private func defendAction(_ action: DefendAction) -> String {
-        switch action {
-        case .fold: return language.text("폴드", "Fold")
-        case .call: return language.text("콜", "Call")
-        case .threeBet: return language.text("3벳 · 다시 올리기", "3-bet · Raise again")
-        }
     }
 }
 
@@ -3194,14 +3181,6 @@ private struct DefendRevealSheet: View {
 
     private var matched: Bool { reveal.chosen == reveal.correct }
 
-    private func action(_ value: DefendAction) -> String {
-        switch value {
-        case .fold: return language.text("폴드", "Fold")
-        case .call: return language.text("콜", "Call")
-        case .threeBet: return language.text("3벳", "3-bet")
-        }
-    }
-
     private var localizedWhy: String {
         guard let replayContext else { return reveal.whyText }
         return ConceptReveal(concept: replayContext.concept, seed: replayContext.seed,
@@ -3210,8 +3189,8 @@ private struct DefendRevealSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            VerdictRow(band: reveal.band, mine: action(reveal.chosen),
-                       correct: action(reveal.correct),
+            VerdictRow(band: reveal.band, mine: DrillTerms.answer(reveal.chosen, in: language),
+                       correct: DrillTerms.answer(reveal.correct, in: language),
                        title: matched ? language.text("차트와 일치해요", "Matches the chart")
                                       : language.text("차트와 달라요", "Different from the chart"),
                        mineTitle: language.text("선택한 답", "Your answer"),

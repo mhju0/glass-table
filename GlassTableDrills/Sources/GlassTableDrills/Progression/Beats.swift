@@ -320,8 +320,7 @@ public enum BeatScript {
             count = t("4장과 4장을 짝지으면 4 × 4 = 16콤보예요.", "4 cards with 4 cards: 4 × 4 = 16 combos.")
         }
         return [
-            Beat(t("콤보는 상대가 실제로 들 수 있는 두 장 조합 하나예요",
-                   "A combo is two exact cards your opponent could hold"),
+            Beat(t("\(s.className)에는 콤보가 여러 개 있어요", "\(s.className) covers several combos"),
                  detail: meaning + " " + t("\(example)처럼 무늬까지 정하면 콤보 하나예요.",
                                            "With exact suits, \(example) is one combo."),
                  focus: .grid(s.exampleCombo)),

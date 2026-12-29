@@ -28,12 +28,13 @@ struct ConceptExplainView: View {
                     if let note = Self.notationNote(concept, language: language) {
                         DisclosureGroup(isExpanded: $notationExpanded) {
                             Text(note).font(GT.body(16)).foregroundStyle(GT.inkSecondary)
-                                .fixedSize(horizontal: false, vertical: true).padding(.top, 8)
+                                .lineSpacing(GT.Typography.bodyLineSpacing)
+                                .fixedSize(horizontal: false, vertical: true)
                         } label: {
                             Text(language.text("표기 더 보기", "More about notation"))
-                                .font(GT.semibold(15)).frame(minHeight: 44)
                         }
-                        .foregroundStyle(GT.ink).padding(.horizontal, 14).gtPanel()
+                        .gtDisclosure(inPanel: true)
+                        .gtPanel()
                     }
                     if concept == .rfi || concept == .rangeNotation { LessonChartPrimer() }
                 }
@@ -139,9 +140,10 @@ struct ConceptExplainView: View {
         switch concept {
         case .combos, .rangeNotation, .rfi, .defend, .rangeRead, .hitFrequency,
              .rangeAdvantage, .actionRead:
+            // One code per line, each short enough to stay on one line in both languages.
             return language.text(
-                "K♠와 6♠는 같은 무늬예요. K6s의 s는 스페이드가 아니라 같은 무늬를 뜻해요. K6o는 다른 무늬, KK는 페어예요. 99+는 99 이상의 모든 페어예요.",
-                "K♠ and 6♠ share a suit. In K6s, s means suited, not spades. K6o means different suits; KK is a pair. 99+ means every pair from 99 up.")
+                "K6s는 무늬가 같은 K와 6이에요.\ns는 스페이드가 아니라 같은 무늬라는 뜻이에요.\nK6o는 무늬가 다른 K와 6이에요.\nKK는 K 두 장, 페어예요.\n99+는 99 이상의 모든 페어예요.",
+                "K6s is a K and a 6 of the same suit.\nThe s means suited, not spades.\nK6o is a K and a 6 of different suits.\nKK is a pair of kings.\n99+ means every pair from 99 up.")
         case .potOdds, .mdf, .callFold, .evCall, .evLoss:
             return language.text("1bb는 빅 블라인드만큼의 칩이에요.",
                                  "1bb is one big blind's worth of chips.")

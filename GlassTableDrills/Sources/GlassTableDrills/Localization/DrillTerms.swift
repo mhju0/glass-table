@@ -103,6 +103,11 @@ public enum DrillTerms {
         }
     }
 
+    /// The same action as its answer button names it, where "Raise again" stands under the term.
+    public static func answer(_ action: DefendAction, in language: LearningLanguage) -> String {
+        action == .threeBet && language == .english ? "3-bet" : self.action(action, in: language)
+    }
+
     /// The made-hand group as a label: "Top pair", "Two pair or better".
     public static func madeHand(_ hand: MadeHand, in language: LearningLanguage) -> String {
         guard language == .english else { return hand.korean }

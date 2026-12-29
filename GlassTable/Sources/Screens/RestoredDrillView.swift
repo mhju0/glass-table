@@ -74,11 +74,10 @@ struct RestoredDrillView: View {
                             isExpanded: $calculationExpanded) {
                 Text(detail?.why ?? "").font(GT.body(15).monospacedDigit())
                     .foregroundStyle(GT.ink)
-                    .padding(.top, 8)
+                    .lineSpacing(GT.Typography.explanationLineSpacing)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            .font(GT.semibold(15)).foregroundStyle(GT.ink)
-            .gtInset(GT.Space.card, firstText: .semibold(15))
+            .gtDisclosure(inPanel: true)
             .gtExplanation(band: band)
         } else if concept == .showdown {
             // The sentence under the best-five rows already says why; the sheet does not repeat it.
@@ -296,7 +295,7 @@ private struct RestoredDrillContextView: View {
                                                                       input: input, language: language) {
                 Text(language.text("색: 정답 · 테두리: 선택한 답", "Fill: answer · outline: your estimate"))
                     .font(GT.body(14)).foregroundStyle(GT.onFelt)
-                RangeGridView(range: result.truth, outline: result.guess).frame(maxWidth: 350)
+                RangeGridView(range: result.truth, outline: result.guess)
                 RangeDifferenceList(truth: result.truth, guess: result.guess)
             } else if let focus = script.beats.last?.focus {
                 focusView(focus)
@@ -392,7 +391,6 @@ private struct RestoredDrillContextView: View {
                                "Their river action isn't counted yet"))
                 .font(GT.body(13)).foregroundStyle(GT.onFeltSecondary)
             RangeGridView(range: spot.villainRange)
-                .frame(maxWidth: 350)
             Text(language.text("팟 \(spot.pot)bb · 벳 \(spot.bet)bb",
                                "Pot \(spot.pot)bb · Bet \(spot.bet)bb"))
                 .font(GT.body(14)).foregroundStyle(GT.onFelt)
@@ -450,12 +448,10 @@ private struct RestoredDrillContextView: View {
             }
         case let .rangeGrid(range, highlight):
             RangeGridView(range: range, highlight: highlight)
-                .frame(maxWidth: 350)
         case let .defendChart(opener, highlight):
             DefendGridView(opener: opener, highlight: highlight,
                            cards: concept == .defend
                             ? DefendSpotGenerator.spot(baseSeed: seed, index: index, level: level).hand : [])
-                .frame(maxWidth: 350)
         case let .actionList(lines, _):
             VStack(alignment: .leading, spacing: 5) {
                 ForEach(Array(lines.enumerated()), id: \.offset) { _, line in

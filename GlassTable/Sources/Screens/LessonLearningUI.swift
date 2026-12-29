@@ -235,9 +235,12 @@ func lessonCueSentence(_ concept: Concept, language: LearningLanguage) -> String
 }
 
 enum LessonSeatIdentity {
+    static func name(_ position: Position, language: LearningLanguage) -> String {
+        position.seatName(in: language).replacingOccurrences(of: "\n", with: " ")
+    }
+
     static func label(_ position: Position, marker: String? = nil, language: LearningLanguage) -> String {
-        let name = position.seatName(in: language).replacingOccurrences(of: "\n", with: " ")
-        return [marker, position.rawValue, name].compactMap { $0 }.joined(separator: " · ")
+        [marker, position.rawValue, name(position, language: language)].compactMap { $0 }.joined(separator: " · ")
     }
 
     static func answerLabels(spot: PositionSpot, input: SavedDrillInput,
@@ -357,7 +360,11 @@ struct LessonChartPrimer: View {
             Text(language.text("한 칸은 시작 패 한 종류예요. 색은 그 패를 어떻게 플레이하는지 보여 줘요. 이길 확률은 아니에요.",
                                "Each cell is one starting hand. The color shows how this chart plays it, not your chance to win."))
                 .font(GT.body(14)).foregroundStyle(GT.inkSecondary)
-        }.padding(14).gtPanel().accessibilityIdentifier("lesson-chart-primer")
+        }
+        .gtInset(GT.Space.card, firstText: .body(15))
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .gtPanel()
+        .accessibilityIdentifier("lesson-chart-primer")
     }
 }
 
@@ -377,8 +384,8 @@ struct DefendChartPrimer: View {
     var body: some View {
         DisclosureGroup(isExpanded: $expanded) {
             VStack(alignment: .leading, spacing: 10) {
-                Text(language.text("1bb는 빅 블라인드만큼의 칩이에요. 3bb는 그 세 배예요.",
-                                   "1bb is one big blind's worth of chips. 3bb is three times that."))
+                Text(language.text("1bb는 빅 블라인드만큼, 3bb는 그 세 배예요.",
+                                   "1bb is one big blind. 3bb is three times that."))
                 Text(language.text("올린 금액만큼 맞춰 내면 콜, 패를 내려놓으면 폴드예요. 상대가 올린 뒤에 다시 올리면 3벳이에요.",
                                    "Call: match the raise. Fold: give up your hand. Raising over a raise is called a 3-bet."))
                 LessonPairedText(
@@ -392,12 +399,12 @@ struct DefendChartPrimer: View {
                               "Read the action names beside the colors."])
             }
             .font(GT.body(15)).foregroundStyle(GT.inkSecondary)
-            .fixedSize(horizontal: false, vertical: true).padding(.top, 8)
+            .fixedSize(horizontal: false, vertical: true)
         } label: {
             Text(language.text("차트로 레이즈에 대응하기", "Using the chart against a raise"))
-                .font(GT.semibold(15)).frame(minHeight: 44)
         }
-        .foregroundStyle(GT.ink).padding(.horizontal, 14).gtPanel()
+        .gtDisclosure(inPanel: true)
+        .gtPanel()
         .accessibilityIdentifier("defend-chart-primer")
     }
 }
@@ -478,7 +485,8 @@ struct LessonHandNotation: View {
                         .font(GT.body(15)).foregroundStyle(GT.inkSecondary)
                 }
             }
-            .padding(14)
+            .padding(GT.Space.card)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .background(GT.diagramHoney, in: RoundedRectangle(cornerRadius: GT.Radius.panel))
             .overlay(RoundedRectangle(cornerRadius: GT.Radius.panel)
                 .strokeBorder(GT.actionEdge, lineWidth: 1))

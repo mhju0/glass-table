@@ -498,13 +498,10 @@ struct NodeSessionView: View {
                             markRow(mark, ordinal: ordinal)
                         }
                     }
-                    .padding(.top, 6)
                 } label: {
                     Text(language.text("문제별 결과 보기", "See each question"))
-                        .font(GT.semibold(16)).foregroundStyle(GT.onFelt)
-                        .frame(minHeight: 44, alignment: .leading)
                 }
-                .tint(GT.onFelt)
+                .gtDisclosure()
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("summary-marks-toggle")
                 Text(language.text("푼 답은 기록과 복습에 그대로 남아요.",

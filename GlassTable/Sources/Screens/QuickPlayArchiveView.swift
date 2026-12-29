@@ -92,10 +92,11 @@ struct QuickPlayArchiveView: View {
                 SectionLabel(text: language.text("이전 게임", "Earlier games"), onDark: false)
                 ForEach(newestFirst.dropFirst()) { session in
                     DisclosureGroup(isExpanded: isOpen(session.id)) {
-                        game(session, isNewest: false).padding(.vertical, GT.Space.related)
+                        game(session, isNewest: false).padding(.bottom, GT.Space.related)
                     } label: {
                         Text("\(status(session)) · \(outcome(session))")
                     }
+                    .gtDisclosure()
                 }
             }
         }
@@ -145,8 +146,9 @@ struct QuickPlayArchiveView: View {
                     .accessibilityIdentifier("quick-game-styles")
             }
             DisclosureGroup(language.text("자세한 수치", "More numbers")) {
-                numbers(metrics).padding(.vertical, GT.Space.related)
+                numbers(metrics).padding(.bottom, GT.Space.related)
             }
+            .gtDisclosure()
         }
     }
 

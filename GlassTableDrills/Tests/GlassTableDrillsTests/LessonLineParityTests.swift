@@ -51,6 +51,7 @@ final class LessonLineParityTests: XCTestCase {
                              Slot(name: "result", face: .bold, size: 26, width: Slot.sheet)] {
                     parity.add(lesson.id, slot) { lesson.title(in: $0) }
                 }
+                // On the Learn card before the lesson and on the finish page after it, in the same size.
                 parity.add(lesson.id, Slot(name: "outcome", face: .regular, size: 16, width: Slot.card)) { lesson.outcome(in: $0) }
             }
         }

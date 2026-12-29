@@ -115,12 +115,10 @@ struct TableView: View {
                             }
                             .font(GT.body(15)).foregroundStyle(GT.onFeltSecondary)
                             .fixedSize(horizontal: false, vertical: true)
-                            .padding(.top, 8)
                         } label: {
                             Text(language.text("차트 읽는 법", "How to read the chart"))
-                                .frame(minHeight: 44)
                         }
-                        .font(GT.semibold(15)).foregroundStyle(GT.onFeltSecondary)
+                        .gtDisclosure()
                         .accessibilityIdentifier("table-chart-reading-guide")
                         DefendGridView(opener: hand.villainSeat,
                                        highlight: decisions.contains { $0.street == 0 } ? HandClass(hand.hero) : nil,
@@ -780,9 +778,9 @@ struct TableView: View {
                             .fixedSize(horizontal: false, vertical: true)
                         evPrices(turn)
                     }
-                }.padding(.top, 12)
+                }
             }
-            .font(GT.semibold(15)).foregroundStyle(GT.inkSecondary)
+            .gtDisclosure()
             .accessibilityIdentifier("table-review-decisions")
             PrimaryCTAButton(title: language.text("다음 핸드", "Next hand")) { start(vs: villainPick) }
                 .disabled(!canMutateTable)

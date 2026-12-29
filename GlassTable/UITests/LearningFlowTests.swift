@@ -582,7 +582,7 @@ final class LearningFlowTests: XCTestCase {
         let rule = app.descendants(matching: .any)["explain-rule-example"]
         XCTAssertTrue(rule.exists)
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(
-            format: "label BEGINSWITH %@", "공용 카드 전에는 빅 블라인드가 마지막에 행동해요."
+            format: "label BEGINSWITH %@", "공용 카드가 나오기 전에는 빅 블라인드가 마지막에 행동해요."
         )).firstMatch.exists)
         XCTAssertFalse(app.buttons["explain-example"].exists, "The example is on the page, not a second step")
     }

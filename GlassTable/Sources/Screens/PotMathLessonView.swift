@@ -254,11 +254,11 @@ struct PotMathIntroView: View {
                            body: language.text("팟을 알아야 콜 가격과 벳 크기를 따질 수 있어요.",
                                                "The pot lets you judge calls and bets."))
                 introBlock(title: language.text("스몰 블라인드와 빅 블라인드", "Small and big blinds"),
-                           body: language.text("딜러 왼쪽 첫 자리가 스몰(작은) 블라인드, 그다음이 빅(큰) 블라인드예요. 카드를 받기 전에 1칩과 2칩을 내요.",
-                                               "The first seat left of the dealer is the small blind and the next is the big blind. They post 1 and 2 chips before the deal."))
+                           body: language.text("카드를 받기 전에 딜러 왼쪽 첫 자리가 스몰 블라인드 1칩, 그다음 자리가 빅 블라인드 2칩을 내요.",
+                                               "Before the deal, the first seat left of the dealer posts 1 chip (small) and the next posts 2 (big)."))
                 introBlock(title: language.text("어떻게 푸나요?", "How do you count?"),
                            body: language.text("각 자리의 ‘낸 칩’을 한 번씩 더해요. ‘총 18칩으로 레이즈’는 전에 낸 칩까지 포함해요.",
-                                               "Add each seat's paid chips once. 'Raising to 18 total' includes chips paid before."))
+                                               "Add each seat's paid chips once. “Raise to 18 total” includes chips paid before."))
 
                 VStack(alignment: .leading, spacing: 6) {
                     Text(language.text("짧은 예", "A quick example"))

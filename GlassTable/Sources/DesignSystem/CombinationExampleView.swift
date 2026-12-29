@@ -24,9 +24,9 @@ struct CombinationExampleView: View {
                                        "With no aces in sight there are six. Drop combos that use an ace you can see."))
                         .font(GT.body(14)).foregroundStyle(GT.inkSecondary)
                         .fixedSize(horizontal: false, vertical: true)
-                }.padding(.top, 8)
+                }
             }
-            .font(GT.semibold(14)).tint(GT.inkSecondary)
+            .gtDisclosure()
             .accessibilityIdentifier("combination-all-six")
         }
         .gtInset(GT.Space.card, firstText: .title(18))

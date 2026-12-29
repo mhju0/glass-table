@@ -101,7 +101,7 @@ struct RecordsView: View {
                         calibrationCard
                         evLossCard
                         if studied.isEmpty { emptyState } else { conceptList(now: now) }
-                    }.padding(.top, 12)
+                    }
                 } label: {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(language.text("더 살펴볼 곳", "Where to look next"))
@@ -110,7 +110,7 @@ struct RecordsView: View {
                     }
                     .fixedSize(horizontal: false, vertical: true)
                 }
-                .font(GT.semibold(16)).tint(GT.onFelt)
+                .gtDisclosure()
                 .accessibilityIdentifier("records-details")
             }
             .padding(.horizontal, embedded ? 0 : GT.Space.edge)
@@ -293,8 +293,8 @@ struct RecordsView: View {
                 }
                 .font(GT.body(13)).foregroundStyle(GT.inkSecondary)
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 10)
             }
+            .gtDisclosure()
             .accessibilityIdentifier("records-style-details")
         }
         .gtInset(GT.Space.card, firstText: .semibold(13)).frame(maxWidth: .infinity, alignment: .leading)
@@ -370,8 +370,8 @@ struct RecordsView: View {
                         .font(GT.body(13)).foregroundStyle(GT.inkSecondary)
                         .lineSpacing(GT.Typography.explanationLineSpacing)
                         .fixedSize(horizontal: false, vertical: true)
-                        .padding(.top, 10)
                 }
+                .gtDisclosure()
                 .accessibilityIdentifier("records-calibration-details")
             } else {
                 Text(language.text("범위로 답하는 문제의 기록이 여기에 쌓여요.",

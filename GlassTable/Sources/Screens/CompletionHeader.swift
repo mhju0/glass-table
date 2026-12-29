@@ -66,7 +66,8 @@ struct CompletionHeader: View {
                 .accessibilityAddTraits(.isHeader)
             }
             if !outcome.isEmpty {
-                Text(outcome).font(GT.body(17)).foregroundStyle(GT.onFelt)
+                // The size of the Learn card, which shows the same sentence before the lesson.
+                Text(outcome).font(GT.body(GT.Typography.explanationSize)).foregroundStyle(GT.onFelt)
                     .lineSpacing(GT.Typography.bodyLineSpacing)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("completion-outcome")

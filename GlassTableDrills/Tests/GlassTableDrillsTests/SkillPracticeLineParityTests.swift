@@ -29,24 +29,52 @@ final class SkillPracticeLineParityTests: XCTestCase {
         try parity.check("skills", wide: 3)
     }
 
+    /// Answer buttons that share a row keep each text on one line in both languages, also on the
+    /// narrowest sheet: iOS 26 leaves 319 pt for them on a 375 pt iPhone. `GTChoiceButton` draws a
+    /// title at 17 pt, bold once answered, and the words under it at 14 pt.
+    func testTheTextsOfAnswerButtonsThatShareARowFitOnOneLine() throws {
+        let parity = try LineParity()
+        let half: CGFloat = (319 - 10) / 2, third: CGFloat = (319 - 2 * 10) / 3
+        func assertFits(_ text: String, _ face: LineParity.Face, _ size: CGFloat, in room: CGFloat, line: UInt = #line) {
+            XCTAssertLessThanOrEqual(parity.width(text, face, size), room, text, line: line)
+        }
+        for language in LearningLanguage.allCases {
+            for seat in Position.allCases {
+                assertFits("A · \(seat.rawValue)", .semibold, 17, in: half)
+                assertFits(seat.seatName(in: language).replacingOccurrences(of: "\n", with: " "), .regular, 14, in: half)
+            }
+            for answer in RFIFirstSeat.answers.indices {
+                assertFits(RFIFirstSeat.label(answer, in: language), .semibold, 17, in: half)
+            }
+            for action in DefendAction.allCases {
+                assertFits(DrillTerms.answer(action, in: language), .semibold, 17, in: third)
+            }
+            assertFits(language.text("다시 올리기", "Raise again"), .regular, 14, in: third)
+            for seed in 1...200 as ClosedRange<UInt64> {
+                for choice in PotMathSpotGenerator.spot(baseSeed: seed, index: 0).answerChoices {
+                    assertFits(DrillTerms.count(choice, language.text("칩", " chips")), .bold, 17, in: third)
+                }
+            }
+        }
+    }
+
     private func introduction(_ concept: Concept, in parity: inout LineParity) {
         let copy = { ConceptIntroduction.make(concept, language: $0) }
         parity.add("\(concept)", Slot(name: "introduction title", face: .bold, size: 26, width: Slot.sheet)) { copy($0).title }
         let card = Slot(name: "introduction", face: .regular, size: 16, width: Slot.sheetCard)
         parity.add("\(concept)", card) { copy($0).why }
         parity.add("\(concept)", card) { copy($0).how }
-        parity.add("\(concept)", Slot(name: "purpose", face: .regular, size: 15, width: Slot.page - 2 * 18)) { copy($0).why }
+        parity.add("\(concept)", Slot(name: "purpose", face: .regular, size: 15, width: Slot.card)) { copy($0).why }
     }
 
     /// A step without a picture stands large on the page; the others sit in the card under it.
-    /// Pot math has a page of its own.
+    /// Pot math has a card for each action.
     private func workedStep(_ id: String, _ beats: (ko: Beat, en: Beat), plain: Bool, in parity: inout LineParity) {
         let beat = { (language: LearningLanguage) in language == .korean ? beats.ko : beats.en }
         if plain {
-            let page = Slot.page - 2 * 14
-            parity.add(id, Slot(name: "pot caption", face: .semibold, size: 15, width: page)) { beat($0).caption }
-            parity.add(id, Slot(name: "pot value", face: .bold, size: 22, width: page)) { beat($0).value }
-            parity.add(id, Slot(name: "pot detail", face: .regular, size: 15, width: page)) { beat($0).detail }
+            parity.add(id, Slot(name: "pot caption", face: .semibold, size: 15, width: Slot.card)) { beat($0).caption }
+            parity.add(id, Slot(name: "pot value", face: .bold, size: 22, width: Slot.card)) { beat($0).value }
+            parity.add(id, Slot(name: "pot detail", face: .regular, size: 15, width: Slot.card)) { beat($0).detail }
             return
         }
         var onPage = false

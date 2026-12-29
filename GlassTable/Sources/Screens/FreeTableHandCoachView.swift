@@ -109,7 +109,7 @@ struct FreeTableHandCoachView: View {
         VStack(spacing: 0) {
             ScrollView {
                 VStack(alignment: .leading, spacing: GT.Space.related) {
-                    Text(language.text("\(page + 1) / \(steps.count + 1)", "Step \(page + 1) of \(steps.count + 1)"))
+                    Text(language.text("\(steps.count + 1)단계 중 \(page + 1)단계", "Step \(page + 1) of \(steps.count + 1)"))
                         .font(GT.semibold(13).monospacedDigit()).foregroundStyle(GT.inkSecondary)
                         .accessibilityIdentifier("coach-progress")
                     if last { summary } else { decision(steps[page]) }
@@ -260,12 +260,9 @@ struct FreeTableHandCoachView: View {
                     }
                 }
                 .font(GT.body(14))
-                .padding(.top, 6)
                 .fixedSize(horizontal: false, vertical: true)
             }
-            .font(GT.semibold(15)).tint(GT.cta)
-            .padding(.vertical, GT.Space.compact)
-            .frame(minHeight: 44)
+            .gtDisclosure()
             .accessibilityIdentifier("coach-decision-details")
         }
         if step.facts.toCall > 0 {

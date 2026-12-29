@@ -104,10 +104,14 @@ struct WalkthroughView: View {
                 // The pot example's steps are cards already; its caption card would only
                 // repeat the last step's title, so it shows just the instruction.
                 if concept != .potMath || isCovered {
-                    VStack(alignment: .leading, spacing: GT.Space.related) { sheet }
-                        .gtInset(GT.Space.card, firstText: sheetFirstText)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .gtCard(radius: GT.Radius.panel)
+                    if onlyChenRules {
+                        chenRuleCard.gtDisclosure(inPanel: true).gtCard(radius: GT.Radius.panel)
+                    } else {
+                        sheet
+                            .gtInset(GT.Space.card, firstText: sheetFirstText)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .gtCard(radius: GT.Radius.panel)
+                    }
                 }
             }.padding(.horizontal, 18).padding(.bottom, 24)
         }
@@ -232,7 +236,8 @@ struct WalkthroughView: View {
                     .accessibilityIdentifier("walkthrough-purpose")
             }
         }
-        .padding(.horizontal, 18).padding(.top, 4)
+        // The text of the cards below starts at the same edge.
+        .padding(.horizontal, GT.Space.card).padding(.top, 4)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityLabel)
         .accessibilityIdentifier("walkthrough-step-\(index)")
@@ -258,7 +263,7 @@ struct WalkthroughView: View {
                                 if step == Self.practiceIndex(in: beats), !practiceRevealed { Text(language.text("합계는?", "Total?" )).font(GT.title(22)) }
                                 else { Text(value).font(GT.title(22)) }
                             }
-                        }.foregroundStyle(GT.ink).padding(14).frame(maxWidth: .infinity, alignment: .leading).gtCard()
+                        }.foregroundStyle(GT.ink).gtInset(GT.Space.card, firstText: .semibold(15)).frame(maxWidth: .infinity, alignment: .leading).gtCard()
                             .overlay {
                                 if step == index {
                                     RoundedRectangle(cornerRadius: GT.Radius.panel, style: .continuous)
@@ -328,8 +333,6 @@ struct WalkthroughView: View {
             VStack(alignment: .leading, spacing: 14) {
             LessonChartPrimer()
             RangeGridView(range: range, highlight: highlight)
-                .frame(maxWidth: 330)
-                .frame(maxWidth: .infinity, alignment: .leading)
             }
         case let .actionList(lines, lit):
             // Centred rather than pinned to the top: the action history is only a few
@@ -365,8 +368,6 @@ struct WalkthroughView: View {
             VStack(alignment: .leading, spacing: 14) {
             LessonChartPrimer()
             DefendGridView(opener: opener, highlight: highlight)
-                .frame(maxWidth: 330)
-                .frame(maxWidth: .infinity, alignment: .leading)
             }
         case let .seats(preflop, marks, active):
             // With folded seats the "all eight seats" order would be wrong.
@@ -446,9 +447,7 @@ struct WalkthroughView: View {
 
     private var sheet: some View {
         VStack(alignment: .leading, spacing: 8) {
-            if concept == .rfi, simple, index == 2 {
-                chenRuleCard
-            } else if let value = beat.value, beat.focus != .none {
+            if let value = beat.value, beat.focus != .none {
                 Text(beat.caption)
                     .font(GT.semibold(13)).tracking(0.3)
                     .foregroundStyle(GT.inkMuted)
@@ -474,15 +473,18 @@ struct WalkthroughView: View {
                                    concept == .potMath ? "Add the chips above, then pick the total." : "Work it out first, then tap to check."))
                     .font(GT.body(GT.Typography.explanationSize)).foregroundStyle(GT.inkSecondary)
                     .fixedSize(horizontal: false, vertical: true)
-            } else if concept != .potMath, !(concept == .rfi && simple && index == 2), let detail = beat.detail {
+            } else if concept != .potMath, let detail = beat.detail {
                 Text(detail).font(GT.body(GT.Typography.explanationSize)).foregroundStyle(GT.inkSecondary)
                     .lineSpacing(GT.Typography.explanationLineSpacing)
                     .fixedSize(horizontal: false, vertical: true)
-                if concept == .rfi, index == 2 { chenRuleCard }
+                if concept == .rfi, index == 2 { chenRuleCard.gtDisclosure() }
             }
 
         }
     }
+
+    /// A beginner's score step explains the score in its page, so its card holds only the rules.
+    private var onlyChenRules: Bool { concept == .rfi && simple && index == 2 }
 
     /// How the starting-hand score is built, open until the learner closes it. The last line
     /// works the rules through for the hand on the table.
@@ -503,10 +505,9 @@ struct WalkthroughView: View {
             }
             .font(GT.body(15)).foregroundStyle(GT.inkSecondary)
             .fixedSize(horizontal: false, vertical: true)
-            .padding(.top, 4)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("chen-rule-card")
-        }.foregroundStyle(GT.ink)
+        }
     }
 
     /// Covers the step's value until the learner taps it. The caption above it says

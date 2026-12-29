@@ -84,9 +84,7 @@ struct FreeTableDecisionReview: View {
                                       + FreeTableWords.neededPercent(callCost: row.callCost, pot: row.potAfterCall,
                                                                      comparedTo: equity))
                     ViewThatFits(in: .horizontal) {
-                        HStack { chance; Spacer(); needed }
-                            .fixedSize(horizontal: true, vertical: false)
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                        HStack { chance.fixedSize(); Spacer(minLength: GT.Space.compact); needed.fixedSize() }
                         VStack(alignment: .leading, spacing: 4) { chance; needed }
                     }.font(GT.semibold(13)).monospacedDigit()
                         .fixedSize(horizontal: false, vertical: true)

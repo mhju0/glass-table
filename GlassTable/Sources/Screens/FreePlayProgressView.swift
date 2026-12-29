@@ -126,32 +126,32 @@ struct FreePotBreakdown: View {
     var body: some View {
         let winners = review.payouts.indices.filter { review.payouts[$0] > 0 }
         DisclosureGroup(language.text("팟 내역", "Pot breakdown"), isExpanded: isExpanded ?? $opened) {
-            let pots = review.displayedPots
-            ForEach(pots.indices, id: \.self) { index in
-                let pot = pots[index]
-                let names = pot.winners.map(seatName).joined(separator: ", ")
-                let label = index == 0 ? language.text("메인 팟", "Main pot")
-                    : language.text("사이드 팟 \(index)", "Side pot \(index)")
-                Text(language.text("\(label) \(pot.amount)칩 · \(names)",
-                                   "\(label) \(DrillTerms.count(pot.amount, " chips")) · \(names)"))
-                    .font(GT.body(14)).fixedSize(horizontal: false, vertical: true)
-                if review.splitUsesBoard(pot) {
-                    Text(language.text("공용 카드 다섯 장으로 무승부예요.", "It's a tie on the five shared cards."))
-                        .font(GT.body(14)).fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .leading, spacing: 4) {
+                let pots = review.displayedPots
+                ForEach(pots.indices, id: \.self) { index in
+                    let pot = pots[index]
+                    let names = pot.winners.map(seatName).joined(separator: ", ")
+                    let label = index == 0 ? language.text("메인 팟", "Main pot")
+                        : language.text("사이드 팟 \(index)", "Side pot \(index)")
+                    Text(language.text("\(label) \(pot.amount)칩 · \(names)",
+                                       "\(label) \(DrillTerms.count(pot.amount, " chips")) · \(names)"))
+                    if review.splitUsesBoard(pot) {
+                        Text(language.text("공용 카드 다섯 장으로 무승부예요.", "It's a tie on the five shared cards."))
+                    }
+                }
+                ForEach(review.refunds.indices.filter { review.refunds[$0] > 0 }, id: \.self) { seat in
+                    let amount = review.refunds[seat]
+                    Text(language.text("\(seatName(seat)) · \(amount)칩 반환",
+                                       "\(seatName(seat)) · \(DrillTerms.count(amount, " chips")) returned"))
+                }
+                ForEach(winners, id: \.self) { seat in
+                    Text(winnerLine(seat))
                 }
             }
-            ForEach(review.refunds.indices.filter { review.refunds[$0] > 0 }, id: \.self) { seat in
-                let amount = review.refunds[seat]
-                Text(language.text("\(seatName(seat)) · \(amount)칩 반환",
-                                   "\(seatName(seat)) · \(DrillTerms.count(amount, " chips")) returned"))
-                    .font(GT.body(14)).fixedSize(horizontal: false, vertical: true)
-            }
-            ForEach(winners, id: \.self) { seat in
-                Text(winnerLine(seat))
-                    .font(GT.body(14)).fixedSize(horizontal: false, vertical: true)
-            }
+            .font(GT.body(14)).foregroundStyle(GT.inkSecondary)
+            .fixedSize(horizontal: false, vertical: true)
         }
-        .font(GT.semibold(14)).foregroundStyle(GT.inkSecondary)
+        .gtDisclosure()
         .accessibilityIdentifier("free-pot-breakdown")
     }
 

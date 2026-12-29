@@ -1102,10 +1102,21 @@ struct TapCardLabel: View {
 }
 
 /// Every expandable section: its heading is a bordered row whose chevron turns, so
-/// "tap to see more" looks tappable. Applied once at the root.
-struct GTDisclosureStyle: DisclosureGroupStyle {
+/// "tap to see more" looks tappable. When a panel holds nothing but the section, the panel
+/// is the row: the heading fills it without a border of its own, and the content opens inside.
+private struct GTDisclosureStyle: DisclosureGroupStyle {
+    let inPanel: Bool
+
     func makeBody(configuration: Configuration) -> some View {
-        GTDisclosure(configuration: configuration)
+        GTDisclosure(configuration: configuration, inPanel: inPanel)
+    }
+}
+
+extension View {
+    /// Named at every `DisclosureGroup`. Set once above `RootView` it did not reach the
+    /// lessons and sheets that `RootView` presents, and the system's own arrow showed there.
+    func gtDisclosure(inPanel: Bool = false) -> some View {
+        disclosureGroupStyle(GTDisclosureStyle(inPanel: inPanel))
     }
 }
 
@@ -1113,6 +1124,7 @@ private struct GTDisclosure: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.learningLanguage) private var language
     let configuration: DisclosureGroupStyleConfiguration
+    let inPanel: Bool
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: GT.Radius.control, style: .continuous)
@@ -1135,8 +1147,9 @@ private struct GTDisclosure: View {
                 }
                 .gtInset(GT.Space.card, firstText: .semibold(16))
                 .frame(maxWidth: .infinity, minHeight: 50, alignment: .leading)
-                .background(GT.glass, in: shape)
-                .overlay(shape.strokeBorder(GT.borderStrong, lineWidth: 1))
+                .background {
+                    if !inPanel { shape.fill(GT.glass).strokeBorder(GT.borderStrong, lineWidth: 1) }
+                }
                 .contentShape(shape)
             }
             .buttonStyle(GTPress())
@@ -1144,8 +1157,9 @@ private struct GTDisclosure: View {
                                 ? language.text("펼침", "Expanded")
                                 : language.text("접힘", "Collapsed"))
             if configuration.isExpanded {
-                configuration.content
-                    .padding(.horizontal, 4)
+                VStack(alignment: .leading, spacing: GT.Space.compact) { configuration.content }
+                    .padding(inPanel ? [.horizontal, .bottom] : [], GT.Space.card)
+                    .padding(.top, inPanel ? 0 : GT.Space.related)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
@@ -1230,6 +1244,9 @@ struct GTChoiceButton: View {
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let title: String
+    /// Everyday words for a short code or term, always on a line of their own: in a narrow
+    /// column one line would hold some of them only, and not the same ones in both languages.
+    var caption: String? = nil
     var selected: Bool = false
     var minHeight: CGFloat = 54
     /// Once answered: the picked choice and the right one take the verdict's colour and
@@ -1243,21 +1260,22 @@ struct GTChoiceButton: View {
         let shape = RoundedRectangle(cornerRadius: GT.Radius.control, style: .continuous)
         Button(action: action) {
             if let verdict {
-                HStack(spacing: 6) {
-                    Image(systemName: verdict.glyph).accessibilityHidden(true)
-                    Text(title).fixedSize(horizontal: false, vertical: true)
-                }
-                .font(GT.title(GT.Typography.buttonSize))
-                .foregroundStyle(verdict.ink)
-                .padding(.horizontal, 6)
-                .frame(maxWidth: .infinity, minHeight: minHeight)
-                .background(verdict.tint, in: shape)
-                .overlay(shape.strokeBorder(verdict.ink, lineWidth: 2.5))
-            } else {
                 Text(title)
-                    .font(selected ? GT.title(GT.Typography.buttonSize)
-                                   : GT.semibold(GT.Typography.buttonSize))
-                    .foregroundStyle(selected ? GT.actionInk : (isEnabled ? GT.ink : GT.inkMuted))
+                    .font(GT.title(GT.Typography.buttonSize))
+                    .foregroundStyle(verdict.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, minHeight: minHeight)
+                    .background(verdict.tint, in: shape)
+                    .overlay(shape.strokeBorder(verdict.ink, lineWidth: 2.5))
+                    // In the corner: beside "38 chips" it left the words too little room for one line.
+                    .overlay(alignment: .topTrailing) {
+                        Image(systemName: verdict.glyph)
+                            .font(GT.title(15)).foregroundStyle(verdict.ink)
+                            .padding(6)
+                            .accessibilityHidden(true)
+                    }
+            } else {
+                label
                     .frame(maxWidth: .infinity, minHeight: minHeight)
                     .background(selected ? GT.actionFill : GT.glass.opacity(isEnabled ? 1 : 0.35),
                                 in: shape)
@@ -1268,6 +1286,24 @@ struct GTChoiceButton: View {
         }
         .buttonStyle(GTPress(raised: selected && verdict == nil))
         .animation(reduceMotion ? nil : GT.Motion.change, value: isEnabled)
+    }
+
+    @ViewBuilder private var label: some View {
+        let words = Text(title)
+            .font(selected ? GT.title(GT.Typography.buttonSize) : GT.semibold(GT.Typography.buttonSize))
+            .foregroundStyle(selected ? GT.actionInk : (isEnabled ? GT.ink : GT.inkMuted))
+        if let caption {
+            VStack(spacing: 2) {
+                words
+                Text(caption).font(GT.body(14))
+                    .foregroundStyle(selected ? GT.actionInk : (isEnabled ? GT.inkSecondary : GT.inkMuted))
+            }
+            .multilineTextAlignment(.center)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(title) · \(caption)")
+        } else {
+            words
+        }
     }
 }
 
