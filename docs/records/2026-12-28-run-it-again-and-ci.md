@@ -32,6 +32,12 @@ every workflow, its recent failures and its timing, and changed what no longer f
   minutes, the logs go up before the much larger result bundle, and a hung test is stopped
   after 15 minutes and named. The new restart had a gap of its own: it shut the stalled
   simulator down without a time limit. The shutdown now gets a minute.
+- **The next hang left its log, and it was a measurement.** In run 52408638210 the smoke test
+  passed in 26 seconds. The launch measurement after it asked the simulator to close the app,
+  and that never happened. The test was stopped after 15 minutes, ending it took 11 more, and
+  collecting diagnostics from the same simulator gave up after another ten. The measurement has
+  no stored baseline, so it could not fail on a slow launch. On that runner a launch took 7.7
+  seconds in a healthy run. It left the gate and stays in the full UI suite.
 - **A tap at the edge of the screen did not close a menu.** CI on `main` (run 52394922203)
   failed in `NavigationChromeTests` on a tree that had passed two hours earlier. The
   simulator's log shows the finger go down and up inside the app, 78 milliseconds apart and two
@@ -51,9 +57,20 @@ every workflow, its recent failures and its timing, and changed what no longer f
   the release check used 37 minutes without running a test. In runs 52368449071 and
   52374299954 the first app launch was given up or lost. The job of 52374299954 passed when it
   ran again. The gate now waits until the simulator has opened an app before it tests, and
-  restarts a stalled one once. In run 52404784290 the simulator had opened an app, and
-  xcodebuild still did not find it in the 30 seconds it searches by default. It now gets five
-  minutes.
+  restarts a stalled one once.
+- **That new start made the `release` check worse, and the runner got the blame first.** In the
+  two runs with it all six jobs on `macos-26` passed. The `release` job on the `xcode-27` runner
+  failed three times out of three, and once before in the try-out with the parallel start. In
+  runs 52404784290 and 52408638210 (second attempt) xcodebuild did not find the simulator that
+  had just opened an app. A longer search, five minutes instead of about one, did not help: it
+  listed no simulator for eleven, and the machine then needed nine minutes to upload 28 KB. A
+  small machine kept busy by a simulator that has just started would explain that; it is not
+  proven. The runner was already weak: with the old order 29 of its 39 jobs since 2026-12-01
+  passed. In seven the simulator lost the first launch or never answered, two hung without a
+  log and one ran out of time. On `macos-26`, where the check ran until 2026-12-04, 61 of 64
+  passed. The smoke test now runs at the end of the `unit` job, and `xcode-27` only builds for
+  a device and checks the bundle. The TestFlight workflow does nearly the same there without
+  trouble.
 - **Starting the simulator beside the build made the gate slower.** It looked like an easy
   saving. In try-out run 52390274996 everything except the tests took 431 and 454 seconds in
   the two focused halves, against 345 and 412 before, and 13 of the 65 tool tests missed their
@@ -82,7 +99,7 @@ Timings measured on this release:
 | --- | --- | --- |
 | All full-suite tests | 421 min | 394 min without the four dark twins |
 | Longest of the five shards, tests only | 93 min | 79 min by the new table |
-| Full suite, alone / beside CI | 95 / 111 to 135 min | see PR #139 |
+| Full suite, alone / beside CI | 95 / 111 to 135 min | 84 to 89 min for each shard (run 52408638214) |
 | CI with four free runners | 22 to 27 min | see PR #139 |
 
 Considered and left alone: accepting a UI run on an identical tree (a different commit is
@@ -96,13 +113,11 @@ second occurrence), and a third focused UI runner (it would wait for a free slot
 
 ## Still open
 
-- The `release` check is the least dependable one. From 2026-12-17 to 2026-12-28, 16 of its
-  jobs ran to an end on the `xcode-27` runner, and 7 of them failed without a fault in the app:
-  four hung, one lost the first app launch, one did not find its simulator and one ran into the
-  old 30-minute limit. The gate now covers the last three and a simulator that never answers. If
-  a job still hangs, its logs show where (`docs/ci-cd.md`, Reading a failure). Should they point
-  at the runner, the Release smoke test could move to `macos-26`. It would then no longer run a
-  build of the shipping compiler, so that is the owner's choice.
+- CI no longer opens the app on iOS 27 or launches a build of the shipping compiler. The
+  `release` job was the only one that did, and it never found a fault in the app that way. A run
+  on an iOS 27 simulator is now a step before a tag. The smoke test can move back once a runner
+  with iOS 27 proves dependable.
+- The three release jobs that hung without a log stay unexplained.
 - `AccessibilityFlowTests/testCountKeypadCanOpenAndCollapseAtAccessibilityXXXL` once ended in
   the same Xcode launch timeout as run 52368449071. The full suite does not wait for a first
   app launch, as the gate now does. Add that if it happens again.

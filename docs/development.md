@@ -37,6 +37,7 @@ GT_SIM='Audit Glass Table Learning Home 13 mini' ~/.agents/bin/heavy xcode -- to
     -destination "platform=iOS Simulator,id=$GATE_SIMULATOR_UDID" \
     -only-testing:GlassTableTests/PracticePeriodsTests \
     -only-testing:GlassTableUITests/NumericalRecordsFlowTests CODE_SIGNING_ALLOWED=NO test'
+~/.agents/bin/heavy xcode -- scripts/check.sh --part release-smoke
 ~/.agents/bin/heavy xcode -- scripts/check.sh --part release
 ```
 

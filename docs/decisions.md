@@ -1684,10 +1684,21 @@ suite now run only when screenshots are kept (`BilingualConsistencyB20Tests`).
 - Each release step gets only the signing secrets it uses. Every action is pinned by commit;
   Dependabot still proposes updates once a month.
 - Every gate step stops about 15 minutes before its job would, the logs go up before the
-  result bundle, and a test that hangs is stopped after 15 minutes and named (20 in the full
-  suite). A job killed at its own limit uploads nothing. That is why three hung release jobs
-  were never explained: two on 2026-12-17, and one on 2026-12-28 with five minutes between the
-  two limits.
+  result bundle, and a test that hangs is stopped after 15 minutes and named in the log (20 in
+  the full suite). A job killed at its own limit uploads nothing. That is why three hung
+  release jobs were never explained: two on 2026-12-17, and one on 2026-12-28 with five minutes
+  between the two limits.
+- The Release smoke test moved from the `release` job to the end of `unit`, onto the simulator
+  that the unit tests have just used. `release` keeps the device build and the bundle check on
+  the `xcode-27` runner and starts no simulator. On that runner 29 of 39 release jobs had
+  passed since 2026-12-01, against 61 of 64 on `macos-26` before that, and none of the ten
+  failures was a fault in the app. The start described in the next points then made it worse
+  there: 0 of 4 passed, while all six jobs on `macos-26` did. The price is that CI no longer
+  opens the app on iOS 27. A run on an iOS 27 simulator before a tag (`docs/ci-cd.md`) and the
+  TestFlight build on a phone cover that.
+- The gate no longer runs the launch measurement. It has no limit, so a slow launch never
+  failed it. In run 52408638210 the smoke test had passed, and the simulator then hung while
+  closing the app for the measurement. The full UI suite still runs it.
 - In CI, no gate test starts on a simulator before it has opened an app. Two runs on
   2026-12-28 failed on the first launch after a start: in 52368449071 Xcode gave up on it after
   a minute, in 52374299954 the simulator lost it, and the same app then opened four times in a
@@ -1695,8 +1706,6 @@ suite now run only when screenshots are kept (`BilingualConsistencyB20Tests`).
 - One that is not ready after twelve minutes is started again, once. In run 52358692834 it
   never answered: the release check spent 37 minutes and ran no test. This is not a retry of a
   failed test (D63); at that point none has started.
-- xcodebuild may look for its simulator for five minutes, not the usual 30 seconds. In run
-  52404784290 it gave up on one that had just opened an app.
 - The simulator starts after the build, not beside it. Side by side was tried on the same day
   (run 52390274996) and dropped: the build took five and a half minutes instead of about
   three, and 13 of the 65 tool tests ran out of time.

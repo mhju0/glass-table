@@ -1,16 +1,20 @@
 # CI and TestFlight
 
-The unit, focused UI and full UI jobs use `macos-26` with Xcode 26.6, the default
-in `.github/actions/prepare`. The CI release smoke test and TestFlight upload use
-the `xcode-27` runner with Xcode 27.2. Update those two pins together to keep CI's
-release checks on the shipping toolchain. The TestFlight job checks the archive
+Every job that starts a simulator uses `macos-26` with Xcode 26.6, the default in
+`.github/actions/prepare`. The CI device build and the TestFlight upload use the
+`xcode-27` runner with Xcode 27.2. Update those two pins together to keep CI's
+release build on the shipping toolchain. The TestFlight job checks the archive
 for iOS SDK 27 or later before upload.
+
+No simulator starts on the `xcode-27` runner, because one release job in four failed there
+(D87). So CI opens the app on iOS 26 only. [Shipping a build](#shipping-a-build) has the step
+for iOS 27.
 
 | Workflow | Runs on | What it checks | Time |
 | --- | --- | --- | --- |
-| `ci.yml` | pushes to `main`, pull requests, by hand | three parallel jobs: `unit` (tool tests, Drills tests, app build + unit tests), `focused-ui` (focused teaching, recovery, table and control flows, shared by two `focused-ui-half` runners), `release` (Release launch smoke test, device Release build checked by `tools/verify_release.py`) | 22 to 27 min with four free runners |
+| `ci.yml` | pushes to `main`, pull requests, by hand | three parallel jobs: `unit` (tool tests, Drills tests, app build + unit tests, Release launch smoke test), `focused-ui` (focused teaching, recovery, table and control flows, shared by two `focused-ui-half` runners), `release` (device Release build checked by `tools/verify_release.py`) | 22 to 27 min with four free runners |
 | `engine-gate.yml` | Engine changes, Sundays, by hand | `swift test -c release` for GlassTableEngine | about 5 min |
-| `ui-tests.yml` | nightly on `main` (due 03:23 KST, often hours late) when `main` has a commit without a finished run, pull requests that edit it, by hand; a newer push cancels an older branch run | the full UI flow suite, split across five balanced shards; a failed test is retried once only if `.github/flaky-tests.txt` lists it with an open `flaky-test` issue (D63) | about 95 min alone, 111 to 135 beside CI, before the shards were balanced again on 2026-12-28 |
+| `ui-tests.yml` | nightly on `main` (due 03:23 KST, often hours late) when `main` has a commit without a finished run, pull requests that edit it, by hand; a newer push cancels an older branch run | the full UI flow suite, split across five balanced shards; a failed test is retried once only if `.github/flaky-tests.txt` lists it with an open `flaky-test` issue (D63) | 84 to 89 min for each shard since they were balanced again on 2026-12-28; before that the suite took about 95 min alone and 111 to 135 beside CI |
 | `release.yml` | a pushed `v*` tag | requires a CI run that tested the tagged commit, a passing UI suite on it and a green engine gate, then archives, signs and uploads to TestFlight | 8 to 10 min |
 
 Dependabot proposes action updates once a month. Actions are pinned by commit, with the
@@ -28,7 +32,8 @@ of them.
 Every job gets a new machine, and the first start of its simulator takes minutes. So a part
 builds, starts the simulator, waits until it has opened an app, and then tests. A stalled
 simulator is started again, once. It does not start beside the build, because that was slower
-(D87). A failed job uploads its logs and then its result bundle, as two artifacts with `-logs`
+(D87). The Release smoke test follows the unit tests in their job, so its simulator is already
+running. A failed job uploads its logs and then its result bundle, as two artifacts with `-logs`
 and `-result` in their names. Every gate step stops about 15 minutes before its job would,
 because a job killed at its own limit uploads nothing.
 
@@ -100,15 +105,23 @@ simulator's system log:
 
 When a CI job's gate step ran into its limit, the `-logs` artifact shows how far it got.
 Without a `simulator-boot.log` it hung before or in the build. If that file does not end in
-`opened an app`, it hung in the simulator's start, and otherwise in the tests or, once there is
-a `release-build.log`, in the device build.
+`opened an app`, it hung in the simulator's start, and otherwise in the tests. For the step
+`Gate (release smoke)` that file is there from the unit tests, so read `release-smoke.log`
+first: without `TEST BUILD SUCCEEDED` it hung in the build.
+
+A test that `exceeded execution time allowance` and then `Failed to terminate` the app points at
+the simulator. In run 52408638210 the test before it had passed, and collecting diagnostics from
+the same simulator timed out as well.
 
 A log that ends in `The test runner hung before establishing connection` ran no test: the
-runner's simulator never answered (run 52358692834). `Unable to find a device matching the
-provided destination specifier` after `opened an app` also comes from the runner: xcodebuild
-could not list the simulator in the five minutes it gets. Re-run such a job alone with
+runner's simulator never answered (run 52358692834). Re-run such a job alone with
 `gh run rerun --job <job-id>`. `gh run view <run-id> --json jobs --jq '.jobs[] | {name,
 databaseId}'` lists the ids; the number in the browser's address is a different one.
+
+`Unable to find a device matching the provided destination specifier` after `opened an app`
+ended two jobs on the `xcode-27` runner, where xcodebuild listed no simulator for up to eleven
+minutes (runs 52404784290 and 52408638210). If it ever appears on `macos-26`, suspect
+`build_and_test` in `scripts/check.sh` first: it starts the simulator ahead of the tests.
 
 ## One-time setup for TestFlight
 
@@ -150,10 +163,18 @@ Keep one frozen candidate for the checks; record any unresolved failures explici
 1. Raise `CFBundleVersion` in `project.yml` (TestFlight refuses a build number it has
    seen). Change `CFBundleShortVersionString` only for a new public version.
 2. Open the pull request and wait for CI. Then run the full UI suite once on the branch
-   head and wait (about 95 min when no other macOS job runs):
+   head and wait (about 90 min when no other macOS job runs):
    `gh workflow run ui-tests.yml --ref <branch>`.
-3. Merge with a **merge commit**. A squash or rebase makes a new commit that has no UI run.
-4. Tag the branch head you tested, now part of `main`, as `v<version>-<build>` and push the
+3. Open the Release build once on iOS 27, which CI does not do (D87). Take the id of an `Audit`
+   simulator with that version from `xcrun simctl list devices available`:
+
+   ```sh
+   GATE_SIMULATOR_UDID='replace-with-an-iOS-27-Audit-UDID' ~/.agents/bin/heavy xcode -- \
+     scripts/check.sh --part release-smoke
+   ```
+
+4. Merge with a **merge commit**. A squash or rebase makes a new commit that has no UI run.
+5. Tag the branch head you tested, now part of `main`, as `v<version>-<build>` and push the
    tag:
 
    ```sh
@@ -165,7 +186,7 @@ Keep one frozen candidate for the checks; record any unresolved failures explici
    Tagging `main` itself also works once the nightly run, or one started by hand, has passed
    on that commit.
 
-5. Watch Actions → TestFlight and record its run link. Then check the build's
+6. Watch Actions → TestFlight and record its run link. Then check the build's
    processing status and tester availability in App Store Connect → TestFlight.
    Record the installed build and an actual phone flow separately from upload success.
 

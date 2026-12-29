@@ -1,11 +1,13 @@
 import os
 from pathlib import Path
+import re
 import subprocess
 import tempfile
 import textwrap
 import unittest
 
-WORKFLOW = Path(__file__).parents[2] / '.github/workflows/release.yml'
+ROOT = Path(__file__).parents[2]
+WORKFLOW = ROOT / '.github/workflows/release.yml'
 STEP = 'Require passing checks on this commit'
 
 # Answers like gh with --jq. FAIL names the one call that fails, and a failed call prints its
@@ -65,6 +67,14 @@ class ReleaseChecksTests(unittest.TestCase):
         for call in ('ci', 'jobs', 'ui', 'engine', 'engine_main'):
             with self.subTest(call):
                 self.assertFalse(self.accepts(FAIL=call))
+
+    def test_ci_runs_every_gate_part_under_a_name_the_release_looks_for(self):
+        steps = (ROOT / '.github/workflows/ci.yml').read_text().split('\n      - ')
+        gates = [step for step in steps if 'scripts/check.sh' in step]
+        for step in gates:
+            self.assertTrue(step.startswith('name: Gate ('), step)
+        parts = re.search(r'case "\$part" in ""\|(\S+)\) ;;', (ROOT / 'scripts/check.sh').read_text())
+        self.assertEqual({re.search(r'--part (\S+)', step)[1] for step in gates}, set(parts[1].split('|')))
 
 
 if __name__ == '__main__':

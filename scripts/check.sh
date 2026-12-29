@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Gate: runs the checks PR CI runs (.github/workflows/ci.yml jobs unit, focused-ui, release).
-# Usage: scripts/check.sh [--fast] [--part unit|focused-ui|release]
+# Usage: scripts/check.sh [--fast] [--part unit|release-smoke|focused-ui|release]
 #   --fast   simulator-free checks only (screenshot tool tests, Drills package tests)
-#   --part   only the checks of that CI job; no args runs every part
+#   --part   only that part; no args runs all four. CI runs release-smoke in its unit job
 # Locally, simulator parts need GATE_SIMULATOR_UDID (a dedicated "Audit ..." simulator).
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -13,11 +13,11 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --fast) fast=1 ;;
     --part) part="${2:-}"; [ -n "$part" ] || { echo "--part needs a name" >&2; exit 2; }; shift ;;
-    *) echo "usage: scripts/check.sh [--fast] [--part unit|focused-ui|release]" >&2; exit 2 ;;
+    *) echo "usage: scripts/check.sh [--fast] [--part unit|release-smoke|focused-ui|release]" >&2; exit 2 ;;
   esac
   shift
 done
-case "$part" in ""|unit|focused-ui|release) ;; *) echo "unknown part: $part" >&2; exit 2 ;; esac
+case "$part" in ""|unit|release-smoke|focused-ui|release) ;; *) echo "unknown part: $part" >&2; exit 2 ;; esac
 
 trap 'rc=$?; [ "$rc" -eq 0 ] || echo "GATE: FAIL"' EXIT
 
@@ -76,8 +76,9 @@ ready_simulator() {
   return 1
 }
 
-# A test that hangs is stopped and named, instead of the job running into its own limit. The
-# longest one here took 7.2 minutes in CI, and a slow runner may double that.
+# A test that hangs is stopped after 15 minutes and named in the log. The longest one here took
+# 7.2 minutes in CI, and a slow runner may double that. With a stuck simulator, ending the test
+# and collecting its diagnostics took another 25 minutes (run 52408638210).
 test_limits=(-test-timeouts-enabled YES -default-test-execution-time-allowance 900)
 
 # Builds, waits for the simulator, then tests. $1 log, $2 simulator, then xcodebuild arguments.
@@ -85,10 +86,8 @@ test_limits=(-test-timeouts-enabled YES -default-test-execution-time-allowance 9
 build_and_test() {
   local log=$1 simulator=$2 arguments
   shift 2
-  # xcodebuild looks for the simulator for 30 seconds by default. A busy runner took longer,
-  # and the tests were lost right after that simulator had opened an app (run 52404784290).
   arguments=(-project GlassTable.xcodeproj -destination "platform=iOS Simulator,id=$simulator"
-    -destination-timeout 300 CODE_SIGNING_ALLOWED=NO "$@")
+    CODE_SIGNING_ALLOWED=NO "$@")
   xcodebuild "${arguments[@]}" build-for-testing > "$log" 2>&1 || return 1
   ready_simulator "$simulator" || return 1
   xcodebuild "${arguments[@]}" -resultBundlePath "${log%.log}.xcresult" "${test_limits[@]}" \
@@ -165,12 +164,21 @@ print(next((d["udid"] for d in devices if d["name"] == os.environ["TEST_DEVICE"]
   tail -30 "$logs/focused-ui.log"
 }
 
-part_release() {
+# Opens the Release build without demo hooks. In CI it follows the unit tests on their
+# simulator. It used to run on the runner with the shipping Xcode, where the simulator failed
+# one job in four, and then all four jobs that started it ahead of the tests (D87).
+part_release_smoke() {
   test_simulator=$(first_iphone)
+  # The launch measurement in the same class stays out: it has no limit to compare with, and a
+  # runner's simulator hung while closing the app for it. The full UI suite still runs it.
   build_and_test "$logs/release-smoke.log" "$test_simulator" -scheme GlassTableReleaseSmoke \
     -configuration Release -derivedDataPath .build/ci-release-smoke ONLY_ACTIVE_ARCH=YES \
-    -only-testing:GlassTableUITests/ReleaseSmokeTests || { tail -100 "$logs/release-smoke.log"; exit 1; }
+    -only-testing:GlassTableUITests/ReleaseSmokeTests/testLaunchAndOpenStudyGuideWithoutDemoHooks || { tail -100 "$logs/release-smoke.log"; exit 1; }
   tail -30 "$logs/release-smoke.log"
+}
+
+# The device build and its bundle, without a simulator. CI does this with the shipping Xcode.
+part_release() {
   xcodebuild -project GlassTable.xcodeproj -scheme GlassTable \
     -configuration Release -destination 'generic/platform=iOS' \
     -derivedDataPath .build/ci-release CODE_SIGNING_ALLOWED=NO build > "$logs/release-build.log" 2>&1 || { tail -100 "$logs/release-build.log"; exit 1; }
@@ -191,9 +199,10 @@ if [ "$fast" -eq 1 ]; then
 else
   case "$part" in
     unit) part_unit ;;
+    release-smoke) part_release_smoke ;;
     focused-ui) part_focused_ui ;;
     release) part_release ;;
-    "") part_unit; part_focused_ui; part_release ;;
+    "") part_unit; part_release_smoke; part_focused_ui; part_release ;;
   esac
 fi
 
