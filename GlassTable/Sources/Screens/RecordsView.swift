@@ -179,8 +179,8 @@ struct RecordsView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Text(language.text(
-                    "속도는 도움 없이 중단되지 않고 목표 안에 든 답만 세어요. 충분한 답과 날짜가 쌓인 같은 유형의 연습끼리만 비교해요.",
-                    "Timing counts only uninterrupted, unassisted on-target answers. A comparison appears after enough answers and days in the same practice format."))
+                    "속도는 도움 없이, 중간에 끊기지 않고 목표 안에 든 답만 재요. 답과 날짜가 충분히 쌓인 같은 유형끼리만 비교해요.",
+                    "Timing counts only on-target answers with no help or breaks. It compares one format after enough answers and days."))
                     .font(GT.body(12)).foregroundStyle(GT.inkMuted)
                     .fixedSize(horizontal: false, vertical: true)
             } else {
@@ -189,8 +189,8 @@ struct RecordsView: View {
                     .font(GT.body(14)).foregroundStyle(GT.inkSecondary)
             }
             if let started = model.state.detailedTrackingStartedAt {
-                Text(language.text("자세한 기록은 \(DayKey(started).raw)부터예요. 이전 답변은 날짜별로 추정하지 않아요.",
-                                   "Detailed tracking began \(DayKey(started).raw). Earlier answers are not reconstructed by day."))
+                Text(language.text("자세한 기록은 \(DayKey(started).raw)부터예요. 이전 답변은 날짜별로 나누지 않아요.",
+                                   "Detailed tracking began \(DayKey(started).raw). Earlier answers aren't split by day."))
                     .font(GT.body(12)).foregroundStyle(GT.inkMuted)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -241,7 +241,7 @@ struct RecordsView: View {
                 .fixedSize(horizontal: false, vertical: true)
             }
             Text(language.text("목표 안 \(totals.exact) · 근접 \(totals.near) · 놓침 \(totals.miss)",
-                               "On target \(totals.exact) · Near \(totals.near) · Missed \(totals.miss)"))
+                               "On target \(totals.exact) · Close \(totals.near) · Missed \(totals.miss)"))
                 .font(GT.body(12)).foregroundStyle(GT.inkSecondary)
                 .fixedSize(horizontal: false, vertical: true)
             if totals.total > 0 {
@@ -276,20 +276,20 @@ struct RecordsView: View {
                         if let participation = report.participationInterval {
                             Text(language.text(
                                 "참여 비율의 95% 추정 구간 \(Int((participation.lowerBound * 100).rounded()))–\(Int((participation.upperBound * 100).rounded()))%",
-                                "Estimated 95% interval for entering: \(Int((participation.lowerBound * 100).rounded()))–\(Int((participation.upperBound * 100).rounded()))%"))
+                                "95% interval, entering: \(Int((participation.lowerBound * 100).rounded()))–\(Int((participation.upperBound * 100).rounded()))%"))
                         }
                         if let raises = report.raiseShareInterval {
                             Text(language.text(
                                 "참여 후 레이즈 비율의 95% 추정 구간 \(Int((raises.lowerBound * 100).rounded()))–\(Int((raises.upperBound * 100).rounded()))%",
-                                "Estimated 95% interval for raising after entering: \(Int((raises.lowerBound * 100).rounded()))–\(Int((raises.upperBound * 100).rounded()))%"))
+                                "95% interval, raise after entry: \(Int((raises.lowerBound * 100).rounded()))–\(Int((raises.upperBound * 100).rounded()))%"))
                         }
                     }
                     if let first = report.firstDay, let last = report.lastDay {
                         Text("\(first) – \(last)")
                     }
                     Text(language.text(
-                        "공개된 컴퓨터 규칙 아래에서 시작 전 행동만 묘사해요. 최소 100핸드, 5일, 자발적 참여 40번이 필요하고, 경계에 걸치면 이름을 붙이지 않아요. 실력 평가는 아니에요.",
-                        "Describes preflop play under the published bot rules. Labels need 100 hands, 5 days, 40 voluntary entries; borderline cases stay unnamed. Not a skill rating."))
+                        "공개된 컴퓨터 규칙에서의 프리플랍 행동만 보여줘요. 최소 100핸드, 5일, 자발적 참여 40번이 필요하고, 경계에 걸치면 이름을 붙이지 않아요. 실력 평가는 아니에요.",
+                        "Preflop play under the published bot rules. Labels need 100 hands, 5 days, 40 voluntary entries; borderline cases stay unnamed. Not a skill rating."))
                 }
                 .font(GT.body(13)).foregroundStyle(GT.inkSecondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -330,8 +330,8 @@ struct RecordsView: View {
         switch style {
         case .selectiveRaiser: language.text("골라서 자주 올림", "Selective raiser")
         case .selectiveCaller: language.text("골라서 자주 따라감", "Selective caller")
-        case .wideRaiser: language.text("여러 핸드로 자주 올림", "Frequent raiser")
-        case .wideCaller: language.text("여러 핸드로 자주 따라감", "Frequent caller")
+        case .wideRaiser: language.text("여러 패로 자주 올림", "Frequent raiser")
+        case .wideCaller: language.text("여러 패로 자주 따라감", "Frequent caller")
         case .mixed: language.text("참여와 레이즈 모두 중간", "Midrange participation and raising")
         }
     }
@@ -426,20 +426,20 @@ struct RecordsView: View {
     }
 
     private func calibrationDescription(count: Int) -> String {
-        language.text("최근 저장된 \(count)개 구간 답변의 결과예요. 표본이 적을 때는 이 수치만으로 실력을 판단하지 않아요.",
+        language.text("최근 저장된 구간 답변 \(count)개의 결과예요. 표본이 적을 때는 이 수치만으로 실력을 판단하지 않아요.",
                       "This uses \(count) recent saved interval answers. A small sample cannot establish skill on its own.")
     }
 
     private var emptyState: some View {
         Text(language.text("아직 기록이 없어요. 한 문제를 풀면 답변 수와 다음 복습 시점을 여기에서 확인할 수 있어요.",
-                           "No answers yet. After one question, your answer count and next review date appear here."))
+                           "No answers yet. Answer one to see your count and next review here."))
             .font(GT.body(14)).foregroundStyle(GT.onFeltSecondary)
             .padding(.top, 4)
     }
 
     private func conceptList(now: Date) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            SectionLabel(text: language.text("개념별", "By topic")).padding(.bottom, 8)
+            SectionLabel(text: language.text("주제별", "By topic")).padding(.bottom, 8)
             VStack(spacing: 0) {
                 ForEach(Array(studied.enumerated()), id: \.element) { i, concept in
                     row(concept, now: now)
@@ -488,7 +488,7 @@ struct RecordsView: View {
     }
 
     private func subtitle(_ r: ConceptRecord, stuck: Bool, now: Date) -> String {
-        if stuck { return language.text("\(r.consecutiveMisses)번 놓침 · 따라 배우기",
+        if stuck { return language.text("\(r.consecutiveMisses)번 연속 놓침 · 따라 배우기",
                                         "\(r.consecutiveMisses) misses in a row · guided walkthrough") }
         let accepted = Int((r.accuracy * 100).rounded())
         guard let due = r.review.due else {
@@ -517,8 +517,8 @@ struct RecordsView: View {
         switch t {
         case .attempted:  return language.text("막 시작", "Just started")
         case .familiar:   return language.text("익히는 중", "Getting familiar")
-        case .proficient: return language.text("능숙 단계", "Strong in app")
-        case .mastered:   return language.text("숙달 단계", "Mastered in app")
+        case .proficient: return language.text("능숙 단계", "Strong in the app")
+        case .mastered:   return language.text("숙달 단계", "Mastered in the app")
         }
     }
 }

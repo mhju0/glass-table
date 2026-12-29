@@ -6,44 +6,66 @@ import GlassTableDrills
 struct TableCourseEvidenceView: View {
     @Environment(\.learningLanguage) private var language
     @Environment(\.dynamicTypeSize) private var textSize
+    @Environment(\.tableFelt) private var tableFelt
     static let chartAnchor = "table-course-chart-top"
     let evidence: TableCourseEvidence
 
+    private var hasTable: Bool {
+        !evidence.seats.isEmpty || !evidence.cards.isEmpty || !evidence.opponent.isEmpty
+            || !evidence.board.isEmpty || !evidence.comparisonBoard.isEmpty
+    }
+
+    private var hasNotes: Bool {
+        evidence.chart != nil || !evidence.distributions.isEmpty || (!hasTable && !evidence.rows.isEmpty)
+    }
+
     var body: some View {
-        if !evidence.seats.isEmpty || !evidence.cards.isEmpty || !evidence.board.isEmpty
-            || !evidence.opponent.isEmpty || !evidence.rows.isEmpty || evidence.chart != nil
-            || !evidence.comparisonBoard.isEmpty || !evidence.distributions.isEmpty {
+        if hasTable || hasNotes {
             VStack(alignment: .leading, spacing: GT.Space.related) {
-                if !evidence.seats.isEmpty { diagram(evidence.seats) }
-                if !evidence.cards.isEmpty { cards(evidence.cards, title: language.text("내 카드", "My cards")) }
-                if !evidence.opponent.isEmpty {
-                    cards(evidence.opponent, title: language.text("상대 카드", "Opponent’s cards"))
-                }
-                if !evidence.board.isEmpty {
-                    cards(evidence.board, title: evidence.comparisonBoard.isEmpty
-                          ? language.text("공용 카드", "Shared cards") : language.text("보드 A", "Board A"))
-                }
-                if !evidence.comparisonBoard.isEmpty {
-                    cards(evidence.comparisonBoard, title: language.text("보드 B", "Board B"))
-                    distributions
-                }
-                ForEach(Array(evidence.rows.enumerated()), id: \.offset) { _, row in
-                    VStack(alignment: .leading, spacing: GT.Space.compact) {
-                        Text(row.label.text(in: language)).font(GT.semibold(14)).foregroundStyle(GT.onTable)
-                        Text(row.value.text(in: language)).font(GT.body(14)).foregroundStyle(GT.onTableSecondary)
+                if hasTable { table.gtFeltPanel() }
+                // Charts and text stay on paper (D86).
+                if hasNotes {
+                    VStack(alignment: .leading, spacing: GT.Space.related) {
+                        if !hasTable { facts(label: GT.ink, value: GT.inkSecondary) }
+                        if let chart = evidence.chart { chartGrid(chart) }
+                        distributions
                     }
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityElement(children: .combine)
+                    .padding(GT.Space.card)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .gtCard()
                 }
-                if let chart = evidence.chart { chartGrid(chart) }
-                if evidence.comparisonBoard.isEmpty { distributions }
             }
-            .padding(GT.Space.related)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(GT.tableFeltDeep, in: RoundedRectangle(cornerRadius: GT.Radius.panel))
-            .overlay(RoundedRectangle(cornerRadius: GT.Radius.panel).strokeBorder(GT.tableHairline))
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("table-course-evidence")
+        }
+    }
+
+    private var table: some View {
+        VStack(alignment: .leading, spacing: GT.Space.related) {
+            if !evidence.seats.isEmpty { diagram(evidence.seats) }
+            if !evidence.cards.isEmpty { cards(evidence.cards, title: language.text("내 카드", "Your cards")) }
+            if !evidence.opponent.isEmpty {
+                cards(evidence.opponent, title: language.text("상대 카드", "Opponent's cards"))
+            }
+            if !evidence.board.isEmpty {
+                cards(evidence.board, title: evidence.comparisonBoard.isEmpty
+                      ? language.text("공용 카드", "Shared cards") : language.text("보드 A", "Board A"))
+            }
+            if !evidence.comparisonBoard.isEmpty {
+                cards(evidence.comparisonBoard, title: language.text("보드 B", "Board B"))
+            }
+            facts(label: GT.onTable, value: GT.onTableSecondary)
+        }
+    }
+
+    private func facts(label: Color, value: Color) -> some View {
+        ForEach(Array(evidence.rows.enumerated()), id: \.offset) { _, row in
+            VStack(alignment: .leading, spacing: GT.Space.compact) {
+                Text(row.label.text(in: language)).font(GT.semibold(14)).foregroundStyle(label)
+                Text(row.value.text(in: language)).font(GT.body(14)).foregroundStyle(value)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityElement(children: .combine)
         }
     }
 
@@ -99,8 +121,8 @@ struct TableCourseEvidenceView: View {
         .fixedSize(horizontal: false, vertical: true)
         .padding(7)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(GT.tableFeltDeep, in: shape)
-        .overlay(shape.strokeBorder(seat.highlighted ? GT.actionFill : GT.tableHairline,
+        .background(tableFelt.deepColor, in: shape)
+        .overlay(shape.strokeBorder(seat.highlighted ? GT.actionFill : tableFelt.seatLineColor,
                                     lineWidth: seat.highlighted ? 2 : 1))
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(seat.highlighted ? .isSelected : [])
@@ -126,7 +148,7 @@ struct TableCourseEvidenceView: View {
     private func distributionPanel(_ distribution: TableCourseDistribution) -> some View {
         VStack(alignment: .leading, spacing: GT.Space.related) {
             Text(distribution.title.text(in: language))
-                .font(GT.semibold(16)).foregroundStyle(GT.onTable).accessibilityAddTraits(.isHeader)
+                .font(GT.semibold(16)).foregroundStyle(GT.ink).accessibilityAddTraits(.isHeader)
                 .fixedSize(horizontal: false, vertical: true)
             let raw = distribution.bands.map(\.share)
             // Parts of one whole add to exactly 100; independent shares round on their own (D74).
@@ -149,11 +171,11 @@ struct TableCourseEvidenceView: View {
                         }
                     }
                     .font(GT.body(14))
-                    .foregroundStyle(GT.onTable)
+                    .foregroundStyle(GT.ink)
                     GeometryReader { geometry in
-                        Capsule().fill(GT.tableHairline)
+                        Capsule().fill(GT.progressTrack)
                             .overlay(alignment: .leading) {
-                                Capsule().fill(GT.actionFill)
+                                Capsule().fill(GT.green)
                                     .frame(width: geometry.size.width * band.share)
                             }
                     }
@@ -174,13 +196,13 @@ struct TableCourseEvidenceView: View {
         let focusRow = chart.rows.first { $0.contains(where: \.highlighted) }
         let highlighted = focusRow?.first(where: \.highlighted)
         return VStack(alignment: .leading, spacing: GT.Space.compact) {
-            Text(chart.title.text(in: language)).font(GT.semibold(15)).foregroundStyle(GT.onTable)
+            Text(chart.title.text(in: language)).font(GT.semibold(15)).foregroundStyle(GT.ink)
                 .fixedSize(horizontal: false, vertical: true)
                 .id(Self.chartAnchor)
             if let focusRow, let index = focusRow.firstIndex(where: \.highlighted) {
                 let start = max(1, min(index - 1, focusRow.count - 3))
                 Label(language.text("표시된 칸", "Highlighted cell"), systemImage: "scope")
-                    .font(GT.semibold(14)).foregroundStyle(GT.onTable)
+                    .font(GT.semibold(14)).foregroundStyle(GT.ink)
                 HStack(spacing: 2) {
                     ForEach(focusRow.dropFirst(start).prefix(3), id: \.label) { cell in
                         chartCell(cell, chart: chart, isHeader: false)
@@ -190,7 +212,7 @@ struct TableCourseEvidenceView: View {
                 .gtTablePartTextCap()
             }
             Text(language.text("차트를 옆으로 밀어 보세요.", "Swipe sideways for more."))
-                .font(GT.body(13)).foregroundStyle(GT.onTableSecondary)
+                .font(GT.body(13)).foregroundStyle(GT.inkSecondary)
                 .fixedSize(horizontal: false, vertical: true)
             ScrollViewReader { proxy in
                 ScrollView(.horizontal) {
@@ -221,7 +243,7 @@ struct TableCourseEvidenceView: View {
 
     private func chartCell(_ cell: TableCourseChartCell, chart: TableCourseChart, isHeader: Bool) -> some View {
         let shape = RoundedRectangle(cornerRadius: 3)
-        let fill = isHeader ? GT.tableFeltDeep : cell.active ? GT.actionFill : cell.secondary ? GT.supportFill : GT.glass
+        let fill = isHeader ? GT.tableFeltDeep : cell.active ? GT.actionFill : cell.secondary ? GT.supportFill : GT.surface
         let ink = isHeader ? GT.onTable : cell.active ? GT.actionInk : cell.secondary ? GT.supportInk : GT.ink
         let action = cell.active ? chart.activeLabel : cell.secondary ? chart.secondaryLabel : chart.inactiveLabel
         return Text(cell.label)

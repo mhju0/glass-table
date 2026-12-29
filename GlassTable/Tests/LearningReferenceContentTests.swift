@@ -19,6 +19,21 @@ final class LearningReferenceContentTests: XCTestCase {
         XCTAssertNil(GlossaryCatalog.entry(for: "an unknown term"))
     }
 
+    /// Someone who reads English must never meet a term chip with Korean in it.
+    func testEnglishTermChipsHoldNoKorean() {
+        func hasHangul(_ text: String) -> Bool {
+            text.unicodeScalars.contains { (0xAC00...0xD7A3).contains($0.value) || (0x3131...0x318E).contains($0.value) }
+        }
+        for entry in GlossaryCatalog.entries {
+            for key in [entry.id, entry.name.korean] {
+                let chip = GlossaryChip.label(for: key, in: .english)
+                XCTAssertFalse(hasHangul(chip), "\(entry.id): \(chip)")
+            }
+        }
+        XCTAssertEqual(GlossaryChip.label(for: "키커", in: .english), "Kicker")
+        XCTAssertEqual(GlossaryChip.label(for: "키커", in: .korean), "키커 (Kicker)")
+    }
+
     func testSearchHandlesPartialNamesSpacingAndEmptyResults() {
         XCTAssertTrue(GlossaryCatalog.search("필요에").contains { $0.id == "required-equity" })
         XCTAssertTrue(GlossaryCatalog.search("potodds").contains { $0.id == "pot-odds" })

@@ -87,7 +87,7 @@ struct LessonAnswerVerdict<Detail: View>: View {
             Image(systemName: band.glyph).font(GT.title(18))
                 .foregroundStyle(band.ink).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
-                Text(correct ? language.text("맞아요", "That's right") : language.text("아쉬워요", "Not quite"))
+                Text(correct ? language.text("맞았어요", "That's right") : language.text("아쉬워요", "Not quite"))
                     .font(GT.title(18)).foregroundStyle(band.ink)
                     .accessibilityIdentifier("lesson-answer-verdict")
                 detail().foregroundStyle(GT.ink)
@@ -178,59 +178,59 @@ struct CompactLessonCue: View {
 func lessonCueSentence(_ concept: Concept, language: LearningLanguage) -> String {
     switch concept {
     case .showdown: return language.text(
-        "가장 높은 5장 조합을 만들고, 같으면 높은 카드부터 비교해 보세요.",
-        "Make each player's best five-card hand. If tied, compare the highest cards first.")
+        "각자 가장 좋은 5장을 만들고, 족보가 같으면 높은 카드부터 비교해 보세요.",
+        "Make each player's best five cards. If the hand types match, compare high cards.")
     case .potMath: return language.text(
         "시작 팟과 각 행동에서 들어온 칩을 한 번씩 더해 보세요.",
         "Start with the pot, then add each contribution once.")
     case .position: return language.text(
-        "버튼에서 시계 방향으로 좌석을 세고, 누가 먼저 행동하는지 확인하세요.",
+        "버튼에서 시계 방향으로 자리를 세고, 누가 먼저 행동하는지 확인하세요.",
         "Count seats clockwise from the dealer button, then check who acts first.")
     case .combos: return language.text(
-        "두 장 조합에서 이미 보인 카드가 들어간 조합을 빼세요.",
-        "Count two-card pairs, then remove pairs containing a visible card.")
+        "두 장 조합을 센 뒤, 보이는 카드가 들어간 조합은 빼세요.",
+        "Count two-card combos, then remove any that use a visible card.")
     case .potOdds: return language.text(
         "콜 금액을 콜 뒤 전체 팟으로 나눠 보세요.",
-        "Divide the call amount by the full pot after your call.")
+        "Divide your call by the pot after calling.")
     case .outs: return language.text(
-        "상대 패를 이기게 하는 카드만 세고, 이미 보인 카드는 빼세요.",
+        "내가 상대 패를 이기게 되는 카드만 세고, 이미 보인 카드는 빼세요.",
         "Count cards that beat the shown opponent hand, excluding visible cards.")
     case .equitySense: return language.text(
         "남은 카드에서 이기거나 비기는 경우가 얼마나 될지 가늠하세요.",
         "Estimate how often the remaining cards let you win or tie.")
     case .evCall: return language.text(
-        "이길 때 얻는 돈과 질 때 내는 돈을 각각 확률만큼 반영하세요.",
-        "Weight the money won and the call lost by their chances.")
+        "이길 때 얻는 칩과 질 때 잃는 칩에 각각 확률을 곱해 보세요.",
+        "Multiply the chips won and the call lost by their chances.")
     case .callFold: return language.text(
         "콜에 필요한 승률을 내 승률과 비교하세요.",
-        "Compare the win chance your call needs with your own win chance.")
+        "Compare the needed win rate with yours.")
     case .rangeNotation: return language.text(
         "같은 숫자, 같은 무늬, 다른 무늬를 먼저 구분해 보세요.",
         "First separate pairs, same-suit hands, and different-suit hands.")
     case .rfi: return language.text(
-        "내 자리의 표에서 손패 칸이 열기 범위에 있는지 보세요.",
-        "Find your hand on the chart for your seat and see whether it is in range.")
+        "내 자리 차트에서 내 패가 레인지 안인지 보세요.",
+        "Is your hand in range on your seat's chart?")
     case .rangeRead: return language.text(
-        "시작 손패에서 지금까지의 행동과 보드에 맞지 않는 조합을 빼세요.",
+        "가능한 시작 패에서 지금까지의 행동과 보드에 맞지 않는 조합을 빼세요.",
         "Start with possible hands, then remove ones that do not fit the action or board.")
     case .hitFrequency: return language.text(
-        "맞은 손패, 드로, 놓친 손패로 나눠 비중을 보세요.",
-        "Separate made hands, draws, and misses, then compare their shares.")
+        "완성된 패, 드로우, 빗나간 패의 비중을 보세요.",
+        "Compare made hands, draws and misses.")
     case .rangeAdvantage: return language.text(
-        "두 사람의 시작 손패가 이 보드에서 얼마나 강해지는지 비교하세요.",
+        "두 사람의 시작 패가 이 보드에서 얼마나 강해지는지 비교하세요.",
         "Compare how often each player's starting hands become strong on this board.")
     case .evLoss: return language.text(
-        "두 선택의 예상 가치를 비교하고, 더 좋은 선택과의 차이를 보세요.",
-        "Compare the two choices' expected value, then find the gap from the better one.")
+        "두 선택의 기댓값을 비교하고, 더 좋은 선택과의 차이를 보세요.",
+        "Compare both expected values, then see the gap from the better one.")
     case .actionRead: return language.text(
-        "이 크기로 벳할 법한 손패가 무엇인지 좁혀 보세요.",
-        "Narrow down which hands would likely choose this bet size.")
+        "이 크기로 벳할 법한 패가 무엇인지 좁혀 보세요.",
+        "Narrow down which hands bet this size.")
     case .defend: return language.text(
-        "내 자리와 상대가 처음 올린 자리를 확인하고 표에서 손패를 찾으세요.",
+        "내 자리와 상대가 처음 올린 자리를 확인하고 차트에서 내 패를 찾으세요.",
         "Check both seats, then find your hand on the defend chart.")
     case .mdf: return language.text(
-        "1 − 벳/(기존 팟 + 벳)으로 전체 방어 비율을 구하세요. 한 손패의 콜 여부는 따로 판단해요.",
-        "Use 1 − bet/(pot + bet) for the overall defend share. One hand's call is a separate decision.")
+        "1 − 벳/(기존 팟 + 벳)으로 전체 방어 비율을 구하세요. 한 패의 콜 여부는 따로 판단해요.",
+        "1 − bet/(pot + bet) is the overall defend share. Judge each hand separately.")
     }
 }
 
@@ -354,8 +354,8 @@ struct LessonChartPrimer: View {
             LessonPairedText(korean: ["위와 왼쪽: A부터 2까지", "대각선: 같은 숫자 두 장", "오른쪽 위: 같은 무늬", "왼쪽 아래: 다른 무늬"],
                             english: ["Top and left: A down to 2", "Diagonal: two matching ranks", "Above right: the same suit", "Below left: different suits"])
                 .font(GT.body(15)).foregroundStyle(GT.ink)
-            Text(language.text("한 칸은 두 장 패의 종류예요. 색은 이 연습 차트의 포함 또는 행동을 뜻하며 승률이 아니에요.",
-                               "Each cell is a two-card hand type. Color shows this practice chart’s inclusion or action, not winning chance."))
+            Text(language.text("한 칸은 시작 패 한 종류예요. 색은 이 연습 차트에서 그 패를 플레이할지, 어떻게 할지를 뜻해요. 승률은 아니에요.",
+                               "Each cell is one starting hand. Color shows whether and how this practice chart plays it, not your win chance."))
                 .font(GT.body(14)).foregroundStyle(GT.inkSecondary)
         }.padding(14).gtPanel().accessibilityIdentifier("lesson-chart-primer")
     }
@@ -377,10 +377,10 @@ struct DefendChartPrimer: View {
     var body: some View {
         DisclosureGroup(isExpanded: $expanded) {
             VStack(alignment: .leading, spacing: 10) {
-                Text(language.text("bb는 빅 블라인드 한 개만큼의 칩이에요. 3bb는 그 세 배예요.",
-                                   "bb is the chip amount of one big blind. 3bb is three times that amount."))
-                Text(language.text("콜은 상대가 낸 만큼 맞추기, 폴드는 이번 패 내려놓기예요. 다시 올리기는 이미 올린 상대보다 더 올리는 행동이며 3벳이라고도 해요.",
-                                   "Call matches the raise; fold leaves this hand. Raise again increases an existing raise, also called a 3-bet."))
+                Text(language.text("1bb는 빅 블라인드만큼의 칩이에요. 3bb는 그 세 배예요.",
+                                   "1bb is one big blind's worth of chips. 3bb is three times that."))
+                Text(language.text("올린 금액만큼 맞춰 내면 콜, 패를 내려놓으면 폴드예요. 상대가 올린 뒤에 다시 올리면 3벳이라고 해요.",
+                                   "Call: match the raise. Fold: give up your hand. Raising over a raise is called a 3-bet."))
                 LessonPairedText(
                     korean: ["내 두 장 숫자가 만나는 칸을 찾으세요.",
                              "대각선은 같은 숫자 두 장(페어)이에요.",
@@ -394,7 +394,7 @@ struct DefendChartPrimer: View {
             .font(GT.body(15)).foregroundStyle(GT.inkSecondary)
             .fixedSize(horizontal: false, vertical: true).padding(.top, 8)
         } label: {
-            Text(language.text("차트로 맞서기", "Using the chart against a raise"))
+            Text(language.text("차트로 레이즈에 대응하기", "Using the chart against a raise"))
                 .font(GT.semibold(15)).frame(minHeight: 44)
         }
         .foregroundStyle(GT.ink).padding(.horizontal, 14).gtPanel()
@@ -468,7 +468,7 @@ struct LessonHandNotation: View {
                 CardRow(cards: cards)
                 let pair = cards[0].rank == cards[1].rank
                 let suited = cards[0].suit == cards[1].suit
-                Text(pair ? language.text("같은 숫자 두 장: 페어예요.", "Two matching ranks make a pair.")
+                Text(pair ? language.text("같은 숫자 두 장이면 페어예요.", "Two matching ranks make a pair.")
                           : suited ? language.text("두 장의 무늬가 같아요.", "The two cards share a suit.")
                                    : language.text("두 장의 무늬가 달라요.", "The suits are different."))
                     .font(GT.title(18)).foregroundStyle(GT.ink)

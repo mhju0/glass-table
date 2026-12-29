@@ -80,20 +80,92 @@ final class MilestoneTests: XCTestCase {
         XCTAssertEqual(milestone.detail(in: .english), "Passed a mixed check of 2 skills.")
     }
 
-    func testRatingAsksOncePerVersionOnlyAfterAMilestoneAndNeverInUITests() throws {
+    func testAFinishedUnitNamesItsPlaceOnThePathAndItsLessons() {
+        for (index, unit) in LearnPathUnit.path.enumerated() {
+            let milestone = LearningMilestone.unitFinished(unit)
+            XCTAssertEqual(milestone.kind(in: .english), "Unit \(index + 1) finished")
+            XCTAssertEqual(milestone.kind(in: .korean), "\(index + 1)단원 완료")
+            XCTAssertEqual(milestone.title(in: .korean), unit.title(in: .korean))
+            XCTAssertEqual(milestone.detail(in: .english), "\(unit.lessons.count) lessons done")
+        }
+        XCTAssertNil(LearnPathUnit.table(.milestone).pathNumber)
+    }
+
+    func testEveryUnitOfThePathHasItsOwnCardFromAceToAce() {
+        let cards = (1...LearnPathUnit.path.count).map(MilestoneCardView.card(forUnit:))
+        XCTAssertEqual(Set(cards.map(\.description)).count, cards.count)
+        XCTAssertEqual(cards.map(\.rank), [14] + Array(2...14))
+    }
+
+    @MainActor
+    func testRatingIsAskedOncePerVersionOnlyAfterAMilestoneAndNeverInUITests() throws {
         let defaults = try XCTUnwrap(UserDefaults(suiteName: "MilestoneTests-\(UUID())"))
-        let milestone: [LearningMilestone] = [.trackFinished(.basics)]
-        XCTAssertFalse(RatingPrompt.shouldRequest(milestones: [], version: "1.0",
-                                                  defaults: defaults, environment: [:]))
-        XCTAssertFalse(RatingPrompt.shouldRequest(milestones: milestone, version: "1.0",
-            defaults: defaults, environment: ["GT_TEST_STORE_ID": UUID().uuidString]))
-        XCTAssertTrue(RatingPrompt.shouldRequest(milestones: milestone, version: "1.0",
-                                                 defaults: defaults, environment: [:]))
-        RatingPrompt.markRequested(version: "1.0", defaults: defaults)
-        XCTAssertFalse(RatingPrompt.shouldRequest(milestones: milestone, version: "1.0",
-                                                  defaults: defaults, environment: [:]))
-        XCTAssertTrue(RatingPrompt.shouldRequest(milestones: milestone, version: "1.1",
-                                                 defaults: defaults, environment: [:]))
+        func moment(_ version: String, environment: [String: String] = [:]) -> RatingMoment {
+            RatingMoment(version: version, defaults: defaults, environment: environment)
+        }
+        let underTest = moment("1.0", environment: ["GT_TEST_STORE_ID": UUID().uuidString])
+        underTest.reached()
+        XCTAssertFalse(underTest.isDue)
+
+        let first = moment("1.0")
+        XCTAssertFalse(first.take(), "a launch never asks")
+        first.reached()
+        XCTAssertTrue(first.isDue)
+        XCTAssertTrue(first.take())
+        XCTAssertFalse(first.take())
+        first.reached()
+        XCTAssertFalse(first.isDue, "this version already asked")
+
+        let next = moment("1.1")
+        next.reached()
+        XCTAssertTrue(next.isDue)
+    }
+
+    @MainActor
+    func testRatingBecomesDueWithTheSecondQuickGamePlayedToItsEnd() throws {
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: "MilestoneTests-\(UUID())"))
+        let moment = RatingMoment(version: "1.0", defaults: defaults, environment: [:])
+        let first = try quickGame("completed"), second = try quickGame("completed")
+        let lost = try quickGame("learnerBusted"), left = try quickGame("endedEarly")
+
+        moment.finished(quickGames: [first], newerThan: nil)
+        XCTAssertFalse(moment.isDue, "one game may be a trial")
+        moment.finished(quickGames: [first, lost], newerThan: first.id)
+        moment.finished(quickGames: [first, left], newerThan: first.id)
+        XCTAssertFalse(moment.isDue)
+        moment.finished(quickGames: [first, second], newerThan: second.id)
+        XCTAssertFalse(moment.isDue, "nothing ended in this visit")
+        moment.finished(quickGames: [first, second], newerThan: first.id)
+        XCTAssertTrue(moment.isDue)
+    }
+
+    private func quickGame(_ endReason: String) throws -> QuickPlaySession {
+        let table = PracticeTableState(seed: 7, styles: [.tag], startingStack: 200, handLimit: 10)
+        let data = try JSONEncoder().encode(QuickPlaySession(table: table))
+        var object = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        object["endReason"] = endReason
+        return try JSONDecoder().decode(QuickPlaySession.self, from: JSONSerialization.data(withJSONObject: object))
+    }
+
+    @MainActor
+    func testSharedPicturesAreDrawnInBothLanguages() throws {
+        let day = try XCTUnwrap(DayKey(raw: "2026-12-28"))
+        for language in LearningLanguage.allCases {
+            let path = LearnPathUnit.path.map { $0 == .unitA }
+            let unit = try XCTUnwrap(SharePicture.render(MilestoneCardView(
+                milestone: .unitFinished(.unitA), date: start, path: path, language: language)))
+            let hand = try XCTUnwrap(SharePicture.render(DailyHandCardView(
+                spot: DailyHand.spot(for: day), dateText: "Dec 28", language: language)))
+            for picture in [unit, hand] {
+                XCTAssertEqual(picture.size.width, 360, accuracy: 0.5)
+                XCTAssertLessThan(picture.size.height, 480)
+            }
+        }
+    }
+
+    func testStoreLinksCarryNoTrackingAndNoCountry() {
+        XCTAssertEqual(StoreLink.app.absoluteString, "https://apps.apple.com/app/id6818035006")
+        XCTAssertEqual(StoreLink.review.query, "action=write-review")
     }
 
     func testReminderRepeatsDailyAtTheChosenTimeInEitherLanguage() throws {

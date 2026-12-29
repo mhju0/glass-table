@@ -34,7 +34,8 @@ final class PlayListTests: XCTestCase {
             "GT_DEMO_TAB": "play", "GT_DEMO_PRACTICE": "1", "GT_DEMO_FREE_PHASE": "rest"])
         XCTAssertTrue(app.staticTexts["free-rest-title"].waitForExistence(timeout: 20))
         XCTAssertEqual(app.staticTexts["free-rest-title"].label, "여기서 쉬어 가도 좋아요")
-        XCTAssertTrue(app.staticTexts["free-rest-summary"].label.hasPrefix("이 테이블에서 핸드 20개"))
+        let summary = app.buttons["free-rest-summary"]
+        XCTAssertTrue(summary.label.hasPrefix("이 테이블에서 핸드 20개"), summary.label)
         XCTAssertTrue(app.buttons["free-rest-continue"].exists)
         XCTAssertFalse(app.buttons["free-next-hand"].exists, "The rest card stands in for Next hand")
         // The panel is sized to this card, so neither action needs a scroll.
@@ -49,6 +50,44 @@ final class PlayListTests: XCTestCase {
                        "The rest card must not cover more of the table than the result it follows")
         app.buttons["free-rest-stop"].tap()
         XCTAssertTrue(app.buttons["play-continue"].waitForExistence(timeout: 10) || app.buttons["play-quick"].exists)
+    }
+
+    /// The hands the rest card counts are one tap away, and closing them returns to the card.
+    func testKORestCardOpensTheHandsWorthAnotherLook() { restHands("ko", ax: false) }
+    func testENRestCardOpensTheHandsWorthAnotherLook() { restHands("en", ax: false) }
+    func testKOAX5RestCardOpensTheHandsWorthAnotherLook() { restHands("ko", ax: true) }
+
+    private func restHands(_ language: String, ax: Bool) {
+        let ko = language == "ko"
+        let app = launch(language, ax: ax, ["GT_TEST_STORE_ID": UUID().uuidString, "GT_TEST_FIRST_LESSON": "0",
+            "GT_DEMO_TAB": "play", "GT_DEMO_PRACTICE": "1", "GT_DEMO_FREE_PHASE": "rest"])
+        let summary = app.buttons["free-rest-summary"]
+        XCTAssertTrue(summary.waitForExistence(timeout: 20))
+        XCTAssertTrue(summary.label.contains(ko ? "돌아볼 만한 핸드 3개 보기" : "See 3 hands worth another look"), summary.label)
+        let body = app.scrollViews["free-rest-body"]
+        for _ in 0..<8 where !summary.isHittable { body.swipeUp() }
+        summary.tap()
+        let list = app.scrollViews["quick-game-scroll"]
+        XCTAssertTrue(list.waitForExistence(timeout: 5))
+        let hands = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'archive-hand-'"))
+        XCTAssertEqual(hands.count, 3)
+        let first = hands.element(boundBy: 0)
+        for _ in 0..<8 where !first.isHittable { list.swipeUp() }
+        XCTAssertGreaterThanOrEqual(first.frame.height, 44)
+        attach(app, "\(language)-\(ax ? "ax5" : "large")-rest-hands")
+        first.tap()
+        // The review opens on the choice that put the hand on the list.
+        let verdict = app.staticTexts["free-review-verdict"]
+        XCTAssertTrue(verdict.waitForExistence(timeout: 5))
+        XCTAssertEqual(verdict.label, ko ? "초보자 차트는 다른 선택을 권해요."
+                                         : "Risky: the chart suggests another choice.")
+        XCTAssertFalse(app.buttons["free-review-next-hand"].exists, "A past hand deals nothing")
+        attach(app, "\(language)-\(ax ? "ax5" : "large")-rest-hand-review")
+        app.buttons["free-progress-close"].tap()
+        XCTAssertTrue(first.waitForExistence(timeout: 5))
+        app.buttons["quick-game-close"].tap()
+        XCTAssertTrue(app.buttons["free-rest-continue"].waitForExistence(timeout: 5))
+        XCTAssertTrue(summary.exists, "Closing the list returns to the rest card")
     }
 
     func testAX5RestCardReachesBothActions() {
@@ -180,8 +219,8 @@ final class PlayListTests: XCTestCase {
         // Six hands are played first; a hand that settles before the learner acts is skipped too.
         let hand = handNumber(row.label, ko: ko)
         XCTAssertGreaterThanOrEqual(hand, 7, row.label)
-        XCTAssertTrue(row.label.hasPrefix(ko ? "빠른 게임 · 4명, 핸드 \(hand)/10. 여기서는 채점하지 않아요."
-                                              : "Quick game · 4 players, Hand \(hand) of 10. No grading here."), row.label)
+        XCTAssertTrue(row.label.hasPrefix(ko ? "빠른 게임 · 4명, 10핸드 중 \(hand)번째예요."
+                                              : "Quick game · 4 players, Hand \(hand) of 10."), row.label)
         XCTAssertTrue(row.label.contains(ko ? "내 카드 " : "Your cards: "), "A dealt hand names its cards: \(row.label)")
         let action = app.buttons["play-continue-action"]
         XCTAssertTrue(action.exists)
@@ -305,8 +344,8 @@ final class PlayListTests: XCTestCase {
         app.launch()
         let row = app.buttons["play-continue"]
         XCTAssertTrue(row.waitForExistence(timeout: 15))
-        XCTAssertEqual(row.label, ko ? "긴 테이블 · 4명, 1번째 핸드. 여기서는 채점하지 않아요."
-                                     : "Long table · 4 players, Hand 1. No grading here.")
+        XCTAssertEqual(row.label, ko ? "긴 테이블 · 4명, 지금 1번째 핸드예요."
+                                     : "Long table · 4 players, You're on hand 1.")
         XCTAssertFalse(app.buttons["play-quick-history"].exists, "A long table saves no games to review")
         attach(app, "\(language)-large-play-long-between-hands")
     }
@@ -315,9 +354,8 @@ final class PlayListTests: XCTestCase {
 
     /// The hand number the Continue row names, or 0.
     private func handNumber(_ label: String, ko: Bool) -> Int {
-        let pattern = ko ? "핸드 ([0-9]+)/10" : "Hand ([0-9]+) of 10"
-        guard let match = label.range(of: pattern, options: .regularExpression) else { return 0 }
-        return Int(label[match].filter(\.isNumber).dropLast(2)) ?? 0
+        let pattern = ko ? "(?<=10핸드 중 )[0-9]+" : "(?<=Hand )[0-9]+(?= of 10)"
+        return label.range(of: pattern, options: .regularExpression).flatMap { Int(label[$0]) } ?? 0
     }
 
     private func launch(_ language: String, ax: Bool, _ environment: [String: String]) -> XCUIApplication {

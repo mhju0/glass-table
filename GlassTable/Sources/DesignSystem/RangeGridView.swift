@@ -112,7 +112,7 @@ struct RangeGridView: View {
             } else {
                 state = truth ? language.text("포함", "included") : language.text("제외", "excluded")
             }
-            let selected = highlight == hand ? language.text(", 선택한 핸드", ", selected hand") : ""
+            let selected = highlight == hand ? language.text(", 선택한 패", ", selected hand") : ""
             return "\(hand.description) \(state)\(selected)"
         }
         let rank = String(RangeGrid.classAt(row: row, col: row).description.prefix(1))
@@ -125,9 +125,9 @@ struct RangeGridView: View {
             let missed = range.subtracting(outline).comboCount
             let over = outline.subtracting(range).comboCount
             return language.text("레인지 비교 표. 정답은 전체 조합의 \(pct)%. "
-                                 + "놓친 콤보 \(missed)개, 넣지 않았어야 할 콤보 \(over)개.",
-                                 "Range comparison. The answer is \(pct)% of all hands. "
-                                 + "\(missed) missed combinations and \(over) extra combinations.")
+                                 + "놓친 콤보 \(missed)개, 더 넣은 콤보 \(over)개.",
+                                 "Range comparison. Answer: \(pct)% of all hands. "
+                                 + "\(missed) combos missed, \(over) extra.")
         }
         guard let highlight else { return language.text("레인지 표, 전체 조합의 \(pct)%", "Range chart, \(pct)% of all hands") }
         let inside = range.weight(highlight) > 0
@@ -150,12 +150,12 @@ struct RangeDifferenceList: View {
         let missed = hands(truth.subtracting(guess))
         let extra = hands(guess.subtracting(truth))
         VStack(alignment: .leading, spacing: 6) {
-                row(language.text("일치한 핸드", "Matched hands"), shared)
+                row(language.text("맞은 패", "Matched"), shared)
                 if !missed.isEmpty {
-                    row(language.text("놓친 핸드", "Missed"), missed)
+                    row(language.text("놓친 패", "Missed"), missed)
                 }
                 if !extra.isEmpty {
-                    row(language.text("넘친 핸드", "Extra"), extra)
+                    row(language.text("더 고른 패", "Extra"), extra)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

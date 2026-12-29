@@ -77,6 +77,16 @@ struct TableFeltSurface: View {
     }
 }
 
+extension View {
+    /// The panel under a lesson's cards: the learner's felt across the page, with room
+    /// for its rail. Text and charts stay on paper (D86).
+    func gtFeltPanel() -> some View {
+        padding(GT.Space.card)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background { TableFeltSurface() }
+    }
+}
+
 /// Where a shared card has still to come.
 struct EmptyCardPlace: View {
     let size: CGFloat

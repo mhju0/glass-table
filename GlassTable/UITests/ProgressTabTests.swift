@@ -68,7 +68,7 @@ final class ProgressTabTests: XCTestCase {
             XCTAssertTrue(due.label.contains(code == "ko" ? "다시 볼 때예요" : "Ready for a refresh"), due.label)
             assertNoZeroOrStreak(in: app, code)
             capture(app, "progress-today-\(code)")
-            let journal = app.staticTexts[code == "ko" ? "결정 500개까지 88개" : "500 decisions: 88 to go"]
+            let journal = app.staticTexts[code == "ko" ? "결정 500개까지 88개 남음" : "500 decisions: 88 to go"]
             reveal(journal, in: app)
             capture(app, "progress-today-journal-\(code)")
             app.terminate()
@@ -117,7 +117,7 @@ final class ProgressTabTests: XCTestCase {
             XCTAssertTrue(app.staticTexts[code == "ko" ? "모두 복습했어요" : "All caught up"].exists)
             XCTAssertTrue(element("progress-decisions", in: app).label.hasPrefix("1 "))
             XCTAssertEqual(element("progress-strong", in: app).label,
-                           code == "ko" ? "첫 능숙 단계가 다음이에요" : "Your first Strong skill is next")
+                           code == "ko" ? "아직 능숙 단계인 기술은 없어요" : "No skill is at Strong yet")
             assertNoZeroOrStreak(in: app, code)
             capture(app, "progress-caught-up-\(code)")
             app.buttons["records-continue"].tap()

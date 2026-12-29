@@ -35,9 +35,9 @@ final class UnitAFlowTests: XCTestCase {
         XCTAssertTrue(ownershipCard("Qh", app).isSelected, "Keep the original right card")
         pick(["4c"], app)
         tap("submit", app)
-        XCTAssertEqual(element("feedback", app).label, "Right!")
+        XCTAssertEqual(element("feedback", app).label, "That's right")
         reopen(app)
-        XCTAssertEqual(element("feedback", app).label, "Right!")
+        XCTAssertEqual(element("feedback", app).label, "That's right")
         XCTAssertTrue(button("next", app).isEnabled)
         tap("next", app)
         for correct in [1, 1] { answer(correct, in: app) }
@@ -46,7 +46,7 @@ final class UnitAFlowTests: XCTestCase {
         tap("next", app)
 
         let phase = element("phase", app)
-        let retry = NSPredicate(format: "label == %@", "Try the missed question again")
+        let retry = NSPredicate(format: "label == %@", "Retry missed questions")
         XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: retry, object: phase)],
                                       timeout: 6), .completed,
                        "Next should open the missed question; phase is \(phase.label)")
@@ -125,7 +125,7 @@ final class UnitAFlowTests: XCTestCase {
         tap("submit", fold)
         tap("next", fold)
         for index in [0, 1, 0] { answer(index, in: fold) }
-        XCTAssertEqual(element("title", fold).label, "Checkpoint results")
+        XCTAssertEqual(element("title", fold).label, "Review results")
         XCTAssertEqual(element("first-score", fold).label, "4 of 4 correct")
         tap("next", fold)
         XCTAssertEqual(element("title", fold).label, "Unit complete")

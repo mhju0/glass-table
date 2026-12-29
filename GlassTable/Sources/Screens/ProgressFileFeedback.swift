@@ -57,7 +57,7 @@ struct ProgressFileFailure: Identifiable {
         englishMessage: "The backup could not be saved. Check storage space and the destination, then retry.")
     static let reset = Self(
         message: "기존 기록을 보관하거나 새 기록을 저장하지 못해 초기화하지 않았어요. 저장 공간을 확인한 뒤 다시 시도해 주세요.",
-        englishMessage: "Progress was not reset because the old record could not be preserved or the new record could not be saved. Check storage space and retry.")
+        englishMessage: "Nothing was reset: the old record couldn't be kept or the new one saved. Check storage space and retry.")
 
     static func isCancellation(_ error: Error) -> Bool {
         let cocoa = error as NSError
@@ -85,7 +85,7 @@ struct ProgressFileFailure: Identifiable {
                         englishMessage: "The backup exceeds \(maximumBytes / 1_048_576) MB. Your current progress has not changed.")
         case nil:
             return Self(message: "백업을 저장하지 못해 기록을 바꾸지 않았어요. 저장 공간을 확인한 뒤 다시 시도해 주세요.",
-                        englishMessage: "The backup could not be saved, so progress was not replaced. Check storage space and try again.")
+                        englishMessage: "The backup didn't save, so nothing was replaced. Check storage and try again.")
         }
     }
 }

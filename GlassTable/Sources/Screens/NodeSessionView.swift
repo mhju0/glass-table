@@ -1,6 +1,5 @@
 // Copyright (c) 2026 Michael Ju (github.com/mhju0)
 import SwiftUI
-import StoreKit
 import GlassTableEngine
 import GlassTableDrills
 
@@ -61,7 +60,7 @@ struct NodeSessionView: View {
     @Environment(\.learningLanguage) private var language
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.requestReview) private var requestReview
+    @Environment(RatingMoment.self) private var ratingMoment: RatingMoment?
     @Environment(\.dynamicTypeSize) private var typeSize
     let node: CurriculumNode
     /// Leaves this lesson for another one, for the easier-lesson suggestion.
@@ -209,8 +208,8 @@ struct NodeSessionView: View {
         VStack(alignment: .leading, spacing: 16) {
             Text(language.text("진행 중인 레슨이 있어요", "You have a lesson in progress"))
                 .font(GT.title(22)).foregroundStyle(GT.onFelt)
-            Text(language.text("지금까지 푼 답은 저장돼요. 이 레슨을 시작하면 이전 레슨의 남은 문제는 다시 시작해요.",
-                               "Your answers are saved. Starting this lesson restarts the unfinished part of the other lesson."))
+            Text(language.text("지금까지 푼 답은 저장돼요. 이 레슨을 시작하면 이전 레슨의 남은 문제는 처음부터 다시 풀어요.",
+                               "Your answers are saved. Starting this one restarts the other lesson's unfinished part."))
                 .font(GT.body(14)).foregroundStyle(GT.onFeltSecondary)
             PrimaryCTAButton(title: language.text("이 레슨 시작", "Start this lesson")) {
                 guard model.abandonNodeSession(expectedEpoch: sessionEpoch ?? model.epoch) else { return }
@@ -536,7 +535,7 @@ struct NodeSessionView: View {
                    let challenge = Curriculum.skipAheadChallenge(after: node, in: model.state) {
                     VStack(alignment: .leading, spacing: 10) {
                         Text(language.text("세 레슨을 연달아 깔끔하게 풀었어요. 이 트랙이 쉽다면 섞어 풀기 한 번으로 건너뛸 수 있어요.",
-                                           "Three clean lessons in a row. If this track feels easy, one mixed round lets you skip the rest of it."))
+                                           "Three clean lessons in a row. If this track is easy, one mixed round skips the rest."))
                             .font(GT.body(15)).foregroundStyle(GT.onFelt)
                             .fixedSize(horizontal: false, vertical: true)
                         SecondaryCTAButton(title: language.text("짧은 도전으로 건너뛰기",
@@ -712,7 +711,7 @@ struct NodeSessionView: View {
                                   "You got \(right) of \(itemCount) right.")
         if passed { return score }
         let required = PassMark.required(questions: itemCount)
-        let need = language.text(" 통과하려면 \(required)문제가 필요해요.", " You need \(required) to pass.")
+        let need = language.text(" 통과하려면 \(required)문제를 맞혀야 해요.", " You need \(required) to pass.")
         let earlier = passedBefore
             ? language.text(" 앞서 통과한 기록은 그대로예요.", " Your earlier pass still stands.") : ""
         return score + need + earlier
@@ -736,11 +735,7 @@ struct NodeSessionView: View {
     }
 
     private func finishSummary() {
-        let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
-        if RatingPrompt.shouldRequest(milestones: milestones, version: version) {
-            RatingPrompt.markRequested(version: version)
-            requestReview()
-        }
+        if !milestones.isEmpty { ratingMoment?.reached() }
         if let savedSession {
             _ = model.dismissFinishedNodeSession(sessionID: savedSession.id,
                 expectedEpoch: sessionEpoch ?? model.epoch)
@@ -1022,7 +1017,7 @@ struct FreePlayView: View {
                             })
         case .together:
             ConceptDrillView(concept: concept, seed: seed, index: 1,
-                progressText: language.text("함께 연습", "Try together"),
+                progressText: language.text("함께 풀기", "Try together"),
                 restoredAnswer: activeRound?.guidedAnswer,
                 initialDraft: activeRound?.guidedDraft?.input,
                 showsContextualHint: true,
@@ -1105,7 +1100,7 @@ struct FreePlayView: View {
                     }
                     seed = model.state.activeRound?.seed ?? seed
                 }
-                SecondaryCTAButton(title: language.text("다른 개념 고르기", "Choose another skill")) {
+                SecondaryCTAButton(title: language.text("다른 기술 고르기", "Choose another skill")) {
                     guard model.dismissFinishedRound(roundID: round.id,
                         expectedEpoch: sessionEpoch ?? model.epoch) else { return }
                     concept = nil
@@ -1411,8 +1406,8 @@ struct ReviewSessionView: View {
                      : language.text("복습을 마쳤어요", "Review complete"))
                     .font(GT.title(24)).foregroundStyle(GT.onFelt)
                 Text(queue.isEmpty
-                     ? language.text("지금 복습할 개념이 없어요.", "No skills are due right now.")
-                     : language.text("복습한 기술 \(queue.count)개예요.",
+                     ? language.text("지금 복습할 기술이 없어요.", "No skills are due right now.")
+                     : language.text("기술 \(queue.count)개를 복습했어요.",
                                      "\(queue.count) \(queue.count == 1 ? "skill" : "skills") reviewed."))
                     .font(GT.body(15)).foregroundStyle(GT.onFeltSecondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -1427,7 +1422,7 @@ struct ReviewSessionView: View {
                     .background(GT.glass, in: RoundedRectangle(cornerRadius: GT.Radius.panel, style: .continuous))
                     .accessibilityIdentifier("review-results")
                 }
-                PrimaryCTAButton(title: language.text("학습으로 돌아가기", "Back to Learn")) {
+                PrimaryCTAButton(title: language.text("배우기로 돌아가기", "Back to Learn")) {
                     if let savedSession, savedSession.phase == .finished {
                         guard model.dismissFinishedReviewSession(sessionID: savedSession.id,
                             expectedEpoch: sessionEpoch ?? model.epoch) else { return }

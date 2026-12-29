@@ -299,11 +299,11 @@ struct GuidedHandView: View {
         if hand.confirmingFold {
             return [(nil, language.text(
                 "포기(폴드)하면 이번 판이 바로 끝나고 \(KO.subject(name)) 팟 \(pot)칩을 가져가요. 이미 낸 칩은 돌아오지 않아요.",
-                "Giving up (folding) ends the hand now and \(name) takes the pot of \(pot). The chips you already put in do not come back.")),
+                "Fold (give up) and \(name) wins the pot of \(pot) right away. Your chips don't come back.")),
                     (nil, hand.stage == .preflop
                         ? language.text("A-K는 가장 좋은 시작 패 중 하나이고, 계속하는 데 1칩이면 돼요.",
                                         "A-K is one of the best starting hands, and staying in costs only 1 chip.")
-                        : language.text("에이스 원 페어를 들고 있고, 계속하는 데 \(hand.owed)칩이면 돼요.",
+                        : language.text("에이스 페어를 들고 있고, 계속하는 데 \(hand.owed)칩이면 돼요.",
                                         "You hold a pair of aces, and staying in costs \(hand.owed) chips."))]
         }
         switch hand.stage {
@@ -313,12 +313,12 @@ struct GuidedHandView: View {
                     (nil, language.text("\(name)도 두 장을 받았지만 뒤집혀 있어요. 둘 다 칩 20개로 시작해요.",
                                         "\(name) has two cards as well, face down. You each start with 20 chips.")),
                     (nil, language.text("D는 딜러 표시예요. 누가 먼저 행동할지 정해요.",
-                                        "The D marks the dealer. It decides who acts first."))]
+                                        "D marks the dealer. It sets who acts first."))]
         case .blinds:
             return [(look, language.text("자리 옆의 칩 1개와 2개, 그리고 가운데 팟이에요.",
-                                         "The 1 and the 2 beside the seats, and the pot in the middle.")),
+                                         "The 1 and 2 by the seats, and the pot.")),
                     (nil, language.text("카드를 보기 전에 두 사람이 꼭 내야 하는 칩이 블라인드예요. 나는 1칩, \(KO.topic(name)) 2칩을 냈어요.",
-                                        "Before any cards are played, both players must put chips in. These are the blinds. You paid 1, \(name) paid 2.")),
+                                        "Before seeing cards, both must put in chips: the blinds. You put in 1, \(name) put in 2.")),
                     (nil, language.text("그래서 팟은 3칩이에요. 이기는 사람이 팟을 가져가요.",
                                         "So the pot is 3 chips. Whoever wins the hand takes the pot."))]
         case .preflop:
@@ -331,16 +331,16 @@ struct GuidedHandView: View {
         case .flop:
             return [(now, language.text("공용 카드 세 장(플랍)이 나왔어요. \(KO.topic(name)) 체크했어요. 팟은 \(pot)칩.",
                                         "Three shared cards came out: the flop. \(name) checked. The pot is \(pot).")),
-                    (look, language.text("공용 카드의 A와 내 A. 에이스 원 페어가 됐어요.",
-                                         "The A on the table and your A. You have a pair of aces.")),
-                    (think, language.text("받을 벳이 없어서 그냥 넘길(체크) 수 있어요. 좋은 패라면 먼저 걸어(벳) 팟을 키울 수도 있어요.",
+                    (look, language.text("공용 카드의 A와 내 A. 에이스 페어가 됐어요.",
+                                         "The table's A and your A make a pair of aces.")),
+                    (think, language.text("아직 벳이 없어서 그냥 넘길(체크) 수 있어요. 좋은 패라면 먼저 걸어(벳) 팟을 키울 수도 있어요.",
                                           "Nothing to match, so you can pass (check) for free. Or bet first to grow the pot."))]
         case .turn:
             return [(now, language.text("네 번째 카드(턴)가 나왔고 \(KO.subject(name)) 2칩을 걸었어요. 팟은 \(pot)칩.",
                                         "The fourth card came: the turn. \(name) bet 2. The pot is \(pot).")),
                     (look, language.text("‘콜하려면 2칩’과 팟. 2칩을 내면 팟 \(pot)칩을 두고 계속해요.",
                                          "“To call: 2 chips” and the pot. Two chips keep you in for a pot of \(pot).")),
-                    (think, language.text("에이스 원 페어는 여전히 좋은 패예요. 같은 금액을 내고(콜) 계속할 만해요.",
+                    (think, language.text("에이스 페어는 여전히 좋은 패예요. 같은 금액을 내고(콜) 계속할 만해요.",
                                           "A pair of aces is still a good hand. Matching the bet (a call) is reasonable."))]
         case .river:
             return [(now, language.text("마지막 카드(리버)가 나왔어요. \(KO.topic(name)) 체크했어요. 팟은 \(pot)칩.",
@@ -348,14 +348,14 @@ struct GuidedHandView: View {
                     (look, language.text("공용 카드 다섯 장. 내 두 장과 합쳐 가장 좋은 다섯 장을 만들어요.",
                                          "All five shared cards. With your two, you make your best five.")),
                     (think, language.text("체크하면 칩을 더 내지 않고 카드를 공개해요. 벳을 해도 돼요.",
-                                          "A check shows the cards with no more chips. You may also bet."))]
+                                          "Check to show the cards for free. You can also bet."))]
         case .showdown:
             let result = gradeShowdown(answer: 0, spot: hand.showdown, language: language)
             return [(look, language.text("\(name)의 카드가 공개됐어요. 각자 가장 좋은 다섯 장을 비교해요.",
-                                         "\(name)’s cards are face up. Each player’s best five cards are compared.")),
+                                         "\(name)'s cards are face up. Each player's best five cards are compared.")),
                     (nil, language.text("내 패: \(result.heroName) · \(name): \(result.villainName)",
                                         "You: \(result.heroName) · \(name): \(result.villainName)")),
-                    (nil, language.text("더 높은 쌍이 이겨요. 내가 팟 \(pot)칩을 가져가요.",
+                    (nil, language.text("더 높은 페어가 이겨요. 내가 팟 \(pot)칩을 가져가요.",
                                         "The higher pair wins. You take the pot of \(pot)."))]
         case .summary:
             var lines: [(String?, String)] = []
@@ -378,7 +378,7 @@ struct GuidedHandView: View {
 
     private func streetName(_ stage: GuidedHandState.Stage) -> String {
         switch stage {
-        case .preflop: language.text("플랍 전", "Pre-flop")
+        case .preflop: language.text("플랍 전", "Before the flop")
         case .flop: language.text("플랍", "Flop")
         case .turn: language.text("턴", "Turn")
         default: language.text("리버", "River")
@@ -390,7 +390,7 @@ struct GuidedHandView: View {
         case .fold: language.text("포기했어요 (폴드)", "You gave up (fold)")
         case .call: language.text("같은 금액을 냈어요 (콜)", "You matched the bet (call)")
         case .check: language.text("칩 없이 넘겼어요 (체크)", "You passed for free (check)")
-        case .raise: bet ? language.text("먼저 걸었어요 (벳)", "You bet first (bet)")
+        case .raise: bet ? language.text("먼저 걸었어요 (벳)", "You opened the betting (bet)")
                          : language.text("더 올렸어요 (레이즈)", "You increased the bet (raise)")
         }
     }
@@ -463,7 +463,7 @@ struct GuidedHandView: View {
                                minHeight: 87) { act(move) }
                     .overlay(alignment: .top) {
                         if move == hand.coachPick {
-                            Text(language.text("코치 추천", "Coach’s pick"))
+                            Text(language.text("코치 추천", "Coach's pick"))
                                 .font(GT.semibold(12)).foregroundStyle(GT.onTable)
                                 .padding(.horizontal, 8).padding(.vertical, 2)
                                 .background(GT.tableFelt, in: Capsule())
@@ -472,7 +472,7 @@ struct GuidedHandView: View {
                                 .accessibilityHidden(true)
                         }
                     }
-                    .accessibilityHint(move == hand.coachPick ? language.text("코치 추천", "Coach’s pick") : "")
+                    .accessibilityHint(move == hand.coachPick ? language.text("코치 추천", "Coach's pick") : "")
                     .accessibilityIdentifier("guided-hand-\(move.rawValue)")
             }
         }
@@ -486,7 +486,7 @@ struct GuidedHandView: View {
         case .check: (language.text("넘기기", "Pass"), language.text("체크", "Check"), .passive)
         case .raise: hand.owed == 0
             ? (language.text("먼저 걸기", "Bet first"), language.text("벳 \(hand.raiseTo)", "Bet \(hand.raiseTo)"), .aggressive)
-            : (language.text("더 올리기", "Increase"), language.text("\(hand.raiseTo)까지 레이즈", "Raise to \(hand.raiseTo)"), .aggressive)
+            : (language.text("더 올리기", "Bet more"), language.text("\(hand.raiseTo)까지 레이즈", "Raise to \(hand.raiseTo)"), .aggressive)
         }
     }
 

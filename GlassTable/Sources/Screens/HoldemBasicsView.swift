@@ -199,7 +199,7 @@ struct HoldemBasicsView: View {
         VStack(alignment: .leading, spacing: GT.Space.section) {
             intro(language.text("족보 순서, 강한 패부터", "Hand ranks, strongest first"),
                   language.text("위에 있을수록 강해요. 무늬에는 우열이 없어요.",
-                                "Higher on the list is stronger. Suits never rank."))
+                                "Higher is stronger. All suits are equal."))
             VStack(spacing: 0) {
                 ForEach(Array(HoldemBasics.ladder.enumerated()), id: \.element.id) { index, rank in
                     ladderRow(rank, position: index + 1)
@@ -210,7 +210,7 @@ struct HoldemBasicsView: View {
             }
             .padding(.horizontal, GT.Space.card).gtCard(radius: GT.Radius.panel)
             Text(language.text("오른쪽 숫자는 7장으로 그 족보가 가장 좋은 패가 되는 빈도예요. 이길 확률은 아니에요.",
-                               "The number on the right is how often that hand is your best out of seven cards. It is not your chance to win."))
+                               "On the right: how often each hand is your best of seven, not your win chance."))
                 .font(GT.body(14)).foregroundStyle(GT.onFeltSecondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("basics.occurrence")
@@ -259,8 +259,6 @@ struct HoldemBasicsView: View {
             // Only once the pick is in.
             if answer != nil {
                 BestFiveComparison(pair: BestFivePair(checkSpot))
-                    .gtInset(GT.Space.card, firstText: .semibold(13))
-                    .gtCard(radius: GT.Radius.panel)
             }
         }
     }
@@ -271,7 +269,7 @@ struct HoldemBasicsView: View {
         let picked = answer == rank.id
         let wins = rank.id == winningCheck.id
         let mark: (text: String, band: GradeBand)? = answer == nil ? nil
-            : picked ? (language.text(wins ? "선택한 답, 맞았어요" : "선택한 답, 다시 확인해요",
+            : picked ? (language.text(wins ? "선택한 답, 맞았어요" : "선택한 답, 틀렸어요",
                                       wins ? "Your answer, correct" : "Your answer, incorrect"), wins ? .spotOn : .off)
             : wins ? (language.text("정답", "Correct"), .spotOn) : nil
         return VStack(alignment: .leading, spacing: 10) {
@@ -318,21 +316,19 @@ struct HoldemBasicsView: View {
         let spot = HoldemBasics.kickerCheck
         return VStack(alignment: .leading, spacing: GT.Space.section) {
             intro(language.text("같은 페어라면?", "Same pair?"),
-                  language.text("둘 다 J 원 페어를 만들었어요. 어느 쪽이 이길까요?",
-                                "Both make a pair of Js. Which side wins?"))
+                  language.text("둘 다 J 페어를 만들었어요. 어느 쪽이 이길까요?",
+                                "Both have a pair of jacks. Who wins?"))
             if kickerAnswer == nil {
                 VStack(alignment: .leading, spacing: 12) {
-                    kickerCards(language.text("내 카드", "My cards"), spot.hero)
+                    kickerCards(language.text("내 카드", "Your cards"), spot.hero)
                     kickerCards(language.text("상대 카드", "Opponent's cards"), spot.villain)
-                    kickerCards(language.text("공용 카드", "Board"), spot.board)
+                    kickerCards(language.text("공용 카드", "Shared cards"), spot.board)
                 }
                 .gtInset(GT.Space.card, firstText: .semibold(13))
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .gtCard(radius: GT.Radius.panel)
+                .background { TableFeltSurface() }
             } else {
                 BestFiveComparison(pair: kickerPair)
-                    .gtInset(GT.Space.card, firstText: .semibold(13))
-                    .gtCard(radius: GT.Radius.panel)
                 kickerDuel
             }
         }
@@ -340,7 +336,7 @@ struct HoldemBasicsView: View {
 
     private func kickerCards(_ title: String, _ cards: [Card]) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(title).font(GT.semibold(13)).foregroundStyle(GT.inkSecondary)
+            Text(title).font(GT.semibold(13)).foregroundStyle(GT.onTableSecondary)
             HStack(spacing: 5) {
                 ForEach(cards, id: \.self) { PlayingCardView(card: $0, size: 50) }
             }
@@ -357,7 +353,9 @@ struct HoldemBasicsView: View {
         return VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 8) {
                 Text(language.text("키커", "Kicker")).font(GT.title(17)).foregroundStyle(GT.ink)
-                Text(language.text("kicker", "키커")).font(GT.body(13)).foregroundStyle(GT.inkSecondary)
+                if language == .korean {
+                    Text("kicker").font(GT.body(13)).foregroundStyle(GT.inkSecondary)
+                }
             }
             .accessibilityElement(children: .combine)
             VStack(alignment: .leading, spacing: 6) {
@@ -442,7 +440,7 @@ struct HoldemBasicsView: View {
                 ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
             layout {
                 // The "Who wins?" lesson's words; short enough to share one row.
-                let choices = [("mine", language.text("내가 이김", "I win")),
+                let choices = [("mine", language.text("내가 이김", "You win")),
                                ("theirs", language.text("상대가 이김", "They win")),
                                ("tie", language.text("무승부", "Tie"))]
                 ForEach(choices.indices, id: \.self) { index in
@@ -479,13 +477,13 @@ struct HoldemBasicsView: View {
         return model.status(of: first) != .cleared
     }
 
-    private func verdictTitle(correct: Bool, wrong: String) -> some View {
+    private func verdictTitle(correct: Bool) -> some View {
         let band: GradeBand = correct ? .spotOn : .off
         return HStack(alignment: .top, spacing: 10) {
             Image(systemName: band.glyph)
                 .font(.system(size: 26, weight: .semibold)).foregroundStyle(band.ink)
                 .accessibilityHidden(true)
-            Text(correct ? language.text("맞았어요", "That's right") : wrong)
+            Text(correct ? language.text("맞았어요", "That's right") : language.text("아쉬워요", "Not quite"))
                 .font(GT.title(GT.Typography.resultSize)).foregroundStyle(band.ink)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -497,7 +495,7 @@ struct HoldemBasicsView: View {
     /// The line is the rows' own (`BestFivePair.why`), already shown with them above.
     private func kickerVerdict(correct: Bool) -> some View {
         VStack(alignment: .leading, spacing: GT.Space.related) {
-            verdictTitle(correct: correct, wrong: language.text("이기는 쪽을 확인해요", "Check the winning side"))
+            verdictTitle(correct: correct)
             GTStepRow(previous: { go(to: .check) }, previousID: "basics.previous") {
                 PrimaryCTAButton(title: startsCourse ? language.text("다음 레슨 시작", "Start the next lesson")
                                                      : language.text("마치기", "Done")) {
@@ -510,7 +508,7 @@ struct HoldemBasicsView: View {
 
     private func verdict(correct: Bool) -> some View {
         VStack(alignment: .leading, spacing: GT.Space.related) {
-            verdictTitle(correct: correct, wrong: language.text("이기는 패를 확인해요", "Check the winning hand"))
+            verdictTitle(correct: correct)
             RevealDetail {
                 Text(HoldemBasics.answerText(winner: winningCheck, in: language))
                     .font(GT.body(GT.Typography.explanationSize)).foregroundStyle(GT.inkSecondary)

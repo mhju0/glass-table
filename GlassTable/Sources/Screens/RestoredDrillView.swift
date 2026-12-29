@@ -86,7 +86,7 @@ struct RestoredDrillView: View {
         } else {
             Text(detail?.why ?? language.text(
                 "답은 저장됐어요. 다음 문제로 이어가세요.",
-                "Your answer was saved. Continue to the next question."))
+                "Answer saved. Go to the next question."))
                 .font(GT.body(GT.Typography.explanationSize))
                 .foregroundStyle(GT.ink)
                 .lineSpacing(GT.Typography.explanationLineSpacing)
@@ -126,7 +126,7 @@ struct RestoredDrillView: View {
         case .rangeAdvantage:
             VerdictRow(band: band, mine: mine, correct: correct,
                        title: practiceFeedbackTitle(concept, band: band, language: language),
-                       correctTitle: language.text("오프너 팟 지분", "Raiser's pot share"))
+                       correctTitle: language.text("먼저 올린 쪽의 몫", "Raiser's pot share"))
         default:
             VerdictRow(band: band, mine: mine, correct: correct,
                        title: practiceFeedbackTitle(concept, band: band, language: language))
@@ -263,14 +263,12 @@ private struct RestoredDrillContextView: View {
                 opponent: spot.villain, board: spot.board, hero: spot.hero,
                 opponentTitle: winner == 1 ? language.text("상대 카드 · 승", "Opponent · won")
                                            : language.text("상대 카드", "Opponent's cards"),
-                heroTitle: winner == 0 ? language.text("내 카드 · 승", "My cards · won")
-                                       : language.text("내 카드", "My cards"),
+                heroTitle: winner == 0 ? language.text("내 카드 · 승", "Your cards · won")
+                                       : language.text("내 카드", "Your cards"),
                 highlight: winningFive, sideBySide: true)
             // A saved answer was already locked in, so the comparison is never early.
             if winner != nil {
                 BestFiveComparison(pair: pair)
-                    .gtInset(GT.Space.card, firstText: .semibold(13))
-                    .gtCard(radius: GT.Radius.panel)
             }
         }
         .accessibilityElement(children: .contain)
@@ -392,7 +390,7 @@ private struct RestoredDrillContextView: View {
                                "\(spot.rangeLabel(in: language)) · \(Int(spot.villainRange.comboCount)) combinations"))
                 .font(GT.body(14)).foregroundStyle(GT.onFelt)
             Text(language.text("리버에서 어떻게 좁혔는지는 아직 안 따져요",
-                               "River narrowing is not counted yet"))
+                               "Their river action isn't counted yet"))
                 .font(GT.body(13)).foregroundStyle(GT.onFeltSecondary)
             RangeGridView(range: spot.villainRange)
                 .frame(maxWidth: 350)

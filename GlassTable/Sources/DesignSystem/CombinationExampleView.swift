@@ -1,5 +1,6 @@
 import SwiftUI
 import GlassTableEngine
+import GlassTableDrills
 
 struct CombinationExampleView: View {
     @Environment(\.learningLanguage) private var language
@@ -13,14 +14,14 @@ struct CombinationExampleView: View {
             pair(examples[0])
             pair(examples[1])
             Text(language.text("둘 다 A 두 장(AA)이지만 무늬가 달라요. 카드 순서를 바꾼 것은 새 조합이 아니에요.",
-                               "Both are two aces (AA), but the suits differ. Reversing their order doesn't make another combination."))
+                               "Both are two aces (AA), but the suits differ. Swapping their order isn't a new combo."))
                 .font(GT.body(16)).foregroundStyle(GT.inkSecondary)
                 .fixedSize(horizontal: false, vertical: true)
             DisclosureGroup(language.text("AA의 여섯 조합 보기", "See all six AA combinations")) {
                 VStack(alignment: .leading, spacing: 10) {
                     ForEach(examples, id: \.self) { pair($0) }
-                    Text(language.text("카드가 보이지 않을 때는 6개예요. 보이는 A가 있으면 그 카드를 쓰는 조합은 빼요.",
-                                       "There are six before any aces are visible. Exclude combinations that use an ace you can see."))
+                    Text(language.text("보이는 A가 없으면 6개예요. 보이는 A가 있으면 그 카드를 쓰는 조합은 빼요.",
+                                       "With no aces in sight there are six. Drop combos that use an ace you can see."))
                         .font(GT.body(14)).foregroundStyle(GT.inkSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }.padding(.top, 8)

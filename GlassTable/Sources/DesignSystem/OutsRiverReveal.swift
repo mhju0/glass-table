@@ -59,24 +59,30 @@ struct OutsRiverReveal: View {
                                           options: .regularExpression)
             : reason
         return VStack(alignment: .leading, spacing: 6) {
-            ForEach(Array(pair.rows.enumerated()), id: \.offset) { index, hand in
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        Text(index == 0 ? language.text("상대", "Opponent") : language.text("나", "You"))
-                            .font(GT.semibold(13)).foregroundStyle(GT.onFeltSecondary)
-                        Text(hand.name(in: language))
-                            .font(GT.title(15)).foregroundStyle(GT.onFelt)
+            VStack(alignment: .leading, spacing: 6) {
+                ForEach(Array(pair.rows.enumerated()), id: \.offset) { index, hand in
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack(alignment: .firstTextBaseline, spacing: 6) {
+                            Text(index == 0 ? language.text("상대", "Opponent") : language.text("나", "You"))
+                                .font(GT.semibold(13)).foregroundStyle(GT.onTableSecondary)
+                            Text(hand.name(in: language))
+                                .font(GT.title(15)).foregroundStyle(GT.onTable)
+                        }
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityElement(children: .combine)
+                        .accessibilityIdentifier("outs-row-label-\(index)")
+                        SevenCardRow(hole: hand.hole, board: hand.board, used: hand.used,
+                                     deciding: hand.deciding, size: Self.rowCardSize, separatesRiver: true)
+                            .fixedSize()
+                            .accessibilityElement(children: .contain)
+                            .accessibilityIdentifier("outs-row-cards-\(index)")
                     }
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityElement(children: .combine)
-                    .accessibilityIdentifier("outs-row-label-\(index)")
-                    SevenCardRow(hole: hand.hole, board: hand.board, used: hand.used,
-                                 deciding: hand.deciding, size: Self.rowCardSize, separatesRiver: true)
-                        .fixedSize()
-                        .accessibilityElement(children: .contain)
-                        .accessibilityIdentifier("outs-row-cards-\(index)")
                 }
             }
+            // Less than a lesson panel's inset: the river cards below must stay above the sheet.
+            .padding(.horizontal, GT.Space.card).padding(.vertical, 10)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background { TableFeltSurface() }
             Text(visualReason)
                 .font(GT.body(15)).foregroundStyle(GT.onFelt)
                 .fixedSize(horizontal: false, vertical: true)

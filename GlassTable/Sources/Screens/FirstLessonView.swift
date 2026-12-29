@@ -19,6 +19,8 @@ struct FirstLessonView: View {
 
     let context: Context
     let onFinish: () -> Void
+    /// Ends the guide in a quick game instead of the first lesson. Nil in a replay.
+    let onPlay: (() -> Void)?
     let onSkip: () -> Void
 
     @State private var step: Step = .welcome
@@ -41,9 +43,11 @@ struct FirstLessonView: View {
     private var transferSpot: ShowdownSpot { requiredComparisons[1].spot }
     private var comparisons: [ShowdownSpot] { Array(requiredComparisons.dropFirst(2)).map(\.spot) }
 
-    init(context: Context, startsAtExample: Bool = false, onFinish: @escaping () -> Void, onSkip: @escaping () -> Void) {
+    init(context: Context, startsAtExample: Bool = false, onFinish: @escaping () -> Void,
+         onPlay: (() -> Void)? = nil, onSkip: @escaping () -> Void) {
         self.context = context
         self.onFinish = onFinish
+        self.onPlay = onPlay
         self.onSkip = onSkip
         _step = State(initialValue: startsAtExample || context != .firstRun ? .teachPair : .welcome)
     }
@@ -226,9 +230,9 @@ struct FirstLessonView: View {
         }
     }
 
-    private func finish() {
+    private func finish(_ leave: () -> Void) {
         guard model.saveError == nil, context == .replay || openingEpoch == model.epoch else { return }
-        onFinish()
+        leave()
     }
 
     /// An answered comparison reopens as its question, unanswered, on the same cards.
@@ -491,9 +495,24 @@ struct FirstLessonView: View {
         case .flow: nextButton { transition(to: .bestFive) }
         case .bestFive: nextButton { transition(to: .wrapUp) }
         case .wrapUp:
-            withPrevious {
-                PrimaryCTAButton(title: finishTitle, action: finish)
-                    .accessibilityIdentifier("firstLesson.finish")
+            VStack(spacing: GT.Space.compact) {
+                withPrevious {
+                    PrimaryCTAButton(title: finishTitle) { finish(onFinish) }
+                        .accessibilityIdentifier("firstLesson.finish")
+                }
+                if let onPlay {
+                    Button { finish(onPlay) } label: {
+                        Text(language.text("먼저 빠른 게임 해 보기", "Play a quick game first"))
+                            .font(GT.semibold(15)).underline()
+                            .foregroundStyle(GT.onFelt)
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(GTPress())
+                    .accessibilityIdentifier("firstLesson.play")
+                }
             }
         case .example, .transfer, .comparison: comparisonHelp
         case .exampleAnswer: nextComparisonButton(isTransfer: false)
@@ -520,7 +539,7 @@ struct FirstLessonView: View {
     private var brandStart: some View {
         VStack(spacing: 8) {
             Button { transition(to: .teachPair) } label: {
-                Text(language.text("입문 안내 시작", "Start the guide"))
+                Text(language.text("안내 시작하기", "Start the guide"))
                     .font(GT.semibold(GT.Typography.buttonSize))
                     .foregroundStyle(Color(hex: 0x241B0E))
                     .multilineTextAlignment(.center)
@@ -573,7 +592,7 @@ struct FirstLessonView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("firstLesson.welcome")
                 .accessibilityAddTraits(.isHeader)
-            Text(language.text("두 패를 비교하며 홀덤을 배워요.", "Learn Hold’em by comparing two hands."))
+            Text(language.text("두 패를 비교하며 홀덤을 배워요.", "Learn Hold'em by comparing two hands."))
                 .font(GT.body(17))
                 .foregroundStyle(Color(hex: 0xC8D6D0))
                 .multilineTextAlignment(.center)
@@ -604,7 +623,7 @@ struct FirstLessonView: View {
                   language.text("페어가 있는 패는 아무것도 없는 패를 이겨요. 다음에는 두 패를 직접 비교해 봐요.",
                                 "A pair beats a hand with nothing. Next, compare two hands yourself."), identifier: "firstLesson.teachPair.heading")
             Text(language.text("A, K, Q, J도 같은 글자 두 장이면 페어예요.",
-                               "A, K, Q and J count too: two matching letters make a pair."))
+                               "A, K, Q and J work too: two alike make a pair."))
                 .font(GT.body(17)).foregroundStyle(GT.onFeltSecondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("firstLesson.teachPair.letters")
@@ -685,9 +704,9 @@ struct FirstLessonView: View {
                     VStack(spacing: 10) { blindTokens }
                 }
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel(language.text("작은 블라인드 1칩, 큰 블라인드 2칩, 팟 3칩",
+                .accessibilityLabel(language.text("스몰 블라인드 1칩, 빅 블라인드 2칩, 팟 3칩",
                                                   "Small blind 1 chip, big blind 2 chips, pot 3 chips"))
-                Text(language.text("SB는 작은 블라인드, BB는 큰 블라인드예요.",
+                Text(language.text("SB는 스몰(작은) 블라인드, BB는 빅(큰) 블라인드예요.",
                                    "SB is the small blind; BB is the big blind."))
                     .font(GT.body(13)).foregroundStyle(GT.onFeltSecondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -871,7 +890,7 @@ struct FirstLessonView: View {
                 Text(language.text("테두리가 있는 5장만 이 패에 들어가요. 흐린 2장은 이번에 쓰지 않아요.",
                                    "Only the five outlined cards make this hand. The two faded cards don't play."))
                 Text(language.text("내 카드는 2장, 1장, 또는 하나도 안 써도 돼요.",
-                                   "Your hand may use both of your cards, one, or neither."))
+                                   "You can use both of your cards, one or none."))
                 Text(language.text("두 사람의 가장 좋은 5장이 같으면 팟을 나눠요.",
                                    "If both best fives are equal, the pot is split."))
                     .accessibilityIdentifier("firstLesson.splitPot")
@@ -886,12 +905,13 @@ struct FirstLessonView: View {
 
     private var wrapUpPage: some View {
         VStack(alignment: .leading, spacing: GT.Space.section) {
-            intro(language.text("다섯 가지 비교를 해 봤어요", "You tried five hand comparisons"),
-                  language.text("레슨에서는 풀이를 보고 다른 상황을 내 속도로 풀어요. 도움은 언제든 볼 수 있어요. 나중에 다시 복습해요.",
-                                "Watch the reasoning, then try a new situation at your own pace. Help stays available, and you can return to review."))
+            intro(language.text("다섯 가지 비교를 해 봤어요", "Five comparisons done"),
+                  language.text("여기까지가 첫 게임에 필요한 규칙이에요.",
+                                "These are the rules a first game needs."))
             VStack(alignment: .leading, spacing: 14) {
-                checkRow(language.text("같은 족보라면 높은 숫자부터 비교", "Compare ranks when hand types match"))
-                checkRow(language.text("내 차례에 할 수 있는 행동", "The actions on your turn"))
+                checkRow(language.text("족보가 높은 패가 이겨요", "The higher hand type wins"))
+                checkRow(language.text("같은 족보면 높은 숫자부터 비교해요", "If the types match, compare the ranks"))
+                checkRow(language.text("내 차례에는 체크, 벳, 콜, 레이즈, 폴드", "Your turn: check, bet, call, raise or fold"))
                 SecondaryCTAButton(title: language.text("한 판의 흐름 더 보기", "Explore how a hand runs")) { transition(to: .pot) }
                     .accessibilityIdentifier("firstLesson.moreRules")
             }
@@ -900,7 +920,7 @@ struct FirstLessonView: View {
             if opensUnitA || opensBasics {
                 Text(opensUnitA
                      ? language.text("이제 내 카드와 공용 카드를 구분해 볼까요?",
-                                     "Next, spot which cards are yours and which are shared.")
+                                     "Next, tell your cards from the shared ones.")
                      : language.text("다음은 족보예요. 어떤 5장이 더 강한지 알아봐요.",
                                      "Next, see which hands rank highest."))
                     .font(GT.body(GT.Typography.explanationSize)).foregroundStyle(GT.onFeltSecondary)
@@ -957,12 +977,21 @@ struct FirstLessonView: View {
 
     private var comparisonTitle: String {
         switch comparisonRule {
-        case .pairOverHighCard: language.text("어느 쪽이 이길까요", "Which hand wins?")
+        case .pairOverHighCard: language.text("어느 쪽이 이길까요?", "Which hand wins?")
         case .higherPair: language.text("두 페어를 비교해요", "Compare two pairs")
         case .trips: language.text("같은 숫자 세 장", "Three of one rank")
         case .straight: language.text("이어지는 숫자 다섯 장", "Five ranks in a row")
         case .flush: language.text("같은 무늬 다섯 장", "Five of one suit")
         }
+    }
+
+    /// The first comparison also says which cards count, before anything depends on it.
+    private var comparisonQuestion: String {
+        guard comparisonRule == .pairOverHighCard else {
+            return language.text("이길 것 같은 패를 눌러 고르세요.", "Tap the hand you think wins.")
+        }
+        return language.text("내 카드 2장과 공용 카드 5장, 7장 중 가장 좋은 5장으로 겨뤄요. 이길 것 같은 패를 눌러 고르세요.",
+                             "Your two cards plus the five shared cards make seven, and the best five count. Tap the hand you think wins.")
     }
 
     private var comparisonRuleText: String {
@@ -975,7 +1004,7 @@ struct FirstLessonView: View {
             return [first, second].joined(separator: dynamicTypeSize.isAccessibilitySize ? " " : "\n")
         case .higherPair:
             return language.text("둘 다 페어이면 높은 페어가 이겨요. A가 가장 높고, K, Q, J, 10, 9부터 2까지 차례로 낮아져요.",
-                                 "When both hands have a pair, the higher pair wins. Ace is highest, then K, Q, J, 10, 9 and so on down to 2.")
+                                 "If both have a pair, the higher pair wins. Ace is high, then K, Q, J, 10, 9 down to 2.")
         case .trips:
             return language.text("같은 숫자 3장이면 트리플이에요. 트리플은 원 페어와 투 페어보다 강해요.",
                                  "Three cards of one rank make three of a kind, or trips. Trips beat one pair and two pair.")
@@ -995,13 +1024,13 @@ struct FirstLessonView: View {
             return nil
         case .trips:
             return language.text("내 카드와 공용 카드를 함께 살펴보세요.",
-                                 "Look at your cards together with the shared cards.")
+                                 "Look at your cards with the shared ones.")
         case .straight:
             return language.text("무늬는 달라도 돼요. A는 A·2·3·4·5에서 낮게도 쓰여요.",
                                  "The suits can differ. An ace can also be low in A, 2, 3, 4, 5.")
         case .flush:
             return language.text("숫자가 이어질 필요는 없어요. 7장 중 가장 좋은 5장을 찾아보세요.",
-                                 "The ranks need not be consecutive. Find the best five of your seven cards.")
+                                 "The ranks don't need to be in a row. Find the best five of your seven cards.")
         }
     }
 
@@ -1026,7 +1055,7 @@ struct FirstLessonView: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("firstLesson.reason")
                 } else {
-                    Text(language.text("이길 것 같은 패를 눌러 고르세요.", "Tap the hand you think wins to choose it."))
+                    Text(comparisonQuestion)
                         .font(GT.body(15)).foregroundStyle(GT.onFeltSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("firstLesson.question")
@@ -1062,7 +1091,7 @@ struct FirstLessonView: View {
             switch (learner, opponent) {
             case (true, true): return (card, language.text("비교할 카드 · 양쪽 패", "Comparison card for both hands"))
             case (true, false): return (card, language.text("비교할 카드 · 내 패", "Comparison card for your hand"))
-            case (false, true): return (card, language.text("비교할 카드 · 상대 패", "Comparison card for the opponent’s hand"))
+            case (false, true): return (card, language.text("비교할 카드 · 상대 패", "Comparison card for the opponent's hand"))
             case (false, false): return nil
             }
         }
@@ -1196,7 +1225,8 @@ struct FirstLessonView: View {
             default: return language.text("무승부", "Tie")
             }
         }
-        let headline = usedHelp ? language.text("함께 살펴볼게요", "Let’s look together") : correct ? copy(.correctTitle) + " · " + outcome(spot.winner) : copy(.retryTitle)
+        let headline = usedHelp ? language.text("함께 살펴볼게요", "Let's look together")
+            : copy(correct ? .correctTitle : .retryTitle) + " · " + outcome(spot.winner)
         return HStack(alignment: .firstTextBaseline, spacing: 10) {
             Image(systemName: usedHelp ? "info.circle" : band.glyph)
                 .font(GT.semibold(20)).foregroundStyle(usedHelp ? GT.onFeltSecondary : band.ink)
@@ -1276,7 +1306,7 @@ struct FirstLessonView: View {
     private func sevenCardCaptions(size: CGFloat) -> some View {
         let cardWidth = size * 0.72
         return HStack(spacing: 0) {
-            Text(language.text("내 카드", "Mine"))
+            Text(language.text("내 카드", "Yours"))
                 .frame(width: 2 * cardWidth + 5, alignment: .center)
             Spacer(minLength: 8)
             Text(language.text("공용 카드", "Shared"))

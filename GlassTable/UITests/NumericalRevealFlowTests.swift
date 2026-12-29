@@ -41,7 +41,7 @@ final class NumericalRevealFlowTests: XCTestCase {
         XCTAssertTrue(call.isHittable)
         call.tap()
         let explanation = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@",
-            code == "ko" ? "무승부 몫을 포함한 팟 지분" : "Your share of it, including ties")).firstMatch
+            code == "ko" ? "무승부까지 합친 내 몫" : "Your share of it, including ties")).firstMatch
         XCTAssertTrue(explanation.waitForExistence(timeout: 10))
         let next = app.buttons[code == "ko" ? "다음 문제" : "Next question"].firstMatch
         for _ in 0..<5 {

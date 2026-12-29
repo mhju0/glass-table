@@ -12,7 +12,7 @@ struct ShowdownKickerPracticeView: View {
     let spot: ShowdownSpot
 
     private var choices: [String] {
-        language == .korean ? ["내가 이김", "상대가 이김", "무승부"] : ["I win", "Opponent wins", "Tie"]
+        language == .korean ? ["내가 이김", "상대가 이김", "무승부"] : ["You win", "Opponent wins", "Tie"]
     }
 
     var body: some View {
@@ -57,8 +57,6 @@ struct ShowdownKickerPracticeView: View {
                     .id(ScrollTarget.verdict)
                     .onAppear { verdictFocused = true }
                 BestFiveComparison(pair: BestFivePair(spot))
-                    .gtInset(GT.Space.card, firstText: .semibold(13))
-                    .gtCard(radius: GT.Radius.panel)
             } else {
                 VStack(spacing: GT.Space.compact) {
                     ForEach(choices.indices, id: \.self) { index in

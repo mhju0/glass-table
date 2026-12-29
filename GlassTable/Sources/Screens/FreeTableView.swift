@@ -59,7 +59,8 @@ struct FreeTableView: View {
     @State private var restHandID: String?
     @State private var restDoneHandID: String?
     @State private var countedHands: Set<String> = []
-    @State private var riskyHandCount = 0
+    @State private var handsToReview: [PracticeTableState] = []
+    @State private var showHandsToReview = false
     @ScaledMetric(relativeTo: .body) private var resultProseHeight = 110
     /// The hand whose pot breakdown is open in the result dock.
     @State private var openPotsHandID: String?
@@ -252,6 +253,9 @@ struct FreeTableView: View {
         .fullScreenCover(isPresented: $showGameReview) {
             QuickPlayArchiveView(sessions: currentReviewSessions, epoch: epoch) { showGameReview = false }
         }
+        .fullScreenCover(isPresented: $showHandsToReview) {
+            QuickPlayArchiveView(sessions: [], hands: handsToReview, epoch: epoch) { showHandsToReview = false }
+        }
         .confirmationDialog(language.text("게임을 마칠까요?", "End this game?"),
                             isPresented: $confirmEndGame, titleVisibility: .visible) {
             Button(language.text("게임 마치기", "End game"), role: .destructive) {
@@ -298,10 +302,10 @@ struct FreeTableView: View {
 
     private var endGameMessage: String {
         if presentationTable?.street == .finished {
-            return language.text("끝난 빠른 게임 핸드는 기록에 남아요.", "Settled Quick Game hands stay in history.")
+            return language.text("끝난 빠른 게임 핸드는 기록에 남아요.", "Past quick game hands stay in History.")
         }
-        return language.text("진행 중인 핸드는 버리고, 끝난 빠른 게임 핸드는 기록에 남아요. 닫기는 게임을 잠시 멈추고 이어 할 수 있어요.",
-                             "The unfinished hand will be discarded. Settled Quick Game hands stay in history. Close pauses the game so you can resume.")
+        return language.text("진행 중인 핸드는 버리고, 끝난 빠른 게임 핸드는 기록에 남아요. 닫으면 게임이 잠시 멈추고, 나중에 이어 할 수 있어요.",
+                             "The unfinished hand is discarded. Past quick game hands stay in History. Close pauses the game so you can resume.")
     }
 
     private var replayKey: String {
@@ -609,7 +613,7 @@ struct FreeTableView: View {
             case .raise(let total):
                 language.text("\(total)칩까지 레이즈", "raised to \(total)")
             }
-            return language.text("방금: \(name) \(what)", "Just now: \(name) \(what)")
+            return language.text("방금: \(name) \(what)", "Just now: \(event.seat == 0 ? "you" : name) \(what)")
         }
         return nil
     }
@@ -976,9 +980,9 @@ struct FreeTableView: View {
         case .noChipsBeyondCall:
             raiseReason = language.text("콜 뒤에 더 낼 칩이 없어요", "You have no chips beyond the call")
         case .noOpponentCanAnswer:
-            raiseReason = language.text("추가 벳을 받을 상대 칩이 없어요", "No opponent has chips to answer another wager")
+            raiseReason = language.text("콜할 칩이 남은 상대가 없어요", "No opponent has chips left to call")
         case .shortAllInDidNotReopen:
-            raiseReason = language.text("작은 올인으로 레이즈가 다시 열리지 않았어요", "The short all-in did not reopen raising")
+            raiseReason = language.text("올인이 작아서 다시 올릴 수 없어요", "The all-in was short, so no re-raise")
         case nil:
             raiseReason = reason
         }
@@ -1040,7 +1044,7 @@ struct FreeTableView: View {
         return layout {
             freeAction(language.text("폴드", "Fold"), price: "", role: .fold,
                        enabled: foldEnabled, suggested: suggested == .fold,
-                       reason: owed == 0 ? language.text("따라갈 금액이 없어 폴드할 수 없어요", "Fold is unavailable because nothing is owed") : reason,
+                       reason: owed == 0 ? language.text("더 낼 칩이 없어서 폴드하지 않아도 돼요", "Nothing to call, so there's no need to fold") : reason,
                        action: onFold)
                 .accessibilityIdentifier("free-fold")
             freeAction(owed == 0 ? language.text("체크", "Check")
@@ -1065,7 +1069,7 @@ struct FreeTableView: View {
             ? language.text("남은 칩 모두", "All your chips")
             : price.isEmpty ? language.text("칩 없이 넘기기", "Pass for free") : language.text("금액 맞추기", "Match the bet")
         case .aggressive: title == language.text("벳", "Bet")
-            ? language.text("먼저 걸기", "Bet first") : language.text("더 올리기", "Increase")
+            ? language.text("먼저 걸기", "Bet first") : language.text("더 올리기", "Bet more")
         }
         return GTActionButton(title: title, price: price, role: role,
                        freeTablePresentation: true, secondaryTitle: meaning, cancelOnDrag: true,
@@ -1088,7 +1092,7 @@ struct FreeTableView: View {
         case .fold: language.text("카드를 내려놓고 이번 핸드를 포기해요", "Give up your cards and this hand")
         case .passive: price.isEmpty
             ? language.text("칩을 더 내지 않고 넘겨요", "Pass without adding chips")
-            : language.text("\(price)을 내고 계속해요", "Add \(price == "1" ? "1 chip" : "\(price) chips") to stay in")
+            : language.text("\(price)칩을 내고 계속해요", "Add \(price == "1" ? "1 chip" : "\(price) chips") to stay in")
         case .aggressive: language.text("금액을 골라 더 올려요", "Choose an amount to increase the bet")
         }
     }
@@ -1309,23 +1313,19 @@ struct FreeTableView: View {
         }
     }
 
-    /// Counts the settled hands whose review has a step worth a second look.
+    /// Keeps the settled hands whose review has a step worth a second look.
     private func countSettledHand(_ table: PracticeTableState) {
         guard table.handLimit == nil, table.review != nil, !countedHands.contains(table.handID) else { return }
         countedHands.insert(table.handID)
-        if PracticeHandCoach.steps(for: table).contains(where: { $0.verdict == .risky }) { riskyHandCount += 1 }
+        if PracticeHandCoach.steps(for: table).contains(where: { $0.verdict == .risky }) { handsToReview.append(table) }
     }
 
     /// A light card in place of the result body: it never covers a hand in play. The dock's
     /// header is its title.
     private func restCard(_ table: PracticeTableState) -> some View {
         let hands = table.handNumber + 1
-        var line = language.text("이 테이블에서 핸드 \(hands)개를 마쳤어요.", "You've played \(hands) hands at this table.")
-        if riskyHandCount > 0 {
-            line += "\n" + language.text("이번에 마친 핸드 중 \(riskyHandCount)개는 돌아볼 만해요.",
-                                         riskyHandCount == 1 ? "1 from this visit is worth another look."
-                                             : "\(riskyHandCount) from this visit are worth another look.")
-        }
+        let line = Text(language.text("이 테이블에서 핸드 \(hands)개를 마쳤어요.", "You've played \(hands) hands at this table."))
+            .font(GT.body(15)).foregroundStyle(GT.inkSecondary)
         let keepPlaying = PrimaryCTAButton(title: language.text("계속하기", "Keep playing")) {
             restDoneHandID = table.handID
             restHandID = nil
@@ -1337,13 +1337,32 @@ struct FreeTableView: View {
             closeTable()
         }
         .accessibilityIdentifier("free-rest-stop")
-        return VStack(alignment: .leading, spacing: typeSize.isAccessibilitySize ? 12 : 8) {
-            Text(line).font(GT.body(15)).foregroundStyle(GT.inkSecondary)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityIdentifier("free-rest-summary")
-                // One line or two, the text takes the 44 points the result's links had, so
-                // the buttons stay where they were.
-                .frame(minHeight: typeSize.isAccessibilitySize ? nil : 36, alignment: .topLeading)
+        return VStack(alignment: .leading, spacing: typeSize.isAccessibilitySize ? 12 : 0) {
+            // With hands to look back on or without, the text takes the 44 points the
+            // result's links had, so the buttons stay where they were.
+            Group {
+                if handsToReview.isEmpty {
+                    line
+                } else {
+                    let count = handsToReview.count
+                    Button { showHandsToReview = true } label: {
+                        VStack(alignment: .leading, spacing: 0) {
+                            line
+                            Text(language.text("돌아볼 만한 핸드 \(count)개 보기 ›",
+                                               count == 1 ? "See 1 hand worth another look ›"
+                                                   : "See \(count) hands worth another look ›"))
+                                .font(GT.semibold(15)).underline().foregroundStyle(GT.ink)
+                        }
+                        .multilineTextAlignment(.leading)
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .topLeading)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(GTPress())
+                }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityIdentifier("free-rest-summary")
+            .frame(minHeight: 44, alignment: .topLeading)
             if typeSize.isAccessibilitySize {
                 VStack(spacing: 10) { keepPlaying; stop }
             } else {
@@ -1508,7 +1527,7 @@ struct FreeTableView: View {
                         : winners.contains(seat) ? language.text("팟 획득", "Won a pot") : nil)
                 // The headline names my winning hand, unless a deciding card settled it.
                 if let rank, seat != 0 || winners != [0] || review.showdownDecider != nil {
-                    let label = seat == 0 ? language.text("내 패", "Hand") : seatName(seat)
+                    let label = seat == 0 ? language.text("내 패", "Your hand") : seatName(seat)
                     Divider()
                     ViewThatFits(in: .horizontal) {
                         HStack(spacing: 8) {
@@ -1547,10 +1566,10 @@ struct FreeTableView: View {
                 if typeSize.isAccessibilitySize {
                     netLabel(net).frame(maxWidth: .infinity, alignment: .leading)
                 }
-                let review = resultLink(language.text("이번 판 내 선택 돌아보기 ›", "Look back at my choices ›"),
+                let review = resultLink(language.text("내 선택 돌아보기 ›", "Review your choices ›"),
                                         id: "free-review", action: onReview)
                 if let onRerun {
-                    let rerun = resultLink(language.text("다시 돌려 보기 ›", "Run it again ›"),
+                    let rerun = resultLink(language.text("보드 다시 깔아 보기 ›", "Run it again ›"),
                                            id: "free-rerun", action: onRerun)
                     // One row while both labels fit, so the second link adds no height.
                     ViewThatFits(in: .horizontal) {
@@ -1846,6 +1865,9 @@ struct FreeTableView: View {
             // A long table at the end of its 20th hand: the rest card shows before the next deal.
             for index in 0..<4000 where !(fixture.review != nil && fixture.handNumber == 19) {
                 if fixture.review != nil {
+                    if PracticeHandCoach.steps(for: fixture).contains(where: { $0.verdict == .risky }) {
+                        handsToReview.append(fixture)
+                    }
                     try? fixture.nextHand(handID: "demo-rest-\(index)")
                     try? fixture.advanceBots()
                     continue
@@ -1900,6 +1922,7 @@ struct FreeTableView: View {
         switch backTab {
         case "rules": progressSheet = .guide()
         case "hand": progressSheet = .history
+        case "review": progressSheet = .review
         case "rerun": progressSheet = .rerun
         case "why":
             raising = false
@@ -1914,7 +1937,8 @@ struct FreeTableView: View {
         if phase == "rest" {
             restHandID = fixture.handID
             countedHands = [fixture.handID]
-            riskyHandCount = 3
+            handsToReview = handsToReview.suffix(3)
+            showHandsToReview = ProcessInfo.processInfo.environment["GT_DEMO_REST_HANDS"] == "1"
         }
         demoTable = fixture
         shownHandID = fixture.handID
@@ -1980,7 +2004,7 @@ enum FreeTableWords {
     /// The computers have names, so a hand reads like a story about people.
     static func seatName(_ seat: Int, language: LearningLanguage) -> String {
         switch seat {
-        case 0: language.text("나", "Me")
+        case 0: language.text("나", "You")
         case 1: language.text("토마스", "Tom")
         case 2: language.text("마이클", "Mike")
         default: language.text("알렉스", "Alex")
@@ -2089,7 +2113,7 @@ enum FreeTableWords {
         switch (strength, recommendation) {
         case (.premium, .call), (.strong, .call), (.topPair, .call):
             return language.text("지금은 레이즈할 수 없어요. 콜하면 계속할 수 있어요.",
-                                 "Raising is unavailable here. Call to stay in the hand.")
+                                 "You can't raise here. Call to stay in the hand.")
         case (.premium, .check), (.strong, .check), (.topPair, .check):
             return language.text("지금은 추가로 걸 수 없어요. 체크하면 계속할 수 있어요.",
                                  "You can't bet here. Check to stay in the hand.")
@@ -2097,20 +2121,51 @@ enum FreeTableWords {
             break
         }
         return switch strength {
-        case .premium: language.text("가장 좋은 시작 패(상위 \(PracticeHandCoach.premiumPercent)%)는 레이즈해요.",
-                                     "Raise your best starting hands (the top \(PracticeHandCoach.premiumPercent)%).")
-        case .playable: language.text("이 차트는 괜찮은 시작 패면 가격과 관계없이 콜해요. 무료면 체크해요.",
+        case .premium: language.text("강한 시작 패(상위 \(PracticeHandCoach.premiumPercent)%)는 레이즈해요.",
+                                     "Raise strong starting hands (the top \(PracticeHandCoach.premiumPercent)%).")
+        case .playable: language.text("이 차트는 괜찮은 시작 패면 가격과 관계없이 콜해요. 공짜면 체크해요.",
                                       "The chart calls with decent starting hands regardless of price and checks when free.")
         case .weak: language.text("약한 시작 패는 칩이 들면 포기해요. 공짜면 체크해요.",
                                   "Fold weak starting hands when they cost chips. Check when it's free.")
         case .strong, .topPair: language.text("탑 페어 이상이면 벳하거나 레이즈해서 팟을 키워요.",
                                               "With top pair or better, bet or raise to build the pot.")
         case .weakPair: language.text("약한 페어는 체크하고, 작은 벳만 콜해요.",
-                                      "With a weak pair, check, and call only small bets.")
+                                      "Check a weak pair. Call only small bets.")
         case .draw: language.text("이 차트는 가격이 낮을 때만 드로우로 콜해요. 완성 확률은 도움되는 카드에 따라 달라요.",
                                   "This chart calls with draws only at a low price. Your chances depend on which cards help.")
         case .air: language.text("아무것도 없으면 체크하거나 포기해요.", "With nothing, check or fold.")
         }
+    }
+
+    /// The learner's own choice, as its button put it.
+    static func choice(_ step: PracticeCoachStep, language: LearningLanguage) -> String {
+        switch step.action {
+        case .fold: language.text("폴드", "Fold")
+        case .check: language.text("체크", "Check")
+        case .call: language.text("콜 \(step.chips)칩", "Call \(step.chips)")
+        case .raise(let total): step.facts.toCall == 0 && step.street != .preflop
+            ? language.text("벳 \(step.chips)칩", "Bet \(step.chips)")
+            : language.text("\(total)칩까지 레이즈", "Raise to \(total)")
+        }
+    }
+
+    static func verdict(_ verdict: PracticeCoachStep.Verdict, language: LearningLanguage) -> String {
+        switch verdict {
+        case .good: language.text("초보자 차트와 같은 선택이에요.", "Good: matches the chart.")
+        case .fine: language.text("초보자 차트도 괜찮다고 보는 선택이에요.", "Fine: the chart accepts this choice.")
+        case .risky: language.text("초보자 차트는 다른 선택을 권해요.", "Risky: the chart suggests another choice.")
+        }
+    }
+
+    /// What a call had to win on average, in the hint's own words.
+    static func breakEven(_ facts: PracticeDecisionFacts, language: LearningLanguage) -> String {
+        let share = potShare(callCost: facts.netCallCost, pot: facts.potAfterCall, in: language)
+        // "1/4" is read 사분의 일, so it takes 이에요 where a percentage takes 예요.
+        let korean = share.contains("/") ? share + "이에요." : KO.copula(share)
+        return facts.hasPendingOpponentCall
+            ? language.text("다른 상대가 콜하지 않으면 본전에 필요한 몫은 \(korean)",
+                            "If no other player calls, the break-even share is \(share).")
+            : language.text("본전에 필요한 몫은 \(korean)", "The break-even share is \(share).")
     }
 
     /// What a seat did, in the table's own words. A plus sign is kept for chips won.
@@ -2203,6 +2258,11 @@ private struct FreeTableInfoSheet: View {
             if case let .action(index) = step { return index }; return nil
         }
         let events = visibleIndices.map { table.events[$0] }
+        let review = frame.settled ? table.review : nil
+        // Once the hand is over, the learner's own choices come first and the log is the reference.
+        if review != nil, !FreeTableDecisionSnapshot.rows(table: table).isEmpty {
+            FreeTableDecisionReview(table: table)
+        }
         panel(language.text("행동 순서", "Action history")) {
             ForEach(Array(Dictionary(grouping: events.indices, by: { events[$0].street })
                 .sorted { order($0.key) < order($1.key) }), id: \.key) { street, indices in
@@ -2224,19 +2284,25 @@ private struct FreeTableInfoSheet: View {
                 Text(entry.style.beginnerDescription(in: language)).font(GT.body(14))
             }.foregroundStyle(GT.ink)
         }
-        if let review = table.review, frame.settled {
-            FreeTableDecisionReview(table: table)
-            panel(language.text("칩 이동", "Chip movement")) {
-                Text(language.text("이긴 결과와 좋은 결정은 서로 달라요. 여기서는 칩이 실제로 어떻게 움직였는지만 확인해요.",
-                                   "A winning hand isn't always a good decision. This shows only where the chips went."))
+        if let review {
+            VStack(alignment: .leading, spacing: GT.Space.compact) {
+                SectionLabel(text: language.text("칩 이동", "Chip movement"), onDark: false)
+                Text(language.text("이겼다고 꼭 좋은 결정은 아니에요. 여기서는 칩이 실제로 어떻게 움직였는지만 확인해요.",
+                                   "A win doesn't mean a good decision. This shows only where the chips went."))
                     .font(GT.body(14)).foregroundStyle(GT.inkSecondary)
                     .fixedSize(horizontal: false, vertical: true)
-                ForEach(0..<table.seatCount, id: \.self) { seat in
-                    seatReview(seat, review: review)
+                // Cards lie on the felt here too (D86); the words around them stay on paper.
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(0..<table.seatCount, id: \.self) { seat in
+                        if seat > 0 { FeltRule() }
+                        seatReview(seat, review: review)
+                    }
                 }
+                .padding(.vertical, TableSurface.rail)
+                .background { TableFeltSurface() }
                 if review.refunds.contains(where: { $0 > 0 }) {
-                    Text(language.text("반환은 아무도 따라오지 않은 칩이에요. 팟에 들어가지 않고 낸 사람에게 돌아가요.",
-                                       "Returned chips are the part of a bet nobody matched. They go back to the player who bet them."))
+                    Text(language.text("반환은 아무도 콜하지 않은 칩이에요. 팟에 들어가지 않고 낸 사람에게 돌아가요.",
+                                       "Returned chips are bets nobody matched. They go back to the bettor, not the pot."))
                         .font(GT.body(13)).foregroundStyle(GT.inkSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("free-table-refund-note")
@@ -2269,14 +2335,15 @@ private struct FreeTableInfoSheet: View {
         return VStack(alignment: .leading, spacing: 5) {
             Text(seatName(seat)).font(GT.semibold(15))
             if !dealt {
-                Text(language.text("탈락", "Out")).font(GT.body(14))
+                Text(language.text("탈락", "Out")).font(GT.body(14)).foregroundStyle(GT.onTableSecondary)
             } else {
                 Text(review.refunds[seat] > 0
                  ? language.text("낸 칩 \(review.contributions[seat]) · 반환 \(review.refunds[seat]) · 받은 팟 \(review.payouts[seat])",
                                  "Paid \(review.contributions[seat]) · Returned \(review.refunds[seat]) · Won \(review.payouts[seat])")
                  : language.text("낸 칩 \(review.contributions[seat]) · 받은 팟 \(review.payouts[seat])",
                                  "Paid \(review.contributions[seat]) · Won \(review.payouts[seat])"))
-                    .font(GT.body(14)).monospacedDigit()
+                    .font(GT.body(14)).monospacedDigit().foregroundStyle(GT.onTableSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             if shown {
                 HStack(spacing: 5) {
@@ -2294,7 +2361,8 @@ private struct FreeTableInfoSheet: View {
                 }
             }
         }
-        .padding(.top, 6)
+        .foregroundStyle(GT.onTable)
+        .padding(.horizontal, GT.Space.card).padding(.vertical, 11)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
@@ -2340,27 +2408,27 @@ private struct FreeTablePolicyDetails: View {
                 let style = entry.style
                 Text("\(FreeTableWords.seatName(entry.seat, language: language)): \(style.beginnerTitle(in: language))")
                     .font(GT.semibold(16))
-                Text(language.text("처음 들어오는 핸드: Chen 점수 상위 \(Int(style.vpip))%, 올리는 핸드: 상위 \(Int(style.pfr))%",
-                                   "Starting hands: top \(Int(style.vpip))% by Chen score; raising hands: top \(Int(style.pfr))%"))
+                Text(language.text("처음 들어오는 패: Chen 점수 상위 \(Int(style.vpip))%, 올리는 패: 상위 \(Int(style.pfr))%",
+                                   "Hands played: top \(Int(style.vpip))% by Chen score; hands raised: top \(Int(style.pfr))%"))
                 if style == .casual {
                     Text(language.text("공용 카드가 나온 뒤에는 탑 페어 이상이면 팟의 절반을 걸어요. 아무것도 없을 때도 일곱 번에 한 번쯤은 같은 금액을 걸어요(블러프). 페어나 드로우가 있으면 콜하고, 아무것도 없으면 대부분 포기해요. 이 선택은 자기 카드와 공개된 정보, 그리고 테이블마다 정해진 주사위 값으로만 정해져요.",
-                                       "After the shared cards, it bets half the pot with top pair or better. About one time in seven it bets the same amount with nothing (a bluff). It calls with a pair or a draw, and mostly folds with nothing. These choices use only its own cards, public information and a dice roll fixed for each table."))
+                                       "Once shared cards are out, it bets half the pot with top pair or better, and about one time in seven with nothing (a bluff). It calls with a pair or draw and mostly folds with nothing. It decides from only its cards, public information and a dice roll fixed per table."))
                 }
                 ForEach(style == .casual ? [] : MadeHand.allCases, id: \.self) { bucket in
                     let policy = style.postflop
                     VStack(alignment: .leading, spacing: 4) {
                         Text(DrillTerms.madeHand(bucket, in: language)).font(GT.semibold(14))
-                        Text(language.text("먼저 행동: ", "When checked to: ")
+                        Text(language.text("벳이 없으면: ", "With no bet: ")
                              + (policy.opens(with: bucket) ? language.text("최소 벳", "minimum bet") : language.text("체크", "check")))
                         Text(language.text("상대가 걸면: ", "Facing a bet: ") + responseName(policy.response(toBetWith: bucket)))
                     }.padding(.vertical, 5)
                 }
                 Divider()
             }
-            Text(language.text("공용 카드 전에는 Chen 점수 순으로 고른 핸드를 사용해요. 이후에는 공개된 족보별 행동 규칙을 따라, ‘\(Archetype.casual.beginnerTitle(in: language))’ 스타일이 아니면 최소 금액으로 벳하거나 올려요. 자기 카드와 공개된 정보만 보고 골라요. 최적 전략이라는 뜻은 아니에요.", "Before shared cards, bots select hands ranked by Chen score. Afterward, they follow published hand-category rules and, except for the \(Archetype.casual.beginnerTitle(in: language)) style, bet or raise the minimum. They see only their own cards and public information. This is not an optimal-strategy claim."))
+            Text(language.text("공용 카드 전에는 Chen 점수가 높은 순서로 패를 골라요. 이후에는 공개된 족보별 행동 규칙을 따라, ‘\(Archetype.casual.beginnerTitle(in: language))’ 스타일이 아니면 최소 금액으로 벳하거나 올려요. 자기 카드와 공개된 정보만 보고 골라요. 최적 전략이라는 뜻은 아니에요.", "Preflop, bots pick hands by Chen score. Later they follow published hand-type rules and, unless \(Archetype.casual.beginnerTitle(in: language)), bet or raise the minimum. They see only their cards and public information. This isn't optimal play."))
             GlossaryChip(term: "시작 패 점수 (Chen)").accessibilityIdentifier("free-policy-chen-glossary")
             Text(language.text("D는 딜러 버튼이에요. 세 명 이상이면 버튼 다음 두 사람이 1칩과 2칩을 먼저 내요. 두 명이면 버튼이 1칩을 먼저 내고 프리플랍에서 먼저 행동해요.",
-                               "D is the dealer button. With three or more players, the next two players post 1 and 2 chips. Heads-up, the dealer posts 1 chip and acts first preflop."))
+                               "D is the dealer button. With three or more players, the next two players post 1 and 2 chips. With two players, the dealer posts 1 chip and acts first preflop."))
             if table.usesKnockouts {
                 Text(language.text("빅 블라인드는 칩이 남은 다음 자리로 이동해요. 탈락 직후에는 딜러 버튼이 같은 자리에 남을 수 있어요.",
                                    "The big blind moves to the next seat with chips. After a knockout, the dealer button may stay in place."))

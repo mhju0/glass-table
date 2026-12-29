@@ -145,7 +145,7 @@ struct LearnView: View {
         } message: { node in
             let count = Curriculum.unfinishedGroundwork(for: node, in: model.state).count
             Text(language.text("이 레슨은 앞의 레슨 \(count)개에서 배운 내용을 써요. 어느 쪽이든 고를 수 있어요.",
-                               "This lesson uses ideas from \(count) earlier lessons. You can pick either way."))
+                               "This lesson uses ideas from \(count) earlier lessons. You can choose either one."))
         }
     }
 
@@ -224,7 +224,7 @@ struct LearnView: View {
         let day = courseReviewDay ?? model.courseReviewDay
         let solved = model.hasSolvedDailyHand(on: day)
         let shape = RoundedRectangle(cornerRadius: GT.Radius.control, style: .continuous)
-        let title = solved ? language.text("오늘 핸드 풀었어요 · 다시 보기", "Today's hand is done · See it again")
+        let title = solved ? language.text("오늘의 한 판 완료 · 다시 보기", "Today's hand done · See it again")
                            : language.text("오늘의 한 판", "Today's hand")
         return NavigationLink(value: LearnRoute.daily(day)) {
             HStack(spacing: GT.Space.related) {
@@ -318,7 +318,7 @@ struct LearnView: View {
                         tableCourseRow(.milestone)
                     }
                     electives
-                    sectionHeader(language.text("기존 연습", "Other practice"), count: nil)
+                    sectionHeader(language.text("기술 연습", "Skill practice"), count: nil)
                     recommendationForMarkedLesson
                     if marked == nil { allDoneLine }
                     // A lesson kept from an older path has no track row.
@@ -458,8 +458,8 @@ struct LearnView: View {
             showsElectives.toggle()
         } label: {
             HStack(spacing: GT.Space.related) {
-                Text(showsElectives ? language.text("선택 레슨 접기", "Hide elective lessons")
-                                    : language.text("선택 레슨 보기", "Browse elective lessons"))
+                Text(showsElectives ? language.text("선택 레슨 접기", "Hide optional lessons")
+                                    : language.text("선택 레슨 보기", "Browse optional lessons"))
                     .font(GT.semibold(16))
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: GT.Space.compact)
@@ -579,8 +579,8 @@ struct LearnView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(language.text("연습 레슨을 마쳤어요", "Practice lessons complete"))
                         .font(GT.semibold(15)).foregroundStyle(GT.onFelt)
-                    Text(language.text("궁금한 주제를 다시 연습하거나 복습이 생길 때 돌아와요.",
-                                       "Practise a topic again, or come back when a review is ready."))
+                    Text(language.text("궁금한 주제를 다시 연습하거나 복습할 때가 되면 돌아오세요.",
+                                       "Practice a topic again, or come back when a review is ready."))
                         .font(GT.body(13)).foregroundStyle(GT.onFeltSecondary)
                 }
                 .fixedSize(horizontal: false, vertical: true)

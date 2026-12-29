@@ -9,7 +9,10 @@ struct UnitBView: View {
     @Environment(\.learningLanguage) private var language
     @Environment(\.dynamicTypeSize) private var textSize
     @AccessibilityFocusState(for: .voiceOver) private var focus: Focus?
+    @Environment(RatingMoment.self) private var ratingMoment: RatingMoment?
     @State private var openingEpoch: UUID?
+    /// Set only when the unit ends in this visit; reopening a finished unit knows no day.
+    @State private var finishedAt: Date?
 
     let onOpenPair: () -> Void
     let onReview: (CourseReviewScope) -> Void
@@ -59,9 +62,13 @@ struct UnitBView: View {
                 if progress.revealed { proxy.scrollTo(ScrollTarget.feedback, anchor: .top) }
                 focus = progress.revealed ? .feedback : .heading
             }
-            .onChange(of: position) { _, _ in
+            .onChange(of: position) { _, position in
                 proxy.scrollTo(ScrollTarget.start, anchor: .top)
                 focus = .heading
+                if position.phase == .finished {
+                    finishedAt = Date()
+                    ratingMoment?.reached()
+                }
             }
             .onChange(of: progress.revealed) { _, revealed in
                 if revealed {
@@ -89,8 +96,8 @@ struct UnitBView: View {
         let label = switch progress.phase {
         case .lesson: progress.lesson.title(in: language)
         case .pairLesson: language.text("레슨 2 / 13", "Lesson 2 of 13")
-        case .retry: language.text("틀린 문제 다시 풀기", "Correction practice")
-        case .results, .finished: language.text("이기는 패 찾기", "Decide who wins")
+        case .retry: language.text("틀린 문제 다시 풀기", "Retry missed questions")
+        case .results, .finished: LearnPathUnit.unitB.title(in: language)
         }
         return VStack(alignment: .leading, spacing: GT.Space.compact) {
             if total > 0 {
@@ -138,17 +145,16 @@ struct UnitBView: View {
     }
 
     private func table(_ activity: UnitBActivity, progress: UnitBProgress) -> some View {
-        let shape = RoundedRectangle(cornerRadius: GT.Radius.panel)
         let showsFive = activity.kind == .example || progress.revealed || activity.showsBestFivesBeforeAnswer
         return VStack(alignment: .leading, spacing: GT.Space.related) {
             if activity.opponent.isEmpty {
                 singleHand(activity, showsFive: showsFive, progress: progress)
             } else {
-                comparisonRow(language.text("내 카드", "My hand"), id: "learner",
+                comparisonRow(language.text("내 카드", "Your cards"), id: "learner",
                               hole: activity.learner, board: activity.board,
                               bestFive: showsFive ? activity.correctFive : [])
                 Rectangle().fill(GT.tableHairline).frame(height: 1).accessibilityHidden(true)
-                comparisonRow(language.text("상대 카드", "Opponent’s hand"), id: "opponent",
+                comparisonRow(language.text("상대 카드", "Opponent's cards"), id: "opponent",
                               hole: activity.opponent, board: activity.board,
                               bestFive: showsFive ? activity.opponentFive : [])
             }
@@ -156,7 +162,7 @@ struct UnitBView: View {
                 VStack(alignment: .leading, spacing: GT.Space.compact) {
                     Text(textSize.isAccessibilitySize
                          ? language.text("표시된 5장", "Best five outlined")
-                         : language.text("테두리로 가장 좋은 5장을 표시했어요.", "The outlines mark each best five."))
+                         : language.text("가장 좋은 5장에 테두리를 둘렀어요.", "The best five cards are outlined."))
                     if activity.kind == .bestFive && progress.answeredCorrectly == false {
                         HStack(alignment: .firstTextBaseline, spacing: GT.Space.compact) {
                             submittedMark
@@ -169,10 +175,7 @@ struct UnitBView: View {
                 .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(GT.Space.related)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(GT.tableFeltDeep, in: shape)
-        .overlay(shape.strokeBorder(GT.tableHairline, lineWidth: 1))
+        .gtFeltPanel()
     }
 
     private func comparisonRow(_ name: String, id: String, hole: [Card],
@@ -204,7 +207,7 @@ struct UnitBView: View {
             ? chosenFive : activity.correctFive
         let canPick = activity.kind == .bestFive && !progress.revealed
         return VStack(alignment: .leading, spacing: GT.Space.related) {
-            cardGroup(language.text("내 카드", "My cards"), id: "learner",
+            cardGroup(language.text("내 카드", "Your cards"), id: "learner",
                       cards: activity.learner, startIndex: 0, canPick: canPick,
                       highlighted: showsFive ? shownFive : [], progress: progress)
             Rectangle().fill(GT.tableHairline).frame(height: 1).accessibilityHidden(true)
@@ -295,7 +298,7 @@ struct UnitBView: View {
     private func feedback(_ note: String, correct: Bool, chosen: String?) -> some View {
         let shape = RoundedRectangle(cornerRadius: GT.Radius.panel)
         return VStack(alignment: .leading, spacing: GT.Space.compact) {
-            Text(correct ? language.text("맞았어요", "Correct") : language.text("다시 확인해요", "Not quite"))
+            Text(correct ? language.text("맞았어요", "That's right") : language.text("아쉬워요", "Not quite"))
                 .font(GT.title(22))
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
@@ -328,12 +331,12 @@ struct UnitBView: View {
                 .accessibilityIdentifier("unit-b-title")
             if let score = passedPairScore {
                 scoreCard(textSize.isAccessibilitySize
-                          ? language.text("힌트 없이 낸 최고 점수", "Best unaided score")
+                          ? language.text("힌트 없이 낸 최고 점수", "Best score without hints")
                           : language.text("이전 최고 기록 (힌트 없이)", "Previous best without hints"),
                           language.text("\(score)/8 정답", "\(score) of 8 correct"), id: "unit-b-pair-score")
             } else {
                 prose(language.text("둘 다 원 페어라면 어느 쪽이 이길까요? 8문제 중 6문제를 힌트 없이 맞혀 보세요.",
-                                    "Both players have a pair.\nGet 6 of 8 right without hints."))
+                                    "Both have a pair. Who wins?\nGet 6 of 8 right without hints."))
             }
         }
     }
@@ -343,22 +346,23 @@ struct UnitBView: View {
         let checkpoint = progress.lesson == .checkpoint
         return VStack(alignment: .leading, spacing: GT.Space.related) {
             heading(finished ? language.text("단원을 마쳤어요", "Unit complete")
-                    : checkpoint ? language.text("복습 결과", "Checkpoint results")
+                    : checkpoint ? language.text("복습 결과", "Review results")
                     : language.text("레슨 결과", "Lesson results"))
                 .accessibilityIdentifier("unit-b-title")
             CompletionHeader(outcome: PassMark.passes(right: progress.firstRight, questions: progress.questionCount)
                              ? LearnPathLesson.unitB(progress.lesson).outcome(in: language) : "")
-            scoreCard(checkpoint ? language.text("복습 첫 답변", "Checkpoint first answers")
+            scoreCard(checkpoint ? language.text("복습 첫 답변", "Review first answers")
                       : language.text("첫 답변", "First answers"),
                       language.text("\(progress.questionCount)개 중 \(progress.firstRight)개 정답",
                                     "\(progress.firstRight) of \(progress.questionCount) correct"),
                       id: "unit-b-first-score")
             if progress.retryCount > 0 {
-                scoreCard(language.text("다시 풀기", "Corrections"),
+                scoreCard(language.text("다시 풀기", "Retries"),
                           language.text("\(progress.retryCount)개 중 \(progress.retryRight)개 정답",
                                         "\(progress.retryRight) of \(progress.retryCount) correct"),
                           id: "unit-b-retry-score")
             }
+            if finished { MilestoneShareSection(milestone: .unitFinished(.unitB), date: finishedAt) }
             if checkpoint {
                 reviewButton(.unitB, unit: true)
             } else if let skill = CourseReviewSkill(rawValue: progress.lesson.rawValue) {
@@ -381,7 +385,7 @@ struct UnitBView: View {
 
     private func earlierResults(_ results: [UnitBLessonResult]) -> some View {
         VStack(alignment: .leading, spacing: GT.Space.related) {
-            Text(language.text("앞 레슨 결과", "Earlier lessons"))
+            Text(language.text("앞 레슨 결과", "Earlier lesson results"))
                 .font(GT.title(19)).foregroundStyle(GT.ink)
                 .accessibilityAddTraits(.isHeader)
             ForEach(results, id: \.lesson) { saved in
@@ -403,7 +407,7 @@ struct UnitBView: View {
                                 .font(GT.body(14).monospacedDigit()).foregroundStyle(GT.inkSecondary)
                             if result.retryCount > 0 {
                                 Text(language.text("다시 풀기 \(result.retryRight)/\(result.retryCount)",
-                                                   "Corrections \(result.retryRight)/\(result.retryCount)"))
+                                                   "Retries \(result.retryRight)/\(result.retryCount)"))
                                     .font(GT.body(14).monospacedDigit()).foregroundStyle(GT.inkSecondary)
                             }
                         }

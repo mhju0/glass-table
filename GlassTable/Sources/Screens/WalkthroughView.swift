@@ -45,18 +45,18 @@ struct WalkthroughView: View {
 
     private var orientation: [Beat] {
             var beats = [Beat(language.text("여덟 자리를 살펴봐요", "Explore eight seats"),
-                              detail: language.text("6번이 딜러예요. 그 왼쪽이 작은 블라인드, 다음이 큰 블라인드예요.", "Seat 6 is the dealer. Next are the small blind and big blind.")),
+                              detail: language.text("6번이 딜러예요. 그 왼쪽이 스몰(작은) 블라인드, 다음이 빅(큰) 블라인드예요.", "Seat 6 is the dealer. To its left are the small blind, then the big blind.")),
                          Beat(language.text("차례 전에 칩을 내요", "Post before taking turns"),
-                              detail: language.text("작은 블라인드는 1칩, 큰 블라인드는 2칩을 먼저 내요. 미리 내는 것과 차례에 행동하는 것은 달라요.", "The small blind posts 1 chip and the big blind 2. Posting is different from taking a turn."))]
+                              detail: language.text("스몰 블라인드는 1칩, 빅 블라인드는 2칩을 먼저 내요. 미리 내는 것과 차례에 행동하는 것은 달라요.", "The small blind posts 1 chip and the big blind 2. Posting is different from taking a turn."))]
             for position in Position.preflopOrder {
                 let number = position.seatNumber
-                beats.append(Beat(language.text("플랍 전 · 자리 \(number)", "Before flop · Seat \(number)"),
-                                  detail: language.text("큰 블라인드 다음인 1번부터 시계 방향으로 행동해요. 이번은 \(number)번 차례예요.", "Start at seat 1 after the big blind and move clockwise. Seat \(number) acts now.")))
+                beats.append(Beat(language.text("플랍 전 · 자리 \(number)", "Before the flop · Seat \(number)"),
+                                  detail: language.text("빅 블라인드 다음인 1번부터 시계 방향으로 행동해요. 이번은 \(number)번 차례예요.", "Start at seat 1 after the big blind and move clockwise. Seat \(number) acts now.")))
             }
             for position in Position.postflopOrder {
                 let number = position.seatNumber
-                beats.append(Beat(language.text("플랍 이후 · 자리 \(number)", "After flop · Seat \(number)"),
-                                  detail: language.text("딜러 왼쪽부터 참여 중인 자리가 행동해요. 모두 참여 중이면 7번부터 시작해요. 지금은 \(number)번 차례예요. 폴드한 자리는 건너뛰어요.", "Begin left of the dealer among active seats. With all eight active, start at seat 7. Seat \(number) acts now. Skip folded seats.")))
+                beats.append(Beat(language.text("플랍 이후 · 자리 \(number)", "After the flop · Seat \(number)"),
+                                  detail: language.text("딜러 왼쪽부터 참여 중인 자리가 행동해요. 모두 참여 중이면 7번부터 시작해요. 지금은 \(number)번 차례예요. 폴드한 자리는 건너뛰어요.", "The first active seat left of the dealer starts. With all eight in, that's seat 7. Seat \(number) acts now. Skip folded seats.")))
             }
             return beats
     }
@@ -140,8 +140,8 @@ struct WalkthroughView: View {
             VStack(alignment: .leading, spacing: 12) {
                 if let picked {
                     LessonAnswerVerdict(correct: picked == correct) {
-                        Text(picked == correct ? language.text("계산을 이어갈 수 있어요.", "You followed the contributions.")
-                                               : language.text("기여액을 다시 더해 봐요.", "Add the contributions again."))
+                        Text(picked == correct ? language.text("낸 칩을 정확히 셌어요.", "You tracked every chip.")
+                                               : language.text("낸 칩을 다시 더해 봐요.", "Add up the chips again."))
                             .font(GT.body(16)).fixedSize(horizontal: false, vertical: true)
                             .accessibilityIdentifier("walkthrough-pot-feedback")
                     }
@@ -260,7 +260,7 @@ struct WalkthroughView: View {
                 if let hand = rows.first?.1 { LessonHandNotation(cards: hand) }
                 if index == 2 {
                     LessonPairedText(korean: ["높은 숫자, 같은 무늬, 숫자 간격을 봐요.", "선택할 때는 이 자리의 차트를 사용해요."],
-                                    english: ["Look at high ranks, shared suit and gaps.", "Use this seat’s chart for the decision."])
+                                    english: ["Look at high ranks, shared suit and gaps.", "Use this seat's chart for the decision."])
                         .font(GT.body(16)).foregroundStyle(GT.ink)
                 }
             } else { beatContent }
@@ -299,18 +299,19 @@ struct WalkthroughView: View {
             VStack(spacing: 0) {
                 ForEach(Array(rows.enumerated()), id: \.offset) { offset, row in
                     VStack(spacing: 9) {
-                        SectionLabel(text: row.0)
+                        Text(row.0)
+                            .font(GT.semibold(13)).tracking(0.3)
+                            .foregroundStyle(GT.onTableSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
                         cardRow(row.1)
                     }
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 11)
-                    if offset < rows.count - 1 {
-                        Rectangle().fill(GT.hairlineFelt).frame(height: 1)
-                            .padding(.horizontal, 10)
-                    }
+                    if offset < rows.count - 1 { FeltRule() }
                 }
             }
             .frame(maxWidth: .infinity)
+            .background { TableFeltSurface() }
         case let .rangeGrid(range, highlight):
             VStack(alignment: .leading, spacing: 14) {
             LessonChartPrimer()
@@ -323,7 +324,7 @@ struct WalkthroughView: View {
             // short lines, and a small box top-left under an empty felt reads as a
             // screen that failed to load.
             VStack(alignment: .leading, spacing: 9) {
-                SectionLabel(text: language.text("액션", "Actions"))
+                SectionLabel(text: language.text("행동", "Actions"))
                 ForEach(Array(lines.enumerated()), id: \.offset) { i, line in
                     HStack(spacing: 9) {
                         Circle()
@@ -362,7 +363,7 @@ struct WalkthroughView: View {
                     cardView(card, size: PlayingCardView.canonicalSize)
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .gtFeltPanel()
         }
     }
 
@@ -526,7 +527,7 @@ enum Walkthrough {
         -> (beats: [Beat], rows: [(String, [Card])]) {
         let opponent = language.text("상대 카드", "Opponent's cards")
         let shared = language.text("공용 카드", "Shared cards")
-        let mine = language.text("내 카드", "My cards")
+        let mine = language.text("내 카드", "Your cards")
         let flop = language.text("플랍", "flop")
         let turn = language.text("턴", "turn")
         let river = language.text("리버", "river")

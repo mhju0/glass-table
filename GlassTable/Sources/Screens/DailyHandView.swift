@@ -22,8 +22,9 @@ struct DailyHandView: View {
 
     private var completion: DrillCompletion {
         DrillCompletion(buttonTitle: language.text("마치기", "Done"),
-                        note: language.text("내일 새 핸드가 나와요", "A new hand tomorrow"),
-                        noteIdentifier: "daily-hand-tomorrow", buttonIdentifier: "daily-hand-finish")
+                        note: language.text("내일 새 판이 나와요", "A new hand tomorrow"),
+                        noteIdentifier: "daily-hand-tomorrow", buttonIdentifier: "daily-hand-finish",
+                        share: DailyHandShare(day: day, dateText: dateText))
     }
 
     /// "12월 10일" / "Dec 10", from the day's own text so no time zone can shift it. The two
@@ -71,7 +72,7 @@ private struct DailyHandAnsweredView: View {
 
     var body: some View {
         let reveal = gradeCallFold(userCalls: spot.correctIsCall, spot: spot, language: language)
-        DrillShell(title: "콜/폴드", progressText: language.text("오늘 핸드 풀었어요 · \(dateText)", "Today's hand is done · \(dateText)")) {
+        DrillShell(title: "콜/폴드", progressText: language.text("오늘의 한 판 완료 · \(dateText)", "Today's hand done · \(dateText)")) {
             VStack(alignment: .leading, spacing: 6) {
                 // This panel is taller than the question's. One row for both hands keeps the
                 // price above it on a small phone.
@@ -85,16 +86,14 @@ private struct DailyHandAnsweredView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         } sheet: {
             VStack(alignment: .leading, spacing: 12) {
-                Text(spot.correctIsCall ? language.text("이 핸드의 답은 콜이에요", "The answer for this hand is call")
-                                        : language.text("이 핸드의 답은 폴드예요", "The answer for this hand is fold"))
+                Text(spot.correctIsCall ? language.text("이번 판은 콜이 맞아요", "Calling is right here")
+                                        : language.text("이번 판은 폴드가 맞아요", "Folding is right here"))
                     .font(GT.title(GT.Typography.questionSize)).foregroundStyle(GT.ink)
                     .fixedSize(horizontal: false, vertical: true)
                 Text(reveal.whyText)
                     .font(GT.body(GT.Typography.explanationSize)).foregroundStyle(GT.ink)
                     .fixedSize(horizontal: false, vertical: true)
-                Text(completion.note)
-                    .font(GT.semibold(15)).foregroundStyle(GT.ink)
-                    .accessibilityIdentifier(completion.noteIdentifier)
+                DrillCompletionNote(completion: completion)
                 PrimaryCTAButton(title: language.text("닫기", "Close"), action: onClose)
                     .accessibilityIdentifier(completion.buttonIdentifier)
             }

@@ -39,8 +39,11 @@ struct GlossaryView: View {
         VStack(alignment: .leading, spacing: 4) {
             Text(entry.name.text(in: language))
                 .font(GT.title(titleSize)).foregroundStyle(GT.onFelt)
-            Text(language == .korean ? entry.name.english : entry.name.korean)
-                .font(GT.body(14)).foregroundStyle(GT.onFeltSecondary)
+            // The name players say at a table. English already is that name.
+            if language == .korean {
+                Text(entry.name.english)
+                    .font(GT.body(14)).foregroundStyle(GT.onFeltSecondary)
+            }
         }
         .fixedSize(horizontal: false, vertical: true)
     }
@@ -80,7 +83,7 @@ struct GlossaryView: View {
                 HStack(spacing: 8) {
                     Image(systemName: "magnifyingglass").foregroundStyle(GT.onFeltSecondary)
                         .accessibilityHidden(true)
-                    TextField(language.text("한국어·영어·약어 검색", "Search Korean, English or abbreviations"), text: $query,
+                    TextField(language.text("한국어·영어·약어 검색", "Search by name or abbreviation"), text: $query,
                               prompt: Text(language.text("용어 검색", "Search terms"))
                                 .font(GT.body(16)).foregroundColor(GT.onFeltSecondary))
                         .font(GT.body(16)).foregroundStyle(GT.onFelt)
@@ -111,7 +114,7 @@ struct GlossaryView: View {
                         Text(language.text("맞는 용어가 없어요", "No matching terms"))
                             .font(GT.title(20)).foregroundStyle(GT.onFelt)
                             .padding(.bottom, 8)
-                        Text(language.text("다른 한국어·영어 이름이나 약어로 찾아보세요", "Try another Korean or English name, or an abbreviation"))
+                        Text(language.text("다른 한국어·영어 이름이나 약어로 찾아보세요", "Try another name or an abbreviation"))
                             .font(GT.body(16)).foregroundStyle(GT.onFeltSecondary)
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityIdentifier("glossary-no-results")

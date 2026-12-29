@@ -35,7 +35,7 @@ struct ProgressSummaryView: View {
                 journal
             } else if overview.hasHistory {
                 Text(language.text("푼 레슨과 복습 문제는 기록에서 볼 수 있어요. 기술 연습을 시작하면 여기에 연습한 날과 기술 단계가 보여요.",
-                                   "Your lesson and review answers are in Progress. Play a skill round to see your practice days and skill stages here."))
+                                   "Your lesson and review answers are in Records. Play a skill round to see your practice days and skill stages here."))
                     .font(GT.body(16)).foregroundStyle(GT.onFeltSecondary)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("activity-course-only")
@@ -63,7 +63,7 @@ struct ProgressSummaryView: View {
                                             "of \(overview.skillCount) · \(mastered) Mastered")
                             : language.text("\(overview.skillCount)개 중 · 다음은 숙달",
                                             "of \(overview.skillCount) · next: Mastered"),
-                          placeholder: language.text("첫 능숙 단계가 다음이에요", "Your first Strong skill is next"))
+                          placeholder: language.text("아직 능숙 단계인 기술은 없어요", "No skill is at Strong yet"))
             .accessibilityIdentifier("progress-strong")
         return Group {
             if stacks {
@@ -349,14 +349,14 @@ struct ProgressSummaryView: View {
         let entries = overview.journal
         let shown = showsWholeJournal ? entries : Array(entries.prefix(Self.visibleJournal))
         let aside = overview.nextDecisionMilestone.map { next in
-            language.text("결정 \(next.formatted())개까지 \((next - overview.decisionsStudied).formatted())개",
+            language.text("결정 \(next.formatted())개까지 \((next - overview.decisionsStudied).formatted())개 남음",
                           "\(next.formatted()) decisions: \((next - overview.decisionsStudied).formatted()) to go")
         }
         return VStack(alignment: .leading, spacing: 0) {
             sectionHeader(language.text("학습 일지", "Journal"), aside: aside)
             if entries.isEmpty {
                 Text(language.text("첫 능숙 단계, 통과한 트랙 도전, 결정 100개 같은 순간이 날짜와 함께 남아요.",
-                                   "Your first Strong skill, passed track challenges and decision milestones are kept here with their dates."))
+                                   "Your first Strong skill, passed challenges and decision milestones, with dates."))
                     .font(GT.body(13)).foregroundStyle(GT.onFeltSecondary)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.vertical, 6)
@@ -412,7 +412,7 @@ struct ProgressSummaryView: View {
         case let .firstStrong(concept):
             (language.text("첫 능숙", "First Strong"), skillName(concept))
         case let .mastered(concept):
-            (language.text("숙달 단계", "Mastered in app"), skillName(concept))
+            (language.text("숙달 단계", "Mastered in the app"), skillName(concept))
         case let .trackPassed(id):
             (language.text("트랙 도전 통과", "Track challenge passed"), id.title(in: language))
         case let .decisions(count):

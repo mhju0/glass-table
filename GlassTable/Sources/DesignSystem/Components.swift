@@ -247,6 +247,23 @@ struct FeltRule: View {
     }
 }
 
+/// One or more owners' cards on a single felt, in the order given, with quiet rules between.
+struct FeltCardStack: View {
+    let regions: [(title: String, cards: [Card])]
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ForEach(regions.indices, id: \.self) { index in
+                if index > 0 { FeltRule() }
+                FeltCardRegion(title: regions[index].title, cards: regions[index].cards)
+                    .padding(.vertical, 11)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .background { TableFeltSurface() }
+    }
+}
+
 /// The stable reading order for a poker decision. Every region uses the same card
 /// geometry on one felt (D86); quiet rules separate ownership without turning it into panels.
 struct ThreeRegionCardTable: View {
@@ -271,7 +288,7 @@ struct ThreeRegionCardTable: View {
     var body: some View {
         let opponentRegion = region(opponentTitle == "상대 카드" ? language.text("상대 카드", "Opponent's cards") : opponentTitle,
                                     cards: opponent.sorted(by: BeatScript.byRank))
-        let heroRegion = region(heroTitle == "내 카드" ? language.text("내 카드", "My cards") : heroTitle,
+        let heroRegion = region(heroTitle == "내 카드" ? language.text("내 카드", "Your cards") : heroTitle,
                                 cards: hero.sorted(by: BeatScript.byRank))
         return VStack(spacing: 0) {
             if sharesRow {
@@ -294,7 +311,7 @@ struct ThreeRegionCardTable: View {
         FeltCardRegion(title: title, cards: cards, highlight: highlight)
             // Three answers one above another fill half of a short screen.
             .padding(.vertical, GT.shortScreen ? 7 : 11)
-            .accessibilityIdentifier(title == language.text("내 카드", "My cards")
+            .accessibilityIdentifier(title == language.text("내 카드", "Your cards")
                                      ? "three-region-hero-cards" : "card-region-\(title)")
     }
 
@@ -477,15 +494,21 @@ struct GlossaryChip: View {
     @Environment(\.learningLanguage) private var language
     let term: String
     @State private var open = false
-    private var name: String { GlossaryView.displayName(for: term, language: language) }
-    private var otherName: String {
-        GlossaryView.displayName(for: term, language: language == .korean ? .english : .korean)
+
+    /// Korean also gives the English name, because players say it at real tables. English
+    /// readers get English alone: a second name they cannot read only gets in the way.
+    static func label(for term: String, in language: LearningLanguage) -> String {
+        let name = GlossaryView.displayName(for: term, language: language)
+        guard language == .korean else { return name }
+        return "\(name) (\(GlossaryView.displayName(for: term, language: .english)))"
     }
+
     var body: some View {
+        let label = Self.label(for: term, in: language)
         Button { open = true } label: {
             HStack(spacing: 4) {
                 Image(systemName: "text.book.closed.fill").font(.system(size: 9.5))
-                Text("\(language.text("용어", "Term")) · \(name) (\(otherName))")
+                Text("\(language.text("용어", "Term")) · \(label)")
                     .font(GT.semibold(11))
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
@@ -498,8 +521,7 @@ struct GlossaryChip: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(GTPress())
-        .accessibilityLabel(language.text("용어집에서 \(name) (\(otherName)) 보기",
-                                          "Open glossary entry for \(name) (\(otherName))"))
+        .accessibilityLabel(language.text("용어집에서 \(label) 보기", "Open glossary entry for \(label)"))
         .sheet(isPresented: $open) { GlossaryView(focus: term) }
     }
 }

@@ -28,14 +28,14 @@ struct PlacementView: View {
                         Text(language.text("여기부터 해 볼까요?", "How about starting here?")).font(GT.body(16))
                         Text(intro.title).font(GT.title(24))
                         Text(intro.why).font(GT.body(16))
-                        Text(language.text("시작점 제안일 뿐이에요. 어떤 레슨이든 고를 수 있고, 이전 레슨은 완료로 바뀌지 않아요.", "This is only a starting suggestion. Every lesson stays open, and earlier lessons aren't marked complete."))
+                        Text(language.text("시작점 제안일 뿐이에요. 어떤 레슨이든 고를 수 있고, 이전 레슨은 완료로 바뀌지 않아요.", "Only a suggestion. All lessons stay open; earlier ones aren't marked done."))
                             .font(GT.body(14)).foregroundStyle(GT.inkSecondary)
                         Spacer(minLength: 12)
-                        PrimaryCTAButton(title: onFinish == nil ? language.text("배우기로 돌아가기", "Return to Learn")
+                        PrimaryCTAButton(title: onFinish == nil ? language.text("배우기로 돌아가기", "Back to Learn")
                                       : language.text("계속", "Continue")) { finish() }
                             .accessibilityIdentifier("placement.continue")
                     } else if question < 0 {
-                        Text(language.text("포커가 얼마나 익숙한가요?", "How familiar is poker?"))
+                        Text(language.text("포커가 얼마나 익숙한가요?", "How well do you know poker?"))
                             .font(GT.title(22))
                         Text(language.text("시간 제한 없이 세 가지만 확인해요. 연습 기록이나 실력 단계에는 영향을 주지 않아요.", "Try three untimed questions. They won't change your practice results or skill level."))
                             .font(GT.body(15)).foregroundStyle(GT.inkSecondary)
@@ -132,7 +132,7 @@ struct PlacementView: View {
     private func reportTitle(_ value: PlacementSelfReport) -> String {
         switch value {
         case .newToPoker: language.text("처음 배워요", "I'm new to poker")
-        case .knowRules: language.text("규칙은 알지만 선택이 어려워요", "I know the rules; decisions are harder")
+        case .knowRules: language.text("규칙은 알지만 선택이 어려워요", "I know the rules, but decisions are hard")
         case .playRegularly: language.text("자주 하고 더 깊이 배우고 싶어요", "I play regularly and want to go deeper")
         }
     }
@@ -140,16 +140,16 @@ struct PlacementView: View {
     /// One line on what the choice changes.
     private func reportDetail(_ value: PlacementSelfReport) -> String {
         switch value {
-        case .newToPoker: language.text("카드 순위부터 차근차근 시작해요.", "Starts with hand rankings, step by step.")
+        case .newToPoker: language.text("처음부터 차근차근 시작해요.", "Starts from the beginning, step by step.")
         case .knowRules: language.text("세 문제로 시작할 레슨을 골라요.", "Three questions pick your first lesson.")
-        case .playRegularly: language.text("세 문제를 다 맞히면 범위 읽기부터 시작해요.", "Get all three right to start at reading ranges.")
+        case .playRegularly: language.text("세 문제를 다 맞히면 레인지 읽기부터 시작해요.", "Get all three right to start with ranges.")
         }
     }
 
     private var prompt: String {
         switch question {
         case 0: language.text("두 패 모두 원 페어예요. 다른 조건이 같다면 어떤 페어가 더 높을까요?", "Both hands have one pair. With everything else equal, which pair ranks higher?")
-        case 1: language.text("세 사람이 처음에 1칩, 2칩, 2칩을 냈어요. 첫 사람이 1칩을 더 냈다면 팟은 몇 칩일까요?", "Three players put in 1, 2 and 2 chips. The first player adds 1 more. How many chips are in the pot?")
+        case 1: language.text("세 사람이 처음에 1칩, 2칩, 2칩을 냈어요. 첫 사람이 1칩을 더 냈다면 팟은 몇 칩일까요?", "Three players put in 1, 2 and 2 chips. The first adds 1 more. How big is the pot?")
         default: language.text("팟 10칩에 상대가 5칩을 걸었어요. 5칩을 콜하고 추가 베팅이 없다면, 최소 얼마나 자주 이겨야 손해가 아닐까요?", "The pot is 10 chips and an opponent bets 5. With no later betting, how often must you win to break even on a 5-chip call?")
         }
     }

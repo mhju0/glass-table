@@ -155,7 +155,7 @@ struct SettingsView: View {
                 sectionHeader(language.text("학습 도움", "Learning help"))
                 VStack(spacing: 0) {
                     Button { showFirstLesson = true } label: {
-                        settingsRow("suit.spade.fill", language.text("첫 포커 결정 다시 보기", "Replay the first decision"),
+                        settingsRow("suit.spade.fill", language.text("시작 안내 다시 보기", "Replay the getting started guide"),
                             language.text("두 패를 비교하며 기본 규칙을 익혀요", "Compare two hands, learn the rule"), chevron: true)
                     }
                     .buttonStyle(GTPress())
@@ -174,7 +174,7 @@ struct SettingsView: View {
                         showGlossary = true
                     } label: {
                         settingsRow("book.fill", language.text("용어집", "Glossary"),
-                            language.text("포커 용어 한국어·영어 정리", "Korean and English poker terms."), chevron: true)
+                            language.text("포커 용어를 쉬운 말로 설명해요.", "Poker terms in plain words."), chevron: true)
                     }
                     .buttonStyle(GTPress())
                     .accessibilityFocused($glossaryButtonFocused)
@@ -211,6 +211,23 @@ struct SettingsView: View {
                         .accessibilityIdentifier("settings-rating")
                         Divider().padding(.leading, 56)
                     }
+                    Link(destination: StoreLink.review) {
+                        settingsRow("star.fill", language.text("App Store에 평가 남기기", "Rate on the App Store"),
+                            language.text("별점만 남겨도 큰 도움이 돼요", "A star rating alone helps a lot."),
+                            chevron: false, external: true)
+                    }
+                    .buttonStyle(GTPress())
+                    .accessibilityIdentifier("settings-rate")
+                    Divider().padding(.leading, 56)
+                    ShareLink(item: StoreLink.app,
+                              message: Text(language.text("카드 앱 Glass Table로 홀덤을 배워 보세요.",
+                                                          "Learn Hold'em with Glass Table."))) {
+                        settingsRow("square.and.arrow.up", language.text("친구에게 알려 주기", "Tell a friend"),
+                            language.text("App Store 링크를 보내요", "Send the App Store link."), chevron: false)
+                    }
+                    .buttonStyle(GTPress())
+                    .accessibilityIdentifier("settings-share-app")
+                    Divider().padding(.leading, 56)
                     Link(destination: Self.feedbackURL) {
                         settingsRow("envelope.fill", language.text("피드백 보내기", "Send feedback"),
                             language.text("버그·아이디어를 메일로", "Email a bug or idea."),
@@ -448,7 +465,7 @@ private struct BackupRestoreView: View {
                         pendingImport = nil
                         importingBackup = true
                     } label: {
-                        settingsRow("square.and.arrow.down", language.text("백업 불러오기", "Import progress"),
+                        settingsRow("square.and.arrow.down", language.text("백업 불러오기", "Import backup"),
                             isReadingImport
                                 ? language.text("파일을 확인하고 있어요", "Checking the file…")
                                 : language.text("저장한 파일에서 기록을 가져와요", "Restore progress from a saved file."),
@@ -689,7 +706,7 @@ private struct ResponsiblePlayView: View {
                     .font(GT.body(16)).foregroundStyle(GT.onFeltSecondary)
                     .lineSpacing(GT.Typography.bodyLineSpacing)
                     .fixedSize(horizontal: false, vertical: true)
-                Text(language.text("도박 때문에 힘들다면 혼자 버티지 말고, 아래 상담 기관에 연락해 도움을 받아 보세요.",
+                Text(language.text("도박 때문에 본인이나 가까운 사람이 힘들다면, 아래 상담 기관에 연락해 도움을 받아 보세요.",
                                    "If gambling is hurting you or someone close to you, reach out to a helpline below."))
                     .font(GT.body(16)).foregroundStyle(GT.onFeltSecondary)
                     .lineSpacing(GT.Typography.bodyLineSpacing)

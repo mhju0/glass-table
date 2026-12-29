@@ -8,8 +8,8 @@ extension MasteryTier {
         switch self {
         case .attempted: language.text("막 시작", "Just started")
         case .familiar: language.text("익히는 중", "Getting familiar")
-        case .proficient: language.text("능숙 단계", "Strong in app")
-        case .mastered: language.text("숙달 단계", "Mastered in app")
+        case .proficient: language.text("능숙 단계", "Strong in the app")
+        case .mastered: language.text("숙달 단계", "Mastered in the app")
         }
     }
 }
@@ -73,7 +73,7 @@ struct CompletionHeader: View {
             }
             if feltOpened {
                 Text(language.text("새 펠트가 열렸어요 · 설정에서 바꿀 수 있어요",
-                                   "A new felt is open · change it in Settings"))
+                                   "New felt unlocked · change it in Settings"))
                     .font(GT.semibold(15)).foregroundStyle(GT.onFeltSecondary)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("completion-new-felt")

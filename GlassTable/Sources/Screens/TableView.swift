@@ -98,8 +98,8 @@ struct TableView: View {
                         Text(language.text("상대가 \(hand.villainSeat.plainName(in: language))에서 먼저 올렸을 때의 기준이에요. 공용 카드가 나온 뒤의 행동을 알려주는 차트는 아니에요.",
                                            "A baseline against a raise from \(hand.villainSeat.plainName(in: language)). It does not advise decisions after the shared cards."))
                             .font(GT.body(13)).foregroundStyle(GT.onFeltSecondary)
-                        Text(language.text("bb는 빅 블라인드 한 개만큼의 칩이에요. 다시 올리기는 상대의 올리기에 더 올리는 행동이며 3벳이라고도 해요.",
-                                           "bb is the chip amount of one big blind. Raising again increases the opponent’s raise, also called a 3-bet."))
+                        Text(language.text("1bb는 빅 블라인드만큼의 칩이에요. 상대가 올린 금액을 더 올리면 ‘다시 올리기(3벳)’예요.",
+                                           "1bb is one big blind's worth of chips. Raising the opponent's raise is a re-raise, or 3-bet."))
                             .font(GT.body(14)).foregroundStyle(GT.onFeltSecondary)
                             .fixedSize(horizontal: false, vertical: true)
                         DisclosureGroup(isExpanded: $chartGuideExpanded) {
@@ -111,7 +111,7 @@ struct TableView: View {
                                 Text(language.text("AA부터 22까지 대각선은 같은 숫자 두 장인 페어예요. 대각선 위의 s는 같은 무늬, 아래의 o는 다른 무늬예요.",
                                                    "The diagonal from AA to 22 holds pairs. Above it, s means the same suit; below it, o means different suits."))
                                 Text(language.text("빨강은 다시 올리기, 주황은 콜, 회색은 폴드예요. 색 옆의 글자도 함께 보세요.",
-                                                   "Red means raise again, amber means call and gray means fold. The legend names each color too."))
+                                                   "Red is raise again, amber is call, gray is fold. Check the label by each color."))
                             }
                             .font(GT.body(15)).foregroundStyle(GT.onFeltSecondary)
                             .fixedSize(horizontal: false, vertical: true)
@@ -218,8 +218,8 @@ struct TableView: View {
                 Text(language.text("폴드, 콜, 올리기를 직접 골라 보세요. 매번 선택 뒤에 이유를 짧게 짚어드려요.",
                                    "Try folding, calling and raising. After each choice, get one short takeaway."))
                     .font(GT.body(16)).foregroundStyle(GT.inkSecondary)
-                Text(language.text("bb는 빅 블라인드 한 개만큼의 칩이에요. 상대가 먼저 올린 뒤 더 올리면 ‘다시 올리기(3벳)’예요.",
-                                   "bb is the chip amount of one big blind. Increasing an existing raise is raising again, also called a 3-bet."))
+                Text(language.text("1bb는 빅 블라인드만큼의 칩이에요. 상대가 올린 금액을 더 올리면 ‘다시 올리기(3벳)’예요.",
+                                   "1bb is one big blind's worth of chips. Raising the opponent's raise is a re-raise, or 3-bet."))
                     .font(GT.body(15)).foregroundStyle(GT.inkSecondary)
                 Text(language.text("시작 패는 앱 차트와 비교해요. 공용 카드 뒤에는 이후 베팅이 없다고 가정해 비교해요. 실제 포커의 정답은 아니에요.",
                                    "Starting hands use the app's chart. Later choices assume no more betting. These are practice rules, not perfect poker."))
@@ -571,23 +571,23 @@ struct TableView: View {
                 actionLayout {
                     gradedAction(language.text("폴드", "Fold"), role: .fold,
                                  enabled: fold != nil,
-                                 reason: options.isEmpty ? language.text("선택을 계산하고 있어요", "The choices are being calculated") : language.text("따라갈 금액이 없어 폴드할 수 없어요", "Fold is unavailable because nothing is owed")) {
+                                 reason: options.isEmpty ? language.text("선택을 계산하고 있어요", "Calculating your choices") : language.text("더 낼 칩이 없어서 폴드하지 않아도 돼요", "Nothing to call, so there's no need to fold")) {
                         if let fold { act(fold.choice) }
                     }.accessibilityIdentifier("table-fold")
                     gradedAction(passive?.actionName(in: language) ?? language.text("체크", "Check"),
                                  price: passive?.choice == .call ? (passive?.priceText ?? "") : "", role: .passive,
-                                 enabled: passive != nil, reason: language.text("선택을 계산하고 있어요", "The choices are being calculated")) {
+                                 enabled: passive != nil, reason: language.text("선택을 계산하고 있어요", "Calculating your choices")) {
                         if let passive { act(passive.choice) }
                     }.accessibilityIdentifier("table-passive")
                     gradedAction(bets.isEmpty ? language.text("레이즈", "Raise") : language.text("벳", "Bet"),
                                  role: .aggressive, enabled: raise != nil || !bets.isEmpty,
-                                 reason: options.isEmpty ? language.text("선택을 계산하고 있어요", "The choices are being calculated") : language.text("이 결정에서는 레이즈가 허용되지 않아요", "This decision does not allow another raise")) {
+                                 reason: options.isEmpty ? language.text("선택을 계산하고 있어요", "Calculating your choices") : language.text("지금은 다시 올릴 수 없어요", "You can't raise again here")) {
                         guard canMutateTable else { return }
                         if let raise { act(raise.choice) } else { choosingBetSize = true }
                     }.accessibilityIdentifier("table-aggressive")
                 }
             }
-            Text(language.text("이후 베팅이 없다는 가정으로 비교해요", "Compared assuming no later bets"))
+            Text(language.text("이후 베팅이 없다고 보고 비교해요", "Compared assuming no later bets"))
                 .font(GT.body(14)).foregroundStyle(GT.inkSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -761,12 +761,12 @@ struct TableView: View {
 
     private func summary(_ hand: TableHand, _ outcome: TableHand.Outcome) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(language.text("한 판 완료", "Hand complete"))
+            Text(language.text("핸드 완료", "Hand complete"))
                 .font(GT.title(22)).foregroundStyle(GT.ink)
             Text("\(resultLine(outcome)) · \(outcome.heroNet >= 0 ? "+" : "")\(bbText(outcome.heroNet))bb")
                 .font(GT.body(16).monospacedDigit()).foregroundStyle(GT.inkSecondary)
                 .fixedSize(horizontal: false, vertical: true)
-            Text(language.text("승패와 선택의 질은 따로 봐요", "Hand outcome and decision quality are separate"))
+            Text(language.text("승패와 선택의 질은 따로 봐요", "Judge choices apart from results"))
                 .font(GT.body(15)).foregroundStyle(GT.inkSecondary)
                 .fixedSize(horizontal: false, vertical: true)
             DisclosureGroup(language.text("선택 돌아보기", "Review decisions")) {
@@ -803,7 +803,7 @@ struct TableView: View {
         if o.heroWon == nil { return language.text("무승부", "Tie") }
         if !o.wentToShowdown {
             return o.heroWon! ? language.text("상대 폴드", "Opponent folded")
-                : language.text("폴드", "You folded")
+                : language.text("내 폴드", "You folded")
         }
         return o.heroWon! ? language.text("쇼다운 승리", "Won at showdown")
             : language.text("쇼다운 패배", "Lost at showdown")

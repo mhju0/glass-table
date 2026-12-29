@@ -70,7 +70,7 @@ struct TableLookView: View {
         let shape = RoundedRectangle(cornerRadius: GT.Radius.panel, style: .continuous)
         let requirement = felt.requirement(in: language)
         let state = selected ? language.text("지금 쓰는 펠트", "In use")
-            : open ? language.text("열려 있어요", "Open") : requirement
+            : open ? language.text("열려 있어요", "Unlocked") : requirement
         return Button {
             stored = felt.rawValue
         } label: {

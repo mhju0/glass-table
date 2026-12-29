@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Michael Ju (github.com/mhju0)
 import SwiftUI
+import StoreKit
 import GlassTableDrills
 
 /// Learn holds Progress as a pushed page (owner, 2026-12-02, structure S2).
@@ -19,8 +20,12 @@ struct RootView: View {
     @State private var practiceConcept: Concept?
     @State private var showPlacement = false
     @State private var journey = BeginnerJourney()
+    @State private var ratingMoment = RatingMoment()
     @State private var pendingOpeningFinishEpoch: UUID?
     @State private var pendingOpeningFinishResumed = false
+    /// The guide's last page asked for a quick game: Play starts it once it is on screen.
+    @State private var playsAfterOpening = false
+    @State private var startsQuickGame = false
     @State private var homeIndicatorInset: CGFloat = 0
     /// Decided once per process, so the GRAC notice opens a cold launch only (D59).
     @State private var showRatingNotice = KoreanRating.showsLaunchNotice()
@@ -68,6 +73,7 @@ struct RootView: View {
         }
         .preferredColorScheme(model.isShowingBrandWelcome ? .dark : appearance.colorScheme)
         .environment(model)
+        .environment(ratingMoment)
         .environment(languageSettings)
         .environment(\.learningLanguage, language)
         .environment(\.locale, Locale(identifier: language.rawValue))
@@ -126,6 +132,7 @@ struct RootView: View {
             } else if model.shouldPresentFirstLesson {
                 FirstLessonView(context: .firstRun,
                                 onFinish: { finishOpening() },
+                                onPlay: { finishOpening(plays: true) },
                                 onSkip: {
                                     if model.state.openingDismissed != true { _ = model.dismissFirstLesson(expectedEpoch: model.epoch) }
                                 })
@@ -136,9 +143,10 @@ struct RootView: View {
     }
 
 
-    private func finishOpening(resumed: Bool = false) {
+    private func finishOpening(resumed: Bool = false, plays: Bool = false) {
         pendingOpeningFinishEpoch = model.epoch
         pendingOpeningFinishResumed = resumed
+        playsAfterOpening = plays
         if model.completeFirstLesson(expectedEpoch: model.epoch) { routeSavedOpeningFinish() }
         else if model.saveError == nil { pendingOpeningFinishEpoch = nil }
     }
@@ -149,6 +157,10 @@ struct RootView: View {
               model.state.firstLessonCompleted == true,
               model.state.pendingFirstLesson == nil else { return }
         pendingOpeningFinishEpoch = nil
+        if playsAfterOpening {
+            if pendingOpeningFinishResumed { journey.close(then: .play) } else { openPlay() }
+            return
+        }
         let next: BeginnerJourney.Step?
         if model.openingContinuesToUnitA, model.state.unitA != nil {
             next = .unitA
@@ -188,7 +200,21 @@ struct RootView: View {
     }
 
     private func afterDismiss() {
-        if journey.didDismiss() == .play { tab = .play }
+        if journey.didDismiss() == .play { openPlay() }
+    }
+
+    private func openPlay() {
+        tab = .play
+        if playsAfterOpening {
+            playsAfterOpening = false
+            startsQuickGame = true
+        }
+    }
+
+    /// Learn's first page with nothing over it and nothing about to open.
+    private var learnIsAtRest: Bool {
+        tab == .learn && learnRoute.isEmpty && journey.presented == nil && journey.queued == nil
+            && !showFreePlay && !showReview && practiceConcept == nil && !showPlacement && !showRatingNotice
     }
 
     private func openCourseReview(_ scope: CourseReviewScope?) {
@@ -258,6 +284,7 @@ struct RootView: View {
                           onOpenSkillReview: { showReview = true },
                           onOpenPlay: { tab = .play },
                           onReturnToLearn: { learnRoute = [] })
+                    .modifier(AsksForRating(atRest: learnIsAtRest))
                     .toolbar(.hidden, for: .navigationBar)
             }
             .modifier(ProgressSaveNotice())
@@ -266,7 +293,7 @@ struct RootView: View {
             .tag(Tab.learn)
 
             NavigationStack {
-                PlayView(onResumeReview: { openCourseReview($0) })
+                PlayView(startsQuickGame: $startsQuickGame, onResumeReview: { openCourseReview($0) })
                     .modifier(ProgressSaveNotice())
                     .toolbar(.hidden, for: .navigationBar)
             }
@@ -286,7 +313,8 @@ struct RootView: View {
         // Activities take the whole screen and leave only through their Close control;
         // each session saves its place, so closing never loses an answer.
         .fullScreenCover(isPresented: showing { $0 == .opening }, onDismiss: afterDismiss) {
-            FirstLessonView(context: .resume, onFinish: { finishOpening(resumed: true) }, onSkip: {
+            FirstLessonView(context: .resume, onFinish: { finishOpening(resumed: true) },
+                            onPlay: { finishOpening(resumed: true, plays: true) }, onSkip: {
                 if model.state.openingDismissed == true || model.dismissFirstLesson(expectedEpoch: model.epoch) { journey.close(ifShowing: .opening) }
             })
         }
@@ -502,6 +530,24 @@ struct RootView: View {
     }
 }
 
+/// Asks for a rating one beat after the learner is back on a home screen. Opening anything
+/// within that beat keeps the request for the next return. Apple shows the sheet at most
+/// three times a year, and never in a TestFlight build.
+struct AsksForRating: ViewModifier {
+    @Environment(\.requestReview) private var requestReview
+    @Environment(RatingMoment.self) private var moment: RatingMoment?
+    let atRest: Bool
+
+    func body(content: Content) -> some View {
+        content.task(id: atRest && moment?.isDue == true) {
+            guard atRest, moment?.isDue == true else { return }
+            try? await Task.sleep(for: .seconds(1))
+            guard !Task.isCancelled, moment?.take() == true else { return }
+            requestReview()
+        }
+    }
+}
+
 private struct GuidedHandOffer: Identifiable {
     let lessonAfter: CurriculumNode?
     var id: String { lessonAfter?.id ?? "" }
@@ -517,7 +563,7 @@ private struct GuidedHandInvitationView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                Text(language.text("기초를 한 판에 연결해 볼까요?", "Try the basics in a hand"))
+                Text(language.text("배운 기초를 한 판에서 써 볼까요?", "Try the basics in a hand"))
                     .font(GT.title(24)).accessibilityIdentifier("guided-hand-invitation")
                 Text(language.text("선택 사항이에요. 블라인드부터 카드 공개까지 함께 따라가거나 레슨을 계속할 수 있어요.",
                                    "Optional: follow a hand from blinds to showdown together, or continue your lessons."))

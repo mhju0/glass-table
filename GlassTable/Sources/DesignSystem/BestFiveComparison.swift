@@ -77,19 +77,25 @@ extension BestFiveHand {
 
 /// Two players' seven cards after the answer is in: each row dims the two cards that
 /// do not play, names the hand and counts how many of the five came from the player.
-/// The sentence underneath is the reveal's own. Never shown before an answer is locked.
+/// The rows lie on the felt; the sentence underneath is the reveal's own. Never shown
+/// before an answer is locked.
 struct BestFiveComparison: View {
     @Environment(\.learningLanguage) private var language
     let pair: BestFivePair
 
-    /// About 290pt for seven cards, so the row fits a 375pt-wide phone inside a card.
+    /// About 290pt for seven cards, so the row fits a 375pt-wide phone on a felt panel.
     static let cardSize: CGFloat = 50
 
     var body: some View {
         VStack(alignment: .leading, spacing: GT.Space.related) {
-            ForEach(Array(pair.rows.enumerated()), id: \.offset) { index, hand in
-                row(hand, index: index)
+            VStack(alignment: .leading, spacing: GT.Space.related) {
+                ForEach(Array(pair.rows.enumerated()), id: \.offset) { index, hand in
+                    row(hand, index: index)
+                }
             }
+            .gtInset(GT.Space.card, firstText: .semibold(13))
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background { TableFeltSurface() }
             Text(pair.why(in: language))
                 .font(GT.body(GT.Typography.explanationSize)).foregroundStyle(GT.ink)
                 .lineSpacing(GT.Typography.explanationLineSpacing)
@@ -106,11 +112,11 @@ struct BestFiveComparison: View {
         VStack(alignment: .leading, spacing: 6) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(hand.owner.title(in: language))
-                    .font(GT.semibold(13)).foregroundStyle(GT.inkSecondary)
+                    .font(GT.semibold(13)).foregroundStyle(GT.onTableSecondary)
                 Text(hand.name(in: language))
-                    .font(GT.title(17)).foregroundStyle(GT.ink)
+                    .font(GT.title(17)).foregroundStyle(GT.onTable)
                 Text(hand.countLine(in: language))
-                    .font(GT.body(14)).foregroundStyle(GT.inkSecondary)
+                    .font(GT.body(14)).foregroundStyle(GT.onTableSecondary)
             }
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)

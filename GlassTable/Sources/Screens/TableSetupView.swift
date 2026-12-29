@@ -88,8 +88,8 @@ struct TableSetupView: View {
                         Text(quick
                              ? language.text("각자 \(Self.quickStack)칩 · \(Self.quickHands)핸드까지 · 칩을 모두 잃으면 탈락 · 블라인드 1칩\u{2060}/\u{2060}2칩",
                                              "\(Self.quickStack) chips each · up to \(Self.quickHands) hands · zero chips means out · blinds 1 and 2 chips")
-                             : language.text("각자 100칩 · 끝없이 계속해요 · 블라인드 1칩\u{2060}/\u{2060}2칩",
-                                             "100 chips each · plays on · blinds 1 and 2 chips"))
+                             : language.text("각자 100칩 · 그만할 때까지 계속해요 · 블라인드 1칩\u{2060}/\u{2060}2칩",
+                                             "100 chips each · until you stop · blinds 1 and 2 chips"))
                             .font(GT.body(14)).foregroundStyle(GT.inkSecondary)
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityIdentifier("game-length-detail")
@@ -131,7 +131,7 @@ struct TableSetupView: View {
             Button(language.text("취소", "Cancel"), role: .cancel) {}
         } message: {
             Text(language.text("새 테이블이 시작되면 진행 중인 핸드가 끝나요. 마친 빠른 게임 핸드는 기록에 남아요.",
-                               "Starting this table ends your current hand. Finished Quick Game hands stay in History."))
+                               "A new table ends your current hand. Past quick game hands stay in History."))
         }
         .modifier(ProgressSaveNotice())
         .sheet(isPresented: $showGuide) { StyleGuideView { showGuide = false } }
@@ -221,7 +221,7 @@ struct StyleGuideView: View {
                             .font(GT.title(18)).foregroundStyle(GT.ink)
                         Text(Archetype.casual.beginnerDescription(in: language)
                              + language.text(". 판마다 조금씩 달라서 정해진 표는 없어요.",
-                                             ". It varies hand to hand, so it has no fixed chart."))
+                                             ". It varies by hand, so there's no set chart."))
                             .font(GT.body(14)).foregroundStyle(GT.inkSecondary)
                             .lineSpacing(GT.Typography.bodyLineSpacing)
                     }

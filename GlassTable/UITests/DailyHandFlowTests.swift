@@ -32,13 +32,13 @@ final class DailyHandFlowTests: XCTestCase {
         XCTAssertTrue(call.waitForExistence(timeout: 10))
         call.tap()
         XCTAssertTrue(tomorrow.waitForExistence(timeout: 10))
-        XCTAssertEqual(tomorrow.label, "내일 새 핸드가 나와요")
+        XCTAssertEqual(tomorrow.label, "내일 새 판이 나와요")
         let finish = app.buttons["daily-hand-finish"]
         XCTAssertTrue(finish.isHittable)
         finish.tap()
         let done = app.buttons["learn-daily-hand-done"]
         XCTAssertTrue(done.waitForExistence(timeout: 10))
-        XCTAssertTrue(done.label.contains("오늘 핸드 풀었어요"), done.label)
+        XCTAssertTrue(done.label.contains("오늘의 한 판 완료"), done.label)
         done.tap()
         XCTAssertTrue(app.descendants(matching: .any)["daily-hand-answered"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["daily-hand-tomorrow"].exists)
@@ -68,7 +68,7 @@ final class DailyHandFlowTests: XCTestCase {
         call.tap()
         let finish = app.buttons["daily-hand-finish"]
         app.reveal(finish, "Finish after answering")
-        XCTAssertEqual(app.staticTexts["daily-hand-tomorrow"].label, "내일 새 핸드가 나와요")
+        XCTAssertEqual(app.staticTexts["daily-hand-tomorrow"].label, "내일 새 판이 나와요")
         finish.tap()
         let done = app.buttons["learn-daily-hand-done"]
         app.reveal(done, "Solved daily hand")

@@ -36,7 +36,7 @@ struct HandRerunView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                Text(language.text("다시 돌려 보기", "Run it again"))
+                Text(language.text("보드 다시 깔아 보기", "Run it again"))
                     .font(GT.title(26)).foregroundStyle(GT.ink)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
@@ -133,7 +133,7 @@ struct HandRerunView: View {
             : AnyLayout(HStackLayout(alignment: .top, spacing: GT.Space.related))
         return VStack(alignment: .leading, spacing: 14) {
             hands {
-                cards(language.text("내 카드", "My cards"), spot.hero)
+                cards(language.text("내 카드", "Your cards"), spot.hero)
                 ForEach(spot.opponents, id: \.seat) { opponent in
                     cards(FreeTableWords.seatName(opponent.seat, language: language), opponent.cards)
                 }

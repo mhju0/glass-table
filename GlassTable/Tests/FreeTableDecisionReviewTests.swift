@@ -138,8 +138,8 @@ struct FreeTableDecisionReviewTests {
                                 potAfterCall: 8, requiredEquityPercent: 50)
         let raise = PracticeHint(verdict: .raise(to: 8), strength: .premium, boardCount: 0, toCall: 4,
                                  potAfterCall: 8, requiredEquityPercent: 50)
-        #expect(FreeHintCard.rule(call, in: .english) == "Raising is unavailable here. Call to stay in the hand.")
-        #expect(FreeHintCard.rule(raise, in: .english).hasPrefix("Raise your best starting hands"))
+        #expect(FreeHintCard.rule(call, in: .english) == "You can't raise here. Call to stay in the hand.")
+        #expect(FreeHintCard.rule(raise, in: .english).hasPrefix("Raise strong starting hands"))
     }
 
     @Test func gameRecapUsesSavedActionCountsAndExactDenominator() {
@@ -161,7 +161,7 @@ struct FreeTableDecisionReviewTests {
         let zero = QuickPlayRecapWords.headline(folds: 0, checks: 0, calls: 0, bets: 0, raises: 0,
                                                 language: .english)
         #expect(zero == "No player decisions in this game's saved hands · 0 decisions")
-        #expect(!zero.contains("most frequent"))
+        #expect(!zero.contains("most often"))
     }
 
     @Test func opponentWagerCopyStatesStreetAndHeldCategoryWithoutIntentLabels() {

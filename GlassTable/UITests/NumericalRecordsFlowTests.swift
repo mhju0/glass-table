@@ -27,7 +27,7 @@ final class NumericalRecordsFlowTests: XCTestCase {
         XCTAssertFalse(streak.exists, streak.label)
         capture(app, name: "records-no-streak-\(code)-\(appearance)")
         let row = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS %@",
-            code == "ko" ? "콜하려면 얼마나 자주 이겨야 할까요?" : "How often must I win to call?",
+            code == "ko" ? "콜하려면 얼마나 자주 이겨야 할까요?" : "How often must you win to call?",
             code == "ko" ? "5문제" : "5 answers")).firstMatch
         for _ in 0..<8 {
             if row.isHittable { break }

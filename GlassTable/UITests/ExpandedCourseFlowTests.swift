@@ -288,7 +288,7 @@ final class ExpandedCourseFlowTests: XCTestCase {
         tap("weak-review", app)
         XCTAssertTrue(app.staticTexts["course-review-scope"].waitForExistence(timeout: 10))
         XCTAssertEqual(app.staticTexts["course-review-scope"].label, "Review missed topics on new hands")
-        XCTAssertEqual(app.staticTexts["course-review-coverage"].label, "Hands practised 0/2")
+        XCTAssertEqual(app.staticTexts["course-review-coverage"].label, "Hands practiced 0/2")
         XCTAssertEqual(app.staticTexts["course-review-step"].label, "Question 1 of 2")
         XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(
             format: "identifier BEGINSWITH %@", "course-review-activity-JR-range-"

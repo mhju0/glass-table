@@ -198,7 +198,7 @@ final class GradedLearningFlowTests: XCTestCase {
         let takeaway = app.staticTexts["table-takeaway"]
         XCTAssertTrue(takeaway.waitForExistence(timeout: 5))
         XCTAssertTrue(takeaway.label.contains("raises first with about"), takeaway.label)
-        XCTAssertTrue(takeaway.label.contains("by strength"), takeaway.label)
+        XCTAssertTrue(takeaway.label.contains("is near the top"), takeaway.label)
     }
 
     func testReviewLeadsWithTheVerdictBeforeItsReferences() {

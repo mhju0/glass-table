@@ -49,7 +49,7 @@ final class PairLessonFlowTests: XCTestCase {
         var lessonDeals = [exampleDeal, firstGuidedDeal, secondGuidedDeal]
         var missedSoloDeal: Deal?
         for index in 1...8 {
-            XCTAssertEqual(element("phase", app).label, "Independent \(index) of 8")
+            XCTAssertEqual(element("phase", app).label, "Solo \(index) of 8")
             let current = try deal(in: app)
             lessonDeals.append(current)
             let correct = try winner(of: current)
@@ -67,7 +67,7 @@ final class PairLessonFlowTests: XCTestCase {
             }
         }
 
-        XCTAssertEqual(element("phase", app).label, "Correction 1 of 2")
+        XCTAssertEqual(element("phase", app).label, "Retry 1 of 2")
         XCTAssertEqual(element("scheduled-progress", app).label, "Lesson progress 11/11")
         XCTAssertEqual(element("retries-remaining", app).label, "Retries remaining: 2")
         XCTAssertEqual(try deal(in: app), firstGuidedDeal)
@@ -92,7 +92,7 @@ final class PairLessonFlowTests: XCTestCase {
         tap("next", app)
 
         let secondMiss = try XCTUnwrap(missedSoloDeal)
-        XCTAssertEqual(element("phase", app).label, "Correction 2 of 2")
+        XCTAssertEqual(element("phase", app).label, "Retry 2 of 2")
         XCTAssertEqual(try deal(in: app), secondMiss)
         try tap(winner(of: secondMiss).other.button, app)
         tap("submit", app)
@@ -125,7 +125,7 @@ final class PairLessonFlowTests: XCTestCase {
         XCTAssertEqual(try deal(in: app), freshDeal)
         XCTAssertTrue(button("submit", app).isEnabled)
         tap("submit", app)
-        XCTAssertEqual(element("feedback", app).label, "Correct")
+        XCTAssertEqual(element("feedback", app).label, "That's right")
         attach(app, "pair-lesson-en-fresh-feedback")
         tap("done", app)
         XCTAssertTrue(app.buttons["learn-pair-fresh"].waitForNonExistence(timeout: 5))
@@ -165,7 +165,7 @@ final class PairLessonFlowTests: XCTestCase {
         XCTAssertFalse(element("explanation", app).exists)
         XCTAssertTrue(button("submit", app).isEnabled)
         tap("submit", app)
-        XCTAssertEqual(element("feedback", app).label, "Incorrect")
+        XCTAssertEqual(element("feedback", app).label, "Not quite")
 
         app.terminate()
         app.launchEnvironment["GT_DEMO_LANGUAGE"] = "ko"

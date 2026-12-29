@@ -107,7 +107,7 @@ struct DefendGridView: View {
 
     private var explorerButton: some View {
         Button { showExplorer = true } label: {
-            Label(language.text("크게 보고 핸드 찾기", "Enlarge and explore hands"), systemImage: "plus.magnifyingglass")
+            Label(language.text("크게 보고 패 찾기", "Enlarge and find a hand"), systemImage: "plus.magnifyingglass")
         }
         .buttonStyle(GTOutlinedAction(fills: true))
     }
@@ -132,12 +132,12 @@ struct DefendGridView: View {
                 .padding(.horizontal, 9)
             }
             VStack(alignment: .leading, spacing: 2) {
-                Text(language.text("현재 패 \(hand.description) · \(verdict.rawValue)", "Your hand \(hand.description) · \(verdict.englishTitle)"))
+                Text(language.text("내 패 \(hand.description) · \(verdict.rawValue)", "Your hand \(hand.description) · \(verdict.englishTitle)"))
                     .font(GT.title(15)).foregroundStyle(GT.ink)
                 Text(hand.plainName(in: language))
                     .font(GT.body(13)).foregroundStyle(GT.ink)
                     .fixedSize(horizontal: false, vertical: true)
-                Text(language.text("테두리로 표시한 칸이 현재 패예요", "The outlined cell is your hand"))
+                Text(language.text("테두리로 표시한 칸이 내 패예요", "The outlined cell is your hand"))
                     .font(GT.body(11)).foregroundStyle(GT.inkSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -146,7 +146,7 @@ struct DefendGridView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(GT.surface, in: RoundedRectangle(cornerRadius: GT.Radius.control))
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(language.text("현재 패 \(hand.description), \(hand.plainName(in: language)), 디펜드 차트 판정 \(verdict.rawValue)", "Your hand \(hand.description), \(hand.plainName(in: language)), chart action \(verdict.englishTitle)"))
+        .accessibilityLabel(language.text("내 패 \(hand.description), \(hand.plainName(in: language)), 디펜드 차트 판정 \(verdict.rawValue)", "Your hand \(hand.description), \(hand.plainName(in: language)), chart action \(verdict.englishTitle)"))
         .accessibilityIdentifier("defend-selected-evidence")
     }
 
@@ -156,14 +156,14 @@ struct DefendGridView: View {
             return "\(hand.description) \(language.text(action(hand).rawValue, action(hand).englishTitle))"
         }
         let rank = String(RangeGrid.classAt(row: row, col: row).description.prefix(1))
-        return language.text("\(rank) 행. ", "\(rank) row. ") + cells.joined(separator: ", ")
+        return language.text("\(rank) 행. ", "Row \(rank). ") + cells.joined(separator: ", ")
     }
 
     private var chartAccessibilitySummary: String {
         guard let highlight else {
-            return language.text("\(opener.rawValue) 오픈에 대한 디펜드 차트. 3벳, 콜, 폴드 밴드.", "Response chart against a raise from \(opener.rawValue). Raise, call and fold bands.")
+            return language.text("\(opener.rawValue) 오픈 상대 디펜드 차트. 3벳, 콜, 폴드 밴드.", "Chart against a raise from \(opener.rawValue). Raise, call, fold.")
         }
-        return language.text("\(opener.rawValue) 오픈에 대한 디펜드 차트. 현재 패 \(highlight.description), 판정 \(action(highlight).rawValue).", "Response chart against \(opener.rawValue). Your hand \(highlight.description), action \(action(highlight).englishTitle).")
+        return language.text("\(opener.rawValue) 오픈 상대 디펜드 차트. 내 패 \(highlight.description), 판정 \(action(highlight).rawValue).", "Response chart against \(opener.rawValue). Your hand \(highlight.description), action \(action(highlight).englishTitle).")
     }
 
     private func cell(_ h: HandClass, side: CGFloat) -> some View {
@@ -213,7 +213,7 @@ private struct DefendChartExplorer: View {
         NavigationStack {
             ScrollViewReader { proxy in
                 VStack(alignment: .leading, spacing: 12) {
-                    Text(language.text("핸드 차트", "Hand chart")).font(GT.title(24))
+                    Text(language.text("시작 패 차트", "Hand chart")).font(GT.title(24))
                     Text(KO.wordJoined(language.text("상대가 \(opener.plainName(in: language))에서 먼저 올렸을 때",
                                                      "When \(opener.plainName(in: language)) raises first")))
                         .font(GT.semibold(15)).foregroundStyle(GT.ink)
@@ -221,12 +221,12 @@ private struct DefendChartExplorer: View {
                         .font(GT.body(14)).foregroundStyle(GT.inkSecondary)
                     if let hand = selected ?? ownHand {
                         let verdict = action(hand)
-                        let label = hand == ownHand ? language.text("내 패", "My hand") : language.text("살펴보는 패", "Looking at")
+                        let label = hand == ownHand ? language.text("내 패", "Your hand") : language.text("살펴보는 패", "Looking at")
                         Text("\(label) \(hand.description) · \(language.text(verdict.rawValue, verdict.englishTitle))")
                             .font(GT.title(19)).accessibilityIdentifier("chart-explorer-selection")
                     }
                     if let ownHand, let selected, selected != ownHand {
-                        Button(language.text("내 패로 돌아가기", "Back to my hand")) {
+                        Button(language.text("내 패로 돌아가기", "Back to your hand")) {
                             self.selected = ownHand
                             proxy.scrollTo(ownHand.description, anchor: .center)
                         }.buttonStyle(GTOutlinedAction())
@@ -247,7 +247,7 @@ private struct DefendChartExplorer: View {
                                                 Text(language.text(verdict.rawValue, verdict.englishTitle))
                                                     .font(GT.body(11))
                                                 if isOwn {
-                                                    Text(language.text("내 패", "My hand"))
+                                                    Text(language.text("내 패", "Your hand"))
                                                         .font(GT.semibold(10))
                                                         .multilineTextAlignment(.center)
                                                         .fixedSize(horizontal: false, vertical: true)

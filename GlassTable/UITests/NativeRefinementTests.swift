@@ -168,7 +168,7 @@ final class NativeRefinementTests: XCTestCase {
         }
         XCTAssertTrue(app.staticTexts["Practice over time"].exists)
         XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "With help")).firstMatch.exists)
-        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Independent")).firstMatch.exists)
+        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Solo")).firstMatch.exists)
     }
 
 }

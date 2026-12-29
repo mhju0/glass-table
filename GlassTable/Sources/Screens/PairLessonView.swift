@@ -187,10 +187,10 @@ struct PairLessonView: View {
             language.text("안내 연습 \(lesson.guidedNumber) / 2", "Guided \(lesson.guidedNumber) of 2")
         case .solo:
             language.text("혼자 풀기 \(lesson.soloNumber) / \(soloCount)",
-                          "Independent \(lesson.soloNumber) of \(soloCount)")
+                          "Solo \(lesson.soloNumber) of \(soloCount)")
         case .retry:
             language.text("다시 풀기 \(lesson.retryNumber) / \(lesson.retryCount)",
-                          "Correction \(lesson.retryNumber) of \(lesson.retryCount)")
+                          "Retry \(lesson.retryNumber) of \(lesson.retryCount)")
         case .finished:
             language.text("원 페어 비교하기", "Compare one-pair hands")
         }
@@ -229,7 +229,6 @@ struct PairLessonView: View {
     }
 
     private func table(_ question: PairLessonQuestion, showsPairs: Bool, showsPairLabels: Bool = true) -> some View {
-        let shape = RoundedRectangle(cornerRadius: GT.Radius.panel)
         let hands = textSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: GT.Space.related))
             : AnyLayout(HStackLayout(alignment: .top, spacing: GT.Space.related))
@@ -244,10 +243,7 @@ struct PairLessonView: View {
                     .accessibilityIdentifier("pair-lesson-opponent-cards")
             }
         }
-        .padding(GT.Space.related)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(GT.tableFeltDeep, in: shape)
-        .overlay(shape.strokeBorder(GT.tableHairline, lineWidth: 1))
+        .gtFeltPanel()
     }
 
     private func cards(_ label: String, _ cards: [Card], marked: Bool, showsPairLabel: Bool = false) -> some View {
@@ -307,9 +303,9 @@ struct PairLessonView: View {
         VStack(alignment: .leading, spacing: GT.Space.compact) {
             if lesson.phase == .solo {
                 prose(lesson.currentHelpUsed
-                      ? language.text("이 문제에서 힌트를 열었어요.", "You used help on this hand.")
+                      ? language.text("이 문제에서 힌트를 열었어요.", "You used a hint on this hand.")
                       : language.text("힌트를 쓰면 맞혀도 혼자 풀기 점수에 들어가지 않아요.",
-                                      "A correct answer with a hint earns no independent credit."),
+                                      "A correct answer with a hint won't count in your solo score."),
                       secondary: true)
             }
             Button(lesson.hintVisible ? language.text("힌트 닫기", "Hide hint")
@@ -347,10 +343,8 @@ struct PairLessonView: View {
             let line = language.text(comparison,
                                      "A pair of \(rankName(higher)) beats a pair of \(rankName(lower)).")
             let winner = learnerWon ? language.text("내가 이겨요", "You win")
-                : language.text("상대가 이겨요", "The opponent wins")
-            let miss = lessonPhase == nil ? language.text("틀렸어요", "Incorrect")
-                : language.text("다시 살펴봐요", "Not quite")
-            let verdict = correct ? language.text("맞았어요", "Correct") : miss
+                : language.text("상대가 이겨요", "Your opponent wins")
+            let verdict = correct ? language.text("맞았어요", "That's right") : language.text("아쉬워요", "Not quite")
             let shape = RoundedRectangle(cornerRadius: GT.Radius.panel)
             VStack(alignment: .leading, spacing: GT.Space.compact) {
                 Text(example ? winner : verdict)
@@ -383,7 +377,7 @@ struct PairLessonView: View {
     private func result(_ lesson: PairLessonProgress) -> some View {
         VStack(alignment: .leading, spacing: GT.Space.related) {
             heading(language.text("레슨 결과", "Lesson results"))
-            resultCard(language.text("혼자 풀기 점수", "Independent score")) {
+            resultCard(language.text("혼자 풀기 점수", "Solo score")) {
                 Text(language.text("\(soloCount)개 중 \(lesson.firstRight)개 정답",
                                    "\(lesson.firstRight) of \(soloCount) correct"))
                     .font(GT.title(22).monospacedDigit())
@@ -397,14 +391,14 @@ struct PairLessonView: View {
                         .accessibilityIdentifier("pair-lesson-assisted-count")
                 }
             }
-            resultCard(language.text("틀린 핸드 다시 풀기", "Corrections")) {
+            resultCard(language.text("틀린 핸드 다시 풀기", "Retries")) {
                 prose(lesson.retryCount == 0
                       ? language.text("다시 풀 핸드가 없어요.", "No missed hands to retry.")
                       : language.text("\(lesson.retryCount)개 중 \(lesson.retryRight)개 정답",
                                       "\(lesson.retryRight) of \(lesson.retryCount) correct on the second try"))
                     .accessibilityIdentifier("pair-lesson-retry-score")
             }
-            Button(language.text("새 카드로 다시 풀기", "Replay with new cards")) {
+            Button(language.text("새 카드로 다시 풀기", "Retry with new cards")) {
                 guard let openingEpoch else { return }
                 _ = model.restartPairLesson(from: lesson, expectedEpoch: openingEpoch)
             }
@@ -512,8 +506,8 @@ struct PairLessonView: View {
 
     private func sideTitle(_ side: PairLessonSide) -> String {
         switch side {
-        case .learner: language.text("내 카드", "My cards")
-        case .opponent: language.text("상대 카드", "Opponent")
+        case .learner: language.text("내 카드", "Your cards")
+        case .opponent: language.text("상대 카드", "Opponent's cards")
         }
     }
 

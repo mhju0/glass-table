@@ -81,7 +81,7 @@ final class TerminologyLearningFlowTests: XCTestCase {
         let ko = language == "ko"
         let store = UUID().uuidString
         let app = launch(language, node: "u1-position.2", ax: ax, store: store)
-        let first = "A · BB · " + (ko ? "큰 블라인드" : "Big blind")
+        let first = "A · BB · " + (ko ? "빅 블라인드" : "Big blind")
         let second = "B · CO · " + (ko ? "딜러 앞 자리" : "Before dealer")
         let a = app.buttons["position-choice-0"], b = app.buttons["position-choice-1"]
         XCTAssertTrue(a.waitForExistence(timeout: 15))

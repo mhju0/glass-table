@@ -4,7 +4,7 @@ import GlassTableDrills
 
 extension Text {
     /// Draws every `Text(someString)` through `KO.wordJoined`, so a line never breaks
-    /// inside "100핸드" or "9%를".
+    /// inside "100핸드" or "9%를" and a suit symbol never turns into an emoji.
     ///
     /// Like SwiftUI's own `StringProtocol` initializer this is disfavoured, so string
     /// literals still use the localized `LocalizedStringKey` initializer; among the

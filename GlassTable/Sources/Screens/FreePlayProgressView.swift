@@ -47,20 +47,23 @@ struct FreePlayQuestSheet: View {
                     if let response = quest.response, let question, let answer = response.category {
                         let right = answer == question.hand.category
                         Text(right ? language.text("맞혔어요.", "You got it.")
-                             : language.text("가장 높은 족보를 확인해 보세요.", "Here’s the best hand you could make."))
+                             : language.text("가장 높은 족보를 확인해 보세요.", "Here's the best hand you could make."))
                             .font(GT.body(16)).accessibilityIdentifier("free-quest-feedback")
                         Text(DrillTerms.hand(question.hand, in: language)).font(GT.title(20))
-                        FreePlayCardRow(cards: bestFiveCards(question.board + question.hole))
+                        FeltCardStack(regions: [(title: language.text("내 가장 좋은 다섯 장", "Your best five cards"),
+                                                 cards: bestFiveCards(question.board + question.hole))])
                     } else if quest.isComplete {
                         Text(language.text("퀘스트를 마쳤어요.", "Quest complete.")).font(GT.body(16))
                     } else if quest.response != nil {
                         Text(language.text("이 핸드는 건너뛰었어요.", "You skipped this hand.")).font(GT.body(16))
                     } else if let question {
                         Text(language.text("내 카드와 공용 카드로 만들 수 있는 가장 높은 족보는 무엇인가요?",
-                                           "What is the best hand you can make with your cards and the board?"))
+                                           "What is the best hand you can make with your cards and the shared ones?"))
                             .font(GT.body(16))
-                        labeledCards(language.text("공용 카드", "Community cards"), question.board)
-                        labeledCards(language.text("내 카드", "Your cards"), question.hole)
+                        FeltCardStack(regions: [
+                            (title: language.text("공용 카드", "Shared cards"), cards: question.board),
+                            (title: language.text("내 카드", "Your cards"), cards: question.hole),
+                        ])
                         VStack(spacing: GT.Space.compact) {
                             ForEach(question.choices, id: \.self) { choice in
                                 SecondaryCTAButton(title: FreeTableWords.handCategory(choice, language: language)) { onAnswer(choice) }
@@ -89,7 +92,7 @@ struct FreePlayQuestSheet: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: GT.Space.compact) {
                 if quest == nil {
-                    PrimaryCTAButton(title: language.text("퀘스트 시작", "Join quest"), action: onJoin)
+                    PrimaryCTAButton(title: language.text("퀘스트 시작", "Start quest"), action: onJoin)
                         .accessibilityIdentifier("free-quest-join").disabled(saveBlocked)
                 } else if quest?.isComplete == false, quest?.response == nil, question != nil {
                     SecondaryCTAButton(title: language.text("이 핸드 건너뛰기", "Skip this hand")) { onAnswer(nil) }
@@ -103,13 +106,6 @@ struct FreePlayQuestSheet: View {
         }
         .background(FeltBackground())
         .modifier(ProgressSaveNotice())
-    }
-
-    private func labeledCards(_ label: String, _ cards: [Card]) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(label).font(GT.semibold(13)).foregroundStyle(GT.inkSecondary)
-            FreePlayCardRow(cards: cards)
-        }
     }
 }
 
@@ -140,7 +136,7 @@ struct FreePotBreakdown: View {
                                    "\(label) \(DrillTerms.count(pot.amount, " chips")) · \(names)"))
                     .font(GT.body(14)).fixedSize(horizontal: false, vertical: true)
                 if review.splitUsesBoard(pot) {
-                    Text(language.text("공용 카드 다섯 장으로 무승부예요.", "The winners play the five shared cards."))
+                    Text(language.text("공용 카드 다섯 장으로 무승부예요.", "It's a tie on the five shared cards."))
                         .font(GT.body(14)).fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -184,7 +180,8 @@ struct FreePlayReviewSheet: View {
     let review: PracticeTableReview
     let onNext: (() -> Void)?
     let onDetail: () -> Void
-    var returnsToArchive = false
+    /// Opened from a list of hands rather than from the table's result.
+    var returnsToList = false
     let onClose: () -> Void
 
     var body: some View {
@@ -197,9 +194,8 @@ struct FreePlayReviewSheet: View {
                 }
                 SecondaryCTAButton(title: language.text("모든 선택 보기", "View all decisions"), action: onDetail)
                     .accessibilityIdentifier("free-review-decisions")
-                let net = review.endingStacks[0] - review.startingStacks[0]
-                let delta = net > 0 ? "+\(net)" : "\(net)"
-                Text(language.text("내 칩 \(delta)", "Your chips \(delta)"))
+                let net = FreeTableWords.net(review.endingStacks[0] - review.startingStacks[0], language: language)
+                Text(language.text("이 핸드에서 \(net)", "This hand: \(net)"))
                     .font(GT.semibold(16).monospacedDigit())
                 FreePotBreakdown(review: review)
                 if let showdown = review.bestFiveShowdownPair,
@@ -207,10 +203,11 @@ struct FreePlayReviewSheet: View {
                    let cards = Card.parse((review.board + review.holeCards[showdown.winner]).joined()), cards.count == 7 {
                     let seat = FreeTableWords.seatName(showdown.winner, language: language)
                     let owner = showdown.winner == 0 ? "내" : "\(seat)의"
-                    Text(language.text("\(owner) 가장 좋은 다섯 장", "\(seat) · Best five cards"))
-                        .font(GT.semibold(16))
-                    FreePlayCardRow(cards: bestFiveCards(cards))
-                    Text(DrillTerms.hand(bestHand(cards), in: language)).font(GT.body(16))
+                    let hand = DrillTerms.hand(bestHand(cards), in: language)
+                    FeltCardStack(regions: [(
+                        title: language.text("\(owner) 가장 좋은 다섯 장 · \(hand)",
+                                             (showdown.winner == 0 ? "Your best five" : "\(seat)'s best five") + " · \(hand)"),
+                        cards: bestFiveCards(cards))])
                 } else {
                     Text(language.text("쇼다운에서 비교할 카드가 없어요.",
                                        "There were no showdown cards to compare.")).font(GT.body(16))
@@ -227,7 +224,7 @@ struct FreePlayReviewSheet: View {
                     PrimaryCTAButton(title: language.text("다음 핸드", "Next hand"), action: onNext)
                         .accessibilityIdentifier("free-review-next-hand")
                 }
-                let back = returnsToArchive ? language.text("게임 기록으로 돌아가기", "Back to game review")
+                let back = returnsToList ? language.text("목록으로 돌아가기", "Back to the list")
                     : language.text("결과로 돌아가기", "Back to result")
                 SecondaryCTAButton(title: back, action: onClose)
                     .accessibilityIdentifier("free-progress-close")
@@ -236,15 +233,5 @@ struct FreePlayReviewSheet: View {
             .background(GT.felt)
         }
         .background(FeltBackground())
-    }
-}
-
-private struct FreePlayCardRow: View {
-    let cards: [Card]
-
-    var body: some View {
-        HStack(spacing: 6) {
-            ForEach(cards, id: \.self) { PlayingCardView(card: $0, size: 43) }
-        }
     }
 }

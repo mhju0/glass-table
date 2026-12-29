@@ -28,11 +28,11 @@ struct GTActionCaption: View {
     @State private var bold = UIAccessibility.isBoldTextEnabled
 
     private var traits: UITraitCollection {
-        UITraitCollection(traitsFrom: [
-            UITraitCollection(preferredContentSizeCategory: typeSize.captionCategory),
-            UITraitCollection(userInterfaceStyle: colorScheme == .dark ? .dark : .light),
-            UITraitCollection(accessibilityContrast: contrast == .increased ? .high : .normal)
-        ])
+        UITraitCollection {
+            $0.preferredContentSizeCategory = typeSize.captionCategory
+            $0.userInterfaceStyle = colorScheme == .dark ? .dark : .light
+            $0.accessibilityContrast = contrast == .increased ? .high : .normal
+        }
     }
 
     private var font: UIFont {

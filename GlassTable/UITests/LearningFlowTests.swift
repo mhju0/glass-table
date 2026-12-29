@@ -62,7 +62,7 @@ final class LearningFlowTests: XCTestCase {
         app.buttons["basics.choice.straight"].tap()
         let basicsVerdict = app.descendants(matching: .any)["basics.verdict"]
         XCTAssertTrue(basicsVerdict.waitForExistence(timeout: 5))
-        XCTAssertTrue(basicsVerdict.label.contains("이기는 패를 확인해요"))
+        XCTAssertTrue(basicsVerdict.label.contains("아쉬워요"))
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(
             format: "label BEGINSWITH %@", "플러시 쪽이 이겨요."
         )).firstMatch.waitForExistence(timeout: 5))
@@ -134,7 +134,7 @@ final class LearningFlowTests: XCTestCase {
         app.buttons["firstLesson.skip"].tap()
         app.tabBars.buttons["설정"].tap()
         let replay = app.buttons.matching(NSPredicate(
-            format: "label CONTAINS %@", "첫 포커 결정 다시 보기"
+            format: "label CONTAINS %@", "시작 안내 다시 보기"
         )).firstMatch
         XCTAssertTrue(replay.waitForExistence(timeout: 5))
         replay.tap()
@@ -320,7 +320,7 @@ final class LearningFlowTests: XCTestCase {
             .waitForExistence(timeout: 15))
         XCTAssertTrue(app.staticTexts["왜 배우나요?"].exists)
         XCTAssertTrue(app.staticTexts["어떻게 푸나요?"].exists)
-        XCTAssertTrue(app.staticTexts["작은 블라인드와 큰 블라인드"].exists)
+        XCTAssertTrue(app.staticTexts["스몰 블라인드와 빅 블라인드"].exists)
         app.buttons["문제 풀기"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["pot-table-replay"]
             .waitForExistence(timeout: 5))
@@ -462,7 +462,7 @@ final class LearningFlowTests: XCTestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 15))
         XCTAssertFalse(app.buttons["힌트"].exists, "The pill duplicated the row")
         row.tap()
-        let cue = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "가장 높은 5장 조합을 만들고")).firstMatch
+        let cue = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "내 카드와 공용 카드로")).firstMatch
         XCTAssertTrue(cue.waitForExistence(timeout: 5))
         XCTAssertFalse(app.descendants(matching: .any)["guided-hint"].firstMatch.exists)
         XCTAssertFalse(app.buttons["힌트 닫기"].exists, "The row itself is the only way to close it")
@@ -582,7 +582,7 @@ final class LearningFlowTests: XCTestCase {
         let rule = app.descendants(matching: .any)["explain-rule-example"]
         XCTAssertTrue(rule.exists)
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(
-            format: "label BEGINSWITH %@", "공용 카드 전에는 큰 블라인드가 마지막이에요."
+            format: "label BEGINSWITH %@", "공용 카드 전에는 빅 블라인드가 마지막이에요."
         )).firstMatch.exists)
         XCTAssertFalse(app.buttons["explain-example"].exists, "The example is on the page, not a second step")
     }
@@ -681,7 +681,7 @@ final class LearningFlowTests: XCTestCase {
         positionChoice.tap()
         XCTAssertTrue(next.waitForExistence(timeout: 5))
         next.tap()
-        XCTAssertTrue(app.buttons["학습으로 돌아가기"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["배우기로 돌아가기"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.staticTexts["복습 3/2"].exists)
     }
 

@@ -26,7 +26,7 @@ struct NextStepCopy {
         switch primary {
         case .resumeOpening:
             let explored = state.pendingFirstLesson?.exploredCount ?? 0
-            return .init(title: language.text("시작 안내 이어서 보기", "Continue the opening guide"),
+            return .init(title: language.text("시작 안내 이어서 보기", "Continue the getting started guide"),
                          detail: language.text("예시 \(explored)/5개를 살펴봤어요. 저장한 카드에서 이어가요.",
                                                "\(explored)/5 examples explored. Resume with your saved cards."),
                          action: language.text("이어서", "Continue"), id: "learn-resume-opening")
@@ -50,7 +50,7 @@ struct NextStepCopy {
             let fresh = kind == .fresh
             return .init(title: fresh ? language.text("새 패로 연습", "Try a fresh hand")
                                       : language.text("원 페어 복습", "One-pair review"),
-                         detail: fresh ? language.text("힌트 없이 원 페어를 비교해요.", "Find the higher pair on a new deal.")
+                         detail: fresh ? language.text("힌트 없이 원 페어를 비교해요.", "Find the higher pair without hints.")
                                        : language.text("새 패에서 더 높은 페어를 찾아요.", "Find the higher pair on a new deal."),
                          action: resumed ? language.text("이어서", "Continue") : language.text("풀기", "Try it"),
                          id: fresh ? "learn-pair-fresh" : "learn-pair-review")
@@ -240,13 +240,13 @@ struct LearningProgressView: View {
             SectionLabel(text: language.text("답한 기록", "Your answers"), onDark: true)
             if !showsAnswers {
                 if evidence.lessonFirstAnswers.total > 0 {
-                    ledgerRow(language.text("첫 답 정답 수", "Correct first answers"),
+                    ledgerRow(language.text("첫 시도에 맞힌 답", "Correct first answers"),
                               value: tally(evidence.lessonFirstAnswers), id: "progress-lesson-first")
                 } else {
                     let hasSavedAnswers = evidence.pairLessonAnswersWithHelp > 0
                         || evidence.sameQuestionAgain.total > 0 || evidence.reviewFirstAnswers.total > 0
                     Text(hasSavedAnswers
-                         ? language.text("저장한 답은 답변 기록에서 볼 수 있어요.", "Open answer history to see your saved answers.")
+                         ? language.text("저장한 답은 답변 기록에서 볼 수 있어요.", "Your saved answers are in answer history.")
                          : language.text("첫 답을 내면 여기에서 볼 수 있어요.", "Your first lesson answer will appear here."))
                         .font(GT.body(15))
                         .foregroundStyle(GT.onFeltSecondary)
@@ -280,7 +280,7 @@ struct LearningProgressView: View {
                 .padding(.bottom, 4)
             ledgerRow(language.text("레슨에서 처음 낸 답", "First answers in lessons"),
                       value: tally(evidence.lessonFirstAnswers),
-                      note: language.text("처음 보는 문제에 바로 낸 답", "Answers to questions you saw for the first time"),
+                      note: language.text("처음 보는 문제에 바로 낸 답", "Answers to brand-new questions"),
                       id: "progress-lesson-first")
             ledgerRow(language.text("새 카드로 다시 본 복습", "Review on new cards"),
                       value: tally(evidence.reviewFirstAnswers),
@@ -288,10 +288,10 @@ struct LearningProgressView: View {
                       id: "progress-review-first")
             ledgerRow(language.text("틀린 문제 다시 풀기", "Retrying missed questions"),
                       value: tally(evidence.sameQuestionAgain),
-                      note: language.text("같은 문제를 고쳐 낸 답", "Answers after fixing the same question"),
+                      note: language.text("같은 문제를 고쳐 낸 답", "Second tries on the same question"),
                       id: "progress-same-again")
             if model.state.pairLesson != nil {
-                ledgerRow(language.text("도움을 본 답 (원 페어 레슨)", "Answers with help (one-pair lesson)"),
+                ledgerRow(language.text("도움받은 답 (원 페어 레슨)", "Answers with help (one-pair lesson)"),
                           value: tally(.init(right: evidence.pairLessonAnswersWithHelp, total: evidence.pairSoloAnswers)),
                           note: language.text("맞은 답으로 세지 않아요.", "Not counted as right."),
                           id: "progress-with-help")
@@ -306,7 +306,7 @@ struct LearningProgressView: View {
         if let day = evidence.historySince {
             return language.text("\(day.raw)부터 쌓인 복습 답이에요.", "Review answers since \(day.raw).")
         }
-        return language.text("며칠 뒤 다른 카드로 맞힌 답", "Answers a few days later on a different card")
+        return language.text("며칠 뒤 다른 카드로 맞힌 답", "Right answers days later on new cards")
     }
 
     private func pilot(_ evidence: LearningEvidence) -> some View {

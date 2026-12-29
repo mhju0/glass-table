@@ -288,7 +288,7 @@ final class AccessibilityFlowTests: XCTestCase {
             "GT_DEMO_NODE": "u2-equitySense",
         ])
 
-        XCTAssertTrue(app.staticTexts["끝까지 가면 이긴 몫과 무승부에서 나눈 몫을 합쳐 몇 %일까요?"]
+        XCTAssertTrue(app.staticTexts["끝까지 가면 팟을 평균 몇 % 가져올까요?"]
             .waitForExistence(timeout: 15))
         XCTAssertTrue(app.staticTexts["상대 카드"].exists)
 
@@ -343,7 +343,7 @@ final class AccessibilityFlowTests: XCTestCase {
         let row = app.buttons["푸는 방법"]
         XCTAssertTrue(scrollUntilHittable(row, in: app))
         row.tap()
-        let sentence = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "가장 높은 5장 조합을 만들고")).firstMatch
+        let sentence = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "내 카드와 공용 카드로")).firstMatch
         XCTAssertTrue(sentence.waitForExistence(timeout: 5))
         XCTAssertFalse(app.otherElements["guided-hint"].exists, "Help never covers the task as a sheet")
         row.tap()
@@ -524,7 +524,7 @@ final class AccessibilityFlowTests: XCTestCase {
         XCTAssertTrue(rangeSummary.waitForExistence(timeout: 5))
         XCTAssertTrue(rangeSummary.label.contains("내 3벳에 상대가 폴드했다면 폴드 직전의 레인지를 유지해요"))
         let limits = app.staticTexts.matching(NSPredicate(
-            format: "label BEGINSWITH %@", "벳은 남은 스택보다"
+            format: "label BEGINSWITH %@", "남은 스택보다 크게"
         )).firstMatch
         XCTAssertTrue(scrollForwardUntilMaterializedAndHittable(limits, in: app))
         let preflop = app.staticTexts.matching(NSPredicate(

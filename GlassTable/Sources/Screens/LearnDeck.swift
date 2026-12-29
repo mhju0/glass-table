@@ -59,7 +59,7 @@ enum LearnPathCopy {
         case .unit:
             return card.resumes ? language.text("이어서", "Continue") : language.text("시작", "Start")
         case .review(.lesson):
-            return language.text("이 레슨 복습", "Practice this lesson")
+            return language.text("이 레슨 복습", "Review this lesson")
         case .review:
             return language.text("이 단원 복습", "Review this unit")
         }
@@ -422,8 +422,8 @@ struct LearnLessonResult: View {
                      : language.text("첫 답변 \(result.firstRight)/\(result.questionCount)",
                                      "First answers \(result.firstRight)/\(result.questionCount)"))
                 if result.retryCount > 0 {
-                    Text(language.text("정정 \(result.retryRight) / \(result.retryCount)",
-                                       "Corrections \(result.retryRight) / \(result.retryCount)"))
+                    Text(language.text("다시 풀기 \(result.retryRight) / \(result.retryCount)",
+                                       "Retries \(result.retryRight) / \(result.retryCount)"))
                 }
             }
             .font(GT.body(16)).foregroundStyle(GT.inkSecondary)

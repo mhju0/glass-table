@@ -22,7 +22,7 @@ final class BestFiveComparisonTests: XCTestCase {
         let app = launchLesson("en", ax: false, spot: Self.kicker, store: UUID().uuidString,
                                useDemoProgress: false)
         let advance = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "drill-completion-")).firstMatch
-        for label in ["Tie", "I win", "I win"] {
+        for label in ["Tie", "You win", "You win"] {
             let choice = app.buttons[label]
             reach(choice, app: app)
             choice.tap()
@@ -157,7 +157,7 @@ final class BestFiveComparisonTests: XCTestCase {
                                useDemoProgress: ax)
         let offer = app.buttons["summary-showdown-practice"]
         let advance = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "drill-completion-")).firstMatch
-        let win = ko ? "내가 이김" : "I win"
+        let win = ko ? "내가 이김" : "You win"
         for label in [ko ? "무승부" : "Tie", win, win] {
             let choice = app.buttons[label]
             reach(choice, app: app)
@@ -192,7 +192,7 @@ final class BestFiveComparisonTests: XCTestCase {
         XCTAssertTrue(verdict.label.contains(ko ? "상대가 이김" : "Opponent wins"), verdict.label)
         let why = app.staticTexts["best-five-why"]
         show(app, why)
-        XCTAssertTrue(why.label.contains(ko ? "둘 다 9 원 페어" : "Both have a pair of 9s"), why.label)
+        XCTAssertTrue(why.label.contains(ko ? "둘 다 9 페어" : "Both have a pair of 9s"), why.label)
         assertCardsFit(app)
         reach(back, app: app)
         back.tap()
@@ -235,7 +235,7 @@ final class BestFiveComparisonTests: XCTestCase {
         XCTAssertTrue(comparison(app).waitForExistence(timeout: 10))
         assertLabel(app, 0, contains: ko ? "내 카드 2장 · 공용 카드 3장" : "2 of your cards · 3 board cards")
         assertLabel(app, 1, contains: ko ? "상대 카드 1장 · 공용 카드 4장" : "1 of the opponent's cards · 4 board cards")
-        let why = ko ? "내 K 투 페어가 상대 3 원 페어를 이겨요." : "Your two pair, K high, beats the opponent's pair of 3s."
+        let why = ko ? "내 K 투 페어가 상대 3 페어를 이겨요." : "Your two pair, K high, beats the opponent's pair of 3s."
         XCTAssertEqual(app.staticTexts["best-five-why"].label, why)
         assertSaidOnce(app, why)
         assertCardsFit(app)
@@ -442,7 +442,7 @@ final class BestFiveComparisonTests: XCTestCase {
         XCTAssertTrue(app.staticTexts[ko ? "같은 페어라면?" : "Same pair?"].exists)
         XCTAssertEqual(app.buttons["basics.kicker.choice.theirs"].label, ko ? "상대가 이김" : "They win")
         XCTAssertEqual(app.buttons["basics.kicker.choice.tie"].label, ko ? "무승부" : "Tie")
-        XCTAssertEqual(mine.label, ko ? "내가 이김" : "I win")
+        XCTAssertEqual(mine.label, ko ? "내가 이김" : "You win")
         XCTAssertFalse(comparison(app).exists, "Never before the answer is locked in")
         XCTAssertFalse(app.descendants(matching: .any)["basics.kicker-duel"].exists)
         XCTAssertFalse(app.buttons["basics.kicker-glossary"].exists)
@@ -455,13 +455,13 @@ final class BestFiveComparisonTests: XCTestCase {
         let element = comparison(app)
         for _ in 0..<8 where !element.exists { app.swipeUp() }
         XCTAssertTrue(element.exists)
-        assertLabel(app, 0, contains: ko ? "J 원 페어" : "Pair of Js")
-        assertLabel(app, 1, contains: ko ? "J 원 페어" : "Pair of Js")
+        assertLabel(app, 0, contains: ko ? "J 페어" : "Pair of Js")
+        assertLabel(app, 1, contains: ko ? "J 페어" : "Pair of Js")
         assertCardsFit(app)
         show(app, app.descendants(matching: .any)["best-five-row-0"])
         attach(app, "\(tag)basics-kicker-rows")
         let why = app.staticTexts["best-five-why"]
-        XCTAssertEqual(why.label, ko ? "둘 다 J 원 페어예요. 키커가 승부를 갈랐어요. 내 A, 상대 Q라서 내 쪽이 이겨요."
+        XCTAssertEqual(why.label, ko ? "둘 다 J 페어예요. 키커가 승부를 갈랐어요. 내 A, 상대 Q라서 내 쪽이 이겨요."
                                      : "Both have a pair of Js. The kicker decides it: your A beats the opponent's Q.")
         let duel = app.descendants(matching: .any)["basics.kicker-duel"]
         show(app, duel)
@@ -526,9 +526,9 @@ final class BestFiveComparisonTests: XCTestCase {
         return app
     }
 
-    /// "I win": the showdown choices are labelled, not identified.
+    /// "You win": the showdown choices are labelled, not identified.
     private func choice(_ app: XCUIApplication) -> XCUIElement {
-        app.buttons.matching(NSPredicate(format: "label IN %@", ["내가 이김", "I win"])).firstMatch
+        app.buttons.matching(NSPredicate(format: "label IN %@", ["내가 이김", "You win"])).firstMatch
     }
 
     private func answer(_ app: XCUIApplication) {

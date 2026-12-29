@@ -137,6 +137,28 @@ final class WelcomeFirstFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["unit-a-close"].waitForExistence(timeout: 5), "Resume completion opens the promised first unit.")
     }
 
+    /// The last page has a second way on (D89). A quick game opens at once, leaving it lands
+    /// on Play, and Learn still offers the hand that was passed over.
+    func testLastPageCanStartAQuickGameInstead() {
+        let app = app()
+        thirdComparison(app)
+        for _ in 0..<3 {
+            tap("firstLesson.help", in: app)
+            tap("firstLesson.next", in: app)
+        }
+        tap("firstLesson.next", in: app)
+        XCTAssertEqual(app.buttons["firstLesson.play"].label, "Play a quick game first")
+        tap("firstLesson.play", in: app)
+        let tableGuide = app.buttons["free-info-close"]
+        if tableGuide.waitForExistence(timeout: 5) { tap("free-info-close", in: app) }
+        XCTAssertTrue(app.descendants(matching: .any)["practice-table"].waitForExistence(timeout: 15))
+        app.buttons["Close"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["play-continue"].waitForExistence(timeout: 10), "The game waits on Play")
+        app.tabBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.descendants(matching: .any)["learn-deck"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["learn-resume-opening"].exists, "The guide is finished, not skipped")
+    }
+
     func testWrongAnswerAndBackSurviveInterruption() {
         let app = app()
         begin(app)
@@ -222,7 +244,7 @@ final class WelcomeFirstFlowTests: XCTestCase {
         tap("firstLesson.next", in: app)
         tap(app.buttons["firstLesson.skip"].exists ? "firstLesson.skip" : "firstLesson.close", in: app)
         app.tabBars.buttons["Settings"].tap()
-        let replay = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Replay the first decision")).firstMatch
+        let replay = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Replay the getting started guide")).firstMatch
         XCTAssertTrue(replay.waitForExistence(timeout: 5))
         for _ in 0..<10 where !replay.isHittable { app.swipeUp() }
         replay.tap()

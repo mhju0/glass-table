@@ -6,6 +6,8 @@ struct PlayView: View {
     @Environment(ProgressionModel.self) private var model
     @Environment(\.learningLanguage) private var language
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    /// Set by the opening guide: deal a quick game as soon as Play is on screen.
+    @Binding var startsQuickGame: Bool
     let onResumeReview: (CourseReviewScope) -> Void
     @State private var failure = false
     @State private var epoch: UUID?
@@ -22,8 +24,11 @@ struct PlayView: View {
     @State private var archiveDestination: ArchiveDestination?
     /// A table just dealt from setup replays its blinds and the computers' first moves.
     @State private var replayFromStart = false
-    /// The table’s New game action opens setup after the cover closes.
+    /// The table's New game action opens setup after the cover closes.
     @State private var setupAfterTable = false
+    @Environment(RatingMoment.self) private var ratingMoment: RatingMoment?
+    /// The newest finished game when the table opened, to notice one finished in this visit.
+    @State private var lastGameBeforeTable: String?
 
     private enum ArchiveDestination: Identifiable {
         case history
@@ -58,6 +63,7 @@ struct PlayView: View {
         savedGames.first { $0.id == point.sessionID }?.hands.first { $0.handID == point.handID }
     }
     private var savedGames: [QuickPlaySession] { model.state.quickPlaySessions.filter { !$0.hands.isEmpty } }
+    private var finishedGames: [QuickPlaySession] { savedGames.filter { $0.endReason == .completed } }
 
     private func replayReturnDetail(at point: ReplayReturnPoint) -> String {
         let endedGames = savedGames.filter { $0.endReason != nil }
@@ -65,7 +71,7 @@ struct PlayView: View {
            endedGames.count == ProgressState.quickPlayCompletedSessionCap,
            endedGames.first?.id == point.sessionID {
             return language.text("이 문제를 마치기 전에 끝난 빠른 게임이 기록에 추가되면, 이 게임을 제외한 가장 오래된 기록이 지워져요.",
-                                 "While this question is open, each ended Quick Game added to History replaces the oldest other game.")
+                                 "Until you finish this question, each quick game added to History removes the oldest one, but not this game.")
         }
         return language.text("연습 문제를 풀기 전에 보던 장면이에요.", "The step you left for a practice question.")
     }
@@ -161,8 +167,14 @@ struct PlayView: View {
             }
         }
         .navigationDestination(isPresented: $showGraded) { TableView() }
+        .modifier(AsksForRating(atRest: !showTable && !showSetup && !showGraded && !showStyles
+                                && archiveDestination == nil))
+        .onChange(of: showTable) { _, open in
+            if open { lastGameBeforeTable = finishedGames.last?.id }
+        }
         .fullScreenCover(isPresented: $showTable, onDismiss: {
             replayFromStart = false
+            ratingMoment?.finished(quickGames: savedGames, newerThan: lastGameBeforeTable)
             if setupAfterTable {
                 setupAfterTable = false
                 returnToTableAfterSetup = model.state.tableState?.isGameOver == false
@@ -193,6 +205,12 @@ struct PlayView: View {
         }
         .sheet(isPresented: $showStyles) { StyleGuideView { showStyles = false } }
         .modifier(ProgressSaveNotice())
+        .task(id: startsQuickGame) {
+            guard startsQuickGame else { return }
+            startsQuickGame = false
+            // A game already open stays as it is.
+            if model.state.tableState?.isGameOver == false { showTable = true } else { quickStart() }
+        }
         .onAppear {
             if epoch == nil { epoch = model.epoch }
             if let point = model.state.replayReturn, savedHand(at: point) == nil {
@@ -213,11 +231,13 @@ struct PlayView: View {
                 configureQuickReview(stopAtHand: hands)
             }
             // A quick game played to its end: Play shows the finished card with "New game".
-            if ProcessInfo.processInfo.environment["GT_DEMO_PLAY_FINISHED"] != nil,
+            // "review" also opens the game review.
+            if let finished = ProcessInfo.processInfo.environment["GT_DEMO_PLAY_FINISHED"],
                ProcessInfo.processInfo.environment["GT_TEST_STORE_ID"].flatMap(UUID.init(uuidString:)) != nil,
                !Self.demoTableOpened {
                 Self.demoTableOpened = true
                 configureQuickReview()
+                if finished == "review" { archiveDestination = .history }
             }
             if ProcessInfo.processInfo.environment["GT_DEMO_PRACTICE"] != nil {
                 if ProcessInfo.processInfo.environment["GT_DEMO_QUICK_REVIEW"] == "1",
@@ -330,8 +350,8 @@ struct PlayView: View {
             : language.text("빠른 게임 · \(players)", "Quick game · \(players)")
         let hand = table.handNumber + 1
         let detail = table.handLimit.map {
-            language.text("핸드 \(hand)/\($0). 여기서는 채점하지 않아요.", "Hand \(hand) of \($0). No grading here.")
-        } ?? language.text("\(hand)번째 핸드. 여기서는 채점하지 않아요.", "Hand \(hand). No grading here.")
+            language.text("\($0)핸드 중 \(hand)번째예요.", "Hand \(hand) of \($0).")
+        } ?? language.text("지금 \(hand)번째 핸드예요.", "You're on hand \(hand).")
         // Between hands the last hand's cards are no longer in play, so backs stand in.
         let hole = table.street == .finished ? [] : table.learnerHole.compactMap(Card.init)
         let cards = hole.count == 2
@@ -346,7 +366,7 @@ struct PlayView: View {
 
     private func finishedCard(_ table: PracticeTableState) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(language.text("빠른 게임 완료", "Quick Game complete"))
+            Text(language.text("빠른 게임 완료", "Quick game complete"))
                 .font(GT.title(18)).accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("play-finished")
             Text(FreeTableWords.standing(table, language: language) + " · " + language.text(
@@ -424,7 +444,7 @@ struct PlayView: View {
         let terms = [
             language.text("각자 \(TableSetupView.quickStack)칩", "\(TableSetupView.quickStack) chips each"),
             language.text("\(TableSetupView.quickHands)핸드", "\(TableSetupView.quickHands) hands"),
-            language.text("상대는 무작위", "Random opponents")
+            language.text("상대는 매번 달라요", "Random opponents")
         ]
         return PrimaryCTAButton(title: language.text("빠른 게임 시작", "Start a quick game"),
                          detail: terms.joined(separator: stacks ? "\n" : " · "),
@@ -588,14 +608,14 @@ private struct QuickTablePreview: View {
 
     var body: some View {
         VStack(spacing: 10) {
-            HStack(spacing: 10) { seat(1); seat(2) }.fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 10) { seat(2); seat(3) }.fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 6) {
                 ChipStack()
                 Text(language.text("빠른 게임 · 4명", "Quick game · 4 players"))
                     .font(GT.semibold(13)).foregroundStyle(GT.onTable)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            HStack(spacing: 10) { seat(3); seat(0) }.fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 10) { seat(1); seat(0) }.fixedSize(horizontal: false, vertical: true)
         }
         .padding(14)
         .frame(maxWidth: .infinity)
@@ -681,15 +701,18 @@ struct PlayTableGuideList: View {
             ("hand.point.right", language.text("차례", "Whose turn"),
              language.text("밝게 표시된 자리가 행동할 차례예요. 컴퓨터는 한 명씩 차례로 움직이고, 내 차례가 되면 버튼을 누를 수 있어요.",
                            "The highlighted seat acts next. Computers move one at a time, and the buttons open on your turn.")),
-            ("arrow.up.arrow.down", language.text("행동의 가격", "What each action costs"),
+            ("arrow.up.arrow.down", language.text("버튼마다 드는 칩", "What each action costs"),
              language.text("폴드하면 칩을 더 내지 않아요. 콜은 버튼에 적힌 칩을 내고, 레이즈는 가격을 더 올려요.",
-                           "Folding is free. Calling pays the chips shown. Raising sets a higher price.")),
+                           "Folding costs no more chips. Calling pays the chips shown. Raising sets a higher price.")),
             ("circle.fill", language.text("자리 옆 칩", "Chips beside a seat"),
              language.text("자리 옆 작은 칩과 숫자는 그 사람이 이번 베팅에서 이미 낸 칩이에요. 처음 두 사람은 카드를 받기 전에 1칩, 2칩(블라인드)을 내요.",
                            "The number by a seat is that player's bet this round. Two players post 1 and 2 chips (the blinds) before the cards.")),
-            ("minus", language.text("버튼 아래 색", "Colour under each button"),
+            ("d.circle", language.text("D 표시", "The D button"),
+             language.text("D는 딜러 자리예요. 핸드마다 다음 사람에게 넘어가고, 누가 블라인드를 먼저 낼지 정해요.",
+                           "D marks the dealer. It moves on each hand and decides who posts the blinds.")),
+            ("minus", language.text("버튼 아래 색", "Color under each button"),
              language.text("회색은 포기, 주황은 그대로 따라가기, 초록은 금액을 올리는 선택이에요.",
-                           "Grey gives up, amber stays in at the same price, green raises it.")),
+                           "Gray gives up, amber stays in at the same price, green raises it.")),
             ("lightbulb", language.text("힌트", "Hint"),
              language.text("힌트는 필요할 때만 열어요. 초보자 차트가 고를 행동과 콜 가격을 보여 주고, ‘왜?’를 누르면 계산 과정도 볼 수 있어요.",
                            "Open Hint only when you want it. It shows the beginner chart's pick and the call price. Tap Why? for the math.")),
