@@ -240,7 +240,7 @@ enum BoardPatternsUnitContent {
         let outcomes = [a.distribution(boardA), b.distribution(boardB)]
         let bestBoard = higher(a.twicePotShare * b.total, b.twicePotShare * a.total)
         let prompt = worked
-            ? Copy("같은 두 레인지를 리버까지 나온 보드 두 개에서 맞붙여 봐요.", "Take the same two ranges to showdown on two completed boards.")
+            ? Copy("같은 두 레인지를 서로 다른 보드 두 개에서 리버까지 맞붙여 봐요.", "Take the same two ranges to showdown on two completed boards.")
             : Copy("쇼다운에서 레인지 A의 평균 팟 몫이 더 큰 보드는 어느 쪽일까요?",
                    "On which board does Range A have the larger average share of the pot at showdown?")
         let setup = TableCourseRow(Copy("쇼다운 가정", "Showdown model"),

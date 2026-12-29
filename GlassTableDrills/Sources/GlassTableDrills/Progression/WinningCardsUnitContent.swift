@@ -11,7 +11,7 @@ enum WinningCardsUnitContent {
             [
                 outCount("G1-example", Deal("7h8d", "AcAd", "5c6sKs2h"), options: [4, 8, 12], worked: true,
                          reason: Copy("4나 9가 나오면 스트레이트로 이겨요. 이처럼 아직 보이지 않고, 리버에 나오면 내가 이기는 카드를 아웃이라고 해요.",
-                                      "Any four or nine gives you a winning straight. An out is an unseen river card that wins you the hand.")),
+                                      "Any four or nine gives you a winning straight. A card that is still unseen and would win you the hand on the river is called an out.")),
                 winningChoice("G1-01", Deal("6c7s", "QdQh", "4d5hTs2c"), candidates: "Jc8h6h",
                               reason: Copy("8♥로 4부터 8까지 이어져요.", "The 8♥ makes a four-to-eight straight.")),
                 outCount("G1-02", Deal("AsJd", "QhQs", "2c4d7s9h"), options: [3, 6, 4],
@@ -146,8 +146,8 @@ enum WinningCardsUnitContent {
             [
                 potShare("G4-review-01", Deal("As3d", "AcTd", "KhQdJc2s"), answer: 2),
                 outcome("G4-review-02", Deal("4d4c", "AsQh", "7h8d9c6s"), river: "5d",
-                        reason: Copy("두 사람 모두 5부터 9까지의 공용 스트레이트를 써요.",
-                                     "Both players use the shared five-to-nine straight.")),
+                        reason: Copy("두 사람 다 공용 카드에 깔린 5부터 9까지의 스트레이트를 써요.",
+                                     "Both players use the five-to-nine straight on the board.")),
                 potShare("G4-review-03", Deal("AhKd", "AsQd", "TdJhQh2c"), answer: 1),
             ]
         case .g5:

@@ -231,8 +231,8 @@ public enum ChipUnitContent {
                        prompt: t("지금 팟에는 칩이 몇 개 있나요?", "How many chips are in the pot now?"),
                        evidence: evidence(spot), answer: spot.pot,
                        distractors: [payments.max() ?? 0, spot.pot + 2],
-                       explanation: t("\(KO.copula(equation)) 각자 낸 칩의 합계를 한 번씩만 더해요.",
-                                      "\(equation). Add each player's total payment once."),
+                       explanation: t("\(KO.copula(equation)) 낸 칩을 한 번씩만 더해요.",
+                                      "\(equation). Count each payment once."),
                        revealedEvidence: evidence(spot, showPot: true))
     }
 

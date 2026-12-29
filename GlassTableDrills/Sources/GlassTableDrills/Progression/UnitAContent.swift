@@ -136,8 +136,8 @@ enum UnitAContentV1 {
         }
         return [
             example("A4-preflop", Copy("공용 카드를 놓기 전", "Before the shared cards"),
-                    Copy("내 카드 두 장부터 받아요. 이때를 프리플랍이라고 해요.",
-                         "You receive two private cards first. This stage is called preflop."), shown(0)),
+                    Copy("먼저 내 카드 두 장을 받아요. 이 단계를 프리플랍이라고 해요.",
+                         "First you receive two private cards. This stage is called preflop."), shown(0)),
             example("A4-flop", Copy("처음 세 장 · 플랍", "The flop"),
                     Copy("공용 카드 세 장을 한꺼번에 펼쳐요.", "The first three shared cards are dealt together."), shown(3)),
             example("A4-turn", Copy("네 번째 카드 · 턴", "The turn"),

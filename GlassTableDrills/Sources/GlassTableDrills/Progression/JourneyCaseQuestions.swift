@@ -14,8 +14,8 @@ extension JourneyCaseContent {
         }
         return MasteryCourseContent.scenario(id, Copy("플랍까지 낸 칩 따라가기", "Follow the chips to the flop"),
             deal.streets, [], answer: 0,
-            Copy("두 사람이 프리플랍에 낸 칩에 폴드한 스몰 블라인드의 1을 더해요. 플랍에서 벳과 콜이 있었다면 그 두 금액도 더해요.",
-                 "Add the two preflop totals and the folded small blind's 1. If the flop was bet and called, add both amounts."),
+            Copy("두 사람이 프리플랍에 낸 칩에 폴드한 스몰 블라인드의 1을 더해요. 플랍에서 벳과 콜이 나왔다면 그 두 금액도 더해야 해요.",
+                 "Add the two preflop totals and the folded small blind's 1. If the flop was bet and called, add both of those amounts too."),
             evidence: deal.evidence(3, rows: deal.potHistory), example: true)
     }
 

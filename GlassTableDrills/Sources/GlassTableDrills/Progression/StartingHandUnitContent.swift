@@ -121,7 +121,7 @@ enum StartingHandUnitContent {
             Copy("숫자나 글자가 다르고 무늬가 같으면 수티드예요.",
                  "Different ranks in one suit are suited."),
             Copy("숫자나 글자도 다르고 무늬도 다르면 오프수트예요.",
-                 "Different ranks, different suits: an offsuit hand."),
+                 "Two different ranks in two different suits make an offsuit hand."),
         ]
         return TableCourseActivity(
             id: id, title: Copy("내 카드 두 장", "Your two cards"),

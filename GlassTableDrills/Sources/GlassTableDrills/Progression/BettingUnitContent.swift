@@ -146,8 +146,8 @@ enum BettingUnitContent {
                                "Clockwise from the button come the small blind, then the big blind.")
         case .smallBlind:
             title = Copy("스몰 블라인드는 누구일까요?", "Who is the small blind?")
-            explanation = Copy("버튼에서 시계 방향으로 한 자리 가면 스몰 블라인드예요. 이 테이블에서는 먼저 칩 1개를 내요.",
-                               "The small blind sits one seat clockwise from the button and posts 1 chip at this table.")
+            explanation = Copy("버튼에서 시계 방향으로 바로 옆이 스몰 블라인드예요. 먼저 칩 1개를 내요.",
+                               "The small blind sits just clockwise of the button and posts 1 chip first.")
         case .bigBlind:
             title = Copy("빅 블라인드는 누구일까요?", "Who is the big blind?")
             explanation = Copy("스몰 블라인드 다음 자리가 빅 블라인드예요. 이 테이블에서는 먼저 칩 2개를 내요.",
