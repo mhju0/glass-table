@@ -48,25 +48,25 @@ were read on 2026-12-29; the numbers are from the public charts of 2026-12-28.
 
 **부제 (subtitle):** 홀덤 배우기, 포커 족보부터 확률까지
 
-**프로모션 텍스트:** 컴퓨터 상대와 10핸드를 치고, 끝나면 내 선택을 돌아보세요. 진 게 아쉽다면 보드를 다시 깔아서 같은 패로 몇 번이나 이기는지 세어 볼 수 있어요.
+**프로모션 텍스트:** 포커 족보를 몰라도 괜찮아요. 짧은 레슨으로 배우고, 컴퓨터 상대와 바로 한 판 쳐 보세요. 끝까지 갔는데 졌다면, 보드를 다시 깔아서 같은 패로 몇 번이나 이기는지 세어 볼 수 있어요.
 
-**키워드:** 텍사스,연습,룰,초보,팟오즈,승률,아웃,레인지,시작패,공부,입문,에퀴티,핸드,올인,블러프,트레이너,레슨,오프라인
+**키워드:** 텍사스,초보,룰,연습,카드게임,입문,규칙,공부,승률,팟오즈,아웃,시작패,핸드,올인,블러프,레슨,오프라인
 
 **설명:**
 
-포커 족보를 몰라도 시작할 수 있어요. 누가 이겼는지 가리는 법부터 배우고, 나중에는 콜할지 폴드할지 이유를 대며 정해요.
+포커 족보를 몰라도 시작할 수 있어요. 무료이고 광고도 없어요. 짧은 레슨으로 배우고, 바로 한 판 쳐 볼 수도 있어요.
 
 한 단계씩 배우기
-14개 단원에 짧은 레슨 97개가 차례로 이어져요. 레슨은 예제를 먼저 보여 준 다음 문제를 내요. 답할 때마다 왜 그런지 바로 설명하고, 틀린 문제는 끝에 한 번 더 풀어요. 통과 점수는 없어요. 끝까지 풀면 다음 레슨이 열려요.
+누가 이겼는지 가리는 법부터 콜할지 폴드할지 정하는 법까지, 14개 단원에 짧은 레슨 97개를 담았어요. 레슨마다 예제를 먼저 보여 주고 문제를 내요. 답하면 왜 그런지 바로 설명하고, 틀린 문제는 끝에 한 번 더 내요. 레슨은 순서대로 열려요. 몇 개 틀려도 괜찮으니 내 속도로 이어 가세요.
 
 바로 한 판 치기
-컴퓨터 상대를 한 명부터 세 명까지 골라 연습용 칩으로 쳐요. 빠른 게임은 10핸드면 끝나요. 상대가 따르는 규칙은 모두 볼 수 있고, 누가 어떤 스타일인지는 치면서 알아내요.
+컴퓨터 상대를 한 명부터 세 명까지 골라 연습용 칩으로 쳐요. 빠른 게임은 길어야 10핸드예요. 상대가 따르는 규칙은 모두 볼 수 있고, 누가 어떤 스타일인지는 치면서 알아내요.
 
 내 핸드 돌아보기
-프리플랍 선택을 초보자 차트와 비교하고, 한 번 더 볼 만한 핸드부터 보여 줘요. 보드를 다시 깔면 같은 패로 몇 번이나 이기는지 알 수 있어요. 플랍부터는 나올 수 있는 보드를 하나도 빼지 않고 세어요.
+내 선택을 초보자 차트와 비교하고, 한 번 더 볼 만한 핸드는 표시해 줘요. 쇼다운까지 갔다면 보드를 다시 깔아 같은 패로 몇 번이나 이기는지 볼 수 있어요. 플랍부터는 나올 수 있는 보드를 하나도 빼지 않고 세어요.
 
 오늘의 한 판
-하루에 한 문제, 모두에게 같은 핸드가 나와요. 콜할지 폴드할지 정한 뒤 답은 빼고 친구에게 보낼 수 있어요. 며칠 쉬어도 잃는 건 없어요.
+하루에 한 문제, 모두에게 같은 핸드가 나와요. 레슨에서 콜과 폴드를 배우면 열려요. 콜할지 폴드할지 정한 뒤 답은 빼고 친구에게 보낼 수 있어요. 며칠 쉬어도 잃는 건 없어요.
 
 필요한 것만 담았어요
 • 계정, 광고, 앱 내 구입이 없고 사용 기록도 모으지 않아요.
@@ -81,25 +81,25 @@ were read on 2026-12-29; the numbers are from the public charts of 2026-12-28.
 **Subtitle:** Learn Texas Hold'em poker
 (with the name "Glass Table: Learn Poker": Texas Hold'em, step by step)
 
-**Promotional text:** Play 10 hands against computer opponents, then look back at your choices. Unlucky loss? Run the board again and count how often your hand wins.
+**Promotional text:** New to poker? Learn in short lessons, or play the computer right away. Lost a showdown? Run the board again and count how often your hand wins.
 
-**Keywords:** holdem,trainer,lessons,practice,rules,hand rankings,pot odds,outs,range,equity,beginner,offline
+**Keywords:** holdem,rules,beginner,hand,rankings,card,game,practice,trainer,lessons,odds,outs,how,play,offline
 
 **Description:**
 
-You don't need to know the hand rankings to start. First you learn to tell who won. Later you call or fold and can say why.
+You don't need to know the hand rankings to start. It's free, with no ads. Learn in short lessons, or jump straight into a hand.
 
 Learn step by step
-14 units with 97 short lessons follow one another. Each lesson shows an example, then asks. Every answer comes with its reason, and missed questions come back once at the end. There is no pass mark. Finish a lesson and the next one opens.
+97 short lessons in 14 units take you from telling who won to deciding whether to call or fold. Each one shows an example, then asks questions. You see the reason after every answer, and missed questions come back once at the end. Lessons open in order. A few misses won't hold you back, so go at your own pace.
 
 Play a hand right away
-Play one to three computer opponents with practice chips. A quick game is 10 hands. You can read every rule your opponents follow. Working out who plays which style is up to you.
+Play one to three computer opponents with practice chips. A quick game lasts up to 10 hands. You can read every rule your opponents follow. Working out who plays which style is up to you.
 
 Look back at your hands
-Preflop choices are compared with a beginner chart, and hands worth another look come first. Run it again deals out the rest of the board once more and counts how often your hand wins. From the flop on, it counts every possible board.
+Your choices are compared with a beginner chart, and hands worth another look are marked. After a showdown, Run it again deals the rest of the board once more and counts how often your hand wins. From the flop on, it counts every possible board.
 
 Today's hand
-One question a day, the same hand for everyone. Call or fold, then send it to a friend without the answer. Skip a few days and you lose nothing.
+One question a day, the same hand for everyone. It opens once your lessons reach calling and folding. Call or fold, then send it to a friend without the answer. Skip a few days and you lose nothing.
 
 Only what you need
 • No account, ads or in-app purchases, and no usage tracking.
@@ -116,16 +116,16 @@ Covers builds 44 and 45. Neither was on the store.
 **한국어**
 
 보드를 다시 깔아 볼 수 있어요
-카드를 모두 공개한 핸드라면 프리플랍, 플랍, 턴부터 남은 카드를 다시 깔아요. 같은 패로 몇 번이나 이기는지 세어 보세요.
+쇼다운까지 간 핸드라면 프리플랍, 플랍, 턴부터 남은 카드를 다시 깔아요. 같은 패로 몇 번이나 이기는지 세어 보세요.
 
-한 번 더 볼 만한 핸드부터 보여 줘요
+한 번 더 볼 만한 핸드를 표시해 줘요
 핸드 기록과 게임 돌아보기가 읽기 쉬워졌고, 결과는 테이블에서 바로 보여요.
 
 어디까지 왔는지 그림으로 보내요
 단원을 하나 마칠 때마다 14장 중 한 장이 뒤집혀요. 그 그림을 친구에게 보낼 수 있고, 오늘의 한 판은 답을 빼고 보내요.
 
 글을 처음부터 다시 다듬었어요
-레슨, 용어집, 공부 방법을 한국어와 영어 모두 읽기 쉽게 고쳤어요. 카드는 어디서나 내가 고른 펠트 위에 놓여요.
+레슨, 용어집, 공부 방법을 한국어와 영어 모두 읽기 쉽게 고쳤어요. 레슨에서도 카드는 내가 고른 펠트 위에 놓여요.
 
 작은 아이폰에서 가려지던 가격과 내 카드도 잘 보여요.
 
@@ -134,14 +134,14 @@ Covers builds 44 and 45. Neither was on the store.
 Run it again
 After a showdown, deal the rest of the board again from preflop, the flop or the turn, and count how often your hand wins.
 
-Hands worth another look come first
+Hands worth another look are marked
 Hand history and game reviews are easier to read, and results now show right at the table.
 
 Show how far you've come
 Each unit you finish turns over one of 14 cards. Send the picture to a friend, or send today's hand without the answer.
 
 Clearer words everywhere
-Lessons, the glossary and the study guide were rewritten in English and Korean. Cards always lie on the felt you picked.
+Lessons, the glossary and the study guide were rewritten in English and Korean. Lesson cards now lie on the felt you picked, too.
 
 On smaller iPhones, the price and your own cards are no longer covered.
 
@@ -190,9 +190,9 @@ English interfaces. It is written for adult beginners and is not child-targeted.
 - Fully offline: no account, no login, no in-app purchases, no ads, no data
   collection. A finished unit and the daily hand can be shared as a picture through
   the system share sheet. The picture is made on the device.
-- No demo account is needed. Lessons on the path open one after another, and
-  finishing one is enough; there is no pass mark. Everything in Extra study and
-  Play is open from the start.
+- No demo account is needed. Lessons on the path open one after another as each
+  is finished; one of them, comparing pairs, asks for 6 of 8 correct answers.
+  Everything in Extra study and Play is open from the start.
 - The app may ask for a rating with Apple's own request, at most once for each
   version, on the Learn or Play screen after a finished unit or skill check, or a
   second finished quick game.
@@ -207,7 +207,7 @@ English interfaces. It is written for adult beginners and is not child-targeted.
 
 ## Screenshots
 
-Six pictures for each language, in two sizes. App Store Connect requires a set for the medium
+Seven pictures for each language, in two sizes. App Store Connect requires a set for the medium
 iPhone with Dynamic Island (1206×2622); the large set (1320×2868) covers the bigger phones.
 Each picture is one real app screen on the app's own felt, under a two-line caption in
 Pretendard. Captions and screens are listed in `tools/store-pictures/captions.json`.
@@ -216,8 +216,8 @@ Pretendard. Captions and screens are listed in `tools/store-pictures/captions.js
 tools/store-pictures/make.sh          # captures both languages and sizes, then composes
 ```
 
-The result goes to `docs/store-assets/{medium,large}/{ko,en}-0[1-6]-*.png`. Make the set again
-after any change to one of the six screens, and read every picture before it is entered.
+The result goes to `docs/store-assets/{medium,large}/{ko,en}-0[1-7]-*.png`. Make the set again
+after any change to one of the seven screens, and read every picture before it is entered.
 The demo launch skips the Korean rating notice.
 
 ## Before each submission
