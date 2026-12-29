@@ -69,8 +69,8 @@ final class UnitKContentTests: XCTestCase {
             let shown = try evidence(for: activity, hiding: "Call EV")
             XCTAssertEqual(try equationResult("Call EV", in: shown), ev, activity.id)
 
-            let pot = try number(try XCTUnwrap(row("Pot with opponent’s bet", in: shown)))
-            let cost = try number(try XCTUnwrap(row("Extra to call", in: shown)))
+            let pot = try number(try XCTUnwrap(row("Pot with opponent's bet", in: shown)))
+            let cost = try number(try XCTUnwrap(row("Chips to call", in: shown)))
             let counts = try XCTUnwrap(row("Wins · Ties · Losses", in: shown))
                 .components(separatedBy: " · ").compactMap(Int.init)
             XCTAssertEqual(counts.count, 3, activity.id)
@@ -136,8 +136,8 @@ final class UnitKContentTests: XCTestCase {
             let model = try XCTUnwrap(activity.prompt(in: .english))
             XCTAssertTrue(model.contains("Checking earns 0"), activity.id)
             XCTAssertTrue(model.contains("fixed-size bluff loses when called"), activity.id)
-            XCTAssertTrue(model.contains("Call or fold"), activity.id)
-            XCTAssertTrue(model.contains("No later bets or fees"), activity.id)
+            XCTAssertTrue(model.contains("only call or fold"), activity.id)
+            XCTAssertTrue(model.contains("No fees"), activity.id)
         }
         let exactShare = try XCTUnwrap(activities(.k5).first { $0.id == "K5-03" })
         XCTAssertEqual(row("Minimum defense in this model", in: exactShare.evidence), "40/60")

@@ -56,7 +56,7 @@ final class UnitHContentTests: XCTestCase {
     func testBreakEvenShareMatchesCostOverFinalPot() throws {
         for activity in gradedActivities(for: .h3) {
             let pot = try chips("Pot now", in: activity)
-            let cost = try chips("Extra to call", in: activity)
+            let cost = try chips("Chips to call", in: activity)
             let answer = try tenths(correct(activity))
             XCTAssertEqual(answer * (pot + cost), 1000 * cost, activity.id)
         }
@@ -66,12 +66,10 @@ final class UnitHContentTests: XCTestCase {
         let lesson = TableCourseUnit.priceChance.activities(for: .h3)
         let example = try XCTUnwrap(lesson.first)
         let english = try XCTUnwrap(example.explanation(in: .english))
-        XCTAssertTrue(english.contains("starts at 20 chips"))
-        XCTAssertTrue(english.contains("current pot 30 chips"))
-        XCTAssertTrue(english.contains("current pot is 40 chips"))
-        XCTAssertTrue(english.contains("final pot is 60 chips"))
+        XCTAssertTrue(english.contains("The pot was 20 before the bet"))
+        XCTAssertTrue(english.contains("A bet of 10 makes it 30, and your call makes it 40"))
         XCTAssertTrue(english.contains("10 ÷ 40 = 25%"))
-        XCTAssertTrue(english.contains("20 ÷ 60 = 20/60"))
+        XCTAssertTrue(english.contains("After a bet of 20, you'd need 20 ÷ 60 ≈ 33%"))
         let review = PriceChanceUnitContent.reviewActivities(for: .h3)
         var deals = Set<[Card]>()
         for activity in lesson + review {
@@ -81,7 +79,7 @@ final class UnitHContentTests: XCTestCase {
             XCTAssertEqual(board.count, 4, activity.id)
             XCTAssertEqual(Set(cards + board).count, 6, activity.id)
             XCTAssertTrue(deals.insert(cards + board).inserted, activity.id)
-            XCTAssertTrue(activity.prompt(in: .english)?.contains("Calling ends the betting") == true)
+            XCTAssertTrue(activity.prompt(in: .english)?.contains("A call ends the betting") == true)
         }
     }
 
@@ -90,7 +88,7 @@ final class UnitHContentTests: XCTestCase {
             var outcomes: Set<String> = []
             for activity in gradedActivities(for: lesson) {
                 let cost = lesson == .h4
-                    ? try chips("Extra to call", in: activity)
+                    ? try chips("Chips to call", in: activity)
                     : try chips("Opponent paid this round", in: activity) - chips("You paid this round", in: activity)
                 let pot = try chips("Pot now", in: activity)
                 let equity = try tenths(value("Your average pot share", in: activity))
@@ -99,7 +97,7 @@ final class UnitHContentTests: XCTestCase {
                 XCTAssertEqual(try correct(activity), answer, activity.id)
                 outcomes.insert(answer)
                 let prompt = try XCTUnwrap(activity.prompt(in: .english))
-                for assumption in ["Calling ends the betting", "no fee or side pot", "Choose Break even"] {
+                for assumption in ["A call ends the betting", "No fees or side pots", "choose Break even"] {
                     XCTAssertTrue(prompt.contains(assumption), activity.id)
                 }
             }
@@ -141,7 +139,7 @@ final class UnitHContentTests: XCTestCase {
         let review = PriceChanceUnitContent.reviewActivities(for: .h6)
         for activity in teaching + review {
             let pot = try chips("Pot now", in: activity)
-            let cost = try chips("Extra to call", in: activity)
+            let cost = try chips("Chips to call", in: activity)
             var profitable: [String] = []
             for letter in ["A", "B"] {
                 let row = try value("Hand \(letter) · Average pot share", in: activity)
@@ -153,8 +151,8 @@ final class UnitHContentTests: XCTestCase {
                 if gains(equity, cost: cost, pot: pot) { profitable.append(letter) }
             }
             let prompt = try XCTUnwrap(activity.prompt(in: .english))
-            XCTAssertTrue(prompt.contains("Assume the opponent has the hand shown"))
-            XCTAssertTrue(prompt.contains("no more betting"))
+            XCTAssertTrue(prompt.contains("Assume the opponent holds the hand shown"))
+            XCTAssertTrue(prompt.contains("no more bets"))
             if !activity.isExample {
                 let answer = profitable.count == 2 ? "Both" : "Hand \(try XCTUnwrap(profitable.first)) only"
                 XCTAssertEqual(try correct(activity), answer, activity.id)
@@ -224,6 +222,7 @@ final class UnitHContentTests: XCTestCase {
     private func cards(_ labels: String) throws -> [Card] {
         let suits: [Character: String] = ["♣": "c", "♦": "d", "♥": "h", "♠": "s"]
         return try labels.split(separator: " ").map { label in
+            let label = label.replacingOccurrences(of: "\u{FE0E}", with: "")
             let symbol = try XCTUnwrap(label.last.flatMap { suits[$0] })
             let rank = label.dropLast()
             return try XCTUnwrap(Card((rank == "10" ? "T" : String(rank)) + symbol))

@@ -73,6 +73,13 @@ final class KoreanTests: XCTestCase {
         XCTAssertEqual(KO.wordJoined("20bb예요, AKs를, (EV)는"), "20bb\u{2060}예요, AKs\u{2060}를, (EV)\u{2060}는")
     }
 
+    /// The bundled font lacks ♠, ♦ and ♣, so without a text selector iOS can draw them as emoji.
+    func testWordJoinedKeepsSuitSymbolsAsText() {
+        XCTAssertEqual(KO.wordJoined("7♠ 6♠"), "7♠\u{FE0E} 6♠\u{FE0E}")
+        XCTAssertEqual(KO.wordJoined("5♣는 A♦를"), "5♣\u{FE0E}\u{2060}는 A♦\u{FE0E}\u{2060}를")
+        XCTAssertEqual(KO.wordJoined("K♥\u{FE0E}, 2♦\u{FE0E}가"), "K♥\u{FE0E}, 2♦\u{FE0E}\u{2060}가")
+    }
+
     /// Spaces stay break opportunities, and text without such a boundary is unchanged.
     func testWordJoinedLeavesOrdinaryBreaksAlone() {
         XCTAssertEqual(KO.wordJoined("팟 12bb + 상대 벳 4bb"), "팟 12bb + 상대 벳 4bb")
@@ -109,7 +116,7 @@ final class KoreanTests: XCTestCase {
         let spot = ShowdownSpot(hero: Card.parse("KhKs")!, villain: Card.parse("QhQs")!,
                                 board: Card.parse("2c7d9hJc4s")!)
         let why = gradeShowdown(answer: 0, spot: spot).whyText
-        XCTAssertTrue(why.contains("원 페어가"), why)
+        XCTAssertTrue(why.contains("페어가"), why)
         XCTAssertFalse(why.contains("페어이 "), why)
     }
 }

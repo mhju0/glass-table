@@ -42,7 +42,7 @@ public func handName(_ b: HandBrief) -> String {
     let r = ranks[b.topRank] ?? "?"
     switch b.category {
     case 0: return "\(r) 하이"
-    case 1: return "\(r) 원 페어"
+    case 1: return "\(r) 페어"
     case 2: return "\(r) 투 페어"
     case 3: return "\(r) 트리플"
     case 4: return "\(r) 하이 스트레이트"
@@ -71,12 +71,12 @@ func excludedRiverReasons(_ spot: OutsSpot, language: LearningLanguage) -> Strin
     if !ties.isEmpty {
         let cards = ties.map(\.display).joined(separator: " · ")
         reasons.append(language.text("\(KO.topic(cards)) 무승부라서 이기는 아웃에서 제외돼요.",
-                                     "\(cards) tie the hand, so they are not outright winning outs."))
+                                     "Only a tie, so not outs: \(cards)."))
     }
     if !losses.isEmpty {
         let cards = losses.map(\.display).joined(separator: " · ")
         reasons.append(language.text("\(KO.topic(cards)) 상대가 이겨서 아웃에서 제외돼요.",
-                                     "\(cards) leave the opponent ahead, so they are not winning outs."))
+                                     "Your opponent still wins with \(cards)."))
     }
     return reasons.joined(separator: " ")
 }
@@ -86,7 +86,7 @@ func currentOutsSituation(_ spot: OutsSpot, language: LearningLanguage) -> Strin
     case 0: return language.text("지금은 앞서 있어요. 리버에서도 단독으로 이기는 카드를 세어요.",
                                  "You are ahead now. Count river cards where you still win outright.")
     case 1: return language.text("지금은 상대가 앞서 있어요. 리버에서 단독으로 이기는 카드를 세어요.",
-                                 "The opponent is ahead now. Count river cards where you win outright.")
+                                 "Your opponent is ahead now. Count river cards where you win outright.")
     default: return language.text("지금은 무승부예요. 리버에서 단독으로 이기는 카드를 세어요.",
                                   "You are tied now. Count river cards where you win outright.")
     }

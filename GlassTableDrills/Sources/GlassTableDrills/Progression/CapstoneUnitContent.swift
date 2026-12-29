@@ -64,19 +64,19 @@ public enum CapstoneUnitContent {
                     || Set(1...5).isSuperset(of: withLowAce)
             )
         }
-        let title = flush ? Copy("플러시가 가능한 플랍?", "A possible flop flush?")
-                          : Copy("스트레이트가 가능한 플랍?", "A possible flop straight?")
+        let title = flush ? Copy("플러시가 가능한 플랍?", "A flush on this flop?")
+                          : Copy("스트레이트가 가능한 플랍?", "A straight on this flop?")
         let explanation: Copy
         switch (flush, possible) {
         case (true, true):
             explanation = Copy("공용 카드 세 장이 같은 무늬예요. 같은 무늬 카드 두 장을 든 상대는 플러시예요.",
                                "All three board cards share a suit. Two more of that suit make a flush.")
         case (true, false):
-            explanation = Copy("같은 무늬의 공용 카드가 세 장은 필요해요. 내 카드 두 장만으로는 부족해요.",
+            explanation = Copy("플랍 플러시는 공용 카드 세 장의 무늬가 모두 같아야 해요. 두 장으로는 부족해요.",
                                "A flop flush needs all three board cards in one suit plus two hole cards.")
         case (false, true):
             explanation = Copy("공용 카드 세 장에 맞는 두 장을 더하면 다섯 숫자가 이어져요. 상대의 카드는 아직 몰라요.",
-                               "Two hole cards can complete a run of five ranks. The opponent’s cards are still unknown.")
+                               "The right two cards make five in a row. The opponent's cards are still unknown.")
         case (false, false):
             explanation = Copy("공용 카드 세 장을 모두 쓰고 두 장을 더해도 다섯 숫자가 이어지지 않아요.",
                                "No two hole cards can connect all three board ranks into a run of five.")
@@ -86,7 +86,7 @@ public enum CapstoneUnitContent {
                                                            "Could an opponent already have made it?"),
                         evidence: .init(cards: mine, board: board),
                         choices: worked ? [] : [Copy("가능해요", "Possible"), Copy("아직 불가능해요", "Impossible so far"),
-                                                 Copy("상대는 반드시 완성했어요", "They must have it")],
+                                                 Copy("상대는 분명히 완성했어요", "They must have it")],
                         correctChoice: worked ? nil : (possible ? 0 : 1),
                         explanation: worked ? nil : explanation)
     }
@@ -95,21 +95,21 @@ public enum CapstoneUnitContent {
         let finalPot = pot + call
         let compare = share * finalPot - 100 * call
         let outcome = compare > 0 ? 0 : compare < 0 ? 1 : 2
-        let comparison = [Copy("기대 몫이 콜 비용보다 커요.", "Your average share exceeds the call cost."),
-                          Copy("기대 몫이 콜 비용보다 작아요.", "Your average share is below the call cost."),
-                          Copy("기대 몫이 콜 비용과 같아요.", "Your average share equals the call cost.")][outcome]
+        let comparison = [Copy("기대 몫이 콜 비용보다 커요.", "Your share is more."),
+                          Copy("기대 몫이 콜 비용보다 작아요.", "Your share is less."),
+                          Copy("기대 몫이 콜 비용과 같아요.", "The two are equal.")][outcome]
         let math = Copy("콜하면 팟은 \(finalPot)칩이에요. \(finalPot)칩의 \(share)%를 \(call)칩과 비교해요.",
-                        "Calling makes the pot \(finalPot). Compare \(share)% of \(finalPot) with the \(call)-chip cost.")
+                        "A call makes the pot \(finalPot). Compare \(share)% of \(finalPot) with the \(call) it costs.")
         let evidence = TableCourseEvidence(rows: [
             TableCourseRow(Copy("지금 팟", "Pot now"), chips(pot)),
             TableCourseRow(Copy("콜 가격", "Call price"), chips(call)),
-            TableCourseRow(Copy("주어진 평균 몫", "Given equity"), Copy("\(share)%", "\(share)%")),
+            TableCourseRow(Copy("주어진 평균 몫", "Given average share"), Copy("\(share)%", "\(share)%")),
         ])
         return Activity(id: id, title: Copy("리버에서 콜할까요?", "Call on the river?"),
                         prompt: Copy("둘만 남았어요. 콜한 뒤에는 추가 행동과 수수료가 없어요.",
-                                     "Heads-up. A call ends the action. There is no fee."),
+                                     "Two players left. A call ends the action, and there's no fee."),
                         evidence: evidence, choices: worked ? [] : [
-                            Copy("평균적으로 이득", "Call gains chips"), Copy("평균적으로 손해", "Call loses chips"),
+                            Copy("평균적으로 이득", "Gains on average"), Copy("평균적으로 손해", "Loses on average"),
                             Copy("본전", "Break even"),
                         ], correctChoice: worked ? nil : outcome,
                         explanation: Copy("\(math.text(in: .korean)) \(comparison.text(in: .korean))",
@@ -128,7 +128,7 @@ public enum CapstoneUnitContent {
             && compareHands(hero: shared, villain: second) == 2
         let answer = [Copy("A의 베스트 5가 더 강해요.", "A has the stronger best five."),
                       Copy("C의 베스트 5가 더 강해요.", "C has the stronger best five."),
-                      Copy("두 베스트 5의 세기가 같아요.", "Both best fives have equal strength.")][winner]
+                      Copy("두 사람의 베스트 5가 똑같이 강해요.", "The two best fives are equal.")][winner]
         let pairRank = bestHandOfAny(first)
         let rivalRank = bestHandOfAny(second)
         let reason: Copy
@@ -143,18 +143,18 @@ public enum CapstoneUnitContent {
             let higher = zip(winnerKickers, loserKickers).first { $0 != $1 }!
             let label = winner == 0 ? "A" : "C"
             let high = rankName(higher.0), low = rankName(higher.1)
-            reason = Copy("같은 원 페어예요. \(label)의 키커 \(high)가 \(low)보다 높아요.",
-                          "They have the same pair. \(label)’s \(high) kicker beats \(low).")
+            reason = Copy("같은 원 페어예요. \(label)의 키커 \(KO.subject(high)) \(low)보다 높아요.",
+                          "Same pair. \(label)'s \(high) kicker beats \(low).")
         } else {
             reason = answer
         }
         let revealed = TableCourseEvidence(cards: hero, board: shared, opponent: villain, rows: [
-            TableCourseRow(Copy("A의 베스트 5", "A’s best five"), cardNames(sharedPlays ? shared : firstFive)),
-            TableCourseRow(Copy("C의 베스트 5", "C’s best five"), cardNames(sharedPlays ? shared : secondFive)),
+            TableCourseRow(Copy("A의 베스트 5", "A's best five"), cardNames(sharedPlays ? shared : firstFive)),
+            TableCourseRow(Copy("C의 베스트 5", "C's best five"), cardNames(sharedPlays ? shared : secondFive)),
         ])
         return Activity(id: id, title: Copy("쇼다운 결과", "Read the showdown"),
                         prompt: Copy("나는 A, 상대는 C예요.\n쇼다운에서 누가 팟을 가져갈까요?",
-                                     "You’re A and the opponent is C.\nWho takes the pot at showdown?"),
+                                     "You're A and the opponent is C.\nWho takes the pot at showdown?"),
                         evidence: worked ? revealed : .init(cards: hero, board: shared, opponent: villain),
                         choices: worked ? [] : [Copy("A", "A"), Copy("C", "C"), Copy("팟을 나눠요", "Split the pot")],
                         correctChoice: worked ? nil : winner, explanation: reason,
@@ -204,19 +204,19 @@ public enum CapstoneUnitContent {
         let facing = facingRiverBet.amountToCall
         let finalPot = facingRiverBet.pot + facing
         return [
-            Activity(id: "I6-example", title: Copy("A와 함께 한 판", "Follow seat A"),
+            Activity(id: "I6-example", title: Copy("A를 따라 한 판", "Follow seat A"),
                      prompt: Copy("프리플랍부터 쇼다운까지 같은 연습 핸드를 따라가요.",
-                                  "Use the same practice hand from preflop to showdown."),
+                                  "Follow one hand from preflop to showdown."),
                      evidence: .init(cards: mine),
-                     explanation: Copy("A의 자리에서 상황을 읽어요. 테이블의 행동은 예시를 위해 정해져 있어요.",
+                     explanation: Copy("A의 자리에서 상황을 읽어요. 테이블에서 나오는 행동은 예시로 미리 정해 뒀어요.",
                                        "Read the hand from seat A. The table follows an example script.")),
             Activity(id: "I6-01", title: Copy("프리플랍 · 맞는 차트", "Preflop · Pick a chart"),
-                     prompt: Copy("D는 폴드했어요. 블라인드만 있으면 어떤 종류의 차트를 보나요?",
+                     prompt: Copy("D는 폴드했고 블라인드만 낸 상태예요. 어떤 차트를 볼까요?",
                                   "D folded. Only the blinds are posted. What type of chart fits?"),
                      evidence: .init(cards: mine),
                      choices: [Copy("대응 차트", "Response chart"), Copy("오픈 차트", "Opening chart")],
                      correctChoice: 1,
-                     explanation: Copy("아직 자발적으로 참여한 사람이 없어요. 먼저 참여하는 자리의 오픈 차트를 봐요.",
+                     explanation: Copy("아직 스스로 칩을 넣고 들어온 사람이 없어요. 처음 들어갈 때 쓰는 오픈 차트를 봐요.",
                                        "No one has entered voluntarily. This is an opening-chart spot.")),
             flop("I6-02", board: cards(flopStart.visibleBoard.joined()), mine: mine, flush: true),
             Activity(id: "I6-03", title: Copy("턴 · 아직 모르는 카드", "Turn · Unseen cards"),
@@ -226,7 +226,7 @@ public enum CapstoneUnitContent {
                      choices: [Copy("44장", "44"), Copy("48장", "48"), Copy("46장", "46")],
                      correctChoice: 2,
                      explanation: Copy("52장 중 보이는 여섯 장을 빼면 46장이에요. 상대 카드는 아직 보이지 않아요.",
-                                       "Subtract the six visible cards from 52. The opponent’s cards are still hidden.")),
+                                       "Subtract the six visible cards from 52. The opponent's cards are still hidden.")),
             Activity(id: "I6-04", title: Copy("리버 · 콜한 뒤의 팟", "River · Pot after a call"),
                      prompt: Copy("A가 여기서 콜하면 팟은 몇 칩일까요?", "How big will the pot be if A calls?"),
                      evidence: .init(cards: mine, board: cards(facingRiverBet.visibleBoard.joined()), rows: [
@@ -235,7 +235,7 @@ public enum CapstoneUnitContent {
                      ]),
                      choices: [chips(facingRiverBet.pot), chips(finalPot), chips(finalPot + facing)],
                      correctChoice: 1,
-                     explanation: Copy("지금 팟에 콜 가격을 한 번 더해 \(finalPot)칩이에요.",
+                     explanation: Copy("지금 팟에 콜 금액을 한 번만 더하면 \(finalPot)칩이에요.",
                                        "Add the call once to reach \(finalPot) chips.")),
             showdown("I6-05", mine: review.holeCards[0].joined(), other: review.holeCards[2].joined(),
                      board: review.board.joined()),

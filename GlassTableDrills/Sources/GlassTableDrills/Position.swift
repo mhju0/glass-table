@@ -170,8 +170,8 @@ extension Position {
         case .hj: language.text("네 번째\n자리", "Fourth\nseat")
         case .co: language.text("딜러 앞\n자리", "Before\ndealer")
         case .btn: language.text("딜러", "Dealer")
-        case .sb: language.text("작은\n블라인드", "Small\nblind")
-        case .bb: language.text("큰\n블라인드", "Big\nblind")
+        case .sb: language.text("스몰\n블라인드", "Small\nblind")
+        case .bb: language.text("빅\n블라인드", "Big\nblind")
         }
     }
 

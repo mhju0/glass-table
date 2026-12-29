@@ -137,7 +137,7 @@ public enum BeatScript {
             // face-up in this drill, so they count too — otherwise the subtraction
             // shown to the user would not reconcile with the grid below it.
             let seen = inHand.count + onBoard.count + inVillain.count
-            var sub = "\(suitName(suit))는 13장. 내 손에 \(inHand.count)장, 보드에 \(onBoard.count)장"
+            var sub = "\(KO.topic(suitName(suit))) 모두 13장이에요. 내 손에 \(inHand.count)장, 보드에 \(onBoard.count)장"
             if !inVillain.isEmpty { sub += ", 상대에게 \(inVillain.count)장" }
             sub += " 있어요 → 13 − \(seen) = \(13 - seen)장."
 
@@ -154,7 +154,7 @@ public enum BeatScript {
                                   struck: s.excluded))
             }
             if !otherOuts.isEmpty {
-                beats.append(Beat("\(suitName(suit))가 아닌 아웃도 \(otherOuts.count)장 있어요",
+                beats.append(Beat("\(KO.subject(suitName(suit))) 아닌 아웃도 \(otherOuts.count)장 있어요",
                                   detail: "플러시 말고도 이기는 방법이 있어요.",
                                   focus: .grid(s.outs.sorted(by: byRank))))
             }
@@ -207,7 +207,7 @@ public enum BeatScript {
         case .potNow:
             beats.append(Beat("그래서 팟은", value: "\(s.pot)칩"))
         case let .fractionOfPot(f):
-            beats.append(Beat("현재 팟의 \(Int((f * 100).rounded()))%", value: "\(s.correctAnswer)칩",
+            beats.append(Beat("지금 팟의 \(Int((f * 100).rounded()))%", value: "\(s.correctAnswer)칩",
                               detail: "\(s.pot) × \(Int((f * 100).rounded()))% · 가장 가까운 한 칩으로 반올림해요."))
         }
         return beats
@@ -467,7 +467,7 @@ public enum BeatScript {
         }) {
             beats.append(Beat("어디에 몰려 있나", value: tendencyWord(lean),
                               detail: "이 범위의 \(Int((truth.tendencyShare(lean) * 100).rounded()))%가 "
-                                    + "\(tendencyWord(lean))예요. 넓이를 맞춰도 모양이 틀리면 읽은 게 아니에요.",
+                                    + "\(tendencyWord(lean))예요. 넓이를 맞혀도 모양이 틀리면 제대로 읽은 게 아니에요.",
                               focus: .rangeGrid(truth, highlight: nil)))
         }
         return beats
@@ -613,7 +613,7 @@ public enum BeatScript {
         let correct = s.correct
         return [
             Beat("상황", value: "\(s.opener.rawValue) 3bb 오픈",
-                 detail: "열 핸드인지가 아니라, 열린 판에 어떻게 맞설지예요. "
+                 detail: "열 패인지가 아니라, 열린 판에 어떻게 맞설지예요. "
                        + "갈래는 셋: 폴드, 콜, 3벳.",
                  focus: .table),
             Beat("상대의 폭", value: "상위 \(pctText(openPct))%",
@@ -629,7 +629,7 @@ public enum BeatScript {
                      "나머지 → 폴드",
                  ], lit: nil)),
             Beat("차트", value: "빨강 3벳 · 초록 콜",
-                 detail: "내 핸드가 어느 밴드에 있는지 보세요.",
+                 detail: "내 패가 어느 밴드에 있는지 보세요.",
                  focus: .defendChart(opener: s.opener, highlight: s.handClass)),
             Beat("그래서", value: "\(s.handClass.description) → \(correct.rawValue)",
                  detail: "테이블의 프리플랍도 정확히 이 차트로 채점해요.",

@@ -244,14 +244,14 @@ func explain(guess: HandRange, truth: HandRange, spot: RangeReadSpot, band: Grad
     }
     var text = "\(spot.archetype.beginnerTitle(in: .korean))의 \(actionWord(spot)) 레인지는 전체 조합의 "
         + "\(pctText(tw))%예요. 내 추정은 \(pctText(gw))%."
-    if raised != nil { text += " 가장 강한 핸드는 콜 대신 레이즈하니까 콜 레인지에는 없어요." }
+    if raised != nil { text += " 가장 강한 패는 콜 대신 레이즈하니까 콜 레인지에는 없어요." }
     switch story {
     case .match: text += " 대부분 겹쳐요. 잘 읽었어요."
     case .wide: text += " 너무 넓게 봤어요. \(spot.archetype.blurb)."
     case .narrow: text += " 너무 좁게 봤어요. \(spot.archetype.blurb)."
-    case .raises: text += " 이 상대라면 레이즈했을 핸드까지 넣었어요. 위쪽을 더 빼 보세요."
-    case .shape(let t?): text += " 넓이는 비슷한데 모양이 달라요. 놓친 핸드는 주로 \(tendencyWord(t))예요."
-    case .shape(nil): text += " 넓이는 비슷한데 겹치는 핸드가 적어요."
+    case .raises: text += " 이 상대라면 레이즈했을 패까지 넣었어요. 위쪽을 더 빼 보세요."
+    case .shape(let t?): text += " 넓이는 비슷한데 모양이 달라요. 놓친 패는 주로 \(tendencyWord(t))예요."
+    case .shape(nil): text += " 넓이는 비슷한데 겹치는 패가 적어요."
     }
     return text
 }

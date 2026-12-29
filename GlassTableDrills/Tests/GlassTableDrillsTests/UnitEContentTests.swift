@@ -132,7 +132,7 @@ final class UnitEContentTests: XCTestCase {
             let practiceModel = activity.evidence.rows[2].value.text(in: .english)
             XCTAssertTrue(practiceModel.contains("8-seat"), activity.id)
             XCTAssertTrue(practiceModel.contains("100 bb"), activity.id)
-            XCTAssertTrue(practiceModel.contains("opener’s range"), activity.id)
+            XCTAssertTrue(practiceModel.contains("opener's range"), activity.id)
 
             let raises = DefendChart.threeBetRange(vsOpenFrom: opener).classes
             let calls = DefendChart.callRange(vsOpenFrom: opener).classes

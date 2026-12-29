@@ -151,7 +151,7 @@ final class DefendChartTests: XCTestCase {
                        "앞자리 (UTG): 상위 약 15%로 먼저 올려요. 상위 5%는 다시 올리고, "
                        + "11%까지는 콜이에요. 76o는 강한 순서로 상위 42%쯤이라 폴드예요.")
         XCTAssertEqual(DefendChart.reason(for: seventySix, vsOpenFrom: .utg, language: .english),
-                       "Early seat (UTG) raises first with about 15% of hands, strongest first. Raise again with the top 5%; "
-                       + "call up to 11%. 76o ranks near the top 42% by strength, so it is a fold.")
+                       "Early seat (UTG) raises first with about the top 15%. Raise again with the top 5%; "
+                       + "call to 11%. 76o is near the top 42%, so fold.")
     }
 }

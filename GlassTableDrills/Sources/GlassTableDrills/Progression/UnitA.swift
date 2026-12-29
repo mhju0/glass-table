@@ -42,7 +42,7 @@ public struct UnitACardGroup: Equatable, Sendable {
 
     public func title(in language: LearningLanguage) -> String {
         switch role {
-        case .mine: language.text("내 카드", "My cards")
+        case .mine: language.text("내 카드", "Your cards")
         case .shared: language.text("공용 카드", "Shared cards")
         case .opponent: language.text("상대 카드", "Opponent's cards")
         case .example: language.text("살펴볼 카드", "Example cards")

@@ -179,7 +179,7 @@ func computerSeatsMatchTheTableSize(computers: Int) {
 /// ranking it is instead of implying a share of equal-or-better hands.
 @Test func startingHandRankNamesTheAppsRanking() {
     #expect(PracticeDecisionFacts.startingHandRank(27, language: .english)
-            == "Top 27% in the app's starting-hand ranking")
+            == "Top 27% in the app's hand ranking")
     #expect(PracticeDecisionFacts.startingHandRank(27, language: .korean)
             == "앱의 시작 패 순위에서 상위 27%")
 }

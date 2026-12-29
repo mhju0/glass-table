@@ -89,8 +89,8 @@ final class ShowdownTests: XCTestCase {
         XCTAssertEqual(gradeShowdown(answer: 1, spot: s).band, .off)
         XCTAssertEqual(gradeShowdown(answer: 2, spot: s).band, .off)
         let r = gradeShowdown(answer: 0, spot: s)
-        XCTAssertEqual(r.heroName, "K 원 페어")
-        XCTAssertEqual(r.villainName, "Q 원 페어")
+        XCTAssertEqual(r.heroName, "K 페어")
+        XCTAssertEqual(r.villainName, "Q 페어")
     }
 
     /// The showdown reveal must name hands with the same function the outs reveal
@@ -153,7 +153,7 @@ final class ShowdownTests: XCTestCase {
         XCTAssertEqual(DrillTerms.handWithArticle(brief("8h7h6h5h4h"), in: .english), "an 8-high straight flush")
         XCTAssertEqual(DrillTerms.handWithArticle(brief("AdJd8d6d3d"), in: .english, capitalized: true), "An A-high flush")
         XCTAssertEqual(DrillTerms.handWithArticle(brief("KhKs6d6c2h"), in: .english, capitalized: true), "Two pair, K high")
-        XCTAssertEqual(DrillTerms.handWithArticle(brief("KhKs9d5c2h"), in: .korean), "K 원 페어")
+        XCTAssertEqual(DrillTerms.handWithArticle(brief("KhKs9d5c2h"), in: .korean), "K 페어")
     }
 
     func testSameNameSentenceUsesTheArticleAndGivesAFlushNoKicker() {
@@ -170,6 +170,6 @@ final class ShowdownTests: XCTestCase {
 
     func testKoreanWhyIsUnchanged() {
         XCTAssertEqual(gradeShowdown(answer: 0, spot: spot("Kc6d", "5d3h", "Qc6sKdJh3d")).whyText,
-                       "내 K 투 페어가 상대 3 원 페어를 이겨요.")
+                       "내 K 투 페어가 상대 3 페어를 이겨요.")
     }
 }

@@ -131,8 +131,8 @@ public func gradeEquitySense(estimate: Estimate, spot: EquitySenseSpot,
         estimate: estimate, correct: correct,
         intervalAnswer: estimate.answer(truth: correct),
         whyText: language.text(
-            "남은 \(unseen)장으로 가능한 모든 보드를 세고, 이기는 경우와 무승부 몫을 더했어요. \(pctText(correct))%. 근사가 아니라 정확한 수치예요.",
-            "We counted every possible board from the \(unseen) unseen cards, including wins and your share of ties. Your equity is \(pctText(correct))%. This is an exact count, not an estimate."))
+            "남은 \(unseen)장으로 가능한 보드를 모두 세고, 이기는 경우와 무승부 몫을 더했어요. 내 에퀴티는 \(pctText(correct))%예요. 어림이 아닌 정확한 값이에요.",
+            "We counted all boards from the \(unseen) unseen cards, with wins and your share of ties. Your equity is exactly \(pctText(correct))%."))
 }
 
 public func gradeEVCall(estimate: Estimate, spot: EVCallSpot,
@@ -151,5 +151,5 @@ public func gradeEVCall(estimate: Estimate, spot: EVCallSpot,
         whyText: language.text(
             "\(win)%로 \(spot.pot + spot.bet)bb를 따고, \(lose)%로 "
             + "\(spot.bet)bb를 잃어요 → \(decimalText(correct))bb \(sign). 이번 판의 결과는 이 계산과 상관없어요.",
-            "You win \(spot.pot + spot.bet)bb \(win)% of the time and lose \(spot.bet)bb \(lose)% of the time. The call is worth \(decimalText(correct))bb on average. One hand's result does not change that value."))
+            "You win \(spot.pot + spot.bet)bb \(win)% of the time and lose \(spot.bet)bb \(lose)%. The call averages \(decimalText(correct))bb. One hand doesn't change that."))
 }

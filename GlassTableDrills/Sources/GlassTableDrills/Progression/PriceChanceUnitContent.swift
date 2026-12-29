@@ -20,12 +20,14 @@ enum PriceChanceUnitContent {
         var cost: Int { facing - paid }
         var final: Int { now + cost }
 
+        private var isExact: Bool { (1000 * cost).isMultiple(of: final) }
+
+        /// A share that isn't a whole tenth of a percent is rounded to a whole percent.
         var breakEvenShare: String {
-            let (tenths, remainder) = (1000 * cost).quotientAndRemainder(dividingBy: final)
-            return remainder == 0 ? percent(tenths) : "\(cost)/\(final)"
+            isExact ? percent(1000 * cost / final) : "\((100 * cost + final / 2) / final)%"
         }
 
-        var equation: String { "\(cost) ÷ \(final) = \(breakEvenShare)" }
+        var equation: String { "\(cost) ÷ \(final) \(isExact ? "=" : "≈") \(breakEvenShare)" }
 
         func edge(with equity: Int) -> Int {
             equity * final - 1000 * cost
@@ -36,8 +38,8 @@ enum PriceChanceUnitContent {
              Row(Copy("이번 라운드에 상대가 낸 칩", "Opponent paid this round"), chips(facing))]
         }
 
-        var potRow: Row { Row(Copy("현재 팟", "Pot now"), chips(now)) }
-        var callRow: Row { Row(Copy("콜에 더 낼 칩", "Extra to call"), chips(cost)) }
+        var potRow: Row { Row(Copy("지금 팟", "Pot now"), chips(now)) }
+        var callRow: Row { Row(Copy("콜에 필요한 칩", "Chips to call"), chips(cost)) }
     }
 
     private struct TurnDeal {
@@ -170,12 +172,12 @@ enum PriceChanceUnitContent {
         let alternatives = price.paid == 0 ? [price.now, price.facing + 2]
             : [price.facing, price.cost == price.paid ? 0 : price.paid]
         return question(
-            id, title: Copy("콜할 때 더 낼 칩", "Chips still due"),
+            id, title: Copy("콜에 필요한 칩", "Chips to call"),
             prompt: Copy("콜하려면 칩을 몇 개 더 내야 할까요?", "How many more chips do you need to call?"),
             rows: price.payments + [price.potRow],
             choices: ([price.cost] + alternatives).map(chips), answer: 0,
             explanation: Copy("이번 라운드에 상대가 낸 칩에서 내가 이미 낸 칩을 빼요. \(equation)개를 더 내요.",
-                              "Subtract what you already paid this round from the amount to match. You owe \(equation) \(price.cost == 1 ? "chip" : "chips")."),
+                              "Subtract your chips this round from your opponent's: \(equation) more to call."),
             worked: worked
         )
     }
@@ -187,7 +189,7 @@ enum PriceChanceUnitContent {
             rows: [price.potRow] + price.payments,
             choices: [price.final, price.now, price.final + price.facing].map(chips), answer: 0,
             explanation: Copy("지금 팟에는 이미 낸 칩이 들어 있어요. 더 낼 \(price.cost)개만 더하면 \(price.now) + \(price.cost) = \(price.final)개예요.",
-                              "The current pot already includes both payments. Adding the \(price.cost) still due gives \(price.now) + \(price.cost) = \(price.final)."),
+                              "The pot already holds what you both paid. Add just the \(price.cost) to call: \(price.now) + \(price.cost) = \(price.final)."),
             worked: worked
         )
     }
@@ -199,41 +201,35 @@ enum PriceChanceUnitContent {
         let options = [price.breakEvenShare, percent(wrongPotPercent * 10), percent(complement)]
             .map { Copy($0, $0) }
         let largerBet = Price(price.earlier, price.paid, price.facing * 2)
-        let walkthrough = worked ? Copy(
-            "벳 전 팟은 \(price.earlier)칩이에요. 상대가 \(price.facing)칩을 벳해서 지금 팟은 \(price.now)칩이에요. ",
-            "The pot starts at \(price.earlier) chips. The opponent bets \(price.facing), making the current pot \(price.now) chips. "
-        ) : Copy("", "")
-        let comparison = worked ? Copy(
-            " 같은 카드에서 상대가 처음부터 \(largerBet.facing)칩을 벳하면 지금 팟은 \(largerBet.now)칩이에요. \(largerBet.cost)칩을 콜하면 팟이 \(largerBet.final)칩이 돼요. 본전에 필요한 몫이 더 커져요. \(largerBet.equation).",
-            " On the same cards, suppose the opponent bets \(largerBet.facing) instead. The current pot is \(largerBet.now) chips. Call \(largerBet.cost) and the final pot is \(largerBet.final) chips. You need a larger share. \(largerBet.equation)."
-        ) : Copy("", "")
+        let explanation = worked
+            ? Copy("벳 전 팟은 \(price.earlier)칩이에요. 상대가 \(price.facing)칩을 벳해 팟은 \(price.now)칩이에요. 콜하면 \(price.final)칩이 되니 콜에 쓰는 \(price.cost)칩을 돌려받으려면 \(price.equation)를 가져와야 해요. 벳이 \(largerBet.facing)칩이었다면 \(largerBet.equation)가 필요해요. 벳이 클수록 필요한 몫도 커져요.",
+                   "The pot was \(price.earlier) before the bet. A bet of \(price.facing) makes it \(price.now), and your call makes it \(price.final). To win back the \(price.cost), you need \(price.equation). After a bet of \(largerBet.facing), you'd need \(largerBet.equation). A bigger bet needs a bigger share.")
+            : Copy("콜하면 팟은 \(price.final)칩이에요. 낸 \(price.cost)칩을 되찾으려면 \(price.equation)를 가져와야 해요.",
+                   "A call makes the pot \(price.final). To win back the \(price.cost), you need \(price.equation) of it.")
         return question(
-            id, title: Copy("손익분기점 구하기", "Find the break-even share"),
+            id, title: Copy("본전에 필요한 몫", "Your break-even share"),
             prompt: Copy("\(finalModel.text(in: .korean)) 콜한 뒤 팟에서 평균적으로 얼마만큼 가져와야 콜에 쓴 칩을 돌려받을까요?",
-                         "\(finalModel.text(in: .english)) On average, what share of the final pot would earn back the chips you spend to call?"),
+                         "\(finalModel.text(in: .english)) On average, how much of the final pot must you win to get your call back?"),
             rows: [price.potRow, price.callRow], cards: Card.parse(hand)!, board: Card.parse(board)!,
             choices: options, answer: 0,
-            explanation: Copy(
-                "\(walkthrough.text(in: .korean))콜하면 팟은 \(price.final)칩이 돼요. 콜에 쓴 칩을 돌려받으려면 팟의 \(price.breakEvenShare)에 해당하는 몫이 필요해요. \(price.equation).\(comparison.text(in: .korean))",
-                "\(walkthrough.text(in: .english))Calling makes the pot \(price.final) chips. Divide the cost by the final pot to get the break-even share. \(price.equation).\(comparison.text(in: .english))"
-            ),
+            explanation: explanation,
             worked: worked
         )
     }
 
     private static let finalModel = Copy(
         "두 명만 남았어요. 콜하면 베팅이 끝나요. 수수료와 사이드 팟은 없어요.",
-        "Two players remain. Calling ends the betting. There’s no fee or side pot."
+        "Two players are left. A call ends the betting. No fees or side pots."
     )
 
     private static let turnModel = Copy(
         "상대가 화면에 나온 카드를 들었다고 가정해요. 콜하면 더 베팅하지 않고 리버를 열어요. 수수료와 사이드 팟은 없어요.",
-        "Assume the opponent has the hand shown. After a call, the river is dealt with no more betting. There’s no fee or side pot."
+        "Assume the opponent holds the hand shown. A call deals the river with no more bets. No fees or side pots."
     )
 
     private static let turnShare = Copy(
-        "리버에 나올 수 있는 카드를 모두 따져서 팟에서 가져올 평균 몫을 구했어요. 비긴 경우에는 팟의 절반을 세어요.",
-        "The shares average all possible river cards. A tie counts for half the pot."
+        "몫은 나올 수 있는 리버를 모두 따진 평균이에요. 비기면 팟의 절반으로 세요.",
+        "Each share averages every possible river, with a tie as half the pot."
     )
 
     private static func decision(_ id: String, _ price: Price, equity: Int, mixed: Bool = false,
@@ -242,28 +238,28 @@ enum PriceChanceUnitContent {
         let answer = edge > 0 ? 0 : edge < 0 ? 1 : 2
         let outcome = [
             Copy("필요한 몫보다 커서 콜하면 평균적으로 칩이 늘어요.",
-                 "Your share is higher, so calling gains chips on average."),
+                 "so a call gains chips on average."),
             Copy("필요한 몫보다 작아서 콜하면 평균적으로 칩이 줄어요.",
-                 "Your share is lower, so calling loses chips on average."),
+                 "so a call loses chips on average."),
             Copy("필요한 몫과 같아요. 콜과 폴드의 평균 결과가 같아요.",
-                 "Your share is exactly what you need. Calling and folding have the same average result."),
+                 "so call and fold come out the same."),
         ][answer]
         let prompt = Copy(
-            "\(finalModel.text(in: .korean)) 팟에서 가져올 평균 몫을 보고 골라요. 콜과 폴드의 평균 결과가 같으면 ‘손익분기’를 고르세요.",
-            "\(finalModel.text(in: .english)) Use your average share of the pot. Choose Break even if calling and folding have the same average result."
+            "\(finalModel.text(in: .korean)) 팟에서 가져올 평균 몫을 보고 골라요. 콜과 폴드의 평균 결과가 같으면 ‘본전’을 고르세요.",
+            "\(finalModel.text(in: .english)) Go by your average share of the pot. If a call and a fold come out the same, choose Break even."
         )
         let rows = mixed ? [price.potRow] + price.payments : [price.potRow, price.callRow]
         let calculation = mixed
             ? Copy("콜에 \(price.facing) − \(price.paid) = \(price.cost)개가 들어요. 팟은 \(price.now) + \(price.cost) = \(price.final)개가 돼요.",
                    "The call costs \(price.facing) − \(price.paid) = \(price.cost). The final pot is \(price.now) + \(price.cost) = \(price.final).")
-            : Copy("콜한 뒤 팟은 \(price.final)개예요.", "The pot after a call is \(price.final).")
+            : Copy("콜한 뒤 팟은 \(price.final)개예요.", "A call makes the pot \(price.final).")
         return question(
-            id, title: Copy("콜, 폴드, 손익분기", "Call, fold, or break even"), prompt: prompt,
+            id, title: Copy("콜, 폴드, 본전", "Call, fold or break even"), prompt: prompt,
             rows: rows + [shareRow(equity)],
-            choices: [Copy("콜", "Call"), Copy("폴드", "Fold"), Copy("손익분기", "Break even")], answer: answer,
+            choices: [Copy("콜", "Call"), Copy("폴드", "Fold"), Copy("본전", "Break even")], answer: answer,
             explanation: Copy(
-                "\(calculation.text(in: .korean)) 손익분기점은 \(price.equation)예요. 내 몫은 \(percent(equity))예요. \(outcome.text(in: .korean))",
-                "\(calculation.text(in: .english)) You need \(price.equation) to break even. Your share is \(percent(equity)). \(outcome.text(in: .english))"
+                "\(calculation.text(in: .korean)) 본전에는 \(price.equation)가 필요해요. 내 몫은 \(percent(equity))예요. \(outcome.text(in: .korean))",
+                "\(calculation.text(in: .english)) To break even you need \(price.equation). Your share is \(percent(equity)), \(outcome.text(in: .english))"
             ),
             worked: worked
         )
@@ -277,6 +273,10 @@ enum PriceChanceUnitContent {
         let options = [Copy("작은 벳만", "Small bet only"), Copy("큰 벳만", "Large bet only"),
                        Copy("둘 다", "Both"), Copy("둘 다 아님", "Neither")]
         let answer = profitableChoices(small.edge(with: equity), large.edge(with: equity))
+        let verdict = [
+            Copy("작은 벳에만 콜해요.", "Call only the small bet."), Copy("큰 벳에만 콜해요.", "Call only the large bet."),
+            Copy("둘 다 콜해요.", "Call both."), Copy("둘 다 폴드해요.", "Fold to both."),
+        ][answer]
         let rows = [
             Row(Copy("벳 전 팟", "Pot before the bet"), chips(pot)),
             Row(Copy("작은 벳", "Small bet"), chips(small.cost)),
@@ -285,13 +285,13 @@ enum PriceChanceUnitContent {
         ]
         return question(
             id, title: Copy("같은 카드, 다른 가격", "Same cards, different price"),
-            prompt: Copy("\(turnModel.text(in: .korean)) 상대가 처음 벳했어요. 어떤 벳에 콜하면 평균적으로 칩이 늘까요?",
-                         "\(turnModel.text(in: .english)) The opponent bets first. Which bet can you call to gain chips on average?"),
+            prompt: Copy("\(turnModel.text(in: .korean)) 상대가 먼저 벳했어요. 어떤 벳에 콜하면 평균적으로 칩이 늘까요?",
+                         "\(turnModel.text(in: .english)) Your opponent bets first. Which bet can you call to gain chips on average?"),
             rows: rows, cards: Card.parse(hand)!, board: deal.board, opponent: deal.opponent,
             choices: options, answer: answer,
             explanation: Copy(
-                "같은 카드라 내 평균 몫은 \(percent(equity))로 같아요. 손익분기점은 작은 벳에 \(small.equation), 큰 벳에 \(large.equation)예요. 답은 ‘\(options[answer].text(in: .korean))’예요.",
-                "Your share stays \(percent(equity)). The small bet needs \(small.equation), and the large bet needs \(large.equation). The answer is \(options[answer].text(in: .english).lowercased())."
+                "같은 카드라 내 몫은 \(percent(equity))로 같아요. 본전에는 작은 벳에 \(small.equation), 큰 벳에 \(large.equation)가 필요해요. \(verdict.text(in: .korean))",
+                "Same cards, same share: \(percent(equity)). The small bet needs \(small.equation), the large bet \(large.equation). \(verdict.text(in: .english))"
             ),
             worked: worked
         )
@@ -300,22 +300,29 @@ enum PriceChanceUnitContent {
     private static func changeChance(_ id: String, price: Price, deal: TurnDeal,
                                      hands: (String, String), equities: (Int, Int),
                                      worked: Bool = false) -> TableCourseActivity {
-        let options = [Copy("핸드 A만", "Hand A only"), Copy("핸드 B만", "Hand B only"),
+        let options = [Copy("패 A만", "Hand A only"), Copy("패 B만", "Hand B only"),
                        Copy("둘 다", "Both"), Copy("둘 다 아님", "Neither")]
         let answer = profitableChoices(price.edge(with: equities.0), price.edge(with: equities.1))
+        let verdict = [
+            Copy("A로 콜할 때만 평균적으로 칩이 늘어요.", "Only a call with A gains chips on average."),
+            Copy("B로 콜할 때만 평균적으로 칩이 늘어요.", "Only a call with B gains chips on average."),
+            Copy("어느 패로 콜해도 평균적으로 칩이 늘어요.", "Either call gains chips on average."),
+            Copy("어느 패로 콜해도 칩이 늘지 않아요.", "Neither call gains chips on average."),
+        ][answer]
+        let shares = worked ? Copy("\(turnShare.text(in: .korean)) ", "\(turnShare.text(in: .english)) ") : Copy("", "")
         let rows = [
             price.potRow, price.callRow,
             handRow("A", Card.parse(hands.0)!, equity: equities.0),
             handRow("B", Card.parse(hands.1)!, equity: equities.1),
         ]
         return question(
-            id, title: Copy("같은 가격, 다른 가능성", "Same price, different chance"),
-            prompt: Copy("\(turnModel.text(in: .korean)) A와 B는 내 카드가 달라진 두 경우예요. 어떤 핸드로 콜하면 평균적으로 칩이 늘까요?",
-                         "\(turnModel.text(in: .english)) A and B are two possible hands you could hold. Which can you call with to gain chips on average?"),
+            id, title: Copy("같은 가격, 다른 가능성", "Same price, other chance"),
+            prompt: Copy("\(turnModel.text(in: .korean)) A와 B는 내 카드만 다른 두 경우예요. 어느 패로 콜해야 평균적으로 칩이 늘까요?",
+                         "\(turnModel.text(in: .english)) You might hold A or B. Which can you call to gain chips on average?"),
             rows: rows, board: deal.board, opponent: deal.opponent, choices: options, answer: answer,
             explanation: Copy(
-                "\(worked ? turnShare.text(in: .korean) + " " : "")두 핸드의 손익분기점은 같아요. \(price.equation). A의 평균 몫은 \(percent(equities.0)), B는 \(percent(equities.1))예요. 답은 ‘\(options[answer].text(in: .korean))’예요.",
-                "\(worked ? turnShare.text(in: .english) + " " : "")Both hands need \(price.equation) to break even. Hand A gets \(percent(equities.0)) on average and Hand B gets \(percent(equities.1)). The answer is \(options[answer].text(in: .english))."
+                "\(shares.text(in: .korean))둘 다 본전에 \(price.equation)가 필요해요. 평균 몫은 A가 \(percent(equities.0)), B가 \(percent(equities.1))예요. \(verdict.text(in: .korean))",
+                "\(shares.text(in: .english))Both need \(price.equation) to break even. A averages \(percent(equities.0)) and B averages \(percent(equities.1)). \(verdict.text(in: .english))"
             ),
             worked: worked
         )
@@ -352,11 +359,11 @@ enum PriceChanceUnitContent {
 
     private static func handRow(_ letter: String, _ cards: [Card], equity: Int) -> Row {
         let text = "\(cardLabels(cards)) · \(percent(equity))"
-        return Row(Copy("핸드 \(letter) · 평균 팟 몫", "Hand \(letter) · Average pot share"), Copy(text, text))
+        return Row(Copy("패 \(letter) · 평균 팟 몫", "Hand \(letter) · Average pot share"), Copy(text, text))
     }
 
     private static func cardLabels(_ cards: [Card]) -> String {
-        let suits = ["♣", "♦", "♥", "♠"]
+        let suits = ["♣\u{FE0E}", "♦\u{FE0E}", "♥\u{FE0E}", "♠\u{FE0E}"]
         return cards.map { card in
             let rank = String(card.description.prefix(1))
             return "\(rank == "T" ? "10" : rank)\(suits[card.suit])"

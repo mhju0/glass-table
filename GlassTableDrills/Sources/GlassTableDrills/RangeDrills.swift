@@ -209,10 +209,10 @@ public func gradeRFIFirstSeat(answer: Int, spot: RFISpot,
     var why = "\(h.description) · \(DrillTerms.chen(h, in: language))\n"
     if let first = RFIFirstSeat.answers[correct] {
         why += language.text("\(KO.topic(h.description)) \(first.rawValue)부터 열어요. \(KO.topic(first.rawValue)) 상위 약 \(pct(first))%를 열어요.",
-                             "\(h.description) first opens from \(first.rawValue), which opens about \(pct(first))% of hands.")
+                             "\(h.description) first opens at \(first.rawValue), about the top \(pct(first))%.")
         if correct > 0, let before = RFIFirstSeat.answers[correct - 1] {
             why += language.text(" 바로 앞 \(KO.topic(before.rawValue)) 상위 약 \(pct(before))%라 접어요.",
-                                 " \(before.rawValue), one seat earlier, opens about \(pct(before))% and folds it.")
+                                 " One seat earlier, \(before.rawValue) (about \(pct(before))%) folds it.")
         }
     } else {
         why += language.text("\(KO.topic(h.description)) 어느 자리에서도 열지 않아요. 가장 넓은 \(KO.topic("BTN")) 상위 약 \(pct(.btn))%까지만 열어요.",

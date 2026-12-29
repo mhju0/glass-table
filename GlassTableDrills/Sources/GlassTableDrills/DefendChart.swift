@@ -67,9 +67,9 @@ public enum DefendChart {
         case .threeBet: "다시 올리기"
         }
         let enAction = switch action {
-        case .fold: "a fold"
-        case .call: "a call"
-        case .threeBet: "a raise again"
+        case .fold: "fold"
+        case .call: "call"
+        case .threeBet: "raise again"
         }
         // The opener's width is a target; the band edges are the shares the bands hold.
         let threeBet = threeBetRange(vsOpenFrom: seat)
@@ -80,9 +80,9 @@ public enum DefendChart {
             + "상위 \(raiseAgain)%는 다시 올리고, "
             + "\(callTo)%까지는 콜이에요. "
             + "\(KO.topic(hand.description)) 강한 순서로 상위 \(rank)%쯤이라 \(KO.copula(koAction))",
-            "\(seat.plainName(in: language)) raises first with about \(pctText(open))% of hands, strongest first. "
-            + "Raise again with the top \(raiseAgain)%; call up to \(callTo)%. "
-            + "\(hand.description) ranks near the top \(rank)% by strength, so it is \(enAction).")
+            "\(seat.plainName(in: language)) raises first with about the top \(pctText(open))%. "
+            + "Raise again with the top \(raiseAgain)%; call to \(callTo)%. "
+            + "\(hand.description) is near the top \(rank)%, so \(enAction).")
     }
 
     static func action(for hand: HandClass, vsOpenFrom seat: Position) -> DefendAction {

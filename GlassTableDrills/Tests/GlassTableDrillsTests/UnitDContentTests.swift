@@ -160,7 +160,7 @@ final class UnitDContentTests: XCTestCase {
         let winners = result == 0 ? [0] : result == 1 ? [3] : [0, 3]
         XCTAssertTrue(review.pots.allSatisfy { $0.winners == winners })
         XCTAssertEqual(showdown.choices(in: .english)[try XCTUnwrap(showdown.correctChoice)],
-                       "The remaining players’ best five cards")
+                       "The remaining players' best five cards")
     }
 
     private func assertAmounts(_ activities: [TableCourseActivity], _ counts: [Int]) throws {

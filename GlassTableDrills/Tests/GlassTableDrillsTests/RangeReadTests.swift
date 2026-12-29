@@ -251,7 +251,7 @@ final class RangeReadDrillTests: XCTestCase {
                 for top in [0.0, 4, 10] {
                     let r = gradeRangeRead(estimate: RangeEstimate(width: width, excludedTop: top),
                                            spot: spot)
-                    let misread = ["너무 넓게", "너무 좁게", "모양이 달라요", "겹치는 핸드가 적어요", "위쪽을 더 빼"]
+                    let misread = ["너무 넓게", "너무 좁게", "모양이 달라요", "겹치는 패가 적어요", "위쪽을 더 빼"]
                     if r.band == .spotOn {
                         XCTAssertFalse(misread.contains(where: r.whyText.contains), r.whyText)
                     } else {

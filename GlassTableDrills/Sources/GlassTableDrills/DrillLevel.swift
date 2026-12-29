@@ -66,7 +66,7 @@ public enum DrillLevel: Int, Codable, CaseIterable, Comparable, Sendable {
         let what: String
         switch (concept, self) {
         case (_, .learn): return nil
-        case (.showdown, .apply): what = language.text("같은 족보끼리 겨뤄요", "Same hand type, closer calls")
+        case (.showdown, .apply): what = language.text("같은 족보끼리 겨뤄요", "Same hand type on both sides")
         case (.showdown, .sharp): what = language.text("무승부와 공용 카드가 정하는 판", "Ties and boards that play")
         case (.potMath, .apply): what = language.text("더 다양한 베팅", "More varied betting")
         case (.potMath, .sharp): what = language.text("플랍 베팅까지, 직접 입력", "Through the flop, typed")
@@ -83,7 +83,7 @@ public enum DrillLevel: Int, Codable, CaseIterable, Comparable, Sendable {
         case (.rangeNotation, .apply): what = language.text("표기가 서너 개", "Three or four parts")
         case (.rangeNotation, .sharp): what = language.text("표기가 서너 개, 직접 입력", "Three or four parts, typed")
         case (.evCall, .apply): what = language.text("더 다양한 벳 크기", "More bet sizes")
-        case (.evCall, .sharp): what = language.text("보기 없이 직접 맞춰요", "No choices: set the value")
+        case (.evCall, .sharp): what = language.text("보기 없이 값을 직접 정해요", "No choices: set the value")
         case (.position, .apply): what = language.text("0부터 7까지 모두 보기", "Every count from 0 to 7")
         case (.position, .sharp): what = language.text("남은 사람만 세서, 직접 입력", "Only players still in, typed")
         case (.rfi, .apply): what = language.text("차트 경계에 걸친 패", "Hands at the chart's edge")
@@ -91,7 +91,7 @@ public enum DrillLevel: Int, Codable, CaseIterable, Comparable, Sendable {
         case (.defend, .apply): what = language.text("밴드 경계에 걸친 패", "Hands at a band's edge")
         case (.defend, .sharp): what = language.text("여는 폭 안내 없이", "No opening width given")
         case (.rangeRead, .apply): what = language.text("더 가까운 보기", "Closer choices")
-        case (.rangeRead, .sharp): what = language.text("콜만, 공개된 상대, 보기 넷", "Calls only, stated opponent, four choices")
+        case (.rangeRead, .sharp): what = language.text("콜만, 공개된 상대, 보기 넷", "Calls only, known opponent, four choices")
         case (.actionRead, .apply): what = language.text("10%씩 차이 나는 보기", "Choices 10 points apart")
         case (.actionRead, .sharp): what = language.text("공개된 상대 규칙, 더 가까운 보기", "Stated opponent rules, closer choices")
         default: return nil

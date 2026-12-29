@@ -25,10 +25,10 @@ enum UnitAContentV1 {
         question("A5-04", Copy("쇼다운에서 승자 가리기", "Decide the winner at showdown"),
                  [group(.mine, "3c7h"), group(.shared, "6h9sTdKs2c")],
                  [Copy("가장 강한 다섯 장을 비교해요", "Compare each player's best five cards"),
-                  Copy("마지막에 벳한 사람이 이겨요", "Award the pot to the last bettor")], right: 0,
+                  Copy("마지막에 벳한 사람이 이겨요", "The last player to bet wins")], right: 0,
                  body: Copy("리버 베팅이 끝나고 두 사람이 남았어요. 어떻게 승자를 정할까요?",
                             "Two players remain after river betting ends. How do you decide the winner?"),
-                 feedback: Copy("쇼다운에서는 각자의 베스트 파이브를 비교해요. 두 패의 순위가 같으면 팟을 나눠요.",
+                 feedback: Copy("쇼다운에서는 각자의 가장 강한 다섯 장을 비교해요. 두 패의 순위가 같으면 팟을 나눠요.",
                                 "At showdown, compare the two best five-card hands. If they tie, split the pot."))
     ]
 
@@ -53,20 +53,20 @@ enum UnitAContentV1 {
                      Group(role: .shared, cards: exampleBoard, highlighted: exampleBest)]),
             picking(.privateCards, "A1-01",
                      [group(.mine, "Qh4c"), group(.shared, "2s5d8c")],
-                     [Copy("내 카드", "My cards"), Copy("공용 카드", "Shared cards")], right: 0,
+                     [Copy("내 카드", "Your cards"), Copy("공용 카드", "Shared cards")], right: 0,
                      feedback: Copy("내 카드 두 장은 나만 쓸 수 있어요.", "Only you can use your two private cards."),
                      reveal: [group(.mine, "Qh4c", highlighted: "Qh4c"), group(.shared, "2s5d8c")]),
-            question("A1-02", Copy("내 카드도 꼭 써야 할까요?", "Do you need your own cards here?"),
+            question("A1-02", Copy("내 카드도 꼭 써야 할까요?", "Must you use your cards?"),
                      [Group(role: .mine, cards: own, highlighted: []),
                       Group(role: .shared, cards: board, highlighted: [])],
                      [Copy("필요해요", "Yes"), Copy("필요 없어요", "No")], right: 1,
                      body: Copy("이 예에서는 공용 카드가 가장 강한 다섯 장이에요.",
-                                "Here, the shared cards already make the strongest five."),
+                                "Here, the five shared cards are strongest."),
                      feedback: Copy("가장 강한 다섯 장을 골라요. 그중 내 카드는 0장부터 2장까지 쓸 수 있어요.",
                                     "Your best five can include zero, one or two private cards."),
                      reveal: [Group(role: .mine, cards: own, highlighted: []),
                               Group(role: .shared, cards: board, highlighted: best)]),
-            question("A1-03", Copy("몇 장으로 패를 만들까요?", "How many cards make your hand?"),
+            question("A1-03", Copy("몇 장으로 패를 만들까요?", "How many cards count?"),
                      [Group(role: .mine, cards: countOwn, highlighted: []),
                       Group(role: .shared, cards: countBoard, highlighted: [])],
                      [Copy("7장", "Seven"), Copy("5장", "Five")], right: 1,
@@ -76,8 +76,8 @@ enum UnitAContentV1 {
                               Group(role: .shared, cards: countBoard, highlighted: countBoard.filter(countBest.contains))]),
             picking(.sharedCards, "A1-04",
                      [group(.mine, "6sJd"), group(.shared, "4s7h9dKh")],
-                     [Copy("공용 카드", "Shared cards"), Copy("내 카드", "My cards")], right: 0,
-                     feedback: Copy("가운데 놓인 공용 카드는 모두 함께 써요.", "Everyone can use the shared cards in the middle."),
+                     [Copy("공용 카드", "Shared cards"), Copy("내 카드", "Your cards")], right: 0,
+                     feedback: Copy("가운데 놓인 공용 카드는 모두 함께 써요.", "Everyone can use the cards in the middle."),
                      reveal: [group(.mine, "6sJd"), group(.shared, "4s7h9dKh", highlighted: "4s7h9dKh")])
         ]
     }()
@@ -89,7 +89,7 @@ enum UnitAContentV1 {
                 [group(.example, "2c3d4h5s6c7d8h9sTcJdQhKsAc")]),
         question("A2-01", Copy("이 카드의 랭크는?", "What is the rank?"),
                  [group(.example, "Qd")], [Copy("퀸", "Queen"), Copy("다이아몬드", "Diamonds")], right: 0,
-                 feedback: Copy("Q는 퀸이에요. 글자는 랭크를 나타내요.", "Q stands for queen. The letter tells you the rank.")),
+                 feedback: Copy("Q는 퀸이에요. 글자는 랭크를 나타내요.", "Q stands for queen. Letters show the rank.")),
         question("A2-02", Copy("이 카드의 무늬는?", "What is the suit?"),
                  [group(.example, "As")], [Copy("에이스", "Ace"), Copy("스페이드", "Spades")], right: 1,
                  feedback: Copy("♠는 스페이드예요. A는 에이스를 뜻해요.", "♠ means spades. A stands for ace.")),
@@ -105,7 +105,7 @@ enum UnitAContentV1 {
     private static let findPair: [UnitAActivity] = [
         example("A3-example", Copy("6 두 장", "Two sixes"),
                 Copy("숫자나 글자가 같으면 페어예요.\n무늬는 달라도 돼요.",
-                     "A pair of sixes.\nSuits can differ."),
+                     "Matching ranks make a pair.\nSuits can differ."),
                 [group(.example, "6h9c6s", highlighted: "6h6s")]),
         question("A3-01", Copy("어떤 페어가 있나요?", "Which cards make a pair?"),
                  [group(.example, "8cKh8d")], [Copy("8 두 장", "Two eights"), Copy("K 두 장", "Two kings")], right: 0,
@@ -113,11 +113,11 @@ enum UnitAContentV1 {
                  reveal: [group(.example, "8cKh8d", highlighted: "8c8d")]),
         question("A3-02", Copy("어떤 페어가 있나요?", "Which cards make a pair?"),
                  [group(.example, "Jc4hJsAh")], [Copy("A 두 장", "Two aces"), Copy("J 두 장", "Two jacks")], right: 1,
-                 feedback: Copy("A는 한 장이고 J는 두 장이에요. J 페어가 있어요.", "There is one ace and there are two jacks. The jacks make the pair."),
+                 feedback: Copy("A는 한 장이고 J는 두 장이에요. J 페어가 있어요.", "One ace, two jacks. That's a pair of jacks."),
                  reveal: [group(.example, "Jc4hJsAh", highlighted: "JcJs")]),
         question("A3-03", Copy("4 두 장은 어디에 있나요?", "Where are the two fours?"),
                  [group(.mine, "4dKd"), group(.shared, "2c4s9h")],
-                 [Copy("한 줄에 한 장씩", "One in each row"), Copy("내 카드에 두 장", "Both in my cards")], right: 0,
+                 [Copy("한 줄에 한 장씩", "One in each row"), Copy("내 카드에 두 장", "Both in your cards")], right: 0,
                  feedback: Copy("내 카드에 4가 한 장, 공용 카드에 4가 한 장 있어요.", "You have one four and the shared cards have the other."),
                  reveal: [group(.mine, "4dKd", highlighted: "4d"), group(.shared, "2c4s9h", highlighted: "4s")]),
         question("A3-04", Copy("이 카드에 페어가 있나요?", "Is there a pair?"),
@@ -141,32 +141,32 @@ enum UnitAContentV1 {
             example("A4-flop", Copy("처음 세 장 · 플랍", "The flop"),
                     Copy("공용 카드 세 장을 한꺼번에 펼쳐요.", "The first three shared cards are dealt together."), shown(3)),
             example("A4-turn", Copy("네 번째 카드 · 턴", "The turn"),
-                    Copy("공용 카드가 한 장 더 나와 네 장이 돼요.", "One more arrives. There are now four shared cards."), shown(4)),
+                    Copy("공용 카드가 한 장 더 나와 네 장이 돼요.", "One more card makes four shared cards."), shown(4)),
             example("A4-river", Copy("마지막 카드 · 리버", "The river"),
                     Copy("마지막 공용 카드까지 다섯 장이 펼쳐져요.", "The final shared card brings the board to five."), shown(5)),
-            question("A4-01", Copy("공용 카드가 세 장 나왔어요", "Three shared cards just arrived"),
+            question("A4-01", Copy("공용 카드가 세 장 나왔어요", "Three shared cards are out"),
                      [group(.mine, "3hJh"), group(.shared, "2s5d7h")],
                      [Copy("플랍", "Flop"), Copy("턴", "Turn")], right: 0,
                      body: Copy("지금은 어느 단계일까요?", "Which stage is this?"),
                      feedback: Copy("세 장이 처음으로 함께 나오는 단계가 플랍이에요.",
-                                    "The first three shared cards come out together on the flop.")),
-            question("A4-02", Copy("공용 카드가 아직 없어요", "There are no shared cards yet"),
+                                    "The first three shared cards are the flop.")),
+            question("A4-02", Copy("공용 카드가 아직 없어요", "No shared cards yet"),
                      [group(.mine, "4dTh"), group(.shared, "")],
                      [Copy("리버", "River"), Copy("프리플랍", "Preflop")], right: 1,
                      body: Copy("지금은 어느 단계일까요?", "Which stage is this?"),
-                     feedback: Copy("공용 카드를 펼치기 전은 프리플랍이에요.", "Preflop is before any shared cards are dealt.")),
-            question("A4-03", Copy("네 번째 카드가 나왔어요", "The fourth card just arrived"),
+                     feedback: Copy("공용 카드를 펼치기 전은 프리플랍이에요.", "Before any shared cards, it's preflop.")),
+            question("A4-03", Copy("네 번째 카드가 나왔어요", "The fourth card is out"),
                      [group(.mine, "2dJs"), group(.shared, "5s8dKhAc")],
                      [Copy("리버", "River"), Copy("턴", "Turn")], right: 1,
                      body: Copy("지금은 어느 단계일까요?", "Which stage is this?"),
                      feedback: Copy("네 번째 공용 카드가 나오는 단계는 턴이에요.",
-                                    "The fourth shared card comes out on the turn."),
+                                    "The fourth shared card is the turn."),
                      reveal: [group(.mine, "2dJs"), group(.shared, "5s8dKhAc", highlighted: "Ac")]),
-            question("A4-04", Copy("마지막 카드가 나왔어요", "The final card just arrived"),
+            question("A4-04", Copy("마지막 카드가 나왔어요", "The final card is out"),
                      [group(.mine, "6hJc"), group(.shared, "2s7c9hQsAd")],
                      [Copy("리버", "River"), Copy("플랍", "Flop")], right: 0,
                      body: Copy("지금은 어느 단계일까요?", "Which stage is this?"),
-                     feedback: Copy("다섯 번째 공용 카드가 나오는 단계는 리버예요.", "The fifth shared card comes out on the river."),
+                     feedback: Copy("다섯 번째 공용 카드가 나오는 단계는 리버예요.", "The fifth shared card is the river."),
                      reveal: [group(.mine, "6hJc"), group(.shared, "2s7c9hQsAd", highlighted: "Ad")])
         ]
     }()
@@ -182,8 +182,8 @@ enum UnitAContentV1 {
         }
         return [
             example("A5-example", Copy("핸드가 끝나는 두 가지 방법", "Two ways a hand ends"),
-                    Copy("모두 폴드하고 한 명만 남으면 그 사람이 이겨요. 끝까지 여럿이 남으면 카드를 펼쳐 비교해요. 이를 쇼다운이라고 해요.",
-                         "If everyone else folds, the last player wins. When players stay to the end, they show their cards and compare hands. That is a showdown."),
+                    Copy("모두 폴드하고 한 명만 남으면 그 사람이 이겨요. 끝까지 여럿이 남으면 카드를 펼쳐 비교해요. 이걸 쇼다운이라고 해요.",
+                         "If everyone else folds, the last player wins. If several stay to the end, they show and compare cards. That is the showdown."),
                     []),
             UnitAActivity(id: "A5-branch", kind: .branch, cards: [own, flop],
                           heading: Copy("이 핸드는 어떻게 끝날까요?", "How does this hand end?"),
@@ -192,14 +192,14 @@ enum UnitAContentV1 {
                           rightIndex: nil,
                           responses: [
                               Copy("상대가 폴드했어요. 나만 남아서 이겼어요. 카드를 공개할 필요는 없어요.",
-                                   "The opponent folds.\nYou win.\nYour cards stay private."),
+                                   "The opponent folds, so you win. You don't have to show your cards."),
                               Copy("둘 다 남아요.\n카드를 공개해요.\nA 페어가 이겨요.",
                                    "Both players stay through the river and show their cards. Your pair of aces wins this example.")
                           ],
                           revealGroups: [[own, flop], winningCards + [opponent]]),
             picking(.privateCards, "A5-01",
                      [group(.mine, "7hJd"), group(.shared, "2d4h8s")],
-                     [Copy("공용 카드", "Shared cards"), Copy("내 카드", "My cards")], right: 1,
+                     [Copy("공용 카드", "Shared cards"), Copy("내 카드", "Your cards")], right: 1,
                      feedback: Copy("내 카드 두 장은 나만 쓸 수 있어요.", "Only you can use your two private cards."),
                      reveal: [group(.mine, "7hJd", highlighted: "7hJd"), group(.shared, "2d4h8s")]),
             question("A5-02", Copy("이 카드의 무늬는?", "What is the suit?"),
@@ -209,12 +209,12 @@ enum UnitAContentV1 {
                      [group(.example, "5cQd5hTs")], [Copy("Q 두 장", "Two queens"), Copy("5 두 장", "Two fives")], right: 1,
                      feedback: Copy("5가 두 장이라 5 페어예요.", "The two fives make a pair."),
                      reveal: [group(.example, "5cQd5hTs", highlighted: "5c5h")]),
-            question("A5-04", Copy("네 번째 카드가 나왔어요", "The fourth card just arrived"),
+            question("A5-04", Copy("네 번째 카드가 나왔어요", "The fourth card is out"),
                      [group(.mine, "3c7h"), group(.shared, "6h9sTdKs")],
                      [Copy("턴", "Turn"), Copy("리버", "River")], right: 0,
                      body: Copy("지금은 어느 단계일까요?", "Which stage is this?"),
                      feedback: Copy("네 번째 공용 카드가 나오는 단계는 턴이에요.",
-                                    "The fourth shared card comes out on the turn."),
+                                    "The fourth shared card is the turn."),
                      reveal: [group(.mine, "3c7h"), group(.shared, "6h9sTdKs", highlighted: "Ks")])
         ]
     }()
@@ -227,8 +227,8 @@ enum UnitAContentV1 {
         let shared = groups.first { $0.role == .shared }?.cards ?? []
         let pick = CardOwnershipPick(target: target, mine: mine, shared: shared)
         let title = target == .privateCards
-            ? Copy("나만 쓸 수 있는 카드는?", "Which cards are yours alone?")
-            : Copy("상대도 쓸 수 있는 카드는?", "Which cards can your opponent use too?")
+            ? Copy("나만 쓸 수 있는 카드는?", "Which cards are private?")
+            : Copy("상대도 쓸 수 있는 카드는?", "Which can others use too?")
         var activity = question(id, title, groups, options, right: right, feedback: feedback, reveal: reveal)
         activity.pick = pick
         return activity

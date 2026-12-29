@@ -156,7 +156,7 @@ final class StepLevelMathSpotTests: XCTestCase {
         let headsUp = BetSpot(pot: 10, bet: 5)
         XCTAssertEqual(headsUp.requiredPct, 25, accuracy: 1e-9)
         XCTAssertEqual(gradePotOdds(estimatePct: 25, spot: headsUp, language: .english).whyText,
-                       "Call 5 ÷ (pot 10 + bet 5 + your call 5) = 25%.", "a heads-up price reads as before")
+                       "Call 5 ÷ (pot 10 + bet 5 + call 5) = 25%.", "a heads-up price reads as before")
     }
 
     func testPotOddsChoicesNarrowWithTheStep() {

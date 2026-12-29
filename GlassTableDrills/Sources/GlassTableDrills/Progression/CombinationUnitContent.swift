@@ -98,12 +98,12 @@ enum CombinationUnitContent {
                                                        "\(count) combos · e.g. \(holding)"))
         }
         return TableCourseActivity(
-            id: "J1-example", title: Copy("한 칸에 콤보가 몇 개?", "How many combos in one class?"),
+            id: "J1-example", title: Copy("한 칸에 콤보가 몇 개?", "Combos in one cell"),
             prompt: Copy("콤보 하나는 숫자나 글자와 무늬까지 정해진 카드 두 장이에요.",
                          "One combo is an exact pair of cards, with both ranks and suits specified."),
             evidence: .init(rows: rows),
-            explanation: Copy("페어는 네 무늬 중 두 개를 골라요. 카드 순서는 바뀌어도 같은 콤보예요. 수티드는 무늬마다 하나씩, 오프수트는 첫 카드의 무늬마다 다른 무늬가 세 개씩 있어요.",
-                              "For a pair, pick two of four suits. Swapping the cards gives the same combo. Suited hands have one combo per suit. Offsuit hands have three choices for the second suit for each first suit.")
+            explanation: Copy("페어는 네 무늬 중 두 개를 골라요. 순서가 바뀌어도 같은 콤보예요. 수티드는 무늬마다 하나씩, 오프수트는 첫 카드 무늬마다 세 개씩이에요.",
+                              "A pair uses two of four suits, in either order. Suited hands have one combo per suit. Offsuit hands match each first suit with three others.")
         )
     }
 
@@ -117,15 +117,15 @@ enum CombinationUnitContent {
                                "Pick two of the four cards of this rank. Order is irrelevant, so use 4 × 3 ÷ 2.")
         } else if hand.suited {
             explanation = Copy("두 카드의 무늬를 같게 맞춰요. 클럽, 다이아몬드, 하트, 스페이드마다 한 콤보씩이에요.",
-                               "Match the suits of the two cards. There is one combo each for clubs, diamonds, hearts and spades.")
+                               "Match the suits: one combo each for clubs, diamonds, hearts and spades.")
         } else {
-            explanation = Copy("높은 카드의 무늬는 네 가지예요. 각각에 대해 낮은 카드는 다른 무늬 세 가지가 가능해요. 4 × 3이에요.",
-                               "The higher card can have any of four suits. For each one, the lower card can have one of three other suits. Multiply 4 × 3.")
+            explanation = Copy("높은 카드의 무늬는 네 가지, 낮은 카드는 나머지 세 무늬 중 하나예요. 4 × 3이에요.",
+                               "Four suits for the high card, three others for the low card. That's 4 × 3.")
         }
         return countQuestion(
-            id: id, title: Copy("한 핸드 종류의 콤보", "Combos in one hand class"),
-            prompt: Copy("아래 두 장은 예시예요. 덱에 카드가 모두 있을 때 이 핸드 종류의 콤보는 몇 개일까요?",
-                         "These two cards show one example. How many combos of this class are in a full deck?"),
+            id: id, title: Copy("패 종류 하나의 콤보", "Combos in one hand class"),
+            prompt: Copy("아래 두 장은 예시예요. 덱에 카드가 모두 있을 때 이 패 종류의 콤보는 몇 개일까요?",
+                         "Here is one example. With a full deck, how many combos are in this class?"),
             evidence: evidence, options: options, count: hand.combos().count, explanation: explanation
         )
     }
@@ -146,12 +146,12 @@ enum CombinationUnitContent {
             TableCourseRow(Copy("남은 콤보", "Combos left"), comboCount(legal.count)),
         ])
         return countQuestion(
-            id: id, title: Copy("공용 카드에 막힌 콤보", "Combos blocked by the board"),
+            id: id, title: Copy("공용 카드에 막힌 콤보", "Combos the board blocks"),
             prompt: Copy("아래 공용 카드만 빼고 센다면 상대에게 가능한 콤보는 몇 개일까요?",
                          "If you remove only the shared cards shown, how many combos could an opponent hold?"),
             evidence: .init(board: board, rows: rows), options: options, count: legal.count,
             explanation: Copy("공용 카드가 한 장이라도 들어 있는 콤보는 빼요. 두 장 모두 공용 카드여도 그 콤보는 한 번만 빼요.",
-                              "Cross out any combo that uses a shared card. Even if it uses two shared cards, cross it out once."),
+                              "Remove any combo that uses a shared card. If it uses two, still remove it once."),
             result: result
         )
     }
@@ -163,12 +163,12 @@ enum CombinationUnitContent {
             switch self {
             case .pairPlus:
                 Copy("페어 뒤의 +는 그 페어부터 AA까지예요.",
-                     "A plus after a pair includes that pair through AA.")
+                     "A plus after a pair means that pair up to AA.")
             case .suitedPlus:
                 Copy("수티드 뒤의 +는 높은 카드를 그대로 두고, 낮은 카드를 한 단계씩 올려요.",
                      "A plus after a suited class keeps the high rank fixed and steps the lower rank up.")
             case .run:
-                Copy("하이픈으로 이은 두 표기는 양 끝을 포함해 두 숫자나 글자가 함께 한 단계씩 내려가요.",
+                Copy("하이픈은 양 끝을 모두 포함하고, 두 숫자나 글자를 함께 한 단계씩 내려요.",
                      "A hyphen includes both endpoints and steps both ranks down together.")
             }
         }
@@ -184,13 +184,13 @@ enum CombinationUnitContent {
         let count = handRange.combos().count
         return countQuestion(
             id: id, title: Copy("레인지의 콤보 세기", "Count a written range"),
-            prompt: Copy("카드가 모두 있고 적힌 핸드를 항상 쓴다고 할 때, 서로 다른 콤보는 모두 몇 개일까요?",
-                         "Start with a full deck and include each listed hand at full frequency. How many distinct combos are in the range?"),
+            prompt: Copy("카드가 모두 있고 적힌 패를 항상 쓴다고 할 때, 서로 다른 콤보는 모두 몇 개일까요?",
+                         "With a full deck and every listed hand always played, how many distinct combos are there?"),
             evidence: .init(rows: rows), options: options, count: count,
-            explanation: Copy("표기를 펼쳐서 같은 핸드 종류는 한 번만 남겨요. 페어는 6개, 수티드는 4개, 오프수트는 12개씩 더해요.",
-                              "Expand the notation and keep each hand class once. Add six per pair, four per suited class and twelve per offsuit class."),
+            explanation: Copy("표기를 펼쳐 같은 종류는 한 번만 세요. 페어는 6개, 수티드는 4개, 오프수트는 12개씩 더해요.",
+                              "Write it all out and count each class once. Add 6 per pair, 4 per suited, 12 per offsuit."),
             result: .init(rows: rows + [
-                TableCourseRow(Copy("핸드 종류별 콤보", "Combos by class"), same(breakdown)),
+                TableCourseRow(Copy("패 종류별 콤보", "Combos by class"), same(breakdown)),
                 TableCourseRow(Copy("합계", "Total"), comboCount(count)),
             ])
         )
@@ -216,13 +216,13 @@ enum CombinationUnitContent {
             TableCourseRow(Copy("비교 결과", "Comparison result"), choices[answer]),
         ])
         return TableCourseActivity(
-            id: id, title: Copy("가중 콤보 합계 비교", "Compare weighted combo totals"),
-            prompt: Copy("덱에는 카드가 모두 있어요. 퍼센트는 해당 종류의 각 콤보를 쓰는 빈도예요. 빈도까지 반영한 합계가 어느 쪽이 더 클까요?",
-                         "Use a full deck. Each percentage is how often each combo in that class is played. Which range has the larger weighted total?"),
+            id: id, title: Copy("가중 콤보 합계 비교", "Compare weighted totals"),
+            prompt: Copy("덱에는 카드가 모두 있어요. 퍼센트는 해당 종류의 각 콤보를 쓰는 빈도예요. 빈도까지 반영하면 합계는 어느 쪽이 더 클까요?",
+                         "Use a full deck. Each percentage is how often that class's combos are played. Which weighted total is larger?"),
             evidence: worked ? result : .init(rows: rows),
             choices: worked ? [] : choices, correctChoice: worked ? nil : answer,
-            explanation: Copy("핸드 종류마다 가능한 콤보 수에 빈도를 곱한 뒤 더해요. 빈도가 0%보다 크면 그 종류의 카드 조합은 모두 가능해요.",
-                              "Multiply each class's combo count by its frequency, then add. At any frequency above zero, every physical combo of that class is possible."),
+            explanation: Copy("패 종류마다 가능한 콤보 수에 빈도를 곱한 뒤 더해요. 빈도가 0%보다 크면 그 종류의 카드 조합은 모두 가능해요.",
+                              "Multiply each class's combos by its frequency, then add them up. Above 0%, every combo of that class is still possible."),
             revealedEvidence: worked ? nil : result
         )
     }
@@ -273,22 +273,22 @@ enum CombinationUnitContent {
         let missing = actual.subtracting(estimate)
         let extra = estimate.subtracting(actual)
         let rows = [
-            TableCourseRow(Copy("내 추정", "My estimate"), same(guess)),
+            TableCourseRow(Copy("내 추정", "Your estimate"), same(guess)),
             TableCourseRow(Copy("공개된 연습 모델", "Revealed practice model"), same(model)),
         ]
         let result = TableCourseEvidence(rows: rows + [
-            TableCourseRow(Copy("추가할 핸드", "Add to the estimate"), rangeDifference(missing)),
-            TableCourseRow(Copy("뺄 핸드", "Remove from the estimate"), rangeDifference(extra)),
+            TableCourseRow(Copy("추가할 패", "Add to the estimate"), rangeDifference(missing)),
+            TableCourseRow(Copy("뺄 패", "Remove from the estimate"), rangeDifference(extra)),
         ])
         let worked = edits.isEmpty
         return TableCourseActivity(
             id: id, title: Copy("공개된 레인지와 비교", "Check the revealed range"),
-            prompt: Copy("공개된 연습 모델에 맞추려면 추정을 어떻게 고칠까요?",
-                         "What change would make the estimate match the revealed practice model?"),
+            prompt: Copy("연습 모델에 맞추려면 내 추정을 어떻게 고칠까요?",
+                         "How would you fix your guess to match?"),
             evidence: worked ? result : .init(rows: rows), choices: edits.map(\.label),
             correctChoice: worked ? nil : edits.firstIndex { $0.apply(to: estimate) == actual }!,
-            explanation: Copy("모델에만 있는 핸드는 더하고, 내 추정에만 있는 핸드는 빼요. 양쪽에 있는 핸드는 그대로 둬요.",
-                              "Add hands found only in the model, remove hands found only in your estimate, and keep the hands they share."),
+            explanation: Copy("모델에만 있는 패는 더하고, 내 추정에만 있는 패는 빼요. 양쪽에 있는 패는 그대로 둬요.",
+                              "Add hands only the model has. Drop hands only you have. Keep the ones in both."),
             revealedEvidence: worked ? nil : result
         )
     }
@@ -323,7 +323,7 @@ enum CombinationUnitContent {
     }
 
     private static func handRow(_ notation: String) -> TableCourseRow {
-        TableCourseRow(Copy("핸드 종류", "Hand class"), same(notation))
+        TableCourseRow(Copy("패 종류", "Hand class"), same(notation))
     }
 
     private static func comboCount(_ count: Int) -> Copy {

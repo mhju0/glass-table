@@ -28,7 +28,7 @@ final class BestFivePairTests: XCTestCase {
     func testExampleNamesHandsAndCounts() {
         let pair = BestFivePair(spot("Kc6d", "5d3h", "Qc6sKdJh3d"))
         XCTAssertEqual(pair.first.name(in: .korean), "K 투 페어")
-        XCTAssertEqual(pair.second.name(in: .korean), "3 원 페어")
+        XCTAssertEqual(pair.second.name(in: .korean), "3 페어")
         XCTAssertEqual(pair.first.countLine(in: .korean), "내 카드 2장 · 공용 카드 3장")
         XCTAssertEqual(pair.second.countLine(in: .korean), "상대 카드 1장 · 공용 카드 4장")
         XCTAssertEqual(pair.first.countLine(in: .english), "2 of your cards · 3 board cards")
@@ -48,7 +48,7 @@ final class BestFivePairTests: XCTestCase {
             XCTAssertEqual(BestFivePair(s).why(in: language),
                            gradeShowdown(answer: 0, spot: s, language: language).whyText)
         }
-        XCTAssertEqual(BestFivePair(s).why(in: .korean), "내 K 투 페어가 상대 3 원 페어를 이겨요.")
+        XCTAssertEqual(BestFivePair(s).why(in: .korean), "내 K 투 페어가 상대 3 페어를 이겨요.")
         XCTAssertEqual(BestFivePair(s).why(in: .english), "Your two pair, K high, beats the opponent's pair of 3s.")
     }
 
@@ -139,7 +139,7 @@ final class BestFivePairTests: XCTestCase {
         XCTAssertEqual(pair.winner, 0)
         XCTAssertEqual(pair.first.deciding, cards("As"))
         XCTAssertEqual(pair.second.deciding, cards("Qd"))
-        XCTAssertEqual(pair.why(in: .korean), "둘 다 J 원 페어예요. 키커가 승부를 갈랐어요. 내 A, 상대 Q라서 내 쪽이 이겨요.")
+        XCTAssertEqual(pair.why(in: .korean), "둘 다 J 페어예요. 키커가 승부를 갈랐어요. 내 A, 상대 Q라서 내 쪽이 이겨요.")
     }
 
     /// "6라서" reads 육라서; a rank read with a final consonant takes 이라서.
@@ -193,7 +193,7 @@ final class BestFivePairTests: XCTestCase {
         XCTAssertEqual(pair.first.countLine(in: .korean), "토마스의 카드 2장 · 공용 카드 3장")
         XCTAssertEqual(pair.first.countLine(in: .english), "2 of Tom's cards · 3 board cards")
         XCTAssertEqual(pair.why(in: .korean),
-                       "둘 다 K 원 페어예요. 키커가 승부를 갈랐어요. 토마스의 A, 마이클의 Q라서 토마스 쪽이 이겨요.")
+                       "둘 다 K 페어예요. 키커가 승부를 갈랐어요. 토마스의 A, 마이클의 Q라서 토마스 쪽이 이겨요.")
         XCTAssertEqual(pair.why(in: .english),
                        "Both have a pair of Ks. The kicker decides it: Tom's A beats Mike's Q.")
     }

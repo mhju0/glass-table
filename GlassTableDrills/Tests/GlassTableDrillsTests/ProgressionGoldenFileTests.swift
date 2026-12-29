@@ -73,7 +73,7 @@ final class ProgressionGoldenFileTests: XCTestCase {
             var endings = try XCTUnwrap(state.unitA)
             let question = try XCTUnwrap(endings.activity)
             XCTAssertEqual(question.options(in: .english)[1],
-                           version == 1 ? "River" : "Award the pot to the last bettor")
+                           version == 1 ? "River" : "The last player to bet wins")
             XCTAssertEqual(endings.selection, 1)
             XCTAssertTrue(endings.apply(.submit))
             XCTAssertTrue(endings.apply(.advance))
@@ -1039,7 +1039,7 @@ final class ProgressionGoldenFileTests: XCTestCase {
 
         var unit = try XCTUnwrap(state.unitA)
         XCTAssertEqual(unit.selection, 1)
-        XCTAssertEqual(unit.activity?.title(in: .english), "Which cards are yours alone?")
+        XCTAssertEqual(unit.activity?.title(in: .english), "Which cards are private?")
         XCTAssertEqual(state.unitACardDraft?.usesMultipleChoice, true)
         XCTAssertEqual(try Data(contentsOf: XCTUnwrap(try files(containing: "schema-17-").first)), bytes)
 

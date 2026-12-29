@@ -51,8 +51,8 @@ public func gradeHitFrequency(estimate: Estimate, spot: HitFrequencySpot,
         intervalAnswer: estimate.answer(truth: correct),
         whyText: language.text(
             "\(spot.seat.rawValue) 오픈 레인지(전체 패의 \(exactPctText(spot.range.percent))%) \(d.liveCombos)콤보 중 \(pctText(correct))%가 페어 이상이에요. "
-            + "드로우까지 포함하면 \(pctText(d.hitRate * 100))%. \(spot.texture.summary).",
-            "Of the \(d.liveCombos) live combinations in the \(spot.seat.rawValue) opening range (\(exactPctText(spot.range.percent))% of all hands), \(pctText(correct))% have at least a pair. Including draws, \(pctText(d.hitRate * 100))% connect. Board: \(DrillTerms.board(spot.texture, in: language))."))
+            + "드로우까지 포함하면 \(pctText(d.hitRate * 100))%예요. 보드: \(spot.texture.summary).",
+            "Of \(d.liveCombos) live \(spot.seat.rawValue) opening combos (\(exactPctText(spot.range.percent))% of hands), \(pctText(correct))% have at least a pair. With draws, \(pctText(d.hitRate * 100))% connect. Board: \(DrillTerms.board(spot.texture, in: language))."))
 }
 
 // MARK: - 레인지 어드밴티지

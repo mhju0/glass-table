@@ -390,8 +390,8 @@ public func gradePotMath(answer: Int, spot: PotMathSpot,
         let unrounded = Double(spot.pot) * f
         why = potBreakdown(spot, language: language)
             + language.text(
-                "\n현재 팟의 \(percentage)%: \(spot.pot) × \(percentage)% = \(decimalChipText(unrounded))칩 → \(correct)칩",
-                "\n\(percentage)% of the current pot: \(spot.pot) × \(percentage)% = \(decimalChipText(unrounded)) chips → \(correct) chips")
+                "\n지금 팟의 \(percentage)%: \(spot.pot) × \(percentage)% = \(decimalChipText(unrounded))칩 → \(correct)칩",
+                "\n\(percentage)% pot: \(spot.pot) × \(percentage)% = \(decimalChipText(unrounded)) chips → \(correct) chips")
     }
     return PotMathReveal(band: answer == correct ? .spotOn : .off,
                          answer: answer, correct: correct, pot: spot.pot, whyText: why)
@@ -426,7 +426,7 @@ func potBreakdown(_ spot: PotMathSpot, language: LearningLanguage = .korean) -> 
         case let .raiseTo(actor, to, from):
             if actor == .bb, spot.foldedActors.contains(.sb) {
                 parts.append(language.text("SB 폴드: 이미 낸 칩은 팟에 남아요",
-                                           "SB folds: the chips already posted stay in the pot"))
+                                           "SB folds: posted chips stay in the pot"))
             }
             let before = running
             let added = to - from

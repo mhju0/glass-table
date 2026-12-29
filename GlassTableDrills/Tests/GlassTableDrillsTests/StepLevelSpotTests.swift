@@ -134,7 +134,7 @@ final class StepLevelSpotTests: XCTestCase {
         XCTAssertEqual(callFoldLessonNumbers(spot: spot, language: .english, level: .learn), learn)
         XCTAssertTrue(learn?.contains("Your pot share") == true)
         let apply = callFoldLessonNumbers(spot: spot, language: .english, level: .apply)
-        XCTAssertEqual(apply, "The call needs \(pctText(spot.requiredPct))%")
+        XCTAssertEqual(apply, "Break-even share \(pctText(spot.requiredPct))%")
         XCTAssertNil(callFoldLessonNumbers(spot: spot, language: .korean, level: .sharp))
     }
 

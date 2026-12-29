@@ -36,7 +36,7 @@ extension MasteryCourseContent {
         ]
         let evidence = TableCourseEvidence(cards: hero, board: board, opponent: villain, rows: rows)
         let assumptions = Copy("턴에 둘만 남았어요. 상대가 먼저 올인했고, 내 칩은 콜할 만큼 있어요. 상대 패는 이 문제의 가정이에요. 콜하면 추가 베팅 없이 쇼다운해요. 수수료는 없어요.",
-                          "Two players remain on the turn. Your opponent opens all-in and you have enough to call. Treat their shown cards as an assumption. A call goes directly to showdown with no fees.")
+                          "Two players are on the turn. Your opponent is all in and you can call. Assume the hand shown. A call goes to showdown, with no fees.")
         let common = history.map {
             Copy("\($0.text(in: .korean)) \(assumptions.text(in: .korean))",
                  "\($0.text(in: .english)) \(assumptions.text(in: .english))")
@@ -49,7 +49,7 @@ extension MasteryCourseContent {
         let title: Copy, options: [Copy], answer: Int
         switch task {
         case .outs:
-            title = Copy("나를 이기게 하는 리버는 몇 장?", "How many rivers make you win outright?")
+            title = Copy("내가 이기는 리버는 몇 장?", "How many rivers win?")
             options = [same("\(wins - 2)"), same("\(wins)"), same("\(wins + 2)")]
             answer = 1
         case .price:
@@ -69,8 +69,8 @@ extension MasteryCourseContent {
             reason = Copy("이기는 리버는 \(cardNames(winningRivers))예요. 스트레이트와 플러시를 둘 다 만드는 카드도 덱에는 한 장뿐이에요.",
                           "The winning rivers are \(cardNames(winningRivers)). A card that completes both a straight and a flush is still only one card.")
         } else {
-            reason = Copy("리버마다 두 사람의 가장 강한 다섯 장을 비교해요. 이기면 팟 전부, 비기면 절반을 받아요. 콜의 손익을 따질 때는 이 평균 몫과 콜 가격 ÷ 콜 뒤 팟을 비교해요.",
-                          "Compare the strongest five for each player on every possible river. A win gets the entire pot and a tie gets half. Compare that average share with the call divided by the pot after calling.")
+            reason = Copy("리버마다 두 사람의 베스트 5를 비교해요. 이기면 팟 전부, 비기면 절반이에요. 콜이 이득인지는 이 평균 몫과 콜 가격 ÷ 콜 뒤 팟을 비교해 봐요.",
+                          "Compare the best five on each river. A win takes the pot, a tie half. Then check your average share against call ÷ final pot.")
         }
         return scenario(id, title, common, options, answer: answer, reason,
                         evidence: evidence, reveal: reveal, example: example)
@@ -98,15 +98,15 @@ extension MasteryCourseContent {
         let first = bestFiveCards(hero + board), second = bestFiveCards(villain + board)
         let result = compareHands(hero: first, villain: second)
         return scenario(id, Copy("쇼다운에서 팟은 누구에게 갈까요?", "Who takes the pot at showdown?"),
-            Copy("두 사람 모두 팟 하나를 받을 자격이 있어요. 각자 가장 강한 다섯 장을 머릿속으로 고른 뒤 결과를 골라 보세요.",
-                 "Both players are eligible for one pot. Name the strongest five for each player before choosing the result."),
+            Copy("두 사람이 같은 팟을 두고 겨뤄요. 각자 가장 강한 다섯 장을 머릿속으로 고른 뒤 결과를 골라 보세요.",
+                 "Both players can win this pot. Name each player's best five before choosing the result."),
             [Copy("내가 받아요", "You win"), Copy("상대가 받아요", "Opponent wins"),
              Copy("나눠 가져요", "Split the pot")], answer: result,
             Copy("카드는 다섯 장까지만 비교해요. 강도가 같으면 남은 홀 카드나 무늬로 승부를 가르지 않아요.",
-                 "Only the best five determine the outcome. When those hands tie, extra hole cards or suits do not break the tie."),
+                 "Only five cards are compared. If they tie, spare hole cards and suits don't decide it."),
             evidence: .init(cards: hero, board: board, opponent: villain), reveal: [
-                Row(Copy("내 베스트 파이브", "Your best five"), same(cardNames(first))),
-                Row(Copy("상대 베스트 파이브", "Opponent’s best five"), same(cardNames(second))),
+                Row(Copy("내 베스트 5", "Your best five"), same(cardNames(first))),
+                Row(Copy("상대 베스트 5", "Opponent's best five"), same(cardNames(second))),
             ], example: example)
     }
 
@@ -124,21 +124,21 @@ extension MasteryCourseContent {
         let paidOff = shares * finalPot > 2 * call * outcomes.count
         let won = compareHands(hero: hero + board, villain: villain + board) == 0
         let group = [
-            Copy("콜이 유리했고 리버에서 이겼어요", "The call had higher EV and the river won"),
-            Copy("폴드가 유리했지만 콜했다면 리버에서 이겼어요", "Folding had higher EV, though calling would have won this river"),
-            Copy("콜이 유리했지만 리버에서 졌어요", "The call had higher EV, though this river lost"),
-            Copy("폴드가 유리했고 콜했다면 리버에서 졌어요", "Folding had higher EV and calling would have lost this river"),
+            Copy("콜이 유리했고 리버에서 이겼어요", "Calling had higher EV and won this river"),
+            Copy("폴드가 유리했지만 콜했다면 리버에서 이겼어요", "Folding had higher EV; a call would've won"),
+            Copy("콜이 유리했지만 리버에서 졌어요", "Calling had higher EV but lost this river"),
+            Copy("폴드가 유리했고 콜했다면 리버에서 졌어요", "Folding had higher EV; a call would've lost"),
         ]
-        return scenario(id, Copy("리버 결과로 턴의 판단을 평가할까?", "Does this river tell you if the turn call was good?"),
+        return scenario(id, Copy("리버 결과가 턴 판단의 답일까?", "Does the river settle it?"),
             Copy("턴에서 둘만 남았고 상대가 \(pot) 팟에 \(call) 올인했어요. 내 스택은 충분하고 수수료는 없어요. 상대 카드는 이 문제의 가정이에요. 맨 오른쪽 카드가 리버예요. 턴부터의 EV와 이 리버의 결과를 따로 판단해 보세요.",
-                 "Heads-up on the turn, your opponent shoved \(call) into \(pot). You covered them and there are no fees. Their shown cards are an assumption. The rightmost card is the river. Evaluate the turn EV and this river result separately."),
+                 "Two players are on the turn. Your opponent shoves \(call) into \(pot) and you can call. No fees. Assume the hand shown. The last card is the river. Judge the turn EV apart from the result."),
             group, answer: won ? (paidOff ? 0 : 1) : (paidOff ? 2 : 3),
-            Copy("턴의 판단은 그때 가능했던 모든 리버를 바탕으로 해요. 여기서 리버 한 장이 우연히 나왔다는 사실은 턴에 어느 쪽의 EV가 컸는지 바꾸지 않아요.",
-                 "Evaluate the turn using all rivers possible at the time. The single river that happened does not change which turn action had higher EV."),
+            Copy("턴의 판단은 그때 가능했던 모든 리버를 바탕으로 해요. 실제로 어떤 리버가 나왔든 턴에 어느 쪽 EV가 컸는지는 바뀌지 않아요.",
+                 "Judge the turn using all rivers possible then. The one that came doesn't change which action had higher EV."),
             evidence: .init(cards: hero, board: board, opponent: villain),
             reveal: [
                 Row(Copy("턴에서 평균 팟 몫", "Expected pot share on the turn"), same("\(shares) ÷ \(2 * outcomes.count)")),
-                Row(Copy("콜에 필요한 몫", "Break-even share"), same("\(call) ÷ \(finalPot)")),
+                Row(Copy("본전에 필요한 몫", "Break-even share"), same("\(call) ÷ \(finalPot)")),
             ])
     }
 
@@ -152,27 +152,27 @@ extension MasteryCourseContent {
 
 extension MasteryCourseContent {
     static let fullHand = [
-        scenario("N3-example", Copy("결과를 보기 전에 판단할 것", "What to decide before seeing the result"),
+        scenario("N3-example", Copy("결과를 보기 전에 판단할 것", "Decide before the result"),
                  Copy("1/2 블라인드, 앤티와 수수료는 없어요. 첫 자리가 폴드했고 버튼인 내 차례예요. 지금 확인할 사실과 턴에서 확인할 사실을 나눠 생각해 봐요.",
-                      "Blinds are 1/2 with no antes or fees. The first seat folded and you are on the button. Separate what you can check now from what you learn on the turn."),
-                 [], answer: 0, Copy("지금은 자리, 남은 상대와 합법 행동을 봐요. 새 카드와 베팅이 나오면 패의 가능성과 콜의 가격을 다시 계산해요. 리버 결과는 그 뒤에 따로 판단해요.",
-                                    "Start with position, the remaining players and legal options. Reassess possible hands and the call price as new cards and bets appear. Evaluate the river outcome separately."),
+                      "Blinds are 1/2, with no antes or fees. The first seat folded and you're on the button. Sort what you can check now from what can wait."),
+                 [], answer: 0, Copy("지금은 자리, 남은 상대, 할 수 있는 행동을 봐요. 새 카드와 베팅이 나오면 패의 가능성과 콜의 가격을 다시 계산해요. 리버 결과는 그 뒤에 따로 판단해요.",
+                                    "First look at your seat, who is left and what is allowed. With each new card or bet, redo the hands and the price. Judge the river result last."),
                  evidence: .init(cards: cards("JsTs")), example: true),
-        scenario("N3-01", Copy("플랍 전, 표시된 규칙으로 결정하기", "Preflop, decide under the stated policy"),
-                 Copy("1/2 블라인드예요. 첫 자리가 폴드했고 내 뒤에 두 블라인드가 남았어요. 모두 6 이상 있어요. 이 연습의 버튼 규칙은 폴드로 돌아왔을 때 JTs를 6으로 오픈하는 거예요. 어떤 행동이 맞나요?",
-                      "Blinds are 1/2. The first seat folded, two blinds are behind you and everyone has at least 6. This exercise’s button policy opens JTs to 6 when folded to. What action fits?"),
+        scenario("N3-01", Copy("프리플랍, 주어진 규칙으로 결정하기", "Preflop, decide by the stated rule"),
+                 Copy("1/2 블라인드예요. 첫 자리가 폴드했고 내 뒤에 두 블라인드가 남았어요. 모두 칩이 6개 이상이에요. 이 연습에서는 앞이 모두 폴드하면 버튼에서 JTs를 6으로 오픈해요. 어떤 행동이 맞나요?",
+                      "Blinds are 1/2. The first seat folded, two blinds are behind you and everyone has at least 6. This exercise's button rule opens JTs to 6 when folded to. What action fits?"),
                  [Copy("2를 콜해요", "Call 2"), Copy("6으로 레이즈해요", "Raise to 6"), Copy("체크해요", "Check")],
-                 answer: 1, Copy("6은 2의 빅 블라인드를 넘어서는 합법적인 오픈이고 연습 규칙에도 맞아요. 스택이나 상대가 바뀌면 전략이 달라질 수 있어요.",
-                                 "A raise to 6 is legal over a big blind of 2 and matches the stated policy. Other stacks and opponents can change the strategy."),
+                 answer: 1, Copy("빅 블라인드가 2일 때 6은 규칙에 맞는 오픈이고 연습 규칙에도 맞아요. 스택이나 상대가 바뀌면 전략이 달라질 수 있어요.",
+                                 "Raising to 6 is legal over the big blind of 2 and fits the practice rule. Other stacks or opponents can change the strategy."),
                  evidence: .init(cards: cards("JsTs"))),
-        scenario("N3-02", Copy("플랍 차례와 현재 패", "Flop order and current hand"),
+        scenario("N3-02", Copy("플랍 차례와 현재 패", "Flop order and your hand"),
                  Copy("내가 버튼에서 6으로 오픈했어요. 스몰 블라인드는 1을 낸 뒤 폴드했고, 빅 블라인드는 4를 더 내 콜했어요. 팟은 13이에요. 빅 블라인드가 체크했어요. 지금 무엇이 맞나요?",
-                      "You opened the button to 6. The small blind folded after posting 1 and the big blind added 4 to call. The pot is 13. The big blind checks. What is true now?"),
+                      "You opened to 6 on the button. The small blind folded after posting 1 and the big blind added 4 to call. The pot is 13. The big blind checks. What is true now?"),
                  [Copy("마지막 차례이고 아직 플러시는 없어요", "You act last and have no made flush"),
                   Copy("빅 블라인드가 나중에 체크해요", "The big blind checks after you"),
                   Copy("마지막 차례이고 이미 플러시예요", "You act last and already have a flush")],
                  answer: 0, Copy("버튼은 남은 빅 블라인드 뒤에 행동해요. 스페이드는 손에 두 장, 보드에 두 장이에요. 플러시를 만들려면 스페이드가 한 장 더 필요해요.",
-                                 "The button acts after the big blind. There are two spades in your hand and two on the board. A fifth spade would make a flush."),
+                                 "The button acts after the big blind. You hold two spades and the board has two. A flush needs one more spade."),
                  evidence: .init(cards: cards("JsTs"), board: cards("9s4s6d"))),
         turn("N3-03", "JsTs", "QhQc", "9s4s6d8h", pot: 13, call: 5, .decision,
              history: Copy("플랍에 두 사람이 체크했어요. 빅 블라인드가 턴에서 베팅을 시작해요.",
@@ -190,12 +190,12 @@ extension MasteryCourseContent {
 
 extension MasteryCourseContent {
     static let revisedFullHand = Array(fullHand.dropLast()) + [
-        scenario("N3-v2-synthesis", Copy("이 핸드의 결정과 결과", "Putting the decision and result together"),
+        scenario("N3-v2-synthesis", Copy("이 핸드의 결정과 결과", "The decision and the result"),
                  Copy("턴에 콜의 EV가 더 높았고 리버 7♦로 스트레이트가 됐어요. 앞의 두 판단을 함께 확인해요.",
-                      "Calling had higher EV on the turn. The 7♦ completed your straight on the river. Put the two earlier answers together."),
+                      "The turn call had the higher EV. The 7♦ made a straight. Now put both answers together."),
                  [], answer: 0,
                  Copy("리버가 빗나갔어도 같은 턴 정보에서는 콜의 EV가 높아요.",
-                      "A different river would leave the turn EV comparison unchanged."),
+                      "Even if the river had missed, calling would still have had higher EV on the turn."),
                  evidence: .init(cards: cards("JsTs"), board: cards("9s4s6d8h7d"), opponent: cards("QhQc")),
                  example: true),
         transferHand("N3-v2-05", "QhTh", "KcKd", "Jh8h3d5s", open: 5, call: 7),
@@ -212,8 +212,8 @@ extension MasteryCourseContent {
         let pot = 2 * open + 1, finalPot = pot + 2 * call
         let callWins = (2 * wins + ties) * finalPot > 2 * rivers.count * call
         return scenario(id, Copy("처음 보는 핸드의 턴 판단", "Work through a new hand"),
-            Copy("블라인드는 1/2, 앤티와 수수료는 없어요. 버튼인 내가 \(open)으로 오픈했어요. 스몰 블라인드는 폴드, 빅 블라인드는 콜했어요. 플랍에서 둘 다 체크했고 턴에 상대가 \(call) 올인했어요. 내 스택은 충분해요. 표시한 상대 패를 가정하고 리버 한 장 뒤 쇼다운한다고 할 때, 맞는 설명은?",
-                 "Blinds are 1/2, with no antes or fees. You open the button to \(open). The small blind folds and the big blind calls. Both check the flop. The big blind shoves \(call) on the turn and you cover. Assume the opponent holds the cards shown. A call deals one river and goes to showdown. Which analysis fits?"),
+            Copy("블라인드는 1/2, 앤티와 수수료는 없어요. 버튼인 내가 \(KO.instrumental(open)) 오픈했어요. 스몰 블라인드는 폴드, 빅 블라인드는 콜했어요. 플랍에서 둘 다 체크했고 턴에 상대가 \(call) 올인했어요. 내 스택은 충분해요. 표시한 상대 패를 가정하고 리버 한 장 뒤 쇼다운한다고 할 때, 맞는 설명은?",
+                 "Blinds are 1/2 with no antes or fees. You open to \(open) on the button, the small blind folds and the big blind calls. Both check the flop, then the opponent shoves \(call) on the turn. You can call. Assume the hand shown, one river and a showdown. Which analysis is right?"),
             [Copy("플랍에서 마지막 차례예요. \(call)/\(finalPot)보다 평균 팟 몫이 낮아 폴드가 나아요.",
                   "You act last on the flop. Your share falls below \(call)/\(finalPot), so folding has higher EV."),
              Copy("플랍에서 마지막 차례예요. \(call)/\(finalPot)보다 평균 팟 몫이 높아 콜이 나아요.",
@@ -222,7 +222,7 @@ extension MasteryCourseContent {
                   "You act first on the flop. Price the call against the pot before the shove.")],
             answer: callWins ? 1 : 0,
             Copy("버튼은 빅 블라인드 뒤에 행동해요. 두 사람이 \(open)씩 냈고 스몰 블라인드 1이 남아요. 양쪽에 올인 금액을 한 번씩 더한 최종 팟과 콜의 가격을 비교해요.",
-                 "The button acts after the big blind. Both put in \(open), and the small blind’s 1 stays. The final pot includes the shove and your match."),
+                 "The button acts after the big blind. Both put in \(open), and the small blind's 1 stays. Compare your call with the final pot, shove and call included."),
             evidence: .init(cards: hero, board: board, opponent: villain), reveal: [
                 Row(Copy("턴 시작 팟", "Pot at turn start"), same("\(open) + \(open) + 1 = \(pot)")),
                 Row(Copy("콜 뒤 팟", "Pot after calling"), same("\(pot) + \(call) + \(call) = \(finalPot)")),

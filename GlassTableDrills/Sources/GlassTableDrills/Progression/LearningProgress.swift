@@ -292,7 +292,7 @@ public extension ProgressState {
 
     /// Answers given with calculation help. Daily summaries keep every day, so this
     /// only grows; spot seeds add it so that help, leave and restart deals a new spot.
-    public func assistedAttempts(for concept: Concept) -> Int {
+    func assistedAttempts(for concept: Concept) -> Int {
         dailySummaries.reduce(0) { sum, summary in
             summary.key.assisted && summary.key.concept == concept.rawValue
                 ? sum + summary.total : sum

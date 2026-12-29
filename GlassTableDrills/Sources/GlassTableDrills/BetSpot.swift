@@ -73,8 +73,8 @@ public func gradePotOdds(estimatePct: Int, spot: BetSpot,
                             closeWithin: 7.5, spotOnWithin: 2.5),
         answerPct: estimatePct, correctPct: correct,
         whyText: language.text(
-            "벳 \(spot.bet) ÷ (팟 \(spot.pot) + 벳 \(spot.bet)\(earlier) + 콜 \(spot.bet)) = \(pctText(correct))%",
-            "Call \(spot.bet) ÷ (pot \(spot.pot) + bet \(spot.bet)\(earlier) + your call \(spot.bet)) = \(pctText(correct))%."))
+            "콜 \(spot.bet) ÷ (팟 \(spot.pot) + 벳 \(spot.bet)\(earlier) + 콜 \(spot.bet)) = \(pctText(correct))%",
+            "Call \(spot.bet) ÷ (pot \(spot.pot) + bet \(spot.bet)\(earlier) + call \(spot.bet)) = \(pctText(correct))%."))
 }
 
 public func gradeMDF(estimatePct: Int, spot: BetSpot,
@@ -91,7 +91,7 @@ public func gradeMDF(estimatePct: Int, spot: BetSpot,
             "팟 \(spot.pot) ÷ (팟 \(spot.pot) + 벳 \(spot.bet)) = \(pctText(correct))%. "
             + "상대는 벳 \(KO.instrumental("\(spot.bet)")) 팟 \(KO.object("\(spot.pot)")) 노려요. 블러프가 "
             + "\(WholePercent.complementText(correct))%보다 자주 통하면 이득이에요. "
-            + "그래서 최소 \(pctText(correct))%는 지켜요.",
+            + "그래서 최소 \(pctText(correct))%는 방어해요.",
             "Pot \(spot.pot) ÷ (pot \(spot.pot) + bet \(spot.bet)) = \(pctText(correct))%. "
-            + "The opponent risks \(spot.bet) to win \(spot.pot). Their bluff profits if you fold more than \(WholePercent.complementText(correct))% of the time. Defend at least \(pctText(correct))% across your range."))
+            + "They risk \(spot.bet) to win \(spot.pot). Their bluff profits if you fold more than \(WholePercent.complementText(correct))%. So defend at least \(pctText(correct))%."))
 }

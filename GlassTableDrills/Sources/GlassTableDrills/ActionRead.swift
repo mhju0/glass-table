@@ -130,8 +130,11 @@ public func gradeActionRead(estimate: Estimate, spot: ActionReadSpot,
     let fullPct = spot.full.pairOrBetter * 100
     // Which way the action moved the range is the sentence worth remembering; the
     // percentages are its evidence.
-    let direction = correct > fullPct + 1 ? "강한 쪽으로 좁혔어요"
-                  : (correct < fullPct - 1 ? "약한 쪽으로 좁혔어요" : "거의 그대로예요")
+    let direction = correct > fullPct + 1
+        ? language.text("강한 쪽으로 좁혔어요", "moved their possible hands (range) toward the strong side")
+        : correct < fullPct - 1
+        ? language.text("약한 쪽으로 좁혔어요", "moved their possible hands (range) toward the weak side")
+        : language.text("거의 바꾸지 않았어요", "left their possible hands (range) almost unchanged")
     return EstimateReveal(
         // 히트 프리퀀시's bands: the same kind of distribution read, one step later.
         band: gradeEstimate(user: estimate.point, correct: correct,
@@ -143,5 +146,5 @@ public func gradeActionRead(estimate: Estimate, spot: ActionReadSpot,
             + "\(a.combos)가지 조합(콤보) 중 \(pctText(correct))%가 페어 이상이에요. "
             + "행동 전에는 \(pctText(fullPct))%였어요. \(KO.subject(spot.action.rawValue)) 가능한 패(레인지)를 \(direction).",
             "After \(spot.action == .bet ? "betting" : "checking"), the \(spot.villain.beginnerTitle(in: language)) opponent can hold: \(spot.actedBucketList(in: language, inSentence: true)). "
-            + "Of \(a.combos) combinations, \(pctText(correct))% have at least a pair. Before the action it was \(pctText(fullPct))%."))
+            + "Of \(a.combos) combinations, \(pctText(correct))% have at least a pair. Before the action it was \(pctText(fullPct))%. The \(spot.action == .bet ? "bet" : "check") \(direction)."))
 }
