@@ -166,7 +166,6 @@ struct LearningProgressView: View {
         #if DEBUG
         .onAppear {
             let env = ProcessInfo.processInfo.environment
-            if let raw = env["GT_DEMO_RECORDS_SEGMENT"], let demo = RecordsSegment(rawValue: raw) { segment = demo }
             if env["GT_DEMO_REPLAY"] != nil || ["records", "activity"].contains(env["GT_DEMO_TAB"]) { segment = .skills }
             if env["GT_DEMO_PROGRESS_ANSWERS"] == "1" {
                 segment = .answers

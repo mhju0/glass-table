@@ -1,16 +1,9 @@
-# Glass Table — Open Questions
+# Glass Table: open questions (historical)
 
-The combined beginner release is implemented and installed in place on the iPhone
-12 mini as 1.0 (4). See the [delivery record](specs/2026-09-23-beginner-native-release.md).
-Current follow-up is adult-beginner comprehension, physical VoiceOver, iOS 17,
-and the unresolved distribution gates in
-the [submission checklist](submission.md). The [learner-trust audit](specs/2026-09-20-learner-trust-audit.md)
-records the earlier revamp fixes and deferrals. Store naming is
-documented in `submission.md`; the course now has nine units and eighteen concepts.
-
-The numbered register below is retained as historical planning context. Its
-original names, thresholds and curriculum proposals are not current requirements;
-use `CONTEXT.md`, `DESIGN.md` and the linked delivery records when they differ.
+The planning register of July to October 2026. It is kept because `decisions.md` points at its
+numbers. Almost everything in it is settled, and its names, thresholds and course proposals
+are not current requirements. For the app as it is, read [`CONTEXT.md`](../CONTEXT.md); for
+what comes next, [`ROADMAP.md`](ROADMAP.md).
 
 ## P1 — release and current product decisions
 

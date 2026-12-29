@@ -220,7 +220,7 @@ struct QuickPlayModelTests {
             let original = try Data(contentsOf: store.url)
             try FileManager.default.removeItem(at: parent)
             try Data("blocked".utf8).write(to: parent)
-            #expect(!model.leaveFinishedTable(handID: table.handID, expectedEpoch: model.epoch))
+            #expect(!model.endTable(handID: table.handID, expectedEpoch: model.epoch))
             #expect(model.state == before)
             let pending = try JSONDecoder().decode(ProgressState.self, from: model.exportData())
             #expect(pending.tableState == nil)

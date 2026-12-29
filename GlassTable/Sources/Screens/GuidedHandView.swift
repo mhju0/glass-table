@@ -151,14 +151,6 @@ struct GuidedHandView: View {
             }
         }
         .foregroundStyle(GT.ink).background(FeltBackground())
-        .onAppear {
-            #if DEBUG
-            if let raw = ProcessInfo.processInfo.environment["GT_DEMO_GUIDED_HAND_STEP"], let steps = Int(raw) {
-                for _ in 0..<min(7, max(0, steps)) { hand.follow() }
-            }
-            if ProcessInfo.processInfo.environment["GT_DEMO_GUIDED_HAND_FOLD"] != nil { hand.choose(.fold) }
-            #endif
-        }
     }
 
     private var header: some View {

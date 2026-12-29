@@ -1919,9 +1919,6 @@ struct FreeTableView: View {
         demoTable = fixture
         shownHandID = fixture.handID
         shownSteps = count
-        if ProcessInfo.processInfo.environment["GT_DEMO_FREE_COACH"] == "1", fixture.review != nil {
-            showCoach = true
-        }
         return true
     }
     #endif

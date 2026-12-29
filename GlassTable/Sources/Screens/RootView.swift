@@ -39,9 +39,7 @@ struct RootView: View {
     var body: some View {
         Group {
             #if DEBUG
-            if ProcessInfo.processInfo.environment["GT_DEMO_CARD_DECK"] != nil {
-                PlayingCardDeckSpecimen()
-            } else if ProcessInfo.processInfo.environment["GT_DEMO_FELTS"] != nil {
+            if ProcessInfo.processInfo.environment["GT_DEMO_FELTS"] != nil {
                 NavigationStack {
                     TableLookView()
                         .toolbar(.hidden, for: .navigationBar)
@@ -482,10 +480,6 @@ struct RootView: View {
                model.beginTableCourseDemo(lesson, expectedEpoch: model.epoch) {
                 journey.present(.tableCourse(lesson.unit))
             }
-            if env["GT_DEMO_PAIR_LESSON"] != nil,
-               model.beginPairLesson(seed: 42, expectedEpoch: model.epoch) {
-                journey.present(.pairLesson)
-            }
             if env["GT_DEMO_FREEPLAY"] != nil { showFreePlay = true }
             if let raw = env["GT_DEMO_CONCEPT"], let concept = Concept(rawValue: raw) {
                 if model.state.activeRound == nil {
@@ -502,7 +496,6 @@ struct RootView: View {
             if env["GT_DEMO_SETTINGS"] != nil { tab = .settings }
             if env["GT_DEMO_PLACEMENT"] != nil { showPlacement = true }
             if env["GT_DEMO_BASICS"] != nil { journey.present(.basics) }
-            if env["GT_DEMO_GUIDED_HAND"] != nil { journey.present(.guidedHand) }
             if env["GT_DEMO_GUIDED_INVITATION"] != nil { journey.present(.invitation(lessonAfter: model.nextNode)) }
             #endif
         }

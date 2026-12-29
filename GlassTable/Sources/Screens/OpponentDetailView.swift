@@ -1,46 +1,6 @@
 import SwiftUI
 import GlassTableDrills
 
-struct OpponentPickerView: View {
-    @Environment(\.learningLanguage) private var language
-    @State private var selected: Archetype?
-    let onStart: (Archetype) -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(language.text("상대 고르기", "Choose an opponent"))
-                .font(GT.title(28)).foregroundStyle(GT.ink)
-            Text(language.text("어떤 스타일과 연습할까요? 실력 순서는 아니에요.", "Pick a style. These aren't difficulty levels."))
-                .font(GT.body(14)).foregroundStyle(GT.inkSecondary)
-            ForEach(Archetype.allCases, id: \.self) { opponent in
-                Button { selected = opponent } label: {
-                    TapCardLabel(title: opponent.beginnerTitle(in: language),
-                                 detail: opponent.beginnerDescription(in: language))
-                }
-                .buttonStyle(GTPress())
-                .accessibilityIdentifier("opponent-\(opponent.rawValue)")
-            }
-        }
-        .sheet(item: $selected) { opponent in
-            NavigationStack {
-                OpponentDetailView(opponent: opponent, onClose: { selected = nil }) {
-                    selected = nil
-                    onStart(opponent)
-                }
-            }
-            .gtSheetSurface()
-            .presentationDetents([.large])
-        }
-        .onAppear {
-            #if DEBUG
-            if let raw = ProcessInfo.processInfo.environment["GT_DEMO_OPPONENT"] {
-                selected = Archetype(rawValue: raw)
-            }
-            #endif
-        }
-    }
-}
-
 /// One style's habits in plain words, then the same habits in poker terms. `onStart`
 /// adds the button that picks this style; the table setup's guide leaves it out.
 /// The caller supplies the navigation stack. Pushed from a list, the leading edge
@@ -137,8 +97,4 @@ struct OpponentDetailView: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(title), \(Int(value))%")
     }
-}
-
-extension Archetype: @retroactive Identifiable {
-    public var id: String { rawValue }
 }

@@ -95,8 +95,23 @@ build_and_test() {
 }
 
 run_fast_checks() {
-  python3 -m unittest discover -s tools/tests
-  swift test --package-path GlassTableDrills
+  # Every build in CI starts from nothing, which takes two to three times as long optimized, so
+  # little would be saved there. It keeps the plain debug build, and both kinds stay tested.
+  if in_ci; then
+    python3 -m unittest discover -s tools/tests
+    swift test --package-path GlassTableDrills
+    return
+  fi
+  # Locally this runs whenever an agent stops. The package tests play out thousands of deals:
+  # 129 seconds as a plain debug build, 18 optimized. Assertions and DEBUG stay on.
+  swift test --package-path GlassTableDrills --scratch-path GlassTableDrills/.build/optimized \
+    -Xswiftc -O -Xswiftc -assert-config -Xswiftc Debug
+  # One process for each file, because two of them mostly wait. They come after the Swift tests:
+  # some measure fractions of a second, and a busy Mac has made them fail.
+  printf '%s\n' tools/tests/test_*.py | xargs -n 1 -P 4 sh -c '
+    output=$(python3 -m unittest discover -s tools/tests -p "${1##*/}" 2>&1); code=$?
+    printf "%s\n%s\n" "$1" "$output"
+    exit "$code"' _
 }
 
 part_unit() {

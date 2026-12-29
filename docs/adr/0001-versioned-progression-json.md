@@ -246,3 +246,13 @@ It stores the day only. The answer is not graded into skills, mastery or spaced 
 An older file has no key, which reads as no solved day. The loader preserves the original
 bytes before upgrading and rejects the key in files older than 23, and in a list that is
 over 60, repeated or out of order.
+
+## Schema 24 · Revised lesson questions
+
+Three lesson catalogues were rewritten so that a scored question asks for the lesson's own
+outcome: Unit A's endings, the first chip lesson, and the two journey units. No key was
+added. `contentVersion` 2 now also means the revised catalogue in `unitA` and in the
+`chips`, `readHands` and `decideHands` entries of `tableCourse`. A saved draft keeps the
+catalogue it was started with, so its answers and retries still refer to the same questions,
+and the next lesson moves to version 2. The loader preserves the original bytes before
+upgrading and rejects version 2 of these units in older files.

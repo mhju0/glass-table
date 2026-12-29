@@ -71,16 +71,6 @@ private struct SimpleQuestionsKey: EnvironmentKey {
     static let defaultValue = false
 }
 
-extension PlacementSelfReport {
-    func levelName(in language: LearningLanguage) -> String {
-        switch self {
-        case .newToPoker: language.text("처음 배워요", "New player")
-        case .knowRules: language.text("규칙은 알아요", "Knows the rules")
-        case .playRegularly: language.text("자주 쳐요", "Plays regularly")
-        }
-    }
-}
-
 /// Task names stay plain; the poker term accompanies the task when it is introduced.
 func skillNames(_ concept: Concept, language: LearningLanguage) -> (lead: String, tag: String) {
     let plain = ConceptIntroduction.make(concept, language: language).title

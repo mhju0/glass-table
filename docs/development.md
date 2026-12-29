@@ -11,7 +11,7 @@ export GATE_SIMULATOR_UDID='replace-with-the-dedicated-Audit-UDID'
 
 ## Choose the smallest useful check
 
-1. Tooling and scripts. Run the Python suite (about 42 s on the December 12 Mac).
+1. Tooling and scripts. Run the Python suite. The fast gate runs its files side by side.
 2. Engine. Use Release, even for a single test filter. Retain the complete release gate.
 3. Drills and grading. Start with a specific suite. Follow with the fast gate.
 4. Persistence. Include golden fixtures and measure large histories separately.

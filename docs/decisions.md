@@ -775,7 +775,7 @@ questionnaire, regional path and the other distribution gates in
   App Store Connect review notes still need final submission review.
 - **Standing instruction:** if the computed rating comes back 17+/KR-19, **stop before
   submitting** and treat the GRAC direct review as its own sub-project.
-- **Evidence:** `docs/submission.md:3-13`, `:124-142`; `open-questions.md` #11.
+- **Evidence:** `docs/submission.md` at `0689b94`, "Age rating questionnaire"; `open-questions.md` #11.
 
 ### D42 · Still genuinely open
 **Status: UNKNOWN / DEFERRED**
@@ -1717,3 +1717,20 @@ suite now run only when screenshots are kept (`BilingualConsistencyB20Tests`).
 
 Left for the owner: skipping CI on `main` for a tree that already passed as a pull request,
 and the nightly run for commits that change only CI. Both save runner time and weaken a check.
+
+### D88 · The local check runs the package tests optimized
+
+**Status: ACTIVE · 2026-12-28, the owner asked for one stop hook and a faster one.**
+Extends D87. Nothing is checked less: the same 975 package tests and 73 tool tests run.
+
+- `scripts/check.sh --fast` runs whenever an agent stops, so it is the check that runs most.
+  Most of its time went into package tests that play out thousands of deals in a debug build.
+  Locally they now run in an optimized build that keeps `assert` and `DEBUG` on: 18 seconds
+  instead of 129. The build has its own folder, `GlassTableDrills/.build/optimized`.
+- CI keeps the debug build. Every CI build starts from nothing, and an optimized one from
+  nothing took two to three times as long here (45 to 66 seconds instead of 23), so little
+  would be saved. Both kinds of build stay tested.
+- The tool tests run one process for each file, four at a time, after the Swift tests and not
+  beside them. Some of them measure fractions of a second and have failed on a busy machine.
+- In CI the Release smoke step got five more minutes: its build took up to 14 of the 35 it
+  had, which left too little room for a second simulator start.
