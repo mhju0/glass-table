@@ -120,7 +120,7 @@ enum UnitBContentV1 {
                 Copy("내 K 페어와 6 페어가 상대의 J 페어를 이겨요.",
                      "Your kings and sixes beat a pair of jacks.")),
         compare("B3-03", "5d5s8hQc2d", "AcJh", "Qh7d", .pair, .twoPair, .opponent,
-                Copy("상대는 Q와 5가 각각 두 장이에요. 투 페어가 이겨요.",
+                Copy("상대는 Q 두 장과 5 두 장으로 투 페어예요. 그래서 상대가 이겨요.",
                      "The opponent has two queens and two fives. Two pair wins."))
     ]
 
@@ -132,7 +132,7 @@ enum UnitBContentV1 {
                Copy("내 Q 세 장이 상대의 Q 페어와 8 페어를 이겨요.",
                     "Three queens beat two pair.")),
         compare("B4-01", "3c3d8sThKd", "TsAc", "3hAs", .twoPair, .trips, .opponent,
-                Copy("상대의 3 세 장이 내 10 페어와 3 페어보다 강해요.",
+                Copy("상대가 가진 3 세 장이 10과 3으로 만든 내 투 페어를 이겨요.",
                      "The opponent's three threes beat your tens and threes.")),
         compare("B4-02", "8h8s4dJcQs", "8cAd", "Jh9d", .trips, .twoPair, .learner,
                 Copy("내 8 세 장이 상대의 J 페어와 8 페어를 이겨요.",
@@ -168,8 +168,8 @@ enum UnitBContentV1 {
                Copy("내 하트 다섯 장이 상대의 스트레이트를 이겨요.",
                     "Your five hearts beat the opponent's straight.")),
         compare("B6-01", "4d7d9dTcJh", "8hQs", "2dKd", .straight, .flush, .opponent,
-                Copy("상대의 다이아몬드 다섯 장이 내 스트레이트를 이겨요.",
-                     "The opponent's five diamonds beat your straight.")),
+                Copy("상대는 다이아몬드 다섯 장으로 플러시라서 내 스트레이트를 이겨요.",
+                     "The opponent's five diamonds make a flush, which beats your straight.")),
         compare("B6-02", "2s5s8sKd9c", "7sQs", "KcKh", .flush, .trips, .learner,
                 Copy("내 스페이드 다섯 장이 상대의 K 세 장을 이겨요.",
                      "Your five spades beat their three kings.")),
@@ -192,8 +192,8 @@ enum UnitBContentV1 {
                 Copy("내 8과 공용 카드의 8 두 장, 4 두 장이 모여 풀하우스가 돼요.",
                      "Your eight joins the two shared eights, making a full house with the fours.")),
         compare("B7-03", "AhAd9h5h5d", "KhJh", "AcTd", .flush, .fullHouse, .opponent,
-                Copy("상대의 A 세 장과 5 두 장이 내 하트 플러시보다 강해요.",
-                     "The opponent's three aces and two fives beat your heart flush."))
+                Copy("상대는 A 세 장과 5 두 장으로 풀하우스라서 내 하트 플러시를 이겨요.",
+                     "The opponent's full house, aces and fives, beats your heart flush."))
     ]
 
     private static let fourOfAKind = [
@@ -204,13 +204,13 @@ enum UnitBContentV1 {
                Copy("내 7 네 장이 상대의 7 세 장과 J 두 장을 이겨요.",
                     "Four sevens beat a full house.")),
         compare("B8-01", "TdThTc4d9c", "4cAs", "Ts2h", .fullHouse, .quads, .opponent,
-                Copy("상대는 10이 네 장이에요. 포카드가 풀하우스보다 강해요.",
+                Copy("상대는 10 네 장으로 포카드예요. 포카드는 풀하우스보다 강해요.",
                      "The opponent has four tens. Four of a kind beats a full house.")),
         compare("B8-02", "2c2h2sQs7h", "2dKd", "KhKc", .quads, .fullHouse, .learner,
                 Copy("내 2 네 장이 상대의 2 세 장과 K 두 장을 이겨요.",
                      "Your four twos beat their full house.")),
         compare("B8-03", "6c6d6sAh4h", "AcJs", "6hQd", .fullHouse, .quads, .opponent,
-                Copy("상대의 6 네 장이 내 6과 A로 만든 풀하우스보다 강해요.",
+                Copy("상대가 가진 6 네 장이 6과 A로 만든 내 풀하우스보다 강해요.",
                      "The opponent's four sixes beat your full house of sixes and aces."))
     ]
 
@@ -262,7 +262,7 @@ enum UnitBContentV1 {
                 Copy("8 페어와 A, K가 같아요. 내 마지막 키커 10이 9보다 높아요.",
                      "Both have eights, then ace and king. Your last kicker is ten, above nine."), showFives: false),
         compare("B11-02", "2d4c5s7hJd", "Ac8s", "As9c", .highCard, .highCard, .opponent,
-                Copy("A와 J가 같아요. 그다음 상대의 9가 내 8보다 높아요.",
+                Copy("A와 J는 서로 같아요. 그다음 카드는 상대의 9가 내 8보다 높아요.",
                      "Ace and jack match. Next, the opponent's nine beats your eight."), showFives: false),
         compare("B11-03", "2s7cKhQd3d", "Kc2d", "Qc7h", .twoPair, .twoPair, .learner,
                 Copy("투 페어는 높은 쪽 페어부터 봐요. K 페어가 Q 페어보다 높아요.",
@@ -301,11 +301,11 @@ enum UnitBContentV1 {
                Copy("내 패는 3부터 7까지 이어진 스트레이트라서 상대의 Q 페어를 이겨요.",
                     "Your straight from three through seven beats the opponent's pair of queens.")),
         compare("B13-01", "9c9d4s7hQd", "9h7d", "QcAs", .fullHouse, .twoPair, .learner,
-                Copy("내 9 세 장과 7 두 장이 상대의 Q 페어와 9 페어를 이겨요.",
-                     "Your full house beats the opponent's queens and nines."),
+                Copy("9 세 장과 7 두 장으로 만든 내 풀하우스가 상대의 투 페어를 이겨요.",
+                     "Your full house, nines and sevens, beats the opponent's two pair."),
                 showFives: false, includeTie: true),
         five("B13-02", "9sTsJdQc4d", "Kd2h", .straight, using: 1,
-             pickFive, Copy("내 K를 쓰면 9부터 K까지 이어져요. 2는 쓰이지 않아요.",
+             pickFive, Copy("내 K를 쓰면 9부터 K까지 이어진 스트레이트예요. 2는 쓰지 않아요.",
                             "Your king completes a straight from nine through king. The two stays out.")),
         compare("B13-03", "6c6hAs3c2d", "Qc8h", "Qs9d", .pair, .pair, .opponent,
                 Copy("6 페어와 A, Q가 같아요. 마지막 키커는 상대의 9가 더 높아요.",

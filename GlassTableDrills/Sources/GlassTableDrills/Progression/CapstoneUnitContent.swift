@@ -106,8 +106,8 @@ public enum CapstoneUnitContent {
             TableCourseRow(Copy("주어진 평균 몫", "Given average share"), Copy("\(share)%", "\(share)%")),
         ])
         return Activity(id: id, title: Copy("리버에서 콜할까요?", "Call on the river?"),
-                        prompt: Copy("둘만 남았어요. 콜한 뒤에는 추가 행동과 수수료가 없어요.",
-                                     "Two players left. A call ends the action, and there's no fee."),
+                        prompt: Copy("둘만 남았어요. 콜하면 행동이 끝나고 수수료는 없어요.",
+                                     "Two players left. A call ends the action. No fee."),
                         evidence: evidence, choices: worked ? [] : [
                             Copy("평균적으로 이득", "Gains on average"), Copy("평균적으로 손해", "Loses on average"),
                             Copy("본전", "Break even"),
@@ -211,8 +211,8 @@ public enum CapstoneUnitContent {
                      explanation: Copy("A의 자리에서 상황을 읽어요. 테이블에서 나오는 행동은 예시로 미리 정해 뒀어요.",
                                        "Read the hand from seat A. The table follows an example script.")),
             Activity(id: "I6-01", title: Copy("프리플랍 · 맞는 차트", "Preflop · Pick a chart"),
-                     prompt: Copy("D는 폴드했고 블라인드만 낸 상태예요. 어떤 차트를 볼까요?",
-                                  "D folded. Only the blinds are posted. What type of chart fits?"),
+                     prompt: Copy("D는 폴드했고 지금까지 낸 칩은 블라인드뿐이에요. 어떤 차트를 볼까요?",
+                                  "D folded, so only the blinds are posted. What type of chart should you read?"),
                      evidence: .init(cards: mine),
                      choices: [Copy("대응 차트", "Response chart"), Copy("오픈 차트", "Opening chart")],
                      correctChoice: 1,

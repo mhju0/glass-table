@@ -196,8 +196,8 @@ enum PossibleHandsUnitContent {
         } else if hand.category == 1 && hasDraw {
             answer = 2
             reason = flushDraw
-                ? Copy("같은 숫자 두 장으로 원 페어가 이미 있어요. 같은 무늬 카드가 한 장 더 나오면 플러시도 만들 수 있어요.",
-                       "Two matching ranks already make a pair. One more card of the matching suit could make a flush.")
+                ? Copy("같은 숫자 두 장으로 이미 원 페어예요. 같은 무늬가 한 장 더 나오면 플러시도 돼요.",
+                       "Two matching ranks already make a pair. One more of the suit makes a flush.")
                 : Copy("원 페어가 이미 있어요. 알맞은 카드가 한 장 더 나오면 스트레이트도 만들 수 있어요.",
                        "You already have a pair. The right next card could make a straight as well.")
         } else if hand.category == 1 {
@@ -217,7 +217,7 @@ enum PossibleHandsUnitContent {
         return activity(
             id, Copy("이미 만든 패와 드로우", "Made hands and draws"),
             Copy("다음 공용 카드가 나오기 전, 지금 카드는 어떤 상태일까요?",
-                 "What do you have before the next shared card arrives?"),
+                 "What do you have right now, before the next shared card arrives?"),
             evidence: .init(cards: cards, board: board),
             choices: [
                 Copy("원 페어만", "A pair only"),
@@ -239,7 +239,7 @@ enum PossibleHandsUnitContent {
         let reasons = [
             Copy("이어지는 다섯 숫자 안에 공용 카드 세 장을 다 넣을 수 없어요. 무늬도 서로 달라서 손에 든 두 장으로는 어느 쪽도 완성할 수 없어요.",
                  "The three shared ranks can't fit in one five-rank run. The suits differ, too. Two hole cards can't complete either hand."),
-            Copy("공용 카드 세 장의 숫자가 이어지는 다섯 숫자 안에 들어가요. 무늬는 달라서 플러시는 아직 만들 수 없어요.",
+            Copy("공용 카드 세 장의 숫자가 이어지는 다섯 숫자 안에 들어가요. 무늬는 서로 달라서 아직 플러시는 만들 수 없어요.",
                  "The three shared ranks fit in one five-rank run. The shared suits differ, so a flush isn't possible yet."),
             Copy("공용 카드 세 장이 같은 무늬라서 그 무늬의 두 장으로 플러시를 만들 수 있어요. 세 숫자는 이어지는 다섯 숫자 안에 들어가지 않아요.",
                  "All three share a suit, so two more of it make a flush. The three shared ranks can't fit in one five-rank run."),
@@ -345,8 +345,8 @@ enum PossibleHandsUnitContent {
             checkpoint
                 ? Copy("이미 보이는 카드는 빼고, 이 행동을 설명할 수 있는 후보 두 가지를 고르세요.",
                        "Rule out visible cards, then choose the two hands that could explain this action.")
-                : Copy("연습 규칙을 따르면 세 후보 중 어떤 패가 이 행동에 맞을까요?",
-                       "Under the practice rule, which hand fits the action?"),
+                : Copy("연습 규칙에서는 어떤 패가 이 행동에 맞을까요?",
+                       "Under the practice rule, which hand fits?"),
             evidence: .init(cards: cards, board: board, rows: rows),
             choices: choices, answer: answer, reason: reason, worked: worked
         )

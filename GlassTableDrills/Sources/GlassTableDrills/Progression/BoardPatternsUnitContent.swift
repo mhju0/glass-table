@@ -165,8 +165,8 @@ enum BoardPatternsUnitContent {
             resultRows: [TableCourseRow(Copy("페어 이상 ÷ 전체", "Pair or better ÷ total"), division(profile.made, profile.total))],
             distributions: [profile.distribution(Copy("남은 레인지", "Remaining range"))],
             answer: percentAnswer(profile.made, outOf: profile.total, decoys: decoys, answerAt: answerAt),
-            explanation: Copy("드로우가 있어도 페어가 있으면 페어 이상에 넣어요. 50%로 적힌 패는 가능한 콤보마다 0.5씩 세어요.",
-                              "A pair with a draw counts as a pair or better. At 50%, each legal combo counts as 0.5.")
+            explanation: Copy("드로우가 있어도 페어면 페어 이상에 넣어요. 50%인 패는 콤보마다 0.5씩 세어요.",
+                              "A pair with a draw counts as a pair or better. At 50%, a combo counts as 0.5.")
         )
     }
 
@@ -241,7 +241,7 @@ enum BoardPatternsUnitContent {
         let bestBoard = higher(a.twicePotShare * b.total, b.twicePotShare * a.total)
         let prompt = worked
             ? Copy("같은 두 레인지를 서로 다른 보드 두 개에서 리버까지 맞붙여 봐요.", "Take the same two ranges to showdown on two completed boards.")
-            : Copy("쇼다운에서 레인지 A의 평균 팟 몫이 더 큰 보드는 어느 쪽일까요?",
+            : Copy("쇼다운까지 갔을 때 레인지 A의 평균 팟 몫이 더 큰 보드는 어느 쪽일까요?",
                    "On which board does Range A have the larger average share of the pot at showdown?")
         let setup = TableCourseRow(Copy("쇼다운 가정", "Showdown model"),
                                   Copy("겹치는 카드가 없는 콤보끼리 비교해요.\n두 콤보의 가중치를 곱해요.\n무승부는 팟을 반씩 나눠요.",
@@ -303,7 +303,7 @@ enum BoardPatternsUnitContent {
             resultRows: [TableCourseRow(Copy("이 행동 ÷ 전체", "This action ÷ total"), division(weight, profile.total))],
             distributions: [bands(Copy("행동별 비율", "Action shares"), Size.allCases.map { ($0.label, $0.weight(in: profile)) })],
             answer: percentAnswer(weight, outOf: profile.total, decoys: decoys, answerAt: answerAt),
-            explanation: Copy("표시된 행동에 해당하는 패의 가중치를 더해 전체 가중치로 나누어요. 여기서 베팅 크기는 연습 규칙이 정해요.",
+            explanation: Copy("표시된 행동에 해당하는 패의 가중치를 더해 전체 가중치로 나누어요. 여기서는 베팅 크기를 연습 규칙으로 미리 정해 두었어요.",
                               "Add the weights of the hands that take the action, then divide by the total weight. The practice rule sets the bet sizes.")
         )
     }
@@ -330,7 +330,7 @@ enum BoardPatternsUnitContent {
         let bTotal = 4 * pairs + draws
         let index = draws > 4 * pairs ? 0 : draws > pairs ? 1 : 2
         let prompt = worked
-            ? Copy("같은 크기의 벳도 상대의 규칙에 따라 패 구성이 달라질 수 있어요.",
+            ? Copy("벳 크기가 같아도 상대가 따르는 규칙에 따라 패 구성이 달라질 수 있어요.",
                    "The same bet size can come from different hands, depending on the opponent's rule.")
             : Copy("이 벳에서 페어 없는 드로우가 절반을 넘는 건 어느 규칙일까요?",
                    "Under which rule are unpaired draws more than half of the hands that make this bet?")

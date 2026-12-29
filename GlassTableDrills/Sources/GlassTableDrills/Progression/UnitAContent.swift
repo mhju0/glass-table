@@ -70,7 +70,7 @@ enum UnitAContentV1 {
                      [Group(role: .mine, cards: countOwn, highlighted: []),
                       Group(role: .shared, cards: countBoard, highlighted: [])],
                      [Copy("7장", "Seven"), Copy("5장", "Five")], right: 1,
-                     feedback: Copy("쓸 수 있는 카드 중 가장 강한 다섯 장으로 패를 만들어요.",
+                     feedback: Copy("쓸 수 있는 카드 중에서 가장 강한 다섯 장으로 내 패를 만들어요.",
                                     "Your hand is the strongest five of the cards you can use."),
                      reveal: [Group(role: .mine, cards: countOwn, highlighted: countOwn.filter(countBest.contains)),
                               Group(role: .shared, cards: countBoard, highlighted: countBoard.filter(countBest.contains))]),
@@ -118,12 +118,12 @@ enum UnitAContentV1 {
         question("A3-03", Copy("4 두 장은 어디에 있나요?", "Where are the two fours?"),
                  [group(.mine, "4dKd"), group(.shared, "2c4s9h")],
                  [Copy("한 줄에 한 장씩", "One in each row"), Copy("내 카드에 두 장", "Both in your cards")], right: 0,
-                 feedback: Copy("내 카드에 4가 한 장, 공용 카드에 4가 한 장 있어요.", "You have one four and the shared cards have the other."),
+                 feedback: Copy("4가 내 카드에 한 장, 공용 카드에 한 장 있어요.", "One four is yours. The other is shared."),
                  reveal: [group(.mine, "4dKd", highlighted: "4d"), group(.shared, "2c4s9h", highlighted: "4s")]),
         question("A3-04", Copy("이 카드에 페어가 있나요?", "Is there a pair?"),
                  [group(.example, "AcJc6c")], [Copy("있어요", "Yes"), Copy("없어요", "No")], right: 1,
-                 feedback: Copy("무늬는 같지만 숫자나 글자가 모두 달라요. 페어가 없어요.",
-                                "The suits match. The ranks all differ, so there is no pair."))
+                 feedback: Copy("무늬는 같지만 숫자나 글자가 같은 카드가 없어서 페어는 아니에요.",
+                                "The suits match, but no two ranks do, so there is no pair."))
     ]
 
     private static let streets: [UnitAActivity] = {

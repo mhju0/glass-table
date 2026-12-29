@@ -231,8 +231,8 @@ public enum ChipUnitContent {
                        prompt: t("지금 팟에는 칩이 몇 개 있나요?", "How many chips are in the pot now?"),
                        evidence: evidence(spot), answer: spot.pot,
                        distractors: [payments.max() ?? 0, spot.pot + 2],
-                       explanation: t("\(KO.copula(equation)) 낸 칩을 한 번씩만 더해요.",
-                                      "\(equation). Count each payment once."),
+                       explanation: t("\(equation)\n낸 칩을 한 번씩만 더해요.",
+                                      "\(equation)\nCount each payment once."),
                        revealedEvidence: evidence(spot, showPot: true))
     }
 
@@ -250,8 +250,8 @@ public enum ChipUnitContent {
                        prompt: t("\(actor)가 \(target)개로 레이즈하려면 칩을 몇 개 더 내야 할까요?",
                                  "How many chips must \(actor) add to raise to \(target)?"),
                        evidence: evidence(hand), answer: amount, distractors: [target, target - facing],
-                       explanation: t("\(actor)가 이번 라운드에 \(paid)개를 냈으니 \(target) − \(paid) = \(amount)개를 더 내요.",
-                                      "\(actor) has paid \(paid) this round. Add \(target) − \(paid) = \(amount) more."))
+                       explanation: t("\(actor)가 이번 라운드에 낸 칩은 \(paid)개예요. \(target) − \(paid) = \(amount)개를 더 내면 돼요.",
+                                      "\(actor) has paid \(paid) so far this round. To reach \(target), \(actor) adds \(target) − \(paid) = \(amount) more."))
     }
 
     private static func folded(_ id: String, hand: PracticeTableState, after actions: Int? = nil,

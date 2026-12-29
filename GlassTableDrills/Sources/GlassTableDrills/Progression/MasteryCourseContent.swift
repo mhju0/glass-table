@@ -121,7 +121,7 @@ enum MasteryCourseContent {
             return scenario(id, title, situation,
                 [raise, call, Copy("체크 또는 콜", "Check or call")], answer: short ? 1 : 0,
                 short
-                    ? Copy("증가분 \(KO.topic(shove - bet)) 최소 레이즈 폭 \(bet)보다 작아요. 그래서 이미 벳한 A는 다시 레이즈할 수 없고, 차액을 콜하거나 폴드해요.",
+                    ? Copy("늘어난 \(KO.topic(shove - bet)) 최소 레이즈 폭 \(bet)보다 작아요. 그래서 이미 벳한 A는 다시 레이즈할 수 없고, 모자란 만큼 콜하거나 폴드해야 해요.",
                            "The increase of \(shove - bet) is below the full raise of \(bet), so it does not reopen action for A. A can match the difference or fold.")
                     : Copy("증가분이 최소 레이즈 폭 \(KO.and(bet)) 같아 풀 레이즈예요. A도 다시 레이즈할 수 있어요. C도 칩이 남아 사이드 팟에서 더 올릴 수 있어요.",
                            "The \(bet)-chip increase is a full raise. That reopens betting to A. C still has chips to match a raise for the side pot."),
@@ -142,7 +142,7 @@ enum MasteryCourseContent {
                 evidence: .init(rows: rows))
         case .shortCall:
             return scenario(id, Copy("올인 콜과 레이즈 구분하기", "Recognize an all-in call"),
-                Copy("\(common.text(in: .korean)) 지금 B의 행동은 무엇인가요?", "\(common.text(in: .english)) What did B just do?"),
+                Copy("\(common.text(in: .korean)) 지금 B의 행동은 무엇인가요?", "\(common.text(in: .english)) What action did B take?"),
                 [Copy("올인 레이즈", "All-in raise"), Copy("올인 콜", "All-in call"), Copy("폴드", "Fold")],
                 answer: 1, Copy("B는 벳을 다 맞출 수 없어서 가진 칩까지만 콜해요. 기존 베팅 총액을 넘기지 않았으니 레이즈가 아니에요.",
                                 "B can't match the full bet and calls with every chip left. That doesn't top the bet, so it's a call."),
@@ -181,7 +181,7 @@ enum MasteryCourseContent {
                      "A and B are all in and betting is over. A shows the strongest hand and B beats C. Who wins each pot?"),
                 [Copy("A가 두 팟", "A wins both"), Copy("A가 메인 팟, C가 사이드 팟", "A wins main, C wins side"),
                  Copy("A가 메인 팟, B가 사이드 팟", "A wins main, B wins side")], answer: 2,
-                Copy("A는 메인 팟에만 칩을 냈고 세 사람 중 가장 강해요. 사이드 팟은 B와 C만 다투고 그중 B가 이겨요.",
+                Copy("A는 메인 팟에만 칩을 냈고 세 사람 중 패가 가장 강해요. 사이드 팟은 B와 C 둘이서만 다투는데, 그중 B가 이겨요.",
                      "A paid only into the main pot and has the best hand of the three. B and C play for the side pot, and B wins it."),
                 evidence: .init(seats: seats), reveal: reveal)
         case .folded:
@@ -219,8 +219,8 @@ enum MasteryCourseContent {
                 Copy("플랍에 둘만 남았어요. 플랍을 시작할 때 유효 스택을 팟으로 나눈 값(SPR)은 얼마인가요?",
                      "Two players are on the flop. What is the effective stack divided by the pot (SPR)?"),
                 [same("\(effective / pot)"), same("\(max(hero, opponent)) ÷ \(pot)"), same("\(effective)")], answer: 0,
-                Copy("둘 중 작은 스택 \(KO.object(effective)) 팟 \(KO.instrumental(pot)) 나누면 SPR은 \(KO.copula(effective / pot)) 이 비율을 보면 앞으로 베팅할 여유가 얼마나 있는지 알 수 있어요.",
-                     "Divide the smaller stack, \(effective), by the pot, \(pot): an SPR of \(effective / pot). This ratio shows how much room is left for later bets."),
+                Copy("둘 중 작은 스택 \(KO.object(effective)) 팟 \(KO.instrumental(pot)) 나누면 SPR은 \(KO.copula(effective / pot)) SPR이 클수록 베팅할 여유가 많아요.",
+                     "Smaller stack \(effective) ÷ pot \(pot) gives an SPR of \(effective / pot). A higher SPR leaves more room to bet."),
                 evidence: .init(rows: rows), example: example)
         case .future:
             return scenario(id, Copy("다음 스트리트에도 벳할 칩이 있을까?", "Will chips remain for later streets?"),

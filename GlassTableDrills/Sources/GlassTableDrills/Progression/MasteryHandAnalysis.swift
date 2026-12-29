@@ -194,7 +194,7 @@ extension MasteryCourseContent {
                  Copy("턴에 콜의 EV가 더 높았고 리버 7♦로 스트레이트가 됐어요. 앞의 두 판단을 함께 확인해요.",
                       "The turn call had the higher EV. The 7♦ made a straight. Now put both answers together."),
                  [], answer: 0,
-                 Copy("리버가 빗나갔어도 같은 턴 정보에서는 콜의 EV가 높아요.",
+                 Copy("리버가 빗나갔더라도, 턴에 알던 정보로는 콜의 EV가 여전히 더 높아요.",
                       "Even if the river had missed, calling would still have had higher EV on the turn."),
                  evidence: .init(cards: cards("JsTs"), board: cards("9s4s6d8h7d"), opponent: cards("QhQc")),
                  example: true),
@@ -212,16 +212,16 @@ extension MasteryCourseContent {
         let pot = 2 * open + 1, finalPot = pot + 2 * call
         let callWins = (2 * wins + ties) * finalPot > 2 * rivers.count * call
         return scenario(id, Copy("처음 보는 핸드의 턴 판단", "Work through a new hand"),
-            Copy("블라인드는 1/2, 앤티와 수수료는 없어요. 버튼인 내가 \(KO.instrumental(open)) 오픈했어요. 스몰 블라인드는 폴드, 빅 블라인드는 콜했어요. 플랍에서 둘 다 체크했고 턴에 상대가 \(call) 올인했어요. 내 스택은 충분해요. 표시한 상대 패를 가정하고 리버 한 장 뒤 쇼다운한다고 할 때, 맞는 설명은?",
+            Copy("블라인드는 1/2, 앤티와 수수료는 없어요. 버튼인 내가 \(KO.instrumental(open)) 오픈했어요. 스몰 블라인드는 폴드, 빅 블라인드는 콜했어요. 플랍에서 둘 다 체크했고 턴에 상대가 \(call) 올인했어요. 내 스택은 충분해요. 표시한 상대 패를 가정하고 리버 한 장 뒤 쇼다운한다고 할 때, 어느 분석이 맞을까요?",
                  "Blinds are 1/2 with no antes or fees. You open to \(open) on the button, the small blind folds and the big blind calls. Both check the flop, then the opponent shoves \(call) on the turn. You can call. Assume the hand shown, one river and a showdown. Which analysis is right?"),
             [Copy("플랍에서 마지막 차례예요. \(call)/\(finalPot)보다 평균 팟 몫이 낮아 폴드가 나아요.",
                   "You act last on the flop. Your share falls below \(call)/\(finalPot), so folding has higher EV."),
              Copy("플랍에서 마지막 차례예요. \(call)/\(finalPot)보다 평균 팟 몫이 높아 콜이 나아요.",
                   "You act last on the flop. Your share exceeds \(call)/\(finalPot), so calling has higher EV."),
-             Copy("플랍에서 먼저 행동해요. 올인 전 팟으로 콜 가격을 나눠요.",
+             Copy("플랍에서 내가 먼저 행동해요. 올인 전 팟으로 콜 가격을 나눠요.",
                   "You act first on the flop. Price the call against the pot before the shove.")],
             answer: callWins ? 1 : 0,
-            Copy("버튼은 빅 블라인드 뒤에 행동해요. 두 사람이 \(open)씩 냈고 스몰 블라인드 1이 남아요. 양쪽에 올인 금액을 한 번씩 더한 최종 팟과 콜의 가격을 비교해요.",
+            Copy("버튼은 빅 블라인드 뒤에 행동해요. 두 사람이 낸 \(open)씩에 스몰 블라인드의 1이 남아 있어요. 양쪽의 올인 금액까지 모두 더한 최종 팟을 콜 가격과 비교해 보세요.",
                  "The button acts after the big blind. Both put in \(open), and the small blind's 1 stays. Compare your call with the final pot, shove and call included."),
             evidence: .init(cards: hero, board: board, opponent: villain), reveal: [
                 Row(Copy("턴 시작 팟", "Pot at turn start"), same("\(open) + \(open) + 1 = \(pot)")),

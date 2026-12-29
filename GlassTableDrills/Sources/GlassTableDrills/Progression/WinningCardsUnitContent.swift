@@ -63,7 +63,7 @@ enum WinningCardsUnitContent {
         case .g5:
             [
                 winChance("G5-example", Deal("7h8d", "AcAd", "5c6sKs2h", dead: "3cJd"), worked: true,
-                          reason: Copy("이미 빠진 3♣와 J♦는 아웃이 아니에요. 둘을 빼도 이기는 카드는 8장이에요. 분모만 44에서 42로 줄어요.",
+                          reason: Copy("이미 빠진 3♣와 J♦는 아웃이 아니에요. 둘을 빼도 이기는 카드는 8장으로 같고, 분모만 44에서 42로 줄어들어요.",
                                        "The removed 3♣ and J♦ were not outs. Eight winning cards remain, while the denominator drops from 44 to 42.")),
                 winChance("G5-01", Deal("5h6h", "AsAd", "3h4c9hKd", dead: "7h"), answer: 1,
                           reason: Copy("7♥는 이미 덱에서 빠졌어요. 리버 후보와 아웃에서 각각 한 장을 빼요.",
@@ -267,8 +267,8 @@ enum WinningCardsUnitContent {
         }
         precondition(losses.count == 1)
         return activity(id, Copy("패가 좋아져도 질 수 있어요", "A better hand can still lose"),
-                        question: Copy("어떤 카드가 나오면 내 패는 한 단계 좋아지지만 여전히 질까요?",
-                                       "Which card improves your hand type but still leaves you behind?"),
+                        question: Copy("어떤 카드가 나오면 내 패가 좋아져도 여전히 질까요?",
+                                       "Which card improves your hand but still loses?"),
                         evidence: deal.evidence(), reveal: deal.evidence(river: cards[losses[0]]),
                         options: cards.map { cardList([$0]) }, answer: losses[0], reason: reason)
     }
@@ -281,8 +281,8 @@ enum WinningCardsUnitContent {
         let river = cards[available[0]]
         let removed = cards.filter { !legal.contains($0) }.map(\.display).joined(separator: ", ")
         return activity(id, Copy("리버로 나올 수 있는 카드", "Which card can still come?"),
-                        question: Copy("이 중 아직 보이지 않아서 리버로 나올 수 있는 카드는 무엇인가요?",
-                                       "Which of these cards is still unseen and can be the river?"),
+                        question: Copy("이 중 리버로 나올 수 있는 카드는 무엇인가요?",
+                                       "Which of these cards can still be the river?"),
                         evidence: deal.evidence(), reveal: deal.evidence(river: river),
                         options: cards.map { cardList([$0]) }, answer: available[0],
                         reason: Copy("\(removed) 두 장은 이미 보여서 못 나와요.",

@@ -304,8 +304,8 @@ enum BettingUnitContent {
         case .fold:
             title = leaveHand
             answer = 0
-            explanation = Copy("폴드하면 이 핸드에서 빠져요. 이미 낸 칩은 팟에 남아요.",
-                               "Folding drops out of this hand. Chips already paid stay in the pot.")
+            explanation = Copy("폴드하면 이번 핸드에서 빠져요. 지금까지 낸 칩은 팟에 그대로 남아요.",
+                               "Folding takes you out of this hand. Chips you already paid stay in the pot.")
         default:
             title = increaseWager
             answer = 2

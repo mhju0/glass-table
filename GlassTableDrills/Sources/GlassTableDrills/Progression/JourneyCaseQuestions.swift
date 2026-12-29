@@ -39,7 +39,7 @@ extension JourneyCaseContent {
         switch deal.task {
         case .position:
             return MasteryCourseContent.scenario(id, Copy("플랍 이후 누가 나중에 행동할까요?", "Who acts last after the flop?"),
-                Copy("1/2 블라인드에서 버튼이 \(KO.instrumental(deal.open)) 오픈했고 빅 블라인드만 콜했어요. 플랍에서 내 차례는 상대보다 빠를까요, 늦을까요?",
+                Copy("블라인드는 1/2예요. 버튼이 \(KO.instrumental(deal.open)) 오픈했고 빅 블라인드만 콜했어요. 플랍에서 내 차례는 상대보다 빠를까요, 늦을까요?",
                      "At 1/2 the button opened to \(deal.open), and only the big blind called. On the flop, do you act before or after your opponent?"),
                 [Copy("상대보다 먼저", "Before your opponent"), Copy("상대보다 나중에", "After your opponent"),
                  Copy("플랍 무늬에 따라 달라요", "It depends on the flop suits")],
@@ -53,7 +53,7 @@ extension JourneyCaseContent {
                 Copy("블라인드는 1/2예요. 버튼이 \(KO.instrumental(deal.open)) 오픈했고 다른 사람은 폴드했어요. 빅 블라인드가 콜하려면 칩을 몇 개 더 내야 할까요?",
                      "Blinds are 1/2. The button opens to \(deal.open) and everyone else folds. How many more chips does the big blind need to call?"),
                 options, answer: 2,
-                Copy("총 \(deal.open)에 맞춰요. 이미 낸 빅 블라인드 2를 빼면 \(KO.copula(cost))",
+                Copy("총 \(deal.open)에 맞춰야 해요. 이미 낸 빅 블라인드 2를 빼면 \(cost)만 더 내면 돼요.",
                      "Match the total of \(deal.open). Subtract the big blind's 2 already posted, leaving \(cost)."),
                 evidence: deal.evidence(0))
         case .legal:
@@ -111,8 +111,8 @@ extension JourneyCaseContent {
     static func boardChange(_ id: String, _ deal: Deal, revised: Bool = false) -> TableCourseActivity {
         if revised, id == "R2-03" {
             return MasteryCourseContent.scenario(id, Copy("스트레이트를 완성하는 리버", "Rivers that make a straight"),
-                Copy("리버에 어떤 카드가 나오면 내 8과 7로 스트레이트가 될까요?",
-                     "Which river ranks complete a straight with your 8 and 7?"),
+                Copy("리버에 뭐가 나와야 내 8과 7이 스트레이트가 될까요?",
+                     "Which river gives your 8 and 7 a straight?"),
                 [Copy("5와 10", "5 and 10"), same("5"), same("10"), Copy("4와 9", "4 and 9")], answer: 0,
                 Copy("6, 7, 8, 9가 이어져 있어요. 5나 10이 나오면 다섯 장이 이어져요.",
                      "You have 6, 7, 8, 9. Either a 5 or a 10 completes five in a row."), evidence: deal.evidence(4))
@@ -131,7 +131,7 @@ extension JourneyCaseContent {
         let flush = deal.turn.filter { $0.suit == turn.suit }.count >= 3
         let answer = (pairs ? 1 : 0) + (flush ? 2 : 0)
         return MasteryCourseContent.scenario(id, Copy("턴 카드로 바뀐 보드", "What the turn changes"),
-            Copy("오른쪽 끝 카드가 턴이에요. 이 카드가 보드를 페어로 만들었는지, 이 무늬가 보드에 세 장 이상이 됐는지 확인해요.",
+            Copy("오른쪽 끝 카드가 턴이에요. 이 카드로 페어가 생겼는지, 보드에 같은 무늬가 세 장 이상 모였는지 확인해 보세요.",
                  "The rightmost card is the turn. Check whether it pairs the flop and whether its suit now appears at least three times on board."),
             [Copy("둘 다 해당 없어요", "Neither condition holds"),
              Copy("보드 페어만 만들어요", "It only pairs the flop"),
@@ -178,15 +178,15 @@ extension JourneyCaseContent {
                 [Copy("콜 · (\(wins) + \(ties)) ÷ 44 > 8 ÷ 39", "Call · (\(wins) + \(ties)) ÷ 44 > 8 ÷ 39"),
                  Copy("폴드 · (\(wins) + \(ties) ÷ 2) ÷ 44 < 8 ÷ 39", "Fold · (\(wins) + \(ties) ÷ 2) ÷ 44 < 8 ÷ 39"),
                  Copy("폴드 · \(wins) ÷ 44 < 8 ÷ 39", "Fold · \(wins) ÷ 44 < 8 ÷ 39")], answer: 1,
-                Copy("무승부면 둘이 팟을 나눠요. 무승부 한 장을 승리 절반으로 세면 평균 몫은 본전 기준보다 작아서 폴드해요.",
+                Copy("무승부면 둘이 팟을 나눠요. 무승부 한 장을 승리 절반으로 세면 평균 몫이 본전 기준보다 작으니 폴드가 나아요.",
                      "Each tie pays half a pot. Counting each tie as half a win puts your share below break-even, so fold."),
                 evidence: deal.evidence(4, showOpponent: true))
         }
         let comparison = (2 * wins + ties) * deal.finalPot - 2 * deal.shove * rivers.count
         let best = comparison > 0 ? 0 : comparison < 0 ? 1 : 2
         return MasteryCourseContent.scenario(id, Copy("가능한 리버를 모두 고려한 결정", "Decide across every river"),
-            Copy("턴에 둘만 남았고 팟은 \(KO.copula(deal.turnPot)) \(deal.turnOpening.text(in: .korean)) 콜할 칩은 충분해요. 상대 패는 연습용 가정이에요. 콜하면 리버를 열고 추가 베팅 없이 쇼다운해요. 수수료가 없다면 어느 쪽의 EV가 더 높을까요?",
-                 "Two players are left and the pot is \(deal.turnPot). \(deal.turnOpening.text(in: .english)) You can call. Assume the hand shown. A call deals the river, with no more bets or fees. Which choice has the higher EV?"),
+            Copy("둘만 남았고 팟은 \(KO.copula(deal.turnPot)) \(deal.turnOpening.text(in: .korean)) 콜할 칩은 충분해요. 상대 패는 연습용 가정이에요. 콜하면 리버를 열고 추가 베팅과 수수료 없이 쇼다운해요. 어느 쪽의 EV가 더 높을까요?",
+                 "Two players, pot \(deal.turnPot). \(deal.turnOpening.text(in: .english)) You can call. Assume the hand shown. A call deals the river, with no more bets or fees. Which has the higher EV?"),
             [Copy("콜", "Call"), Copy("폴드", "Fold"), Copy("둘 다 같아요", "Same EV")], answer: best,
             Copy("이기는 리버는 팟 전부, 비기는 리버는 절반을 받아요. 가능한 리버의 평균 팟 몫과 콜의 본전 기준을 비교해요.",
                  "A win pays the whole pot and a tie pays half. Compare your average share across the rivers with the break-even price."),

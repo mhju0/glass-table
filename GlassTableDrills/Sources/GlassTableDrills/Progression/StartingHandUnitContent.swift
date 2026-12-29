@@ -116,8 +116,8 @@ enum StartingHandUnitContent {
         let category = hand.isPair ? 0 : hand.suited ? 1 : 2
         let choices = [Copy("페어", "Pair"), Copy("수티드", "Suited"), Copy("오프수트", "Offsuit")]
         let reasons = [
-            Copy("두 카드의 숫자나 글자가 같으면 페어예요. 무늬는 달라요.",
-                 "Matching ranks make a pair. The two suits are different."),
+            Copy("두 카드의 숫자나 글자가 같으면 페어예요. 이때 두 카드의 무늬는 달라요.",
+                 "Two cards of the same rank make a pair. Their suits are always different."),
             Copy("숫자나 글자가 다르고 무늬가 같으면 수티드예요.",
                  "Different ranks in one suit are suited."),
             Copy("숫자나 글자도 다르고 무늬도 다르면 오프수트예요.",
@@ -289,7 +289,7 @@ enum StartingHandUnitContent {
         let prompt = worked
             ? Copy("플랍 이후에는 내가 나중에 행동해요.\n\(explanation.text(in: .korean))",
                    "You act after the opener from the flop on.\n\(explanation.text(in: .english))")
-            : Copy("먼저 레이즈한 자리의 대응 차트를 읽어보세요. 어떻게 할까요?",
+            : Copy("먼저 레이즈한 자리에 맞는 대응 차트를 읽어 보세요. 어떻게 할까요?",
                    "Read the response chart for the opener's seat. What should you do?")
         return TableCourseActivity(
             id: id, title: Copy("앞에서 레이즈가 나왔어요", "Facing a raise"),

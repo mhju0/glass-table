@@ -99,7 +99,7 @@ enum CombinationUnitContent {
         }
         return TableCourseActivity(
             id: "J1-example", title: Copy("한 칸에 콤보가 몇 개?", "Combos in one cell"),
-            prompt: Copy("콤보 하나는 숫자나 글자와 무늬까지 정해진 카드 두 장이에요.",
+            prompt: Copy("숫자나 글자에 무늬까지 정해진 카드 두 장을 콤보 하나로 세어요.",
                          "One combo is an exact pair of cards, with both ranks and suits specified."),
             evidence: .init(rows: rows),
             explanation: Copy("페어는 네 무늬 중 두 개를 골라요. 순서가 바뀌어도 같은 콤보예요. 수티드는 무늬마다 하나씩, 오프수트는 첫 카드 무늬마다 세 개씩이에요.",
@@ -221,7 +221,7 @@ enum CombinationUnitContent {
                          "Use a full deck. Each percentage is how often that class's combos are played. Which weighted total is larger?"),
             evidence: worked ? result : .init(rows: rows),
             choices: worked ? [] : choices, correctChoice: worked ? nil : answer,
-            explanation: Copy("패 종류마다 가능한 콤보 수에 빈도를 곱한 뒤 더해요. 빈도가 0%보다 크면 그 종류의 카드 조합은 모두 가능해요.",
+            explanation: Copy("패 종류마다 가능한 콤보 수에 빈도를 곱한 뒤 모두 더해요. 빈도가 0%보다 크기만 하면 그 종류의 카드 조합은 전부 가능해요.",
                               "Multiply each class's combos by its frequency, then add them up. Above 0%, every combo of that class is still possible."),
             revealedEvidence: worked ? nil : result
         )
