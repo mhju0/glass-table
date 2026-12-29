@@ -235,7 +235,7 @@ enum UnitBContentV1 {
     private static let bestFive = [
         five("B10-example", "JcJd5h5s2c", "Js7d", .fullHouse, using: 1, example: true,
              Copy("내 카드 한 장을 써요", "One private card plays"),
-             Copy("내 J와 공용 카드의 J 두 장, 5 두 장을 합치면 풀하우스예요.",
+             Copy("내 J 한 장에 공용 카드의 J 두 장과 5 두 장을 합치면 풀하우스예요.",
                   "Your jack joins the two shared jacks and two fives for a full house.")),
         five("B10-01", "6h7h8h9hTh", "4c7d", .straightFlush, using: 0,
              pickFive, Copy("하트 6부터 10까지 모두 공용 카드예요. 그 다섯 장이 가장 강해요.",

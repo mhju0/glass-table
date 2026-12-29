@@ -125,7 +125,7 @@ enum PossibleHandsUnitContent {
         } else {
             answer = 1
             reason = Copy("내 카드와 공용 카드는 확인할 수 있어요. 상대 카드가 뒷면이라 이 조합은 가능한 후보 중 하나예요.",
-                          "You can see your cards and the shared cards. Theirs are face down, so this is one possibility.")
+                          "You can see your cards and the board. Theirs are face down, so this is one possibility.")
         }
 
         if worked {
@@ -216,7 +216,7 @@ enum PossibleHandsUnitContent {
 
         return activity(
             id, Copy("이미 만든 패와 드로우", "Made hands and draws"),
-            Copy("다음 공용 카드가 나오기 전, 지금 카드는 어떤 상태일까요?",
+            Copy("다음 공용 카드가 아직 나오지 않았어요. 지금 내 카드는 어떤 상태일까요?",
                  "What do you have right now, before the next shared card arrives?"),
             evidence: .init(cards: cards, board: board),
             choices: [

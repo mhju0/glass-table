@@ -284,7 +284,7 @@ enum BettingUnitContent {
         )
     }()
 
-    private static let matchWager = Copy("걸린 금액을 맞추고 핸드에 남으려면?", "How do you match the wager and stay in?")
+    private static let matchWager = Copy("걸린 금액을 똑같이 맞추고 핸드에 남으려면?", "How do you match the wager and stay in?")
     private static let leaveHand = Copy("이 핸드에서 빠지려면?", "How do you leave a hand?")
     private static let increaseWager = Copy("걸린 금액을 올리려면?", "How does a bet get bigger?")
 
@@ -354,7 +354,7 @@ enum BettingUnitContent {
         let options: [Int]
         switch previousWager {
         case .raise(let prior):
-            title = Copy("다시 레이즈하려면 최소 얼마일까요?", "What's the smallest re-raise total?")
+            title = Copy("다시 레이즈하려면 최소 몇 개를 걸어야 할까요?", "What's the smallest re-raise total?")
             explanation = Copy("직전 레이즈는 \(prior)개에서 \(wager)개로 \(increment)개를 올렸어요. \(wager)개에 \(increment)개를 더하면 최소 \(minimum)개예요.",
                                "The last raise added \(increment), from \(prior) to \(wager). Add at least \(increment) to \(wager) for a total of \(minimum).")
             options = [wager + 2, wager * 2, minimum]
@@ -364,7 +364,7 @@ enum BettingUnitContent {
                                "The first bet must be at least one big blind. This table's big blind is 2 chips.")
             options = [minimum, minimum - 1, minimum + 1]
         default:
-            title = Copy("최소 몇 개까지 레이즈해야 할까요?", "What's the smallest raise total?")
+            title = Copy("최소 레이즈는 총 몇 개일까요?", "What's the smallest raise?")
             explanation = Copy("첫 벳이 \(wager)개예요. 최소 \(wager)개를 더 올려서 총 \(minimum)개를 걸어야 해요.",
                                "The first bet was \(wager). Raise by at least \(wager) more, to a total of \(minimum).")
             options = [minimum - 1, minimum, minimum + 2]
@@ -398,7 +398,7 @@ enum BettingUnitContent {
         "The round starts just left of the button. With everyone still in, the button acts last.")
 
     private static func positionQuestion(_ spot: Spot, last: Bool) -> Activity {
-        let title = last ? Copy("모두 남아 있으면 누가 마지막일까요?", "Who acts last if everyone stays in?")
+        let title = last ? Copy("모두 남아 있으면 마지막 차례는 누구일까요?", "Who acts last if everyone stays in?")
             : Copy("누가 가장 먼저 판단해야 할까요?", "Who has to decide first?")
         let actor = last ? spot.table.dealer : spot.actor
         return spot.question(title, Copy("이번 라운드의 첫 차례부터 찾아봐요.", "Find the start of this round first."),
@@ -415,8 +415,8 @@ enum BettingUnitContent {
         let explanation = Copy(
             "\(observed + 1)번 자리가 먼저 체크했어요. 그다음인 \(spot.actor + 1)번 자리는 그 체크를 보고 판단해요.",
             "Seat \(observed + 1) checked first. Seat \(spot.actor + 1) has seen that check before deciding.")
-        return spot.question(Copy("\(spot.actor + 1)번 자리는 어떤 행동을 봤을까요?",
-                                  "Which action has Seat \(spot.actor + 1) already seen?"),
+        return spot.question(Copy("\(spot.actor + 1)번 자리는 무엇을 봤을까요?",
+                                  "What has Seat \(spot.actor + 1) seen?"),
                              Copy("플랍에서 아직 벳은 없어요.", "There hasn't been a bet on this flop."),
                              choices: choices, answer: 1, explanation, highlight: spot.actor)
     }
@@ -447,7 +447,7 @@ enum BettingUnitContent {
 
     private static func headsUpBlind(_ spot: Spot) -> Activity {
         let answer = Role.smallBlind.seat(in: spot.table)
-        return spot.question(Copy("두 명이면 누가 스몰 블라인드일까요?", "Who posts the small blind with two players?"),
+        return spot.question(Copy("두 명이 앉으면 스몰 블라인드는 누가 낼까요?", "Who posts the small blind with two players?"),
                              Copy("지금은 두 명만 앉아 있어요.", "There are only two players at this table."),
                              choices: spot.table.seats.indices.map(seatName), answer: answer, twoPlayerRule,
                              hiding: .smallBlind, revealedEvidence: spot.evidence(highlight: answer))
@@ -466,7 +466,7 @@ enum BettingUnitContent {
                            title: Copy("두 명이면 프리플랍에서 누가 먼저일까요?", "Who acts first preflop with two players?"),
                            explanation: twoPlayerRule),
             actingQuestion(Spot("C8-03", dealer: 1, count: 2, headsUpLimp + [.check]),
-                           title: Copy("두 명이면 플랍에서 누가 마지막일까요?", "Who acts last on the flop with two players?"),
+                           title: Copy("두 명이면 플랍에서 마지막 차례는 누구일까요?", "Who acts last on the flop with two players?"),
                            explanation: twoPlayerRule),
         ],
         [
@@ -475,7 +475,7 @@ enum BettingUnitContent {
                            title: Copy("프리플랍에서 첫 차례는 누구일까요?", "Who has the first preflop turn?"),
                            explanation: twoPlayerRule),
             actingQuestion(Spot("C8-review-03", count: 2, headsUpLimp + [.check, .check]),
-                           title: Copy("턴 카드가 나오면 누가 먼저 할까요?", "Who acts first when the turn card comes out?"),
+                           title: Copy("턴에서는 누가 먼저 할까요?", "Who acts first on the turn?"),
                            explanation: twoPlayerRule),
         ]
     )
@@ -523,7 +523,7 @@ enum BettingUnitContent {
                               "After the small blind calls, the big blind in Seat 4 still gets to act.")),
         nextTurn(Spot("C9-02", [.fold, .call, .call, .check, .check]), after: .check,
                  reason: Copy("4번 자리는 이미 폴드했어요. 다음 차례는 1번 자리예요.",
-                              "Seat 4 has folded. Skip to Seat 1, which still has a turn.")),
+                              "Seat 4 has already folded. The next turn is Seat 1's.")),
         nextTurn(Spot("C9-03", dealer: 3, limp + [.check, .check, .check]), after: .check,
                  reason: Copy("네 자리 모두 체크했어요. 이번 라운드를 마치고 턴 카드 한 장을 공개해요.",
                               "All four seats have checked. This round ends and one turn card is dealt.")),

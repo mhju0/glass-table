@@ -96,16 +96,16 @@ enum MasteryCourseContent {
 
     static func shortRaise(_ id: String, bet: Int, shove: Int, task: RaiseTask,
                                    example: Bool = false, revised: Bool = false) -> TableCourseActivity {
-        let title = Copy("올인 뒤에 어떤 행동을 할 수 있을까요?", "What actions are open after the all-in?")
+        let title = Copy("올인 뒤에 할 수 있는 행동은 무엇일까요?", "What actions are open after the all-in?")
         let rows = [
             Row(Copy("A의 플랍 벳", "A's opening flop bet"), same("\(bet)")),
             Row(Copy("B의 올인 총액", "B's all-in total"), same("\(shove)")),
         ]
         let common = revised
             ? Copy("노리밋 홀덤 토너먼트이고 빅 블라인드는 2예요. 플랍에서 A가 먼저 벳했고 B는 올인했어요.",
-                   "A no-limit Hold'em tournament with a big blind of 2. A bet first on the flop and B went all in.")
+                   "A no-limit Hold'em tournament, big blind 2. A bet first on the flop and B went all in.")
             : Copy("노리밋 홀덤 토너먼트 규칙을 적용해요. 이 스트리트에서 A가 먼저 벳했고, B는 가진 칩을 모두 냈어요.",
-                          "Use no-limit Hold'em tournament rules. A bet first on this street and B went all in.")
+                          "Use the rules of a no-limit Hold'em tournament. A bet first on this street and B put in every chip.")
         let call = Copy("콜 또는 폴드", "Call or fold")
         let raise = Copy("콜, 폴드 또는 레이즈", "Call, fold, or raise")
         switch task {
@@ -177,12 +177,12 @@ enum MasteryCourseContent {
                 evidence: .init(seats: seats), reveal: reveal, example: example)
         case .payout:
             return scenario(id, Copy("누가 어느 팟을 받을까요?", "Who wins each pot?"),
-                Copy("A와 B는 올인이고 베팅은 끝났어요. 쇼다운에서 A의 패가 가장 강하고, B가 C를 이겨요. 누가 각 팟을 가져가나요?",
-                     "A and B are all in and betting is over. A shows the strongest hand and B beats C. Who wins each pot?"),
+                Copy("A와 B는 올인이고 베팅은 끝났어요. A의 패가 가장 강하고, B가 C를 이겨요. 누가 각 팟을 가져가나요?",
+                     "A and B are all in and betting is over. A has the best hand and B beats C. Who wins each pot?"),
                 [Copy("A가 두 팟", "A wins both"), Copy("A가 메인 팟, C가 사이드 팟", "A wins main, C wins side"),
                  Copy("A가 메인 팟, B가 사이드 팟", "A wins main, B wins side")], answer: 2,
                 Copy("A는 메인 팟에만 칩을 냈고 세 사람 중 패가 가장 강해요. 사이드 팟은 B와 C 둘이서만 다투는데, 그중 B가 이겨요.",
-                     "A paid only into the main pot and has the best hand of the three. B and C play for the side pot, and B wins it."),
+                     "A paid only into the main pot and has the best hand. B and C play for the side pot, and B wins it."),
                 evidence: .init(seats: seats), reveal: reveal)
         case .folded:
             return scenario(id, Copy("폴드한 자리가 낸 칩", "Chips from a folded seat"),
@@ -223,9 +223,9 @@ enum MasteryCourseContent {
                      "Smaller stack \(effective) ÷ pot \(pot) gives an SPR of \(effective / pot). A higher SPR leaves more room to bet."),
                 evidence: .init(rows: rows), example: example)
         case .future:
-            return scenario(id, Copy("다음 스트리트에도 벳할 칩이 있을까요?", "Will chips remain for later streets?"),
-                Copy("플랍에 둘만 남았어요. 한 사람이 팟 크기만큼 벳하거나 칩이 모자라 올인하고 다른 사람이 가진 칩 범위에서 콜한다면, 턴에 추가로 서로 걸 수 있는 칩은 얼마인가요?",
-                     "Only two remain. One bets the current pot, or goes all in for less if short, and the other calls within their stack. How much can they still bet and match on the turn?"),
+            return scenario(id, Copy("다음 스트리트에도 벳할 칩이 남아 있을까요?", "Will chips remain for later streets?"),
+                Copy("플랍에 둘만 남았어요. 한 사람이 팟만큼 벳하거나 모자라면 올인하고, 다른 사람은 가진 칩 안에서 콜해요. 턴에 서로 더 걸 수 있는 칩은 얼마인가요?",
+                     "Two players remain. One bets the pot, or goes all in if short, and the other calls what they can. How much can they still bet on the turn?"),
                 [same("\(effective)"), same("\(max(0, effective - pot))"), same("\(max(hero, opponent))")], answer: 1,
                 Copy("두 사람은 각각 최대 \(KO.object(min(effective, pot))) 이 베팅으로 낼 수 있어요. 현재 유효 스택에서 그만큼 빼면 이후 서로 걸 수 있는 칩이 나와요.",
                      "Each can contribute up to \(min(effective, pot)) to this bet. Subtract that from the effective stack to find what they can match later."),

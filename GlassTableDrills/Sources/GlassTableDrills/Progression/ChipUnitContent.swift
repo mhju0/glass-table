@@ -214,7 +214,7 @@ public enum ChipUnitContent {
             t("스택 \(behind) · 팟 \(pot)", "Stack \(behind) · pot \(pot)")
         }
         return TableCourseActivity(id: id, title: t("스택과 팟", "Stack and pot"),
-            prompt: t("\(name)에게 남은 칩과 지금 팟에 있는 칩은 각각 몇 개인가요?",
+            prompt: t("\(name)에게 남은 칩은 몇 개이고, 지금까지 팟에 모인 칩은 몇 개인가요?",
                       "How many chips does \(name) have behind, and how many are in the pot?"),
             evidence: evidence(hand),
             choices: [amounts(stack, paid), amounts(stack, hand.pot), amounts(hand.startingStack, hand.pot)],
@@ -278,7 +278,7 @@ public enum ChipUnitContent {
                        prompt: t("\(actor)가 콜하려면 칩을 몇 개 더 내야 할까요?", "How many more chips must \(actor) add to call?"),
                        evidence: evidence(hand), answer: amount,
                        distractors: alreadyPaid == 0 ? [hand.pot, amount + 2] : [wager, 0],
-                       explanation: t("이번 라운드에 \(alreadyPaid)개를 냈어요. \(wager) − \(alreadyPaid) = \(amount)개를 더 내면 돼요.",
+                       explanation: t("이번 라운드에 이미 \(alreadyPaid)개를 냈어요. \(wager) − \(alreadyPaid) = \(amount)개를 더 내면 돼요.",
                                       "They have paid \(alreadyPaid) this round. Calling costs \(wager) − \(alreadyPaid) = \(amount) more."))
     }
 

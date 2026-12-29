@@ -10,8 +10,8 @@ enum WinningCardsUnitContent {
         case .g1:
             [
                 outCount("G1-example", Deal("7h8d", "AcAd", "5c6sKs2h"), options: [4, 8, 12], worked: true,
-                         reason: Copy("4나 9가 나오면 스트레이트로 이겨요. 이처럼 아직 보이지 않고, 리버에 나오면 내가 이기는 카드를 아웃이라고 해요.",
-                                      "Any four or nine gives you a winning straight. A card that is still unseen and would win you the hand on the river is called an out.")),
+                         reason: Copy("4나 9가 나오면 스트레이트로 이겨요. 이처럼 아직 보이지 않는 카드 가운데 리버에 나오면 내가 이기는 카드를 아웃이라고 해요.",
+                                      "Any four or nine wins with a straight. An unseen card that would win you the hand on the river is called an out.")),
                 winningChoice("G1-01", Deal("6c7s", "QdQh", "4d5hTs2c"), candidates: "Jc8h6h",
                               reason: Copy("8♥로 4부터 8까지 이어져요.", "The 8♥ makes a four-to-eight straight.")),
                 outCount("G1-02", Deal("AsJd", "QhQs", "2c4d7s9h"), options: [3, 6, 4],
@@ -37,8 +37,8 @@ enum WinningCardsUnitContent {
         case .g3:
             [
                 outCount("G3-example", Deal("5h6h", "AcAs", "3h4c9hKd"), options: [17, 15, 13], worked: true,
-                         reason: Copy("플러시를 만드는 하트는 9장, 스트레이트를 만드는 2와 7은 8장이에요. 2♥와 7♥가 양쪽에 있어 각각 한 번씩만 세면 15장이에요.",
-                                      "Nine hearts make a flush; eight twos or sevens make a straight. Count the shared 2♥ and 7♥ once, for 15.")),
+                         reason: Copy("플러시를 만드는 하트는 9장, 스트레이트를 만드는 2와 7은 8장이에요. 양쪽에 있는 2♥와 7♥를 한 번씩만 세면 15장이에요.",
+                                      "Nine hearts make a flush and eight twos or sevens a straight. Count the shared 2♥ and 7♥ only once, for 15.")),
                 outCount("G3-01", Deal("7s8s", "KcKd", "5s6cJs2d"), options: [17, 13, 15],
                          reason: Copy("4♠와 9♠는 각각 스트레이트와 플러시를 모두 만들어요. 두 카드 모두 한 번씩 세세요.",
                                       "The 4♠ and 9♠ each make both a straight and a flush. Count each card once.")),
@@ -64,7 +64,7 @@ enum WinningCardsUnitContent {
             [
                 winChance("G5-example", Deal("7h8d", "AcAd", "5c6sKs2h", dead: "3cJd"), worked: true,
                           reason: Copy("이미 빠진 3♣와 J♦는 아웃이 아니에요. 둘을 빼도 이기는 카드는 8장으로 같고, 분모만 44에서 42로 줄어들어요.",
-                                       "The removed 3♣ and J♦ were not outs. Eight winning cards remain, while the denominator drops from 44 to 42.")),
+                                       "The 3♣ and J♦ were not outs. Eight winning cards remain and only the denominator drops, 44 to 42.")),
                 winChance("G5-01", Deal("5h6h", "AsAd", "3h4c9hKd", dead: "7h"), answer: 1,
                           reason: Copy("7♥는 이미 덱에서 빠졌어요. 리버 후보와 아웃에서 각각 한 장을 빼요.",
                                        "The 7♥ is already gone. Take one off both your outs and the possible rivers.")),
@@ -91,8 +91,8 @@ enum WinningCardsUnitContent {
         case .g7:
             [
                 potShare("G7-example", Deal("AhAs", "KcKd", "6d7c8h9s", dead: "5cAd"), showCounts: false, worked: true,
-                         reason: Copy("5♣가 나왔다면 비기고, A♦가 나왔다면 이겼을 거예요. 둘 다 이미 덱에서 빠졌으니 분자와 분모에 넣지 않아요.",
-                                      "The 5♣ would have tied and the A♦ would have won. Both are out of the deck, so leave them out of both counts.")),
+                         reason: Copy("5♣라면 비기고, A♦라면 이겼을 거예요. 둘 다 덱에서 빠졌으니 분자에도 분모에도 넣지 않아요.",
+                                      "The 5♣ would tie and the A♦ would win. Both are gone, so leave them out of both counts.")),
                 winningChoice("G7-01", Deal("7c7s", "9h9s", "6d7d8hTc", dead: "9d"), candidates: "9c7hJc",
                               reason: Copy("7♥가 나오면 7 포카드로 이겨요. 9♣가 나오면 둘 다 같은 스트레이트가 되고, J♣가 나오면 상대가 더 높은 스트레이트가 돼요.",
                                            "The 7♥ wins with four sevens. The 9♣ makes a shared straight. The J♣ makes a higher straight for the opponent.")),
@@ -136,8 +136,8 @@ enum WinningCardsUnitContent {
             [
                 availableChoice("G3-review-01", Deal("7s8s", "Ks4s", "5s6cJs2d"), candidates: "4s6c9s"),
                 outCount("G3-review-02", Deal("6d7d", "AdAs", "4d5c9dKh"), options: [16, 14, 15],
-                         reason: Copy("A♦는 상대에게 있어요. 남은 다이아몬드 8장에 3·8 카드 8장을 더하고, 겹치는 3♦와 8♦를 한 번씩 빼요.",
-                                      "The opponent has the A♦. Add the 8 diamonds left to the 8 threes or eights, and count the 3♦ and 8♦ only once.")),
+                         reason: Copy("A♦는 상대에게 있어요. 남은 다이아몬드 8장에 3이나 8인 카드 8장을 더해요. 그런 다음 두 번 센 3♦와 8♦를 한 번씩 빼요.",
+                                      "The opponent has the A♦. Add the 8 diamonds left to the 8 threes and eights, then count the 3♦ and 8♦ only once.")),
                 outCount("G3-review-03", Deal("3h4h", "AcAd", "2h5c9hQs"), options: [13, 15, 17],
                          reason: Copy("하트 9장에 남은 A 두 장과 6 네 장을 더해 보세요. A♥와 6♥는 하트에 이미 들어 있어요.",
                                       "Add the two aces and four sixes to nine hearts. A♥ and 6♥ are already counted.")),

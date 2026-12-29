@@ -149,7 +149,7 @@ public func gradeEVCall(estimate: Estimate, spot: EVCallSpot,
         whyText: callValueSentence(correct, language: language) + language.text(
             "\n\(win)%의 확률로 \(spot.pot + spot.bet)bb를 따요."
             + "\n\(lose)%의 확률로 \(spot.bet)bb를 잃어요."
-            + "\n이번 판의 결과는 상관없어요.",
+            + "\n이번 한 판의 결과는 상관없어요.",
             "\nYou win \(spot.pot + spot.bet)bb \(win)% of the time."
             + "\nYou lose \(spot.bet)bb \(lose)% of the time."
             + "\nThis hand's result doesn't change that."))

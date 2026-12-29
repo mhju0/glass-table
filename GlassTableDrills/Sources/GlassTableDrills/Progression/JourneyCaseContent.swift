@@ -38,9 +38,9 @@ enum JourneyCaseContent {
 
         var streets: Copy {
             let action = flopBet == 0
-                ? Copy("플랍은 둘 다 체크했어요.", "Both check the flop.")
-                : Copy("플랍에서 빅 블라인드가 체크하고 버튼이 \(KO.object(flopBet)) 벳해 콜을 받았어요.",
-                       "On the flop the big blind checks, the button bets \(flopBet) and gets called.")
+                ? Copy("플랍에서 둘 다 체크했어요.", "On the flop both players check.")
+                : Copy("플랍에서 버튼이 \(KO.object(flopBet)) 벳하고 빅 블라인드가 콜했어요.",
+                       "On the flop the big blind checks and calls a button bet of \(flopBet).")
             return Copy("블라인드는 1/2예요. 첫 자리는 폴드, 버튼은 \(KO.instrumental(open)) 오픈, 스몰 블라인드는 폴드, 빅 블라인드는 콜했어요. \(action.text(in: .korean))",
                         "Blinds are 1/2. First seat folds, button opens to \(open), small blind folds, big blind calls. \(action.text(in: .english))")
         }

@@ -66,7 +66,7 @@ extension MasteryCourseContent {
                       "You raised on the button and the big blind called. They check-called the flop and now check. Here they call the flop with a pair or a flush draw. What did the third heart change?"),
                  [Copy("플러시 드로우 일부가 완성됐어요", "Some flush draws are now made")], answer: 0,
                  Copy("하트 두 장으로 플랍에서 콜했다면 턴에 플러시가 됐어요. 페어도 여전히 가능하니 상대 패를 하나로 단정할 수 없어요.",
-                      "If they called with two hearts, they now have a flush. Pairs are still possible, so the turn doesn't pin down one hand."),
+                      "If they called with two hearts, they now have a flush. Pairs are still possible, so you can't name one hand."),
                  evidence: .init(cards: cards("AdQc"), board: cards("Ah9h4s6h")), example: true),
         riverPlan("M3-01", "QdJs", "Qh8c4d2s6c", weaker: 5, stronger: 2),
         riverPlan("M3-02", "Td9d", "Ts8d4c3hKh", weaker: 2, stronger: 4),
@@ -80,8 +80,8 @@ extension MasteryCourseContent {
                       "The check only tells you they did not open the betting on this street. Under their rule, the hand can be weak or strong."),
                  evidence: .init(cards: cards("KsJc"), board: cards("Kd7h3s"))),
         scenario("M3-04", Copy("턴에서 확인할 새 사실", "New evidence on the turn"),
-                 Copy("상대는 플랍에 체크·콜했어요. 이제 턴에 먼저 벳해요. 상대가 플랍에서 콜할 때 쓴 연습 모델에는 플러시 드로우와 페어가 모두 있었어요. 어떤 설명이 보이는 카드와 맞나요?",
-                      "Your opponent check-called the flop and leads on the turn. The flop-calling model included flush draws and pairs. Which explanation fits the visible cards?"),
+                 Copy("상대는 플랍에 체크·콜했어요. 이제 턴에 먼저 벳해요. 이 연습 규칙에서 상대는 플랍에 플러시 드로우와 페어로 모두 콜해요. 어떤 설명이 보이는 카드와 맞나요?",
+                      "Your opponent check-called the flop and leads on the turn. Here they call flops with flush draws and pairs. Which explanation fits the cards?"),
                  [Copy("상대는 분명히 플러시예요", "They must have a flush"),
                   Copy("하트 두 장이면 플러시가 완성돼요", "An opponent with two hearts has a flush"),
                   Copy("턴에는 플러시가 불가능해요", "A flush is impossible on this turn")], answer: 1,
@@ -214,7 +214,7 @@ extension MasteryCourseContent {
                  Copy("“콜”이라고 말하고 레이즈 칩을 밀어요", "Say “call,” then push out a raise"),
                  Copy("“\(total)으로 레이즈”라고 먼저 말해요", "First say “raise to \(total)”")], answer: 2,
                  Copy("내 차례에 레이즈할 총액을 먼저 말하면 의도가 분명해요. 차례에 ‘콜’이라고 말하면 콜로 인정될 수 있어요.",
-                      "State the raise-to total on your turn to make the action clear. Saying “call” on your turn can bind you to calling."))
+                      "State the raise-to total on your turn to be clear. Saying “call” on your turn can bind you to calling."))
         case .discuss:
             let prompt = alternate ? Copy("나는 폴드했고 두 사람은 아직 턴을 플레이 중이에요. 내가 접은 카드가 상대의 아웃이에요. 말해도 될까요?",
                                           "You folded, but two others are on the turn. You folded one of their outs. Can you say so?")

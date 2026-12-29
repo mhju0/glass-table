@@ -196,7 +196,7 @@ enum BoardPatternsUnitContent {
             distributions: [a.distribution(rangeA), b.distribution(rangeB)],
             answer: worked ? nil : ([rangeA, rangeB, equal], higher(a[bucket] * b.total, b[bucket] * a.total)),
             explanation: Copy("각 레인지에서 해당 패의 가중치 합을 그 레인지 전체의 가중치 합으로 나누어요. 페어가 있는 드로우는 페어 이상에 들어가요.",
-                              "In each range, divide the weight of the matching hands by the total weight. A pair with a draw counts as a pair or better.")
+                              "In each range, divide the weight of matching hands by the total. A pair with a draw counts as a pair or better.")
         )
     }
 

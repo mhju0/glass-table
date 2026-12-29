@@ -66,8 +66,8 @@ extension MasteryCourseContent {
         let reason: Copy
         if task == .outs {
             let winningRivers = zip(rivers, outcomes).compactMap { river, result in result == 0 ? river : nil }
-            reason = Copy("이기는 리버는 \(cardNames(winningRivers))예요. 스트레이트와 플러시를 둘 다 만드는 카드도 덱에는 한 장뿐이에요.",
-                          "The winning rivers are \(cardNames(winningRivers)). A card that completes both a straight and a flush is still only one card.")
+            reason = Copy("이기는 리버는 \(cardNames(winningRivers))예요. 스트레이트와 플러시를 모두 만드는 카드도 한 장으로 세요.",
+                          "The winning rivers are \(cardNames(winningRivers)). A card that makes a straight and a flush counts once.")
         } else {
             reason = Copy("리버마다 두 사람의 베스트 5를 비교해요. 이기면 팟 전부, 비기면 절반이에요. 콜이 이득인지는 이 평균 몫과 콜 가격 ÷ 콜 뒤 팟을 비교해 봐요.",
                           "Compare the best five on each river. A win takes the pot, a tie half. Then check your average share against call ÷ final pot.")
@@ -97,7 +97,7 @@ extension MasteryCourseContent {
         precondition(Set(hero + villain + board).count == 9)
         let first = bestFiveCards(hero + board), second = bestFiveCards(villain + board)
         let result = compareHands(hero: first, villain: second)
-        return scenario(id, Copy("쇼다운에서 팟은 누구에게 갈까요?", "Who takes the pot at showdown?"),
+        return scenario(id, Copy("누가 팟을 받을까요?", "Who gets the pot?"),
             Copy("두 사람이 같은 팟을 두고 겨뤄요. 각자 가장 강한 다섯 장을 머릿속으로 고른 뒤 결과를 골라 보세요.",
                  "Both players can win this pot. Name each player's best five before choosing the result."),
             [Copy("내가 받아요", "You win"), Copy("상대가 받아요", "Opponent wins"),
@@ -158,7 +158,7 @@ extension MasteryCourseContent {
                  [], answer: 0, Copy("지금은 자리, 남은 상대, 할 수 있는 행동을 봐요. 새 카드와 베팅이 나오면 패의 가능성과 콜의 가격을 다시 계산해요. 리버 결과는 그 뒤에 따로 판단해요.",
                                     "First look at your seat, who is left and what is allowed. With each new card or bet, redo the hands and the price. Judge the river result last."),
                  evidence: .init(cards: cards("JsTs")), example: true),
-        scenario("N3-01", Copy("프리플랍, 주어진 규칙으로 결정하기", "Preflop, decide by the stated rule"),
+        scenario("N3-01", Copy("프리플랍, 규칙대로 결정하기", "Preflop, decide by the rule"),
                  Copy("1/2 블라인드예요. 첫 자리가 폴드했고 내 뒤에 두 블라인드가 남았어요. 모두 칩이 6개 이상이에요. 이 연습에서는 앞이 모두 폴드하면 버튼에서 JTs를 6으로 오픈해요. 어떤 행동이 맞나요?",
                       "Blinds are 1/2. The first seat folded, two blinds are behind you and stacks are at least 6. Here the button opens JTs to 6 if everyone before folds. What action fits?"),
                  [Copy("2를 콜해요", "Call 2"), Copy("6으로 레이즈해요", "Raise to 6"), Copy("체크해요", "Check")],
@@ -167,7 +167,7 @@ extension MasteryCourseContent {
                  evidence: .init(cards: cards("JsTs"))),
         scenario("N3-02", Copy("플랍 차례와 현재 패", "Flop order and your hand"),
                  Copy("내가 버튼에서 6으로 오픈했어요. 스몰 블라인드는 1을 낸 뒤 폴드했고, 빅 블라인드는 4를 더 내 콜했어요. 팟은 13이에요. 빅 블라인드가 체크했어요. 지금 무엇이 맞나요?",
-                      "You opened to 6 on the button. The small blind folded after posting 1 and the big blind added 4 to call. The pot is 13. The big blind checks. What is true now?"),
+                      "You opened to 6 on the button. The small blind posted 1, then folded. The big blind added 4 to call. The pot is 13. The big blind checks. What is true?"),
                  [Copy("마지막 차례이고 아직 플러시는 없어요", "You act last and have no made flush"),
                   Copy("빅 블라인드가 나중에 체크해요", "The big blind checks after you"),
                   Copy("마지막 차례이고 이미 플러시예요", "You act last and already have a flush")],
@@ -175,8 +175,7 @@ extension MasteryCourseContent {
                                  "The button acts after the big blind. You hold two spades and the board has two. A flush needs one more spade."),
                  evidence: .init(cards: cards("JsTs"), board: cards("9s4s6d"))),
         turn("N3-03", "JsTs", "QhQc", "9s4s6d8h", pot: 13, call: 5, .decision,
-             history: Copy("플랍에 두 사람이 체크했어요. 빅 블라인드가 턴에서 베팅을 시작해요.",
-                           "Both players checked the flop. The big blind opens the betting on the turn.")),
+             history: Copy("플랍에서는 두 사람 모두 체크했어요.", "Both players checked the flop.")),
         showdown("N3-04", "JsTs", "QhQc", "9s4s6d8h7d"),
         resultBias("N3-05", "JsTs", "QhQc", "9s4s6d8h7d", pot: 13, call: 5),
     ]
@@ -222,7 +221,7 @@ extension MasteryCourseContent {
                   "You act first on the flop. Price the call against the pot before the shove.")],
             answer: callWins ? 1 : 0,
             Copy("버튼은 빅 블라인드 뒤에 행동해요. 두 사람이 낸 \(open)씩에 스몰 블라인드의 1이 남아 있어요. 양쪽의 올인 금액까지 모두 더한 최종 팟을 콜 가격과 비교해 보세요.",
-                 "The button acts after the big blind. Both put in \(open), and the small blind's 1 stays. Compare your call with the final pot, shove and call included."),
+                 "The button acts after the big blind. Both put in \(open), and the small blind's 1 stays in. Compare your call with the final pot, shove and call included."),
             evidence: .init(cards: hero, board: board, opponent: villain), reveal: [
                 Row(Copy("턴 시작 팟", "Pot at turn start"), same("\(open) + \(open) + 1 = \(pot)")),
                 Row(Copy("콜 뒤 팟", "Pot after calling"), same("\(pot) + \(call) + \(call) = \(finalPot)")),

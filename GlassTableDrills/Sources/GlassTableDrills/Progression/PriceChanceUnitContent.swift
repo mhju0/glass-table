@@ -237,16 +237,13 @@ enum PriceChanceUnitContent {
         let edge = price.edge(with: equity)
         let answer = edge > 0 ? 0 : edge < 0 ? 1 : 2
         let outcome = [
-            Copy("필요한 몫보다 커서 콜하면 평균적으로 칩이 늘어요.",
-                 "so a call gains chips on average."),
-            Copy("필요한 몫보다 작아서 콜하면 평균적으로 칩이 줄어요.",
-                 "so a call loses chips on average."),
-            Copy("필요한 몫과 같아요. 콜과 폴드의 평균 결과가 같아요.",
-                 "so call and fold come out the same."),
+            Copy("더 크니까 콜하면 평균적으로 칩이 늘어요.", "so a call gains on average."),
+            Copy("더 작으니까 콜하면 평균적으로 칩이 줄어요.", "so a call loses on average."),
+            Copy("딱 같으니까 콜과 폴드의 평균 결과가 같아요.", "so call and fold are equal."),
         ][answer]
         let prompt = Copy(
-            "\(finalModel.text(in: .korean)) 팟에서 가져올 평균 몫을 보고 골라요. 콜과 폴드의 평균 결과가 같으면 ‘본전’을 고르세요.",
-            "\(finalModel.text(in: .english)) Go by your average share of the pot. If a call and a fold come out the same, choose Break even."
+            "\(finalModel.text(in: .korean)) 팟에서 가져올 평균 몫을 보고 골라요. 콜과 폴드의 결과가 같으면 ‘본전’을 고르세요.",
+            "\(finalModel.text(in: .english)) Go by your average share. If call and fold are equal, choose Break even."
         )
         let rows = mixed ? [price.potRow] + price.payments : [price.potRow, price.callRow]
         let calculation = mixed

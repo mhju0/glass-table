@@ -136,7 +136,7 @@ enum UnitAContentV1 {
         }
         return [
             example("A4-preflop", Copy("공용 카드를 놓기 전", "Before the shared cards"),
-                    Copy("먼저 내 카드 두 장을 받아요. 이 단계를 프리플랍이라고 해요.",
+                    Copy("맨 먼저 내 카드 두 장을 받아요. 이 단계를 프리플랍이라고 불러요.",
                          "First you receive two private cards. This stage is called preflop."), shown(0)),
             example("A4-flop", Copy("처음 세 장 · 플랍", "The flop"),
                     Copy("공용 카드 세 장을 한꺼번에 펼쳐요.", "The first three shared cards are dealt together."), shown(3)),
@@ -183,7 +183,7 @@ enum UnitAContentV1 {
         return [
             example("A5-example", Copy("핸드가 끝나는 두 가지 방법", "Two ways a hand ends"),
                     Copy("모두 폴드하고 한 명만 남으면 그 사람이 이겨요. 끝까지 여럿이 남으면 카드를 펼쳐 비교해요. 이걸 쇼다운이라고 해요.",
-                         "If everyone else folds, the last player wins. If several stay to the end, they show and compare cards. That is the showdown."),
+                         "If everyone else folds, the last player wins. If several stay to the end, they compare cards. That is the showdown."),
                     []),
             UnitAActivity(id: "A5-branch", kind: .branch, cards: [own, flop],
                           heading: Copy("이 핸드는 어떻게 끝날까요?", "How does this hand end?"),
@@ -194,7 +194,7 @@ enum UnitAContentV1 {
                               Copy("상대가 폴드했어요. 나만 남아서 이겼어요. 카드를 공개할 필요는 없어요.",
                                    "The opponent folds, so you win. You don't have to show your cards."),
                               Copy("둘 다 남아요.\n카드를 공개해요.\nA 페어가 이겨요.",
-                                   "Both players stay through the river and show their cards. Your pair of aces wins this example.")
+                                   "Both stay in.\nThe cards are shown.\nYour pair of aces wins.")
                           ],
                           revealGroups: [[own, flop], winningCards + [opponent]]),
             picking(.privateCards, "A5-01",

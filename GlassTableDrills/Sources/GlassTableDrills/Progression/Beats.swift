@@ -183,7 +183,7 @@ public enum BeatScript {
                           detail: t("남은 \(unseen)장 중 \(s.outCount)장이에요. 한 장을 약 2%로 어림하면 "
                                     + "\(s.outCount) × 2 = 약 \(percent)%예요. 이 어림법을 룰 오브 2라고 해요.",
                                     "\(s.outCount) of the \(unseen) unseen cards. Count each as about 2%: "
-                                    + "\(s.outCount) × 2 = about \(percent)%. This shortcut is the rule of 2."),
+                                    + "\(s.outCount) × 2 = about \(percent)%. That's the rule of 2."),
                           focus: .grid(allOuts)))
         return beats
     }
@@ -363,7 +363,7 @@ public enum BeatScript {
                  detail: t("팟 \(s.pot) ÷ (팟 \(s.pot) + 벳 \(s.bet)).", "Pot \(s.pot) ÷ (pot \(s.pot) + bet \(s.bet)).")),
             Beat(t("패를 충분히 남겨요", "Keep enough hands"),
                  detail: t("너무 자주 폴드하면 상대는 아무 패로 벳해도 이익이에요. 한 패가 아니라 레인지 전체의 기준이에요.",
-                           "Fold too often and they profit with any hand. This is a standard for your whole range, not for one hand.")),
+                           "Fold too often and they profit with any hand. This standard is for your whole range, not one hand.")),
         ]
     }
 
@@ -408,7 +408,7 @@ public enum BeatScript {
                  detail: s.evBB > 0 ? t("장기적으로 이득인 콜이에요.", "The call earns chips on average.")
                     : s.evBB < 0 ? t("장기적으로 손해인 콜이에요.", "The call loses chips on average.")
                     : t("평균적으로 본전인 콜이에요.", "The call breaks even on average.")),
-            Beat(t("이번 판의 결과는 상관없어요", "This hand's result doesn't matter"),
+            Beat(t("이번 한 판의 결과는 상관없어요", "This hand's result doesn't matter"),
                  detail: t("한 판의 승패는 이 계산을 바꾸지 않아요.", "One win or loss doesn't change this math.")),
         ]
     }
@@ -560,7 +560,7 @@ public enum BeatScript {
             // The five numbers are already printed under the bar; repeating them here
             // would put the same list in both zones. The detail carries the reading.
             Beat(t("남은 콤보가 만든 것", "What those combos made"), value: t("페어 이상 \(paired)%", "Pair or better \(paired)%"),
-                 detail: t("막대 왼쪽이 약한 쪽이에요. \(missed)%는 페어도 드로우도 없어요.",
+                 detail: t("막대의 왼쪽 끝이 약한 쪽이에요. \(missed)%는 페어도 드로우도 없어요.",
                            "The left end is weak. \(missed)% have neither a pair nor a draw."),
                  focus: bar),
             Beat(t("그래서 답은", "So the answer is"), value: "\(paired)%",
@@ -595,8 +595,8 @@ public enum BeatScript {
                  focus: .rangeGrid(s.openerRange, highlight: nil)),
             Beat(t("콜러의 레인지", "Caller's range"),
                  value: t("전체의 \(pctText(s.callerRange.percent))%", "\(pctText(s.callerRange.percent))% of hands"),
-                 detail: t("\(style) 상대가 레이즈하지 않고 콜만 하는 패들이에요.",
-                           "The hands this \(s.caller == .station ? "caller" : style.lowercased() + " player") calls with instead of raising."),
+                 detail: t("\(style) 상대가 이 오픈에 레이즈하지 않고 콜만 하는 패들이에요.",
+                           "The hands this \(s.caller == .station ? "caller" : style.lowercased() + " player") just calls with, instead of re-raising."),
                  focus: .rangeGrid(s.callerRange, highlight: nil)),
             // The bucket that actually separates them, not a fixed one: on many
             // boards two-pair-plus is 2% against 0% and says nothing.
@@ -653,9 +653,9 @@ public enum BeatScript {
             Beat(t("행동한 뒤 페어 이상", "Pair or better after it"), value: "\(after)%",
                  detail: before == after
                     ? t("행동하기 전에도 \(before)%였어요. 이번 행동은 거의 바꾸지 않았어요.",
-                        "It was \(before)% before, too. This action changed little.")
+                        "It was \(before)% before, too. This action hardly changed anything.")
                     : t("행동하기 전에는 \(before)%였어요. 행동 하나로 남은 패가 달라져요.",
-                        "It was \(before)% before. One action changes what is left."),
+                        "It was \(before)% before. One action changes the hands that are left."),
                  focus: bars),
         ]
     }
