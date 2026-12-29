@@ -14,7 +14,7 @@ for iOS 27.
 | --- | --- | --- | --- |
 | `ci.yml` | pushes to `main`, pull requests, by hand | three parallel jobs: `unit` (tool tests, Drills tests, app build + unit tests, Release launch smoke test), `focused-ui` (focused teaching, recovery, table and control flows, shared by two `focused-ui-half` runners), `release` (device Release build checked by `tools/verify_release.py`) | 22 to 27 min with four free runners |
 | `engine-gate.yml` | Engine changes, Sundays, by hand | `swift test -c release` for GlassTableEngine | about 5 min |
-| `ui-tests.yml` | nightly on `main` (due 03:23 KST, often hours late) when `main` has a commit without a finished run, pull requests that edit it, by hand; a newer push cancels an older branch run | the full UI flow suite, split across five balanced shards; a failed test is retried once only if `.github/flaky-tests.txt` lists it with an open `flaky-test` issue (D63) | 84 to 89 min for each shard since they were balanced again on 2026-12-28; before that the suite took about 95 min alone and 111 to 135 beside CI |
+| `ui-tests.yml` | nightly on `main` (due 03:23 KST, often hours late) when `main` has a commit without a finished run, pull requests that edit it, by hand; a newer push cancels an older branch run | the full UI flow suite, split across five balanced shards; a failed test is retried once only if `.github/flaky-tests.txt` lists it with an open `flaky-test` issue (D63) | 84 to 89 min for each shard since they were balanced again on 2026-12-28, 86 to 100 in the run before. The suite ends with its last shard, which may have to wait for a runner: about 95 min alone, 111 to 153 beside CI |
 | `release.yml` | a pushed `v*` tag | requires a CI run that tested the tagged commit, a passing UI suite on it and a green engine gate, then archives, signs and uploads to TestFlight | 8 to 10 min |
 
 Dependabot proposes action updates once a month. Actions are pinned by commit, with the
@@ -34,8 +34,9 @@ builds, starts the simulator, waits until it has opened an app, and then tests. 
 simulator is started again, once. It does not start beside the build, because that was slower
 (D87). The Release smoke test follows the unit tests in their job, so its simulator is already
 running. A failed job uploads its logs and then its result bundle, as two artifacts with `-logs`
-and `-result` in their names. Every gate step stops about 15 minutes before its job would,
-because a job killed at its own limit uploads nothing.
+and `-result` in their names; `release` runs no tests and uploads only its logs. Every gate
+step stops about 15 minutes before its job would, because a job killed at its own limit
+uploads nothing.
 
 ## The full UI suite
 

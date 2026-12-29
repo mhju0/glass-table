@@ -23,8 +23,8 @@ every workflow, its recent failures and its timing, and changed what no longer f
   does not prove that the runners can compile a new view.
 - **The release job had too little room.** On a slow runner its smoke test took 25 minutes
   instead of 12 to 20, and the 30-minute limit cut the device build off in run 52318961596.
-  Nothing was wrong with the code. The gate step may now take 50 minutes, which leaves room for
-  a simulator that has to be started twice.
+  Nothing was wrong with the code. The gate step got 50 minutes. Since the smoke test left this
+  job (below), 20 are enough.
 - **Three release jobs hung and left no log**, two on 2026-12-17 and one in try-out run
   52390274996. A job killed at its own limit uploads nothing. The third one's gate step had a
   limit five minutes below the job's, and that was too tight: the step ended two and a half
@@ -52,7 +52,7 @@ every workflow, its recent failures and its timing, and changed what no longer f
   Whether that helps shows only after a week of runs.
 - **Signing secrets were visible to every step of the release job**, including tools it
   installs. Each step now gets only the ones it uses. Actions are pinned by commit.
-- **A simulator that has just started can fail a run by itself.** It did so four times on
+- **A simulator that has just started can fail a run by itself.** It did so in three runs on
   this day, each time without a fault in the app. In run 52358692834 it never answered, and
   the release check used 37 minutes without running a test. In runs 52368449071 and
   52374299954 the first app launch was given up or lost. The job of 52374299954 passed when it
@@ -73,8 +73,9 @@ every workflow, its recent failures and its timing, and changed what no longer f
   trouble.
 - **Starting the simulator beside the build made the gate slower.** It looked like an easy
   saving. In try-out run 52390274996 everything except the tests took 431 and 454 seconds in
-  the two focused halves, against 345 and 412 before, and 13 of the 65 tool tests missed their
-  own eight-second limit. The gate builds first and starts the simulator after that.
+  the two focused halves, against 345 and 412 before, and 13 of the 65 tool tests failed, ten
+  of them on their own eight-second limit. The gate builds first and starts the simulator
+  after that.
 - **The tests of the UI observer had limits that only a quiet machine meets.** Each event got
   four seconds and each run eight. One test failed on a busy Mac, and with six copies side by
   side at background priority 7 to 9 of the 27 failed in every copy. An event now gets a
@@ -91,7 +92,7 @@ every workflow, its recent failures and its timing, and changed what no longer f
   screenshots are asked for.
 - **CI and a full UI run need nine macOS runners, and five are available.** A suite run that
   starts first holds all five, and CI waits behind it. Push, wait until the four CI jobs run,
-  then start the suite; it is 15 to 40 minutes slower beside CI than alone.
+  then start the suite; it was 15 to 60 minutes slower beside CI than alone.
 
 Timings measured on this release:
 
@@ -99,8 +100,9 @@ Timings measured on this release:
 | --- | --- | --- |
 | All full-suite tests | 421 min | 394 min without the four dark twins |
 | Longest of the five shards, tests only | 93 min | 79 min by the new table |
-| Full suite, alone / beside CI | 95 / 111 to 135 min | 84 to 89 min for each shard (run 52408638214) |
-| CI with four free runners | 22 to 27 min | see PR #139 |
+| The five shard jobs | 86 to 100 min (run 52374465904) | 84 to 89 min (run 52408638214) |
+| Full suite, first shard's start to the last one's end | 95 min alone, 111 to 135 beside CI | 153 min beside CI: one shard waited 73 for a runner that a hung `release` job held |
+| CI with four free runners | 22 to 27 min | about the same: its longest job, a focused half, took 21 and 22 min (run 52408638210) |
 
 Considered and left alone: accepting a UI run on an identical tree (a different commit is
 not the tested one), adding one-off failures to the retry list (none has an issue or a

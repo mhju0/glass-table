@@ -1691,10 +1691,11 @@ suite now run only when screenshots are kept (`BilingualConsistencyB20Tests`).
 - The Release smoke test moved from the `release` job to the end of `unit`, onto the simulator
   that the unit tests have just used. `release` keeps the device build and the bundle check on
   the `xcode-27` runner and starts no simulator. On that runner 29 of 39 release jobs had
-  passed since 2026-12-01, against 61 of 64 on `macos-26` before that, and none of the ten
-  failures was a fault in the app. The start described in the next points then made it worse
-  there: 0 of 4 passed, while all six jobs on `macos-26` did. The price is that CI no longer
-  opens the app on iOS 27. A run on an iOS 27 simulator before a tag (`docs/ci-cd.md`) and the
+  passed since 2026-12-01, against 61 of 64 on `macos-26` up to 2026-12-04. None of the ten
+  failures was traced to the app; two left no log, and their commit passed on the third
+  attempt. The start described in the next points then made it worse there: 0 of 4 passed,
+  while all six `macos-26` jobs of the last two runs did. The price is that CI no longer opens
+  the app on iOS 27. A run on an iOS 27 simulator before a tag (`docs/ci-cd.md`) and the
   TestFlight build on a phone cover that.
 - The gate no longer runs the launch measurement. It has no limit, so a slow launch never
   failed it. In run 52408638210 the smoke test had passed, and the simulator then hung while
@@ -1708,7 +1709,7 @@ suite now run only when screenshots are kept (`BilingualConsistencyB20Tests`).
   failed test (D63); at that point none has started.
 - The simulator starts after the build, not beside it. Side by side was tried on the same day
   (run 52390274996) and dropped: the build took five and a half minutes instead of about
-  three, and 13 of the 65 tool tests ran out of time.
+  three, and 13 of the 65 tool tests failed, ten of them on their time limit.
 - `focused-ui` gains one *Run it again* flow, the main path of 1.2.
 - The nightly suite and the weekly engine gate no longer start on the full hour, when GitHub
   runs schedules latest. The suite had been 5.5 hours late in the median.
