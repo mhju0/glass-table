@@ -165,8 +165,8 @@ print(next((d["udid"] for d in devices if d["name"] == os.environ["TEST_DEVICE"]
 }
 
 # Opens the Release build without demo hooks. In CI it follows the unit tests on their
-# simulator. It used to run on the runner with the shipping Xcode, where the simulator failed
-# one job in four, and then all four jobs that started it ahead of the tests (D87).
+# simulator. It used to run on the runner with the shipping Xcode. One release job in four
+# failed there, and then all four that started the simulator ahead of the tests (D87).
 part_release_smoke() {
   test_simulator=$(first_iphone)
   # The launch measurement in the same class stays out: it has no limit to compare with, and a
@@ -187,7 +187,7 @@ part_release() {
 
 logs=.
 if ! in_ci && [ "$fast" -eq 0 ]; then
-  need_local_simulator
+  [ "$part" = release ] || need_local_simulator
   mkdir -p .build/gates
   logs=$(mktemp -d .build/gates/run.XXXXXX)
   echo "Gate logs: $logs"

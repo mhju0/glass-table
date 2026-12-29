@@ -76,6 +76,18 @@ class ReleaseChecksTests(unittest.TestCase):
         parts = re.search(r'case "\$part" in ""\|(\S+)\) ;;', (ROOT / 'scripts/check.sh').read_text())
         self.assertEqual({re.search(r'--part (\S+)', step)[1] for step in gates}, set(parts[1].split('|')))
 
+    def test_every_ui_test_the_gate_names_exists(self):
+        # A renamed test must not leave the gate unnoticed.
+        named = re.findall(r'^ +(?:-only-testing:GlassTableUITests/)?(\w+Tests)(?:/(\w+))?(?: |$)',
+                           (ROOT / 'scripts/check.sh').read_text(), re.MULTILINE)
+        self.assertIn('ReleaseSmokeTests', dict(named))
+        self.assertGreater(len(named), 15)
+        sources = [path.read_text() for path in (ROOT / 'GlassTable/UITests').rglob('*.swift')]
+        for suite, test in named:
+            with self.subTest(suite=suite, test=test):
+                self.assertTrue(any(f'class {suite}:' in text and (not test or f'func {test}()' in text)
+                                    for text in sources))
+
 
 if __name__ == '__main__':
     unittest.main()
