@@ -51,6 +51,11 @@ final class SkillPracticeLineParityTests: XCTestCase {
             }
             assertFits(language.text("다시 올리기", "Raise again"), .regular, 14, in: third)
             for seed in 1...200 as ClosedRange<UInt64> {
+                let combos = RangeNotationSpotGenerator.spot(baseSeed: seed, index: 0).comboCount
+                for choice in BeginnerQuestionChoices.integers(answer: combos, bounds: 0...1326, seed: seed) {
+                    // Four points of air on each side.
+                    assertFits(DrillTerms.count(choice, language.text("콤보", " combos")), .semibold, 17, in: third - 8)
+                }
                 for choice in PotMathSpotGenerator.spot(baseSeed: seed, index: 0).answerChoices {
                     assertFits(DrillTerms.count(choice, language.text("칩", " chips")), .bold, 17, in: third)
                 }

@@ -384,6 +384,9 @@ private struct RestoredDrillContextView: View {
                 .font(GT.body(15)).foregroundStyle(GT.onFelt)
         case .evLoss:
             let spot = EVLossSpotGenerator.spot(baseSeed: seed, index: index)
+            Text(language.text("팟 \(spot.pot)bb · 상대 벳 \(spot.bet)bb",
+                               "Pot \(spot.pot)bb · Opponent bets \(spot.bet)bb"))
+                .font(GT.body(14)).foregroundStyle(GT.onFelt)
             Text(language.text("\(spot.rangeLabel) · \(Int(spot.villainRange.comboCount))콤보",
                                "\(spot.rangeLabel(in: language)) · \(Int(spot.villainRange.comboCount)) combos"))
                 .font(GT.body(14)).foregroundStyle(GT.onFelt)
@@ -391,9 +394,6 @@ private struct RestoredDrillContextView: View {
                                "Their river action isn't counted yet"))
                 .font(GT.body(13)).foregroundStyle(GT.onFeltSecondary)
             RangeGridView(range: spot.villainRange)
-            Text(language.text("팟 \(spot.pot)bb · 벳 \(spot.bet)bb",
-                               "Pot \(spot.pot)bb · Bet \(spot.bet)bb"))
-                .font(GT.body(14)).foregroundStyle(GT.onFelt)
         case .defend:
             let spot = DefendSpotGenerator.spot(baseSeed: seed, index: index, level: level)
             Text(language.text("\(spot.opener.rawValue) 3bb 오픈",

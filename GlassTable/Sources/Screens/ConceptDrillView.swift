@@ -1889,8 +1889,11 @@ private struct RangeNotationDrill: View {
                         .font(GT.title(GT.Typography.questionSize)).foregroundStyle(GT.ink)
                         .fixedSize(horizontal: false, vertical: true)
                     if simple && !level.typesExactAnswer(.rangeNotation) {
+                        // Later steps reach three digits, which leave no room for "combos";
+                        // the question names the unit.
                         LessonCountChoices(values: BeginnerQuestionChoices.integers(answer: spot.comboCount,
-                            bounds: 0...1326, seed: seed &+ UInt64(index)), suffix: language.text("콤보", " combos")) { choice in
+                            bounds: 0...1326, seed: seed &+ UInt64(index)),
+                                           suffix: level > .learn ? "" : language.text("콤보", " combos")) { choice in
                             countEntry = String(choice)
                             reveal = gradeRangeNotation(estimate: choice, spot: spot, language: language)
                         }
@@ -2152,6 +2155,8 @@ private struct RangeReadDrill: View {
                 // a two-channel grid readable sat under the answer sheet and was never
                 // seen — found by looking at the sweep rather than by reasoning.
                 if reveal != nil { legend }
+                // Smaller than the other charts, which fill the page: the learner watches
+                // it while moving the slider, and the comparison has to fit above the answer.
                 RangeGridView(range: reveal?.truth ?? estimate.range,
                               outline: reveal?.guess)
                     .frame(maxWidth: 250)
@@ -2461,7 +2466,7 @@ private struct HitFrequencyDrill: View {
                                   distribution: spot.distribution)
                         .padding(.top, 6)
                         .revealEvidenceStart()
-                    RangeGridView(range: spot.range).frame(maxWidth: 230).padding(.top, 4)
+                    RangeGridView(range: spot.range).padding(.top, 4)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -2834,15 +2839,16 @@ private struct EVLossDrill: View {
                 SectionLabel(text: language.text("내 패", "Your hand"))
                     .padding(.top, 10)
                 CardRow(cards: spot.hero)
+                // Above the chart: below it, the price stood under the answer sheet.
+                Text(language.text("팟 \(spot.pot)bb · 상대 벳 \(spot.bet)bb",
+                                   "Pot \(spot.pot)bb · Opponent bets \(spot.bet)bb"))
+                    .font(GT.title(15)).foregroundStyle(GT.onFelt).padding(.top, 10)
                 // The range is stated, never guessed (spec §3.1). Printing it as the
                 // premise is the difference between this and 콜/폴드, where the
                 // villain's two cards are face up. It stays in place after the answer,
                 // so the question does not rearrange under the reveal.
                 evRangeEvidence(spot)
                     .padding(.top, 10)
-                Text(language.text("팟 \(spot.pot)bb · 상대 벳 \(spot.bet)bb",
-                                   "Pot \(spot.pot)bb · Opponent bets \(spot.bet)bb"))
-                    .font(GT.title(15)).foregroundStyle(GT.onFelt).padding(.top, 12)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         } sheet: {
@@ -2895,7 +2901,6 @@ private struct EVLossDrill: View {
             // number handed down — showing the 169 cells the equity came from is the
             // whole transparency claim (spec §3.1).
             RangeGridView(range: spot.villainRange)
-                .frame(height: 230)
                 .padding(.top, 8)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -2952,7 +2957,6 @@ private struct ActionReadDrill: View {
                 // asked in words first and sees it with the answer.
                 if !simple || reveal != nil {
                     RangeGridView(range: spot.range)
-                        .frame(height: 230)
                         .padding(.top, 6)
                 }
                 if reveal != nil {

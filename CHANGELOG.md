@@ -50,7 +50,10 @@ on the App Store since 2026-11-19; dated entries below describe the app as it wa
 - The opponent page and a few other screens no longer draw some text in plain black.
 - Rows that open to show more look the same everywhere: a bordered heading with a turning
   arrow. Inside lessons and sheets some had the system's plain black arrow.
-- Charts fill the page in every lesson and review. They had three narrower widths.
+- Charts in lessons and reviews fill the page. They stopped at one of four narrower widths.
+  The range-reading chart stays smaller, so the whole comparison fits above the answer.
+- "Gap to a better choice" shows the pot and the bet above the chart. They stood below it,
+  under the answer panel.
 - An answer button with a short name and its meaning, such as "3-bet" and "Raise again", puts
   the meaning on its own line, so both languages break in the same place.
 - "Pair or better" is one number everywhere. The answer and the bar beneath it could differ by
