@@ -2686,6 +2686,8 @@ private struct EVLossRevealSheet: View {
     @State private var saved = false
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.revealCollapsed) private var collapsed
+    /// Wide enough for "Your answer", the longer of the two languages' row names.
+    @ScaledMetric(relativeTo: .body) private var tagWidth: CGFloat = 66
     let reveal: EVLossReveal
     let submittedInput: DrillSubmittedInput
     let onNext: () -> Void
@@ -2796,7 +2798,7 @@ private struct EVLossRevealSheet: View {
             } else {
                 HStack(spacing: 8) {
                     Text(tag).font(GT.semibold(11)).foregroundStyle(GT.inkMuted)
-                        .frame(width: 46, alignment: .leading)
+                        .frame(width: tagWidth, alignment: .leading)
                     Text(action(calls)).font(GT.semibold(13)).foregroundStyle(GT.ink)
                     Spacer(minLength: 6)
                     Text("\(bbText(option.ev))bb")

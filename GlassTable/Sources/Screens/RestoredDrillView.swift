@@ -183,9 +183,9 @@ private struct RestoredEVLossResult: View {
             VStack(alignment: .leading, spacing: 8) {
                 row(language.text("최선", "Best"), action(bestCalls), grade.best.ev)
                 Divider().overlay(GT.border)
-                row(language.text("선택한 답", "Your choice"), action(calls), grade.chosen.ev)
-                Text(language.text("최선 EV \(bbText(grade.best.ev))bb − 선택한 답 EV \(chosenTerm)bb = 손실 \(bbText(grade.loss))bb",
-                                   "Best value \(bbText(grade.best.ev))bb − your value \(chosenTerm)bb = \(bbText(grade.loss))bb lost"))
+                row(language.text("선택한 답", "Your answer"), action(calls), grade.chosen.ev)
+                Text(language.text("최선 EV \(bbText(grade.best.ev))bb − 내 EV \(chosenTerm)bb = 손실 \(bbText(grade.loss))bb",
+                                   "Best EV \(bbText(grade.best.ev))bb − your EV \(chosenTerm)bb = \(bbText(grade.loss))bb lost"))
                     .font(GT.body(11).monospacedDigit()).foregroundStyle(GT.inkMuted)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -361,7 +361,7 @@ private struct RestoredDrillContextView: View {
                 .font(GT.body(15)).foregroundStyle(GT.onFelt)
             if spot.callers > 0 {
                 Text(language.text("다른 한 명이 먼저 \(spot.bet)bb 콜했어요",
-                                   "Another player has already called \(spot.bet)bb"))
+                                   "Another player called \(spot.bet)bb first"))
                     .font(GT.body(15)).foregroundStyle(GT.onFelt)
             }
             PriceBarView.priced(pot: spot.pot, bet: spot.bet, withCall: concept == .potOdds, callers: spot.callers)
@@ -388,7 +388,7 @@ private struct RestoredDrillContextView: View {
             Text(language.text("\(spot.rangeLabel) · \(Int(spot.villainRange.comboCount))콤보",
                                "\(spot.rangeLabel(in: language)) · \(Int(spot.villainRange.comboCount)) combos"))
                 .font(GT.body(14)).foregroundStyle(GT.onFelt)
-            Text(language.text("리버에서 어떻게 좁혔는지는 아직 안 따져요",
+            Text(language.text("상대의 리버 행동은 아직 따지지 않았어요",
                                "Their river action isn't counted yet"))
                 .font(GT.body(13)).foregroundStyle(GT.onFeltSecondary)
             RangeGridView(range: spot.villainRange)

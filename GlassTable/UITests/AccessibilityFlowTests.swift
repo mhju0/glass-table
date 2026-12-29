@@ -455,7 +455,7 @@ final class AccessibilityFlowTests: XCTestCase {
         )).firstMatch
         XCTAssertTrue(scrollUntilHittable(summary, in: app),
                       "The exact opponent range used for grading must be readable at AX XXXL.")
-        let disclaimer = app.staticTexts["리버에서 어떻게 좁혔는지는 아직 안 따져요"]
+        let disclaimer = app.staticTexts["상대의 리버 행동은 아직 따지지 않았어요"]
         XCTAssertTrue(scrollUntilHittable(disclaimer, in: app))
         let gridRow = app.descendants(matching: .any).matching(NSPredicate(
             format: "label BEGINSWITH %@ AND label CONTAINS %@", "A 행.", "AKs"

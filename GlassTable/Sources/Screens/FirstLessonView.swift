@@ -758,11 +758,11 @@ struct FirstLessonView: View {
             VStack(spacing: 0) {
                 let rows = [
                     (language.text("폴드", "Fold"),
-                     language.text("카드를 내려놓고 이번 판을 포기해요.", "Give up your cards and this hand.")),
+                     language.text("카드를 내려놓고 이번 판을 포기해요.", "Put your cards down and give up.")),
                     (language.text("체크", "Check"),
                      language.text("아무도 걸지 않았으면 칩 없이 넘겨요.", "If no one has bet, pass for free.")),
                     (language.text("콜", "Call"),
-                     language.text("앞사람이 건 만큼 똑같이 내요.", "Match the chips someone has bet.")),
+                     language.text("앞사람이 건 만큼 똑같이 내요.", "Match what someone has bet.")),
                     (language.text("벳 · 레이즈", "Bet · Raise"),
                      language.text("먼저 걸거나, 이미 건 금액을 올려요.", "Bet first, or raise someone's bet.")),
                 ]
