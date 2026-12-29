@@ -205,7 +205,7 @@ private struct DefendChartExplorer: View {
         NavigationStack {
             ScrollViewReader { proxy in
                 VStack(alignment: .leading, spacing: 12) {
-                    Text(language.text("시작 패 차트", "Hand chart")).font(GT.title(24))
+                    Text(language.text("시작 패 차트", "Hand chart")).font(GT.title(24)).foregroundStyle(GT.ink)
                     Text(KO.wordJoined(language.text("상대가 \(opener.plainName(in: language))에서 먼저 올렸을 때",
                                                      "When \(opener.plainName(in: language)) raises first")))
                         .font(GT.semibold(15)).foregroundStyle(GT.ink)
@@ -215,7 +215,8 @@ private struct DefendChartExplorer: View {
                         let verdict = action(hand)
                         let label = hand == ownHand ? language.text("내 패", "Your hand") : language.text("살펴보는 패", "Looking at")
                         Text("\(label) \(hand.description) · \(DrillTerms.action(verdict, in: language))")
-                            .font(GT.title(19)).accessibilityIdentifier("chart-explorer-selection")
+                            .font(GT.title(19)).foregroundStyle(GT.ink)
+                            .accessibilityIdentifier("chart-explorer-selection")
                     }
                     if let ownHand, let selected, selected != ownHand {
                         Button(language.text("내 패로 돌아가기", "Back to your hand")) {

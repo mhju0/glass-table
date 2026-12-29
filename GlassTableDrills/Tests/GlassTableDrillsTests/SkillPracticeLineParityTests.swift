@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Michael Ju (github.com/mhju0)
 import Foundation
 @testable import GlassTableDrills
+import GlassTableEngine
 import XCTest
 
 /// The texts of the 18 skills in skill practice: the introduction, every step of the worked
@@ -13,6 +14,7 @@ final class SkillPracticeLineParityTests: XCTestCase {
         var parity = try LineParity()
         let seeds = ProcessInfo.processInfo.environment["GT_PARITY_SEEDS"].flatMap(UInt64.init) ?? 3
         for concept in Concept.allCases { introduction(concept, in: &parity) }
+        try openingResults(in: &parity)
         for seed in 1...seeds {
             let korean = LearningLanguageTests.walkthroughs(seed: seed, language: .korean)
             let english = LearningLanguageTests.walkthroughs(seed: seed, language: .english)
@@ -70,6 +72,22 @@ final class SkillPracticeLineParityTests: XCTestCase {
         parity.add("\(concept)", card) { copy($0).why }
         parity.add("\(concept)", card) { copy($0).how }
         parity.add("\(concept)", Slot(name: "purpose", face: .regular, size: 15, width: Slot.card)) { copy($0).why }
+    }
+
+    /// The line that stands above the chart once an opening question is answered.
+    private func openingResults(in parity: inout LineParity) throws {
+        for hand in HandClass.all {
+            for seat in RFIChart.seats {
+                let spot = RFISpot(hand: try RFISpot.cards(of: hand), seat: seat)
+                // A colour dot stands before the title.
+                parity.add("rfi \(hand) \(seat.rawValue)", Slot(name: "opening title", face: .semibold, size: 15, width: Slot.page - 18)) {
+                    spot.openingWords(in: $0).title
+                }
+                parity.add("rfi \(hand) \(seat.rawValue)", Slot(name: "opening detail", face: .regular, size: 13, width: Slot.page)) {
+                    spot.openingWords(in: $0).detail
+                }
+            }
+        }
     }
 
     /// A step without a picture stands large on the page; the others sit in the card under it.

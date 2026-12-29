@@ -33,9 +33,10 @@ an adult learning app in everyday words, not a child's app.
   - *Today's hand* (D78) is one call-or-fold question a day, the same on every phone. It
     appears once a lesson has asked such a question.
   - *Records* keeps first answers, corrections and later reviews apart.
-- **Play** is a table for two to four with whole chips and public bot rules. *Quick game*
-  deals at once (D75). *Run it again* deals a finished showdown again (D84). The older graded
-  heads-up table is separate, and its assumptions do not grade this one.
+- **Play** is a table for two to four with whole chips, against computers whose rules are
+  public. *Quick game* deals at once (D75). *Run it again* deals a finished showdown again
+  (D84). The older graded heads-up table is separate, and its assumptions do not grade this
+  one.
 - **Settings** has language, appearance, the felt, sound and haptics, a daily reminder,
   learning help and backup.
 
@@ -49,7 +50,8 @@ an adult learning app in everyday words, not a child's app.
 
 ## Vocabulary (the app's Korean is canonical, see `docs/glossary.md`)
 
-- **Lesson, unit, path**: what Learn walks through. A lesson is passed at a pass mark (D47).
+- **Lesson, unit, path**: what Learn walks through. Finishing a lesson opens the next one. Only
+  comparing pairs asks for 6 of 8 right (D66). The pass mark (D47) belongs to skill practice.
 - **Concept**: what mastery and spaced review are kept for, 18 of them. Not a lesson.
 - **Node, boss**: the older `Curriculum` structure behind the skill practice. A boss is the
   mixed challenge, and the only way to 숙달.

@@ -54,8 +54,8 @@ public enum RFIChart {
     /// from some seats only, or opened from none.
     public static func group(of hand: [Card]) -> OpeningGroup {
         if seats.allSatisfy({ opens(hand, from: $0) }) { return .always }
-        return earliestSeatOpening(hand) == nil ? .fold : .late
+        return earliestSeatOpening(hand) == nil ? .fold : .bySeat
     }
 }
 
-public enum OpeningGroup: Sendable { case always, late, fold }
+public enum OpeningGroup: Sendable { case always, bySeat, fold }

@@ -259,7 +259,7 @@ struct FreeTableHandCoachView: View {
                         Text(pressureLine(pressure, street: step.street))
                     }
                 }
-                .font(GT.body(14))
+                .font(GT.body(14)).foregroundStyle(GT.ink)
                 .fixedSize(horizontal: false, vertical: true)
             }
             .gtDisclosure()

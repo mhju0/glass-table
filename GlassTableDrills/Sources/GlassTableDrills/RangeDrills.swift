@@ -159,7 +159,7 @@ public enum RFISpotGenerator {
                 continue
             }
             let near = switch RFIChart.group(of: hand) {
-            case .late: true
+            case .bySeat: true
             case .always: score <= RFIChart.cutoffScore(for: .utg) + 1.5
             case .fold: score >= RFIChart.cutoffScore(for: .btn) - 1.5
             }
@@ -232,6 +232,34 @@ private func startingHandScoreLines(_ hand: HandClass, language: LearningLanguag
     let sum = DrillTerms.chen(hand, in: language)
     let score = sum.components(separatedBy: "= ").last ?? ""
     return [language.text("시작 패 점수는 \(score)점이에요.", "Its starting-hand score is \(score)."), sum]
+}
+
+extension RFISpot {
+    /// The result in everyday words: which seats open the hand, then what that means at the
+    /// learner's own seat. A seat has the name that the question gives it.
+    public func openingWords(in language: LearningLanguage) -> (title: String, detail: String) {
+        let t = language.text
+        switch RFIChart.group(of: hand) {
+        case .always:
+            return (t("항상 오픈하는 패", "Always open"),
+                    t("어느 자리든 이 패로 오픈해요.", "Every seat opens with this hand."))
+        case .fold:
+            return (t("항상 폴드하는 패", "Always fold"),
+                    t("어느 자리도 이 패로 오픈하지 않아요.", "No seat opens with this hand."))
+        case .bySeat:
+            let openers = RFIChart.seats.filter { RFIChart.opens(hand, from: $0) }
+            let name = openers[0].seatName(in: language).replacingOccurrences(of: "\n", with: " ")
+            let first = t("\(openers[0].rawValue)(\(name))", "\(openers[0].rawValue) (\(name.lowercased()))")
+            // The small blind acts after the button and still folds the last few of its hands.
+            let who = openers.count == 1
+                ? t("\(first)만 오픈해요.", "Only \(first) opens it.")
+                : t("\(first)부터 오픈해요.", "\(first) is the first to open it.")
+            let own = opens
+                ? t("내 자리(\(seat.rawValue))에서는 오픈해요.", "From your seat (\(seat.rawValue)), open.")
+                : t("내 자리(\(seat.rawValue))에서는 폴드해요.", "From your seat (\(seat.rawValue)), fold.")
+            return (t("자리에 따라 오픈하는 패", "Open from some seats"), who + "\n" + own)
+        }
+    }
 }
 
 public struct RFIReveal: Equatable {

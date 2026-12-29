@@ -287,6 +287,11 @@ same in Korean and English; switching language must not change its layout.
   iOS would otherwise break between a digit, latin letter, % or ) and the
   Hangul after it ("100 / 핸드", "9% / 를"); `Text(String)` inserts an invisible
   word joiner there (`KO.wordJoined`), keeping VoiceOver text unchanged.
+- Panels, charts and buttons keep one shape whatever the words are. A panel fills its
+  page and never hugs its text. A fold-out row names its style where it stands
+  (`gtDisclosure(inPanel:)`), because a style set above the root view does not reach
+  covers and sheets.
+- No text is smaller than 11pt, except card faces, range-grid cells and small symbols.
 - Larger Dynamic Type sizes reflow naturally. There, the rules are no in-word
   breaks and no clipped text; matching line counts is not required
   (owner confirmed 2026-09-24; fitting every size would shorten default copy).

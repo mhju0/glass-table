@@ -1598,21 +1598,18 @@ private struct CountDrill: View {
                         .font(GT.title(GT.Typography.questionSize)).foregroundStyle(GT.ink)
                         .fixedSize(horizontal: false, vertical: true)
                     // The third step types the count (owner default 2).
+                    let unit = kind == .outs ? language.text("장", " cards") : language.text("콤보", " combos")
                     if simple && !level.typesExactAnswer(kind == .outs ? .outs : .combos) {
                         let choices = BeginnerQuestionChoices.integers(
                             answer: kind == .outs ? makeOutsSpot().outCount : makeComboSpot().count,
                             bounds: kind == .outs ? 0...46 : 0...1326, seed: seed &+ UInt64(index),
                             level: kind == .outs ? level : .learn)
                         // Four in a row have no room for "cards"; the question names the unit.
-                        LessonCountChoices(values: choices, suffix: choices.count > 3 ? ""
-                                           : kind == .outs ? language.text("장", " cards") : language.text("콤보", " combos")) { value in
+                        LessonCountChoices(values: choices, suffix: choices.count > 3 ? "" : unit, spokenUnit: unit) { value in
                             countEntry = String(value); submit()
                         }
                     } else {
-                    CountEntryView(entry: $countEntry,
-                                   suffix: kind == .outs ? language.text("장", " cards")
-                                                         : language.text("콤보", " combos"),
-                                   onSubmit: submit)
+                    CountEntryView(entry: $countEntry, suffix: unit, onSubmit: submit)
                     }
                 }
             }
@@ -1888,18 +1885,18 @@ private struct RangeNotationDrill: View {
                                         "How many combos is this range?"))
                         .font(GT.title(GT.Typography.questionSize)).foregroundStyle(GT.ink)
                         .fixedSize(horizontal: false, vertical: true)
+                    let unit = language.text("콤보", " combos")
                     if simple && !level.typesExactAnswer(.rangeNotation) {
                         // Later steps reach three digits, which leave no room for "combos";
                         // the question names the unit.
                         LessonCountChoices(values: BeginnerQuestionChoices.integers(answer: spot.comboCount,
                             bounds: 0...1326, seed: seed &+ UInt64(index)),
-                                           suffix: level > .learn ? "" : language.text("콤보", " combos")) { choice in
+                                           suffix: level > .learn ? "" : unit, spokenUnit: unit) { choice in
                             countEntry = String(choice)
                             reveal = gradeRangeNotation(estimate: choice, spot: spot, language: language)
                         }
                     } else {
-                    CountEntryView(entry: $countEntry, suffix: language.text("콤보", " combos"),
-                                   onSubmit: {
+                    CountEntryView(entry: $countEntry, suffix: unit, onSubmit: {
                         guard let value = Int(countEntry) else { return }
                         reveal = gradeRangeNotation(estimate: value, spot: spot, language: language)
                     }, maximumDigits: 4, maximumValue: 1326)
@@ -1951,9 +1948,9 @@ private struct RFIDrill: View {
                     // hand, or the widest when none does.
                     chart.padding(.top, 10).revealEvidenceStart()
                 }
-                if let reveal {
+                if reveal != nil {
                     if simple {
-                        groupLine(opens: reveal.correctOpens)
+                        groupLine
                             .padding(.top, 10)
                             .revealEvidenceStart()
                         DisclosureGroup(language.text("전체 차트 보기", "See the full chart")) { chart }
@@ -2039,37 +2036,18 @@ private struct RFIDrill: View {
             .padding(.top, 2)
     }
 
-    /// The chart as three groups, then what it says for this seat. Both come from the
+    /// Which seats open the hand, then what the learner's own seat does. Both come from the
     /// same published chart the answer was graded against.
-    private func groupLine(opens: Bool) -> some View {
+    private var groupLine: some View {
         let group = RFIChart.group(of: spot.hand)
-        let seat = spot.seat.plainName(in: language)
-        let name: String
-        let detail: String
-        switch group {
-        case .always:
-            name = language.text("항상 오픈하는 패", "Always open")
-            detail = language.text("어느 자리든 이 패로 오픈해요.",
-                                   "Every seat opens with this hand.")
-        case .late:
-            name = language.text("뒷자리에서만 오픈하는 패", "Open from late seats only")
-            detail = opens
-                ? language.text("자리에 따라 달라요. \(seat)에서는 오픈해요.",
-                                "It depends on the seat. \(seat): open.")
-                : language.text("자리에 따라 달라요. \(seat)에서는 폴드해요.",
-                                "It depends on the seat. \(seat): fold.")
-        case .fold:
-            name = language.text("항상 폴드하는 패", "Always fold")
-            detail = language.text("어느 자리도 이 패로 오픈하지 않아요.",
-                                   "No seat opens with this hand.")
-        }
+        let words = spot.openingWords(in: language)
         return VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 8) {
-                Circle().fill(group == .always ? GT.mint : (group == .late ? GT.cta : GT.onFeltMuted))
+                Circle().fill(group == .always ? GT.mint : (group == .bySeat ? GT.cta : GT.onFeltMuted))
                     .frame(width: 10, height: 10).accessibilityHidden(true)
-                Text(name).font(GT.semibold(15)).foregroundStyle(GT.onFelt)
+                Text(words.title).font(GT.semibold(15)).foregroundStyle(GT.onFelt)
             }
-            Text(detail).font(GT.body(13)).foregroundStyle(GT.onFeltSecondary)
+            Text(words.detail).font(GT.body(13)).foregroundStyle(GT.onFeltSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .accessibilityElement(children: .combine)

@@ -148,6 +148,31 @@ final class RFIDrillTests: XCTestCase {
         XCTAssertTrue(why.contains("부터 오픈해요"), why)
     }
 
+    /// The result names the first seat that opens the hand, says "only" when no other seat does
+    /// (the small blind folds some hands that the button opens), and ends with the learner's seat.
+    func testTheResultNamesTheSeatsThatOpenTheHand() throws {
+        for hand in HandClass.all {
+            let cards = try RFISpot.cards(of: hand)
+            let openers = RFIChart.seats.filter { RFIChart.opens(cards, from: $0) }
+            for seat in RFIChart.seats {
+                let spot = RFISpot(hand: cards, seat: seat)
+                let ko = spot.openingWords(in: .korean), en = spot.openingWords(in: .english)
+                let text = "\(hand) \(seat.rawValue)\n\(ko.detail)\n\(en.detail)"
+                guard !openers.isEmpty, openers.count < RFIChart.seats.count else {
+                    XCTAssertEqual(en.title, openers.isEmpty ? "Always fold" : "Always open", text)
+                    XCTAssertEqual(ko.title, openers.isEmpty ? "항상 폴드하는 패" : "항상 오픈하는 패", text)
+                    continue
+                }
+                let only = openers.count == 1
+                XCTAssertTrue(en.detail.hasPrefix((only ? "Only " : "") + openers[0].rawValue + " ("), text)
+                XCTAssertTrue(ko.detail.hasPrefix(openers[0].rawValue + "("), text)
+                XCTAssertTrue(ko.detail.contains(only ? ")만 오픈해요." : ")부터 오픈해요."), text)
+                XCTAssertTrue(en.detail.hasSuffix("(\(seat.rawValue)), \(spot.opens ? "open" : "fold")."), text)
+                XCTAssertTrue(ko.detail.hasSuffix("(\(seat.rawValue))에서는 \(spot.opens ? "오픈" : "폴드")해요."), text)
+            }
+        }
+    }
+
     func testBeatScriptsRunOnAnyGeneratedSpot() {
         for i in 0..<120 {
             let rfi = BeatScript.rfi(RFISpotGenerator.spot(baseSeed: 12, index: i))
@@ -161,6 +186,14 @@ final class RFIDrillTests: XCTestCase {
             XCTAssertFalse(notation.isEmpty)
             XCTAssertTrue(notation.last!.value?.contains("콤보") == true)
         }
+    }
+}
+
+extension RFISpot {
+    /// Two cards of a hand class: hearts, and a spade when the suits differ.
+    static func cards(of hand: HandClass) throws -> [Card] {
+        let ranks = HandClass.rankChars
+        return try XCTUnwrap(Card.parse("\(ranks[hand.high - 2])h\(ranks[hand.low - 2])\(hand.suited ? "h" : "s")"))
     }
 }
 

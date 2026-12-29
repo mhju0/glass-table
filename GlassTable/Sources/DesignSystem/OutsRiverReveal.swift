@@ -31,7 +31,7 @@ struct OutsRiverReveal: View {
         VStack(alignment: .leading, spacing: 8) {
             if let river { rows(river) }
             SectionLabel(text: language.text("이기는 리버 \(spot.outCount)장 · 눌러서 비교",
-                                             "Winning rivers · \(spot.outCount) · tap to compare"))
+                                             "\(DrillTerms.count(spot.outCount, " winning rivers")) · tap to compare"))
             VStack(alignment: .leading, spacing: 4) {
                 ForEach(Array(groups.enumerated()), id: \.offset) { index, group in
                     groupRow(title: typeName(group), count: countText(group.cards.count),

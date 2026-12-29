@@ -44,6 +44,8 @@ struct LessonCountChoices: View {
     @Environment(\.dynamicTypeSize) private var textSize
     let values: [Int]
     var suffix = ""
+    /// The unit VoiceOver reads with each number where the row has no room to print it.
+    var spokenUnit: String? = nil
     /// Set once answered: the row stays where it is and marks the pick and the answer.
     var picked: Int? = nil
     var correct: Int? = nil
@@ -59,6 +61,7 @@ struct LessonCountChoices: View {
                 let verdict = LessonAnswer.mark(value, picked: picked, correct: correct)
                 GTChoiceButton(title: DrillTerms.count(value, suffix), minHeight: 52, verdict: verdict) { choose(value) }
                     .lessonAnswerMark(verdict, answered: picked != nil)
+                    .accessibilityLabel(DrillTerms.count(value, spokenUnit ?? suffix))
                     .accessibilityIdentifier("lesson-choice-\(value)")
             }
         }

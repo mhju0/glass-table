@@ -89,8 +89,12 @@ struct LineParity {
     /// count. `fill` is the last line's share of the widest, in percent.
     private func lines(_ text: String, _ slot: Slot) -> (count: Int, fill: Int) {
         let space = width(" ", slot.face, slot.size)
+        // The joined text also keeps a lone "%" with the word before it. Its other marks have no
+        // width and are left out of the measurement.
+        let joined = String(String.UnicodeScalarView(KO.wordJoined(text).unicodeScalars
+            .filter { $0 != "\u{2060}" && $0 != "\u{FE0E}" }))
         var count = 0, last: CGFloat = 0, widest: CGFloat = 1
-        for paragraph in text.split(separator: "\n", omittingEmptySubsequences: false) {
+        for paragraph in joined.split(separator: "\n", omittingEmptySubsequences: false) {
             count += 1; last = 0
             for word in paragraph.split(separator: " ") {
                 let next = width(word, slot.face, slot.size)

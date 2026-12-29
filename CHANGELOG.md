@@ -15,22 +15,21 @@ on the App Store since 2026-11-19; dated entries below describe the app as it wa
 - Settings has "Rate on the App Store" and "Tell a friend". The rating request can now be
   reached from the path and from quick games: after a finished unit or a second full game,
   the next quiet home screen asks, at most once for each version.
-- The rest card after 20 hands opens the hands of that visit, with the ones worth another
-  look first.
+- The rest card after 20 hands opens the hands of that visit that are worth another look.
 
 ### Changed (2026-12-29)
 - Every lesson, screen, glossary entry and study-guide page was read again in both languages.
   Korean reads like Korean and not like a translation, English speaks to "you", and both say
   the same thing in the same number of lines, so switching language keeps a screen in place.
 - The English app shows no Korean. Term chips there carry the English name alone.
-- The study guide describes the course as it is now: the path of 14 units, lessons that end
-  without a pass mark, and what skill practice adds.
+- The study guide describes the course as it is now: the path of 14 units, lessons that open
+  one after another even with a few misses, and what skill practice adds.
 - Right and wrong answers are named the same way everywhere: "That's right" and "Not quite".
 - "Run it again" is called "보드 다시 깔아 보기" in Korean.
 - The Hold'em basics lesson, the worked examples and the course lessons lay their cards on the
   learner's felt.
-- The hand history and a quick game's review share one list. Hands worth another look come
-  first, and a hand's review opens before its list of actions.
+- The hand history and a quick game's review share one list. Hands worth another look are
+  marked, and a hand's review opens before its list of actions.
 - Lesson and unit names are shorter, so each fits its row on one line in both languages.
 - Skill stages read "Just started", "Getting familiar", "Strong" and "Mastered". Only the
   picture to share still says "Mastered in the app".
@@ -68,6 +67,11 @@ on the App Store since 2026-11-19; dated entries below describe the app as it wa
   pair", the minimum-defense formula named the bet where it divides the call, and blocker
   counts wrote the ten as "T".
 - Suit symbols can no longer turn into colour emoji inside a sentence.
+- After an opening question, the result says which seat opens the hand first, and calls the
+  learner's seat what the question called it. It used to say "Open from late seats only", also
+  for hands that the third or fourth seat opens.
+- VoiceOver reads the unit with each number in a row of four answers, such as "9 cards".
+- Two fold-out texts and two headings on chart pages no longer turn plain black in dark mode.
 - Korean particles after a number or a card follow how it is read aloud: "A와 K", "10과 9".
 - Bet explanations in the older skill lessons no longer call the opponent "the defender".
 

@@ -189,8 +189,7 @@ struct RecordsView: View {
                     .font(GT.body(14)).foregroundStyle(GT.inkSecondary)
             }
             if let started = model.state.detailedTrackingStartedAt {
-                Text(language.text("날짜별 기록은 \(DayKey(started).raw)부터예요.\n그전에 답한 문제는 날짜 없이 남아 있어요.",
-                                   "Daily records start \(DayKey(started).raw).\nAnswers from before then have no date."))
+                Text(language.text("날짜별 기록은 \(DayKey(started).raw)부터예요.", "Daily records start \(DayKey(started).raw)."))
                     .font(GT.body(12)).foregroundStyle(GT.inkMuted)
                     .fixedSize(horizontal: false, vertical: true)
             }

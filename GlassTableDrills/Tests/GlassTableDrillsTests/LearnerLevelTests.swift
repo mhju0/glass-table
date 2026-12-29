@@ -159,10 +159,10 @@ final class PlainQuestionWordsTests: XCTestCase {
             switch group {
             case .always: XCTAssertTrue(opens, "An always-play hand opens from every seat")
             case .fold: XCTAssertFalse(opens, "A fold-group hand opens from no seat")
-            case .late: XCTAssertFalse(RFIChart.opens(spot.hand, from: .utg))
+            case .bySeat: XCTAssertFalse(RFIChart.opens(spot.hand, from: .utg))
             }
         }
-        XCTAssertEqual(seen, [.always, .late, .fold])
+        XCTAssertEqual(seen, [.always, .bySeat, .fold])
     }
 
     /// Explanations name a seat in everyday words first and keep its code beside them.
