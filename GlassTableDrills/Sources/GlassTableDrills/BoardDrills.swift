@@ -42,6 +42,8 @@ public func gradeHitFrequency(estimate: Estimate, spot: HitFrequencySpot,
     // this same distribution, and building it twice was half the cost of grading.
     let d = spot.distribution
     let correct = d.pairOrBetter * 100
+    // What the bar below leaves for "no pair" is what the two sentences leave (D74).
+    let withDraws = 100 - (d.wholeShares[.air] ?? 0)
     return EstimateReveal(
         // Wider than the equity bands: this is a distribution read, not a calculation,
         // and nobody counts 1326 combos in their head.
@@ -51,10 +53,10 @@ public func gradeHitFrequency(estimate: Estimate, spot: HitFrequencySpot,
         intervalAnswer: estimate.answer(truth: correct),
         whyText: language.text(
             "콤보의 \(pctText(correct))%가 페어 이상이에요.\n"
-            + "드로우까지 치면 \(pctText(d.hitRate * 100))%예요.\n"
+            + "드로우까지 치면 \(withDraws)%예요.\n"
             + "이 보드에서 \(spot.seat.rawValue) 오픈 콤보는 \(d.liveCombos)개예요.\n보드: \(spot.texture.summary)",
             "\(pctText(correct))% of combos have a pair or better.\n"
-            + "With draws, it is \(pctText(d.hitRate * 100))%.\n"
+            + "With draws, it is \(withDraws)%.\n"
             + "\(spot.seat.rawValue) has \(d.liveCombos) opening combos here.\nBoard: \(DrillTerms.board(spot.texture, in: language))"))
 }
 

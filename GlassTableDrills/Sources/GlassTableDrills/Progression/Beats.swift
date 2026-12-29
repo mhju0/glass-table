@@ -542,9 +542,7 @@ public enum BeatScript {
         let t = language.text
         let made = s.distribution, seat = s.seat.rawValue
         let paired = pctText(made.pairOrBetter * 100)
-        // The same whole percents the bar's legend prints (D74).
-        let shares = WholePercent.partition(MadeHand.allCases.map { made.share($0) })
-        let missed = zip(MadeHand.allCases, shares).first { $0.0 == .air }?.1 ?? 0
+        let missed = made.wholeShares[.air] ?? 0
         let bar = BeatFocus.buckets([BucketBar(label: t("\(seat) 오픈 레인지", "\(seat) opening range"), distribution: made)])
         return [
             Beat(t("공용 카드", "Shared cards"), value: DrillTerms.boardHeadline(s.texture, in: language),

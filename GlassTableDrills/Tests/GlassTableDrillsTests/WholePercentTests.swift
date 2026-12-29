@@ -1,4 +1,5 @@
 // Copyright (c) 2026 Michael Ju (github.com/mhju0)
+import GlassTableEngine
 import XCTest
 @testable import GlassTableDrills
 
@@ -37,6 +38,22 @@ final class WholePercentTests: XCTestCase {
             XCTAssertEqual(whole.reduce(0, +), 100, "\(parts)")
             XCTAssertTrue(whole.allSatisfy { $0 >= 0 })
         }
+    }
+
+    /// The answer and the bar below it name the same share of the same range.
+    func testTheFiveSharesAgreeWithPairOrBetter() {
+        for index in 0..<150 {
+            let hit = HitFrequencySpotGenerator.spot(baseSeed: 0xD74, index: index)
+            let read = ActionReadSpotGenerator.spot(baseSeed: 0xD74, index: index)
+            for range in [hit.distribution, read.full, read.acted.distribution] {
+                let shares = range.wholeShares
+                XCTAssertEqual(shares.values.reduce(0, +), 100)
+                XCTAssertEqual(String(shares[.weakPair]! + shares[.topPair]! + shares[.strong]!),
+                               pctText(range.pairOrBetter * 100), "\(range.shares)")
+                for bucket in MadeHand.allCases { XCTAssertEqual(shares[bucket] == 0, range.share(bucket) == 0) }
+            }
+        }
+        XCTAssertEqual(rangeOnBoard(combos: [], board: Card.parse("As7h2c")!).wholeShares.values.reduce(0, +), 0)
     }
 
     func testDistinctTextsKeepOneDecimalOnlyWhenOptionsWouldCollide() {

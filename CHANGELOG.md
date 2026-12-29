@@ -48,6 +48,8 @@ on the App Store since 2026-11-19; dated entries below describe the app as it wa
   them amber.
 - The page after a lesson no longer moves when its picture to share arrives.
 - The opponent page and a few other screens no longer draw some text in plain black.
+- "Pair or better" is one number everywhere. The answer and the bar beneath it could differ by
+  one point, in about one range out of seven.
 - Three labels in skill practice were wrong: hit frequency counted hands with a draw as "no
   pair", the minimum-defense formula named the bet where it divides the call, and blocker
   counts wrote the ten as "T".
