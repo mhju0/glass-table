@@ -62,6 +62,9 @@ every workflow, its recent failures and its timing, and changed what no longer f
   four seconds and each run eight. One test failed on a busy Mac, and with six copies side by
   side at background priority 7 to 9 of the 27 failed in every copy. An event now gets a
   minute, four tests no longer have to win a race, and a failure prints the log of its run.
+  The longer limits first let five tests miss faults they used to catch, two of them because a
+  helper ended by itself after a minute. Fourteen faults put into the observer on purpose now
+  each fail a test.
 - **One shard spent more than a quarter of its time measuring the same thing twice.**
   `BilingualConsistencyB20Tests` fills a shard alone (87 of 412 test minutes in run
   52320449947). Four of its tests repeat a light-mode test in dark mode, 24 minutes there and

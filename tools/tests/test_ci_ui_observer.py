@@ -128,20 +128,23 @@ pathlib.Path(sys.argv[-1]).write_text('sampled pid=' + sys.argv[1])
             return not result.stdout.strip() or result.stdout.strip().startswith("Z")
         self.wait_for(stopped)
 
+    def until_test_ends(self):
+        # Never a fixed time: one that ends within a limit would hide a process left running.
+        return f"import os, time\nwhile os.path.exists({str(self.root)!r}): time.sleep(0.1)\n"
+
     def blocking_sampler(self, oversized=False, startup_delay=0):
         self.sampler = self.script("blocking-sampler", f"""
 import json, os, pathlib, signal, subprocess, sys, time
 signal.signal(signal.SIGTERM, signal.SIG_IGN)
 time.sleep({startup_delay!r})
-child = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'])
+child = subprocess.Popen([sys.executable, '-c', {self.until_test_ends()!r}])
 if {oversized!r}:
     pathlib.Path(sys.argv[-1]).write_bytes(b'x' * (2 * 1024 * 1024 + 4096))
 record = pathlib.Path({str(self.root / 'sample-pids.json')!r})
 pending = record.with_suffix('.tmp')
 pending.write_text(json.dumps([os.getpid(), child.pid]))
 pending.replace(record)
-time.sleep(60)
-""")
+{self.until_test_ends()}""")
 
     def run_instrumented(self, body, instrumentation, extra=()):
         command = self.command(body, extra)
@@ -172,7 +175,9 @@ observer.Observer.helper = slow_inventory
         events = self.events()
         self.assertEqual(len([e for e in events if e['event'] == 'capture_inventory_retry']), 1)
         self.assertEqual(len([e for e in events if e['event'] == 'capture_inventory_failed']), 1)
-        self.assertLessEqual(len([e for e in events if e['event'] == 'helper_failure' and e['helper_kind'] == 'inventory']), 3)
+        # Two for the capture, plus a periodic one that waits five seconds after each failure.
+        failures = [e for e in events if e['event'] == 'helper_failure' and e['helper_kind'] == 'inventory']
+        self.assertLessEqual(len(failures), 3 + events[-1]['elapsed'] // 5)
         sample = next(e for e in events if e['event'] == 'sample_finish')
         self.assertEqual(sample['role'], 'host')
         self.assertTrue(sample['usable'])
@@ -249,6 +254,8 @@ sys.exit(19)
         result = self.run_command(f"""
 import sys, time
 print({LAUNCH!r}, flush=True)
+{self.wait_event("launch_observed")}
+print('unrelated Xcode warning', flush=True)
 for line in ['    t =     0.02s Setting up automation session',
              '    t =     0.03s Wait for com.michaelju.glasstable to idle']:
     print(line, flush=True)
@@ -304,7 +311,8 @@ for _ in range(10):
 
     def test_unrelated_simulator_never_arms_or_is_sampled(self):
         runner = self.external_runner(self.root / "OTHER-SIM")
-        result = self.run_command("import time\ntime.sleep(0.65)\n")
+        # Counted from the first inventory, which a busy machine delivers late.
+        result = self.run_command(self.wait_event("host_identity") + "time.sleep(0.65)\n")
         self.assert_exit(result, 0)
         self.assertFalse(any(e["event"] == "capture" for e in self.events()))
         self.assertIsNone(runner.poll())
@@ -326,7 +334,8 @@ for _ in range(10):
         result = self.run_command(f"import sys\nprint({LAUNCH!r}, flush=True)\n" +
                                   self.child_wait_for(expression) + "sys.exit(31)\n")
         self.assert_exit(result, 31)
-        self.assertTrue(any(e["event"] == "sample_finish" and e["returncode"] == 19 for e in self.events()))
+        self.assertTrue(any(e["event"] == "sample_finish" and e["returncode"] == 19 for e in self.events()),
+                        self.failure_evidence(result.stderr))
 
     def test_sample_timeout_reaps_only_its_created_group(self):
         self.blocking_sampler(startup_delay=0.5)
@@ -426,11 +435,10 @@ sys.exit(observer.main(sys.argv[1:]))
         command = self.command(f"""
 import json, os, pathlib, signal, subprocess, sys, time
 signal.signal(signal.SIGTERM, signal.SIG_IGN)
-child = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'])
+child = subprocess.Popen([sys.executable, '-c', {self.until_test_ends()!r}])
 pathlib.Path({str(self.root / 'original-pids.json')!r}).write_text(json.dumps([os.getpid(), child.pid]))
 print({LAUNCH!r}, flush=True)
-time.sleep(60)
-""")
+{self.until_test_ends()}""")
         process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
         self.addCleanup(lambda: process.poll() is None and process.kill())
         self.wait_for(lambda: (self.root / "sample-pids.json").exists())
@@ -447,7 +455,7 @@ time.sleep(60)
     def test_completed_sampler_leader_cannot_leave_a_descendant_behind(self):
         self.sampler = self.script("exiting-sampler", f"""
 import json, os, pathlib, subprocess, sys
-child = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'])
+child = subprocess.Popen([sys.executable, '-c', {self.until_test_ends()!r}])
 pathlib.Path({str(self.root / 'sample-pids.json')!r}).write_text(json.dumps([os.getpid(), child.pid]))
 """)
         expression = f"'sample_finish' in pathlib.Path({str(self.diagnostics / 'timeline.jsonl')!r}).read_text()"
@@ -495,13 +503,25 @@ class ProviderCaptureTests(unittest.TestCase):
         hosts = [t for t in self.observer.sample_queue if t["role"] == "host"]
         self.assertEqual(len(hosts), 1, self.observer.timeline.getvalue())
         self.observer.verify_sample(self.EXECUTED, hosts[0])
-        self.assertEqual(self.observer.helper.call_args.args[1], "sample")
+        self.assertEqual(self.observer.helper.call_args.args[1:3], ("sample", 30))
         self.assertIn("Xcode_26.3.0", json.loads(self.observer.timeline.getvalue().splitlines()[-1])["identity"]["command"])
 
     def test_capture_queues_host_before_global_inventory_returns(self):
         self.observer.capture("pending-launch", time.monotonic())
         self.assertEqual([t["role"] for t in self.observer.sample_queue], ["host"])
         self.assertEqual(self.observer.helper.call_args.args[1], "inventory")
+        observer.Observer.helper(self.observer, ["/bin/sleep", "600"], "inventory", 600, self.root)
+        self.addCleanup(self.observer.clean_helpers)
+        self.observer.poll_helpers()
+        self.assertEqual(self.observer.helper.call_args.args[1], "verify_sample",
+                         "the running inventory must not hold back the host")
+
+    def test_first_inventory_without_the_runner_cancels_the_checkpoint(self):
+        runner = self.device / "data/Containers/Bundle/Application/fixture/GlassTableUITests-Runner.app/GlassTableUITests-Runner"
+        self.observer.inventory(f"{self.INITIAL}\n99 88 Wed Oct 21 15:36:17 2026 {runner}", None)
+        self.assertIsNotNone(self.observer.fallback)
+        self.observer.inventory(self.INITIAL, None)
+        self.assertIsNone(self.observer.fallback)
 
     def test_owned_host_disappearance_or_reused_pid_never_samples(self):
         self.observer.inventory(self.INITIAL, None)
