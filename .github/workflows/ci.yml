@@ -25,7 +25,7 @@ concurrency:
 jobs:
   unit:
     runs-on: macos-26
-    timeout-minutes: 90
+    timeout-minutes: 95
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -39,11 +39,11 @@ jobs:
         timeout-minutes: 36
         run: scripts/check.sh --part unit
       # On the simulator that the unit tests have just used. Should that one stall, the limit
-      # has room for the build and two starts of up to 13 minutes each. release.yml finds the
-      # gates by a name that starts with "Gate (".
+      # has room for the build, which took up to 14 minutes, and two starts of up to 13 each.
+      # release.yml finds the gates by a name that starts with "Gate (".
       - name: Gate (release smoke)
         if: steps.changes.outputs.code == 'true'
-        timeout-minutes: 35
+        timeout-minutes: 40
         run: scripts/check.sh --part release-smoke
       - name: Keep the logs
         if: failure()

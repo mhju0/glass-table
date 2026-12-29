@@ -12,7 +12,7 @@ for iOS 27.
 
 | Workflow | Runs on | What it checks | Time |
 | --- | --- | --- | --- |
-| `ci.yml` | pushes to `main`, pull requests, by hand | three parallel jobs: `unit` (tool tests, Drills tests, app build + unit tests, Release launch smoke test), `focused-ui` (focused teaching, recovery, table and control flows, shared by two `focused-ui-half` runners), `release` (device Release build checked by `tools/verify_release.py`) | 22 to 27 min with four free runners |
+| `ci.yml` | pushes to `main`, pull requests, by hand | three parallel jobs: `unit` (tool tests, Drills tests, app build + unit tests, Release launch smoke test), `focused-ui` (focused teaching, recovery, table and control flows, shared by two `focused-ui-half` runners), `release` (device Release build checked by `tools/verify_release.py`) | 22 to 29 min with four free runners |
 | `engine-gate.yml` | Engine changes, Sundays, by hand | `swift test -c release` for GlassTableEngine | about 5 min |
 | `ui-tests.yml` | nightly on `main` (due 03:23 KST, often hours late) when `main` has a commit without a finished run, pull requests that edit it, by hand; a newer push cancels an older branch run | the full UI flow suite, split across five balanced shards; a failed test is retried once only if `.github/flaky-tests.txt` lists it with an open `flaky-test` issue (D63) | 84 to 89 min for each shard since they were balanced again on 2026-12-28, 86 to 100 in the run before. The suite ends with its last shard, which may have to wait for a runner: about 95 min alone, 111 to 153 beside CI |
 | `release.yml` | a pushed `v*` tag | requires a CI run that tested the tagged commit, a passing UI suite on it and a green engine gate, then archives, signs and uploads to TestFlight | 8 to 10 min |

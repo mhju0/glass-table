@@ -26,7 +26,7 @@ swift test --package-path GlassTableDrills
 swift test -c release --package-path GlassTableEngine
 ```
 
-[Product brief](docs/product-brief.md) · [Design](DESIGN.md) · [Learner-trust audit](docs/specs/2026-09-20-learner-trust-audit.md) · [Build and release](docs/ci-cd.md)
+[What the app is](CONTEXT.md) · [Design](DESIGN.md) · [Decisions](docs/decisions.md) · [Build and release](docs/ci-cd.md)
 
 ## License
 
