@@ -30,9 +30,9 @@ final class CallFoldTests: XCTestCase {
         XCTAssertEqual(gradeCallFold(userCalls: true, spot: s).band, .spotOn)
         XCTAssertEqual(gradeCallFold(userCalls: false, spot: s).band, .off)
         XCTAssertEqual(gradeCallFold(userCalls: true, spot: s).whyText,
-                       "콜하면 전체 팟의 25%를 내가 내요. 무승부까지 합친 내 몫은 30%라서 콜이 맞아요.")
+                       "내 몫이 낼 몫보다 커서 콜이 맞아요.\n콜하면 전체 팟의 25%를 내요.\n무승부까지 합친 내 몫은 30%예요.")
         XCTAssertEqual(gradeCallFold(userCalls: true, spot: s, language: .english).whyText,
-                       "Calling costs 25% of the final pot. Your share of it, including ties, is 30%, so call.")
+                       "Your share beats the price, so call.\nA call pays 25% of the final pot.\nYour share, including ties, is 30%.")
     }
 
     func testFoldSpotWhy() {
@@ -40,7 +40,7 @@ final class CallFoldTests: XCTestCase {
                              board: Card.parse("Qh7h2s3c")!, pot: 10, bet: 5, equityPct: 20)
         XCTAssertFalse(s.correctIsCall)
         XCTAssertEqual(gradeCallFold(userCalls: false, spot: s).whyText,
-                       "콜하면 전체 팟의 25%를 내가 내요. 무승부까지 합친 내 몫은 20%라서 폴드가 맞아요.")
+                       "내 몫이 낼 몫보다 작아서 폴드가 맞아요.\n콜하면 전체 팟의 25%를 내요.\n무승부까지 합친 내 몫은 20%예요.")
     }
 
     /// Two shares that round to the same whole number keep the digit that tells them apart:

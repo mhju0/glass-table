@@ -45,7 +45,7 @@ struct BucketBarView: View {
             .background(GT.surface)
             .clipShape(RoundedRectangle(cornerRadius: 4))
             if present.isEmpty {
-                Text(language.text("남은 콤보 없음", "No combinations remain"))
+                Text(language.text("남은 콤보 없음", "No combos left"))
                     .font(GT.body(13))
                     .foregroundStyle(GT.onFeltSecondary)
             } else if typeSize.isAccessibilitySize {
@@ -106,7 +106,7 @@ struct BucketBarView: View {
     /// Keeps the zeroes the legend drops: a sighted user can see the bar has three
     /// segments, a VoiceOver user only learns a bucket is empty by being told.
     private var spoken: String {
-        if present.isEmpty { return label + ", " + language.text("남은 콤보 없음", "No combinations remain") }
+        if present.isEmpty { return label + ", " + language.text("남은 콤보 없음", "No combos left") }
         return label + ", " + MadeHand.allCases
             .map { "\(DrillTerms.madeHand($0, in: language)) \(wholeShares[$0] ?? 0)\(language.text("퍼센트", " percent"))" }
             .joined(separator: ", ")

@@ -223,7 +223,7 @@ enum PriceChanceUnitContent {
     )
 
     private static let turnModel = Copy(
-        "상대가 화면에 나온 카드를 들었다고 가정해요. 콜하면 더 베팅하지 않고 리버를 열어요. 수수료와 사이드 팟은 없어요.",
+        "상대가 화면에 나온 카드를 들었다고 가정해요. 콜하면 더 베팅하지 않고 리버를 공개해요. 수수료와 사이드 팟은 없어요.",
         "Assume the opponent holds the hand shown. A call deals the river with no more bets. No fees or side pots."
     )
 
@@ -284,7 +284,7 @@ enum PriceChanceUnitContent {
             shareRow(equity),
         ]
         return question(
-            id, title: Copy("같은 카드, 다른 가격", "Same cards, different price"),
+            id, title: Copy("같은 카드, 다른 가격", "Same cards, new price"),
             prompt: Copy("\(turnModel.text(in: .korean)) 상대가 먼저 벳했어요. 어떤 벳에 콜하면 평균적으로 칩이 늘까요?",
                          "\(turnModel.text(in: .english)) Your opponent bets first. Which bet can you call to gain chips on average?"),
             rows: rows, cards: Card.parse(hand)!, board: deal.board, opponent: deal.opponent,

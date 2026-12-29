@@ -48,13 +48,13 @@ public struct ActionReadSpot: Equatable {
 
     /// The model is a premise of the exercise, not something one action identifies.
     public func gradingAssumption(in language: LearningLanguage) -> String {
-        language.text("이 문제는 \(villain.beginnerTitle(in: language)) 상대의 규칙을 가정해요.",
-                      "This exercise assumes the \(villain.beginnerTitle(in: language)) opponent model.")
+        language.text("상대 스타일 · \(villain.beginnerTitle(in: language))",
+                      "Opponent style · \(villain.beginnerTitle(in: language))")
     }
 
     public func policyAssumption(in language: LearningLanguage) -> String {
-        language.text("이 상대의 규칙 · \(action.rawValue)하는 패: \(actedBucketList(in: language))",
-                      "Model rule · hands that \(action == .bet ? "bet" : "check"): \(actedBucketList(in: language, inSentence: true)).")
+        language.text("\(action.rawValue)하는 패: \(actedBucketList(in: language))",
+                      "\(action == .bet ? "Bets" : "Checks") with: \(actedBucketList(in: language, inSentence: true))")
     }
 
     /// The policy row for this action, in bucket order — what the reveal and the
@@ -63,11 +63,16 @@ public struct ActionReadSpot: Equatable {
         actedBucketList(in: .korean)
     }
 
-    /// `inSentence` lowercases the English groups for use after a colon in prose.
+    /// True when the action rules nothing out, so naming all five groups would say nothing.
+    var actsWithEverything: Bool { policy.buckets(after: action).count == MadeHand.allCases.count }
+
+    /// `inSentence` keeps the first English group lower case too, for use in prose.
     public func actedBucketList(in language: LearningLanguage, inSentence: Bool = false) -> String {
-        MadeHand.allCases.filter { policy.buckets(after: action).contains($0) }
-            .map { inSentence ? DrillTerms.madeHandInSentence($0, in: language) : DrillTerms.madeHand($0, in: language) }
-            .joined(separator: " · ")
+        let list = actsWithEverything ? language.text("모든 종류의 패", "every kind of hand")
+            : MadeHand.allCases.filter { policy.buckets(after: action).contains($0) }
+            .map { DrillTerms.madeHandInSentence($0, in: language) }
+            .joined(separator: ", ")
+        return inSentence ? list : list.prefix(1).uppercased() + list.dropFirst()
     }
 }
 
@@ -128,23 +133,31 @@ public func gradeActionRead(estimate: Estimate, spot: ActionReadSpot,
     let a = spot.acted
     let correct = a.distribution.pairOrBetter * 100
     let fullPct = spot.full.pairOrBetter * 100
+    let t = language.text
+    let after = pctText(correct), before = pctText(fullPct)
+    let bet = spot.action == .bet
+    let action = spot.action.rawValue
+    let shares = after == before
+        ? t("페어 이상은 \(after)%로 그대로예요.", "Pair or better stayed at \(after)%.")
+        : correct > fullPct
+        ? t("페어 이상은 \(before)%에서 \(after)%로 늘었어요.", "Pair or better rose from \(before)% to \(after)%.")
+        : t("페어 이상은 \(before)%에서 \(after)%로 줄었어요.", "Pair or better fell from \(before)% to \(after)%.")
     // Which way the action moved the range is the sentence worth remembering; the
     // percentages are its evidence.
     let direction = correct > fullPct + 1
-        ? language.text("강한 쪽으로 좁혔어요", "moved their possible hands (range) toward the strong side")
+        ? t("\(KO.subject(action)) 레인지를 강한 쪽으로 좁혔어요.", "The \(bet ? "bet" : "check") made their range stronger.")
         : correct < fullPct - 1
-        ? language.text("약한 쪽으로 좁혔어요", "moved their possible hands (range) toward the weak side")
-        : language.text("거의 바꾸지 않았어요", "left their possible hands (range) almost unchanged")
+        ? t("\(KO.subject(action)) 레인지를 약한 쪽으로 좁혔어요.", "The \(bet ? "bet" : "check") made their range weaker.")
+        : t("\(KO.topic(action)) 레인지를 거의 바꾸지 않았어요.", "The \(bet ? "bet" : "check") barely changed their range.")
+    let left = spot.actsWithEverything
+        ? t("\(spot.actedBucketList(in: .korean))가 남아요.", "\(spot.actedBucketList(in: .english)) is still possible.")
+        : t("\(action)한 뒤 남는 패예요.", "Hands left after the \(bet ? "bet" : "check"):")
+            + "\n" + spot.actedBucketList(in: language, inSentence: true)
     return EstimateReveal(
         // 히트 프리퀀시's bands: the same kind of distribution read, one step later.
         band: gradeEstimate(user: estimate.point, correct: correct,
                             closeWithin: 12, spotOnWithin: 5),
         estimate: estimate, correct: correct,
         intervalAnswer: estimate.answer(truth: correct),
-        whyText: language.text(
-            "\(spot.action.rawValue)한 뒤 \(spot.villain.beginnerTitle(in: language)) 상대에게 남는 패: \(spot.actedBucketList). "
-            + "\(a.combos)가지 조합(콤보) 중 \(pctText(correct))%가 페어 이상이에요. "
-            + "행동 전에는 \(pctText(fullPct))%였어요. \(KO.subject(spot.action.rawValue)) 가능한 패(레인지)를 \(direction).",
-            "After \(spot.action == .bet ? "betting" : "checking"), the \(spot.villain.beginnerTitle(in: language)) opponent can hold: \(spot.actedBucketList(in: language, inSentence: true)). "
-            + "Of \(a.combos) combinations, \(pctText(correct))% have at least a pair. Before the action it was \(pctText(fullPct))%. The \(spot.action == .bet ? "bet" : "check") \(direction)."))
+        whyText: [shares, direction, left].joined(separator: "\n"))
 }

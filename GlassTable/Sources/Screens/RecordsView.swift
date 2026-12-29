@@ -180,7 +180,7 @@ struct RecordsView: View {
                 }
                 Text(language.text(
                     "속도는 도움 없이, 중간에 끊기지 않고 목표 안에 든 답만 재요. 답과 날짜가 충분히 쌓인 같은 유형끼리만 비교해요.",
-                    "Timing uses on-target answers without help or breaks. Only the same format is compared, over time."))
+                    "Timing uses on-target answers without help or breaks. A format is compared only with itself, after enough of them."))
                     .font(GT.body(12)).foregroundStyle(GT.inkMuted)
                     .fixedSize(horizontal: false, vertical: true)
             } else {
@@ -276,7 +276,7 @@ struct RecordsView: View {
                         if let participation = report.participationInterval {
                             Text(language.text(
                                 "참여 비율의 95% 추정 구간 \(Int((participation.lowerBound * 100).rounded()))–\(Int((participation.upperBound * 100).rounded()))%",
-                                "95% interval, entering: \(Int((participation.lowerBound * 100).rounded()))–\(Int((participation.upperBound * 100).rounded()))%"))
+                                "95% interval, hands joined: \(Int((participation.lowerBound * 100).rounded()))–\(Int((participation.upperBound * 100).rounded()))%"))
                         }
                         if let raises = report.raiseShareInterval {
                             Text(language.text(

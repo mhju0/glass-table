@@ -25,19 +25,34 @@ public enum BestFiveOwner: Equatable, Sendable {
         }
     }
 
-    /// "내 쪽", "토마스 쪽"
-    var koreanSide: String {
+    /// A seat at the free table, called by its name.
+    var isNamed: Bool {
+        if case .seat = self { return true }
+        return false
+    }
+
+    /// "나는", "토마스는"
+    var koreanTopic: String {
         switch self {
-        case .learner: "내"
-        case .opponent: "상대"
-        case let .seat(korean, _): korean
+        case .learner: "나는"
+        case .opponent: "상대는"
+        case let .seat(korean, _): KO.topic(korean)
+        }
+    }
+
+    /// "You have", "Tom has"
+    var englishHas: String {
+        switch self {
+        case .learner: "You have"
+        case .opponent: "They have"
+        case let .seat(_, english): english + " has"
         }
     }
 
     func englishPossessive(capitalized: Bool) -> String {
         switch self {
         case .learner: capitalized ? "Your" : "your"
-        case .opponent: capitalized ? "The opponent's" : "the opponent's"
+        case .opponent: capitalized ? "Their" : "their"
         case let .seat(_, english): english + "'s"
         }
     }
@@ -62,11 +77,11 @@ public struct BestFiveHand: Equatable {
 
     public func name(in language: LearningLanguage) -> String { DrillTerms.hand(brief, in: language) }
 
-    /// "내 카드 2장 · 공용 카드 3장" / "2 of your cards · 3 board cards"
+    /// "내 카드 2장 · 공용 카드 3장" / "2 of your cards · 3 shared cards"
     public func countLine(in language: LearningLanguage) -> String {
         let mine = holeCardsUsed, shared = boardCardsUsed
         if language == .english {
-            return "\(mine) of \(owner.englishPossessive(capitalized: false)) cards · \(shared) board cards"
+            return "\(mine) of \(owner.englishPossessive(capitalized: false)) cards · \(DrillTerms.count(shared, " shared cards"))"
         }
         return "\(owner.koreanPossessive) 카드 \(mine)장 · 공용 카드 \(shared)장"
     }
@@ -122,8 +137,8 @@ public struct BestFivePair: Equatable {
         if boardPlays {
             let addressesLearner = first.owner == .learner || second.owner == .learner
             return language.text("둘 다 공용 카드 다섯 장을 써서 팟을 나눠요.",
-                                 addressesLearner ? "You both play the board, so the pot is split."
-                                                  : "Both players play the board, so the pot is split.")
+                                 addressesLearner ? "You both play the board and split the pot."
+                                                  : "Both play the board and split the pot.")
         }
         if winner == 2 {
             return showdownTieWhy(ShowdownSpot(hero: first.hole, villain: second.hole, board: first.board),

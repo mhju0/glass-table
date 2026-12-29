@@ -63,7 +63,7 @@ struct ConceptExplainView: View {
         case .showdown:
             return language.text(
                 "내 카드가 A♠ K♦, 공용 카드가 K♣ 7♥ 7♦ 4♠ 2♣면 K와 7로 투 페어예요. 상대가 Q♠ Q♥면 Q와 7로 투 페어라서 내가 이겨요.",
-                "With A♠ K♦ and shared cards K♣ 7♥ 7♦ 4♠ 2♣, you make kings and sevens. Q♠ Q♥ makes queens and sevens, so you win.")
+                "You hold A♠ K♦ and the board is K♣ 7♥ 7♦ 4♠ 2♣: kings and sevens. Q♠ Q♥ makes queens and sevens, so you win.")
         case .potMath:
             return language.text(
                 "스몰 블라인드 1칩, 빅 블라인드 2칩이 있고 한 사람이 6칩을 내면 팟은 1 + 2 + 6 = 9칩이에요. 다음 사람이 포기해도 9칩 그대로예요.",
@@ -79,7 +79,7 @@ struct ConceptExplainView: View {
         case .potOdds:
             return language.text(
                 "팟이 10칩이고 상대가 3칩을 걸면 콜은 3칩이에요. 콜한 뒤의 전체 팟은 10 + 3 + 3 = 16칩이라서 3 ÷ 16 = 약 19%예요.",
-                "The pot is 10 chips and the opponent bets 3, so a call costs 3. The pot after your call is 10 + 3 + 3 = 16, and 3 ÷ 16 is about 19%.")
+                "The pot is 10 and they bet 3, so a call costs 3. After you call, the pot is 10 + 3 + 3 = 16, and 3 ÷ 16 is about 19%.")
         case .outs:
             return language.text(
                 "같은 무늬 네 장으로 플러시를 기다리면 그 무늬는 13 − 4 = 9장 남아요. 그중 상대에게 더 좋은 패를 만들어 주는 카드가 있으면 빼요.",
@@ -90,8 +90,8 @@ struct ConceptExplainView: View {
                 "From preflop to the end, AA beats KK about 82% of the time. Think \"around 80%\", not an exact number.")
         case .evCall:
             return language.text(
-                "이기면 9bb를 얻고 지면 3bb를 잃는 콜이에요. 이길 확률이 30%면 0.3 × 9 − 0.7 × 3 = +0.6bb예요.",
-                "A call: win 9bb or lose 3bb. If you win 30% of the time, it's worth 0.3 × 9 − 0.7 × 3 = +0.6bb.")
+                "이기면 9bb를 얻고 지면 3bb를 잃는 콜이에요. 이길 확률이 30%라면 평균은 0.3 × 9 − 0.7 × 3 = +0.6bb예요.",
+                "Your call wins 9bb or loses 3bb. If you win 30% of the time, the average is 0.3 × 9 − 0.7 × 3 = +0.6bb.")
         case .callFold:
             return language.text(
                 "콜에 필요한 승률이 25%일 때, 이길 가능성이 35%면 콜하고 20%면 포기해요.",
@@ -99,10 +99,10 @@ struct ConceptExplainView: View {
         case .rangeNotation:
             return language.text(
                 "AKs는 같은 무늬 4콤보, AKo는 다른 무늬 12콤보, KK는 6콤보예요. 99+는 99, TT, JJ, QQ, KK, AA를 모두 뜻해요.",
-                "AKs is 4 same-suit combos, AKo is 12 different-suit combos and KK is 6 combos. 99+ means 99, TT, JJ, QQ, KK and AA.")
+                "AKs is 4 combos in one suit, AKo is 12 in two suits and KK is 6 combos. 99+ means 99, TT, JJ, QQ, KK and AA.")
         case .rfi:
             return language.text(
-                "여덟 명 테이블의 첫 자리는 뒤에 일곱 명이 남아서 좁게 열어요. 버튼은 뒤에 두 명만 남아서 더 넓게 열어요.",
+                "여덟 명 테이블의 첫 자리는 뒤에 일곱 명이 남아서 좁게 오픈해요. 버튼은 뒤에 두 명만 남아서 더 넓게 오픈해요.",
                 "With eight players, the first seat has seven behind, so it opens few hands. The button has only two, so it opens more.")
         case .rangeRead:
             return language.text(
@@ -126,7 +126,7 @@ struct ConceptExplainView: View {
                 "40% of the opponent's hands are a pair or better. If they always bet those and bet half of the rest, then after a bet 40 ÷ (40 + 30) is about 57% pair or better.")
         case .defend:
             return language.text(
-                "좁게 여는 앞자리가 올렸으면 더 좋은 카드로만 대응해요. 넓게 여는 버튼이 올렸으면 더 많은 카드로 대응해요.",
+                "좁게 오픈하는 앞자리에는 더 좋은 카드로만 대응해요. 넓게 오픈하는 버튼에는 더 많은 카드로 대응해요.",
                 "Early seats open few hands, so continue only with strong ones. The button opens many, so continue with more.")
         case .mdf:
             return language.text(

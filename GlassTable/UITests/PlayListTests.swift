@@ -219,12 +219,12 @@ final class PlayListTests: XCTestCase {
         // Six hands are played first; a hand that settles before the learner acts is skipped too.
         let hand = handNumber(row.label, ko: ko)
         XCTAssertGreaterThanOrEqual(hand, 7, row.label)
-        XCTAssertTrue(row.label.hasPrefix(ko ? "빠른 게임 · 4명, 10핸드 중 \(hand)번째예요."
-                                              : "Quick game · 4 players, Hand \(hand) of 10."), row.label)
+        XCTAssertTrue(row.label.hasPrefix(ko ? "빠른 게임, 4명 · 10핸드 중 \(hand)번째"
+                                              : "Quick game, 4 players · Hand \(hand) of 10"), row.label)
         XCTAssertTrue(row.label.contains(ko ? "내 카드 " : "Your cards: "), "A dealt hand names its cards: \(row.label)")
         let action = app.buttons["play-continue-action"]
         XCTAssertTrue(action.exists)
-        XCTAssertEqual(action.label, ko ? "이어서, 빠른 게임 · 4명" : "Continue, Quick game · 4 players")
+        XCTAssertEqual(action.label, ko ? "이어서, 빠른 게임" : "Continue, Quick game")
         // The open table leads; the ways to start a new one follow it.
         XCTAssertLessThan(row.frame.maxY, app.buttons["play-new-setup"].frame.minY)
         let window = app.windows.firstMatch.frame
@@ -344,8 +344,8 @@ final class PlayListTests: XCTestCase {
         app.launch()
         let row = app.buttons["play-continue"]
         XCTAssertTrue(row.waitForExistence(timeout: 15))
-        XCTAssertEqual(row.label, ko ? "긴 테이블 · 4명, 지금 1번째 핸드예요."
-                                     : "Long table · 4 players, You're on hand 1.")
+        XCTAssertEqual(row.label, ko ? "긴 테이블, 4명 · 1번째 핸드"
+                                     : "Long table, 4 players · Hand 1")
         XCTAssertFalse(app.buttons["play-quick-history"].exists, "A long table saves no games to review")
         attach(app, "\(language)-large-play-long-between-hands")
     }

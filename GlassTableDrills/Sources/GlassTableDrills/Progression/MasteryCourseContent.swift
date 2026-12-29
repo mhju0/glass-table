@@ -96,7 +96,7 @@ enum MasteryCourseContent {
 
     static func shortRaise(_ id: String, bet: Int, shove: Int, task: RaiseTask,
                                    example: Bool = false, revised: Bool = false) -> TableCourseActivity {
-        let title = Copy("올인 뒤에 어떤 행동을 할 수 있을까?", "What actions are open after the all-in?")
+        let title = Copy("올인 뒤에 어떤 행동을 할 수 있을까요?", "What actions are open after the all-in?")
         let rows = [
             Row(Copy("A의 플랍 벳", "A's opening flop bet"), same("\(bet)")),
             Row(Copy("B의 올인 총액", "B's all-in total"), same("\(shove)")),
@@ -124,7 +124,7 @@ enum MasteryCourseContent {
                     ? Copy("늘어난 \(KO.topic(shove - bet)) 최소 레이즈 폭 \(bet)보다 작아요. 그래서 이미 벳한 A는 다시 레이즈할 수 없고, 모자란 만큼 콜하거나 폴드해야 해요.",
                            "The increase of \(shove - bet) is below the full raise of \(bet), so it does not reopen action for A. A can match the difference or fold.")
                     : Copy("증가분이 최소 레이즈 폭 \(KO.and(bet)) 같아 풀 레이즈예요. A도 다시 레이즈할 수 있어요. C도 칩이 남아 사이드 팟에서 더 올릴 수 있어요.",
-                           "The \(bet)-chip increase is a full raise. That reopens betting to A. C still has chips to match a raise for the side pot."),
+                           "The \(bet)-chip increase is a full raise. That reopens betting to A. C still has chips to raise in the side pot too."),
                 evidence: .init(rows: rows), reveal: [
                     Row(Copy("A가 더 내야 할 칩", "Chips A needs to call"), same("\(shove - bet)")),
                 ], example: example)
@@ -176,7 +176,7 @@ enum MasteryCourseContent {
                      "All three put \(a) in the main pot. B and C each add \(b - a) to the side pot. Nobody matched the last \(refund), so C gets it back."),
                 evidence: .init(seats: seats), reveal: reveal, example: example)
         case .payout:
-            return scenario(id, Copy("누가 어느 팟을 받을까?", "Who wins each pot?"),
+            return scenario(id, Copy("누가 어느 팟을 받을까요?", "Who wins each pot?"),
                 Copy("A와 B는 올인이고 베팅은 끝났어요. 쇼다운에서 A의 패가 가장 강하고, B가 C를 이겨요. 누가 각 팟을 가져가나요?",
                      "A and B are all in and betting is over. A shows the strongest hand and B beats C. Who wins each pot?"),
                 [Copy("A가 두 팟", "A wins both"), Copy("A가 메인 팟, C가 사이드 팟", "A wins main, C wins side"),
@@ -215,7 +215,7 @@ enum MasteryCourseContent {
                      "The smaller stack is the effective stack. Nobody can match more than that."),
                 evidence: .init(rows: rows))
         case .spr:
-            return scenario(id, Copy("팟에 비해 얼마나 깊을까?", "How deep are the stacks?"),
+            return scenario(id, Copy("스택은 팟보다 얼마나 깊을까요?", "How deep are the stacks?"),
                 Copy("플랍에 둘만 남았어요. 플랍을 시작할 때 유효 스택을 팟으로 나눈 값(SPR)은 얼마인가요?",
                      "Two players are on the flop. What is the effective stack divided by the pot (SPR)?"),
                 [same("\(effective / pot)"), same("\(max(hero, opponent)) ÷ \(pot)"), same("\(effective)")], answer: 0,
@@ -223,7 +223,7 @@ enum MasteryCourseContent {
                      "Smaller stack \(effective) ÷ pot \(pot) gives an SPR of \(effective / pot). A higher SPR leaves more room to bet."),
                 evidence: .init(rows: rows), example: example)
         case .future:
-            return scenario(id, Copy("다음 스트리트에도 벳할 칩이 있을까?", "Will chips remain for later streets?"),
+            return scenario(id, Copy("다음 스트리트에도 벳할 칩이 있을까요?", "Will chips remain for later streets?"),
                 Copy("플랍에 둘만 남았어요. 한 사람이 팟 크기만큼 벳하거나 칩이 모자라 올인하고 다른 사람이 가진 칩 범위에서 콜한다면, 턴에 추가로 서로 걸 수 있는 칩은 얼마인가요?",
                      "Only two remain. One bets the current pot, or goes all in for less if short, and the other calls within their stack. How much can they still bet and match on the turn?"),
                 [same("\(effective)"), same("\(max(0, effective - pot))"), same("\(max(hero, opponent))")], answer: 1,
@@ -254,7 +254,7 @@ extension MasteryCourseContent {
         .m4: blindDepth("M4-spaced-01", stack: 5_200, oldBlind: 200, newBlind: 400),
         .m5: scenario("M5-spaced-01", Copy("칩 더미가 겹쳐 보일 때", "When the chips overlap"),
                       Copy("토너먼트 플랍에서 상대가 말없이 칩을 밀었어요. 내 차례인데 큰 칩이 작은 칩에 가려져 액수가 안 보여요. 먼저 무엇을 할까요?",
-                           "You're on a tournament flop and it's your turn. Your opponent bet without a word, but a big chip is hidden. What do you do first?"),
+                           "You're on a tournament flop and it's your turn. Your opponent bet without a word, but small chips hide a big one. What do you do first?"),
                       [Copy("딜러에게 내가 맞춰야 할 금액을 물어요", "Ask the dealer what amount you face"),
                        Copy("짐작해서 일부만 내요", "Guess and put in part of the amount"),
                        Copy("옆 사람에게 콜할지 물어요", "Ask a neighbor whether to call")],

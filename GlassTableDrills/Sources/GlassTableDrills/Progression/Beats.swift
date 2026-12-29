@@ -25,6 +25,8 @@ public enum BeatFocus: Equatable, Sendable {
     /// The three-band defending chart vs one opener, hero's class ringed — rendered
     /// by the same grid the 테이블's 차트 보기 uses, so they can never drift.
     case defendChart(opener: Position, highlight: HandClass?)
+    /// The eight-seat table, with the seats the example talks about marked and one of them lit.
+    case seats(preflop: Bool, marks: [Position: SeatMark], active: Position?)
 }
 
 /// One labelled distribution in a `.buckets` beat.
@@ -65,6 +67,9 @@ public struct Beat: Equatable, Sendable {
 
 /// Templated worked examples, one script per concept.
 ///
+/// Each step carries both languages side by side. They used to live in two scripts, and
+/// the two drifted apart in meaning, length and even step values.
+///
 /// Nothing here asserts a fact the spot does not carry. In particular the outs script
 /// only says "flush" when the spot actually holds four to a suit, because
 /// `OutsSpotGenerator.excludedCards` is a flush-draw heuristic and is empty otherwise.
@@ -76,139 +81,161 @@ public enum BeatScript {
     /// best five before comparing them. A beginner learns one read at a time; replaying
     /// the turn first asked them to read two boards before they had read one.
     public static func showdown(_ s: ShowdownSpot, language: LearningLanguage = .korean) -> [Beat] {
-        if language == .english { return EnglishBeatScript.showdown(s) }
-        let heroRiver = bestFiveCards(s.hero + s.board)
-        let villainRiver = bestFiveCards(s.villain + s.board)
-        let heroName = handName(s.heroBest)
-        let villainName = handName(s.villainBest)
-
-        var beats = [
-            Beat("카드를 모두 공개했어요",
-                 detail: "공용 카드 5장과 각자 2장. 7장 중 가장 좋은 5장으로 겨뤄요.",
-                 focus: .table),
-            Beat("내 패", value: heroName, focus: .table, highlight: heroRiver),
-            Beat("상대 패", value: villainName, focus: .table, highlight: villainRiver),
-        ]
-
+        let t = language.text
+        let mine = bestFiveCards(s.hero + s.board), theirs = bestFiveCards(s.villain + s.board)
         // Shares `showdownWhy` with the reveal, so both get the same particle
         // agreement and the same kicker sentence when the two hands share a name.
+        let ending: Beat
         switch s.winner {
-        case 0: beats.append(Beat("내가 이겨요",
-                                  detail: showdownWhy(winner: s.heroBest, loser: s.villainBest,
-                                                      spot: s, heroWon: true),
-                                  focus: .table, highlight: heroRiver))
-        case 1: beats.append(Beat("상대가 이겨요",
-                                  detail: showdownWhy(winner: s.villainBest, loser: s.heroBest,
-                                                      spot: s, heroWon: false),
-                                  focus: .table, highlight: villainRiver))
+        case 0:
+            ending = Beat(t("내가 이겨요", "You win"),
+                          detail: showdownWhy(winner: s.heroBest, loser: s.villainBest, spot: s,
+                                              heroWon: true, language: language),
+                          focus: .table, highlight: mine)
+        case 1:
+            ending = Beat(t("상대가 이겨요", "Your opponent wins"),
+                          detail: showdownWhy(winner: s.villainBest, loser: s.heroBest, spot: s,
+                                              heroWon: false, language: language),
+                          focus: .table, highlight: theirs)
         default:
-            let boardPlays = showdownBoardPlays(s)
-            beats.append(Beat("무승부예요", detail: showdownTieWhy(s),
-                              focus: .table, highlight: boardPlays ? s.board : []))
+            ending = Beat(t("무승부예요", "It's a tie"), detail: showdownTieWhy(s, language: language),
+                          focus: .table, highlight: showdownBoardPlays(s) ? s.board : [])
         }
-        return beats
+        return [
+            Beat(t("카드를 모두 공개했어요", "All cards are face up"),
+                 detail: t("공용 카드 5장과 각자 2장. 7장 중 가장 좋은 5장으로 겨뤄요.",
+                           "Five shared cards and two each. The best five of seven wins."),
+                 focus: .table),
+            Beat(t("내 패", "Your hand"), value: DrillTerms.hand(s.heroBest, in: language),
+                 focus: .table, highlight: mine),
+            Beat(t("상대 패", "Opponent's hand"), value: DrillTerms.hand(s.villainBest, in: language),
+                 focus: .table, highlight: theirs),
+            ending,
+        ]
     }
 
     // MARK: 아웃
 
     public static func outs(_ s: OutsSpot, language: LearningLanguage = .korean) -> [Beat] {
-        if language == .english { return EnglishBeatScript.outs(s) }
+        let t = language.text
         let unseen = 52 - Set(s.hero + s.villain + s.board).count
         // A 4-flush is the only draw shape the spot can prove it has: `excluded` is
         // non-empty exactly when hero holds four to a suit.
         let flushSuit = s.excluded.first?.suit
         let suitOuts = flushSuit.map { suit in s.outs.filter { $0.suit == suit } } ?? []
         let otherOuts = flushSuit.map { suit in s.outs.filter { $0.suit != suit } } ?? s.outs
+        let allOuts = s.outs.sorted(by: byRank)
 
-        var beats: [Beat] = [
-            Beat("지금 상황이에요", detail: "리버 한 장이 남았어요.", focus: .table),
-            Beat("내 카드", focus: .table, highlight: s.hero),
-            Beat("상대 카드", detail: currentOutsSituation(s, language: language),
+        var beats = [
+            Beat(t("리버 한 장이 남았어요", "One card left: the river"),
+                 detail: t("마지막 한 장이 승부를 정해요.",
+                           "The last shared card decides the hand."),
+                 focus: .table),
+            Beat(t("내 카드", "Your cards"), focus: .table, highlight: s.hero),
+            Beat(t("상대 카드", "Opponent's cards"), detail: currentOutsSituation(s, language: language),
                  focus: .table, highlight: s.villain),
         ]
 
         if let suit = flushSuit {
             let inHand = s.hero.filter { $0.suit == suit }
             let onBoard = s.board.filter { $0.suit == suit }
-            let inVillain = s.villain.filter { $0.suit == suit }
             let mine = inHand + onBoard
-            let remaining = suitOuts + s.excluded
+            let remaining = (suitOuts + s.excluded).sorted(by: byRank)
             // 13 minus every card of that suit already visible. Villain's cards are
-            // face-up in this drill, so they count too — otherwise the subtraction
+            // face-up in this drill, so they count too: otherwise the subtraction
             // shown to the user would not reconcile with the grid below it.
-            let seen = inHand.count + onBoard.count + inVillain.count
-            var sub = "\(KO.topic(suitName(suit))) 모두 13장이에요. 내 손에 \(inHand.count)장, 보드에 \(onBoard.count)장"
-            if !inVillain.isEmpty { sub += ", 상대에게 \(inVillain.count)장" }
-            sub += " 있어요 → 13 − \(seen) = \(13 - seen)장."
+            let theirs = s.villain.filter { $0.suit == suit }.count
+            let seen = mine.count + theirs
+            let ko = DrillTerms.suit(suit, in: .korean), en = DrillTerms.suit(suit, in: .english)
+            let names = s.excluded.map(\.display).joined(separator: "·")
 
-            beats.append(Beat("\(suitName(suit)) \(mine.count)장을 들고 있어요",
-                              detail: "한 장만 더 오면 플러시예요.",
+            beats.append(Beat(t("\(ko) \(mine.count)장이 모였어요", "You have \(mine.count) \(en)"),
+                              detail: t("한 장만 더 오면 플러시예요.", "One more makes a flush."),
                               focus: .table, highlight: mine))
-            beats.append(Beat("남은 \(suitName(suit)) \(remaining.count)장",
-                              detail: sub,
-                              focus: .grid(remaining.sorted(by: byRank))))
-            if !s.excluded.isEmpty {
-                beats.append(Beat("그런데 \(s.excluded.map(\.display).joined(separator: "·"))는 아니에요",
-                                  detail: excludedRiverReasons(s, language: language),
-                                  focus: .grid(remaining.sorted(by: byRank)),
-                                  struck: s.excluded))
-            }
+            beats.append(Beat(t("남은 \(ko) \(remaining.count)장", "\(remaining.count) \(en) are left"),
+                              detail: t("\(KO.topic(ko)) 모두 13장이에요. 내 손에 \(inHand.count)장, 보드에 \(onBoard.count)장"
+                                        + (theirs > 0 ? ", 상대에게 \(theirs)장" : "")
+                                        + " 있어서 13 − \(seen) = \(13 - seen)장이 남아요.",
+                                        "There are 13 \(en). You hold \(inHand.count), the board has \(onBoard.count)"
+                                        + (theirs > 0 ? ", your opponent \(theirs)" : "")
+                                        + ", so 13 − \(seen) = \(13 - seen) are left."),
+                              focus: .grid(remaining)))
+            beats.append(Beat(t("그런데 \(KO.topic(names)) 빼야 해요", "But leave out \(names)"),
+                              detail: excludedRiverReasons(s, language: language),
+                              focus: .grid(remaining), struck: s.excluded))
             if !otherOuts.isEmpty {
-                beats.append(Beat("\(KO.subject(suitName(suit))) 아닌 아웃도 \(otherOuts.count)장 있어요",
-                                  detail: "플러시 말고도 이기는 방법이 있어요.",
-                                  focus: .grid(s.outs.sorted(by: byRank))))
+                beats.append(Beat(t("다른 무늬 아웃도 \(otherOuts.count)장 있어요",
+                                    otherOuts.count == 1 ? "1 more out in another suit"
+                                        : "\(otherOuts.count) more outs in other suits"),
+                                  detail: t("플러시 말고도 이기는 방법이 있어요.", "A flush is not your only way to win."),
+                                  focus: .grid(allOuts)))
             }
         } else {
-            beats.append(Beat("나를 이기게 해주는 카드",
-                              detail: "리버에 이 카드들이 오면 단독으로 이겨요.",
-                              focus: .grid(s.outs.sorted(by: byRank))))
+            beats.append(Beat(t("나를 이기게 해주는 카드", "Cards that make you win"),
+                              detail: t("이 중 한 장이 리버에 오면 단독으로 이겨요.",
+                                        "One of these on the river wins outright."),
+                              focus: .grid(allOuts)))
         }
 
-        beats.append(Beat("이기는 리버 카드", value: "\(s.outCount)장",
-                          detail: "남은 \(unseen)장 중 \(s.outCount)장이에요. 한 장을 약 2%로 어림하면 "
-                                + "\(s.outCount) × 2 = 약 \(Int(s.improvementPct))%예요. "
-                                + "이 어림법을 룰 오브 2라고 해요.",
-                          focus: .grid(s.outs.sorted(by: byRank))))
+        let percent = Int(s.improvementPct)
+        beats.append(Beat(t("이기는 리버 카드", "Winning river cards"),
+                          value: t("\(s.outCount)장", DrillTerms.count(s.outCount, " cards")),
+                          detail: t("남은 \(unseen)장 중 \(s.outCount)장이에요. 한 장을 약 2%로 어림하면 "
+                                    + "\(s.outCount) × 2 = 약 \(percent)%예요. 이 어림법을 룰 오브 2라고 해요.",
+                                    "\(s.outCount) of the \(unseen) unseen cards. Count each as about 2%: "
+                                    + "\(s.outCount) × 2 = about \(percent)%. This shortcut is the rule of 2."),
+                          focus: .grid(allOuts)))
         return beats
     }
 
     // MARK: 팟 계산
 
+    /// Each action step's detail ends in "= the new pot": the worked example hides that
+    /// result once and asks for it.
     public static func potMath(_ s: PotMathSpot, language: LearningLanguage = .korean) -> [Beat] {
-        if language == .english { return EnglishBeatScript.potMath(s) }
-        var running = 0
-        var beats: [Beat] = [Beat("\(s.participantCount)명이 낸 칩을 세어봐요",
-                                  detail: "스몰 블라인드(SB) 1칩 · 빅 블라인드(BB) 2칩으로 시작해요. 칩이 더 들어오지 않는 폴드는 생략해요.")]
+        let t = language.text
+        func chips(_ n: Int) -> String { t("\(n)칩", DrillTerms.count(n, " chips")) }
+        func name(_ actor: PotMathSpot.Actor) -> String { DrillTerms.actor(actor, in: language) }
+
+        var pot = 0
+        var beats = [Beat(t("새로 들어온 칩만 더해요", "Add only the new chips"),
+                          detail: t("스몰 블라인드(SB)와 빅 블라인드(BB)부터 시작해요. 폴드해도 이미 낸 칩은 팟에 남아요.",
+                                    "Start with the small blind (SB) and big blind (BB). Folded chips stay in the pot."))]
         for action in s.actions {
-            let before = running
+            let before = pot
             switch action {
             case let .blinds(sb, bb):
-                running += sb + bb
-                beats.append(Beat("SB \(sb)칩 + BB \(bb)칩", detail: "팟 \(running)칩"))
+                pot += sb + bb
+                beats.append(Beat(t("블라인드", "Blinds"), value: "\(chips(sb)) + \(chips(bb))",
+                                  detail: t("팟 \(chips(pot))", "Pot: \(chips(pot))")))
             case let .bet(actor, n):
-                running += n
-                beats.append(Beat("\(actor.rawValue) 벳 +\(n)칩",
-                                  detail: "\(before) + \(n) = \(running)칩"))
+                pot += n
+                beats.append(Beat(t("\(name(actor)) 벳", "\(name(actor)) bets"), value: "+\(chips(n))",
+                                  detail: "\(before) + \(n) = \(chips(pot))"))
             case let .call(actor, n):
-                running += n
-                beats.append(Beat("\(actor.rawValue) 콜 +\(n)칩",
-                                  detail: "\(before) + \(n) = \(running)칩"))
-            case let .raiseTo(actor, to, from):
-                running += to - from
-                let added = to - from
-                beats.append(Beat("\(actor.rawValue) 총 \(to)칩으로 레이즈",
-                                  detail: from == 0
-                                      ? "새로 \(added)칩을 넣어요. \(before) + \(added) = \(running)칩"
-                                      : "이미 낸 \(from)칩은 다시 세지 않아요. 추가 \(added)칩: "
-                                        + "\(before) + \(added) = \(running)칩"))
+                pot += n
+                beats.append(Beat(t("\(name(actor)) 콜", "\(name(actor)) calls"), value: "+\(chips(n))",
+                                  detail: "\(before) + \(n) = \(chips(pot))"))
+            case let .raiseTo(actor, total, alreadyIn):
+                let added = total - alreadyIn
+                pot += added
+                let sum = "\(before) + \(added) = \(chips(pot))"
+                beats.append(Beat(t("\(name(actor)) 총 \(total)칩으로 레이즈", "\(name(actor)) raises to \(total)"),
+                                  value: "+\(chips(added))",
+                                  detail: alreadyIn == 0
+                                      ? t("새로 \(added)칩을 넣어요: \(sum)", "\(added) new chips go in: \(sum)")
+                                      : t("이미 낸 \(alreadyIn)칩은 다시 세지 않아요.\n추가 \(added)칩: \(sum)",
+                                          "The \(alreadyIn) already in count once.\n\(added) new chips: \(sum)")))
             }
         }
         switch s.question {
         case .potNow:
-            beats.append(Beat("그래서 팟은", value: "\(s.pot)칩"))
-        case let .fractionOfPot(f):
-            beats.append(Beat("지금 팟의 \(Int((f * 100).rounded()))%", value: "\(s.correctAnswer)칩",
-                              detail: "\(s.pot) × \(Int((f * 100).rounded()))% · 가장 가까운 한 칩으로 반올림해요."))
+            beats.append(Beat(t("지금 팟", "Pot now"), value: chips(s.pot)))
+        case let .fractionOfPot(fraction):
+            let percent = Int((fraction * 100).rounded())
+            beats.append(Beat(t("지금 팟의 \(percent)%", "\(percent)% of the pot"), value: chips(s.correctAnswer),
+                              detail: t("\(s.pot) × \(percent)%. 가장 가까운 한 칩으로 반올림해요.",
+                                        "\(s.pot) × \(percent)%, rounded to the nearest chip.")))
         }
         return beats
     }
@@ -216,44 +243,57 @@ public enum BeatScript {
     // MARK: 포지션
 
     public static func position(_ s: PositionSpot, language: LearningLanguage = .korean) -> [Beat] {
-        if language == .english { return EnglishBeatScript.position(s) }
+        let t = language.text
+        let preflop = s.isPreflop
+        func table(lit: Position?) -> BeatFocus { .seats(preflop: preflop, marks: s.marks, active: lit) }
+        func seat(_ p: Position) -> String { t("\(p.seatNumber)번 자리", "Seat \(p.seatNumber)") }
+        func seats(_ all: [Position]) -> String {
+            if all.count == 1 { return seat(all[0]) }
+            let numbers = all.map { "\($0.seatNumber)" }.joined(separator: " · ")
+            return t("\(numbers)번 자리", "Seats \(numbers)")
+        }
+        let order = Beat(preflop ? t("플랍 전 행동 순서예요", "The order before the flop")
+                                 : t("플랍 이후 행동 순서예요", "The order after the flop"),
+                         detail: (preflop ? Position.preflopOrder : Position.postflopOrder)
+                            .map { "\($0.seatNumber)" }.joined(separator: " → "),
+                         focus: .seats(preflop: preflop, marks: [:], active: nil))
+        func behind(_ after: [Position], _ mine: Position) -> Beat {
+            Beat(t("내 뒤에 남은 사람", "Players after you"), value: t("\(after.count)명", "\(after.count)"),
+                 detail: after.isEmpty ? t("뒤에 아무도 없어요. 내가 마지막이에요.", "No one is left after you. You act last.")
+                                       : seats(after),
+                 focus: table(lit: mine))
+        }
         switch s.question {
         case let .behind(p, preflop):
-            let order = preflop ? Position.preflopOrder : Position.postflopOrder
-            let after = Array(order.drop(while: { $0 != p }).dropFirst())
+            let all = preflop ? Position.preflopOrder : Position.postflopOrder
             return [
-                Beat("\(preflop ? "프리플랍" : "플랍 이후") 행동 순서예요",
-                     detail: order.map(\.rawValue).joined(separator: " → ")),
-                Beat("내 자리", value: p.rawValue,
-                     detail: preflop
-                        ? "프리플랍은 블라인드가 마지막에 행동해요."
-                        : "플랍 이후에는 블라인드가 먼저, 버튼이 마지막이에요."),
-                Beat("내 뒤에 남은 사람", value: "\(after.count)명",
-                     detail: after.isEmpty ? "뒤에 아무도 없어요. \(KO.subject(p.rawValue)) 마지막이에요."
-                                           : after.map(\.rawValue).joined(separator: " · ")),
-                Beat("뒤에 사람이 많을수록 좁게 플레이해요",
-                     detail: "누군가 좋은 패를 들고 있을 확률이 그만큼 올라가니까요."),
+                order,
+                Beat(t("내 자리", "Your seat"), value: seat(p),
+                     detail: preflop ? t("플랍 전에는 블라인드가 마지막에 행동해요.", "Before the flop, the blinds act last.")
+                                     : t("플랍 이후에는 블라인드가 먼저 행동해요.", "After the flop, the blinds act first."),
+                     focus: table(lit: p)),
+                behind(Array(all.drop(while: { $0 != p }).dropFirst()), p),
+                Beat(t("뒤에 많이 남으면 패를 줄여요", "More behind, fewer hands"),
+                     detail: t("누군가 좋은 패를 들고 있기 쉬워요.", "Someone is likelier to hold a strong hand."),
+                     focus: table(lit: p)),
             ]
         case let .behindInHand(p, stillIn):
-            let after = stillIn.filter { $0.actsAfter(p) }
             return [
-                Beat("플랍 이후 행동 순서예요",
-                     detail: Position.postflopOrder.map(\.rawValue).joined(separator: " → ")),
-                Beat("남은 사람", value: stillIn.map(\.rawValue).joined(separator: " · "),
-                     detail: "폴드한 자리는 세지 않아요."),
-                Beat("내 뒤에 남은 사람", value: "\(after.count)명",
-                     detail: after.isEmpty ? "뒤에 아무도 없어요. \(KO.subject(p.rawValue)) 마지막이에요."
-                                           : after.map(\.rawValue).joined(separator: " · ")),
+                order,
+                Beat(t("남은 상대", "Still in"), value: seats(stillIn),
+                     detail: t("폴드한 자리는 세지 않아요.", "Folded seats don't count."), focus: table(lit: p)),
+                behind(stillIn.filter { $0.actsAfter(p) }, p),
             ]
         case let .whichIsLater(a, b):
-            let later = b.actsAfter(a) ? b : a
             return [
-                Beat("플랍 이후 행동 순서예요",
-                     detail: Position.postflopOrder.map(\.rawValue).joined(separator: " → ")),
-                Beat("자리 비교", value: "\(a.rawValue) vs \(b.rawValue)",
-                     detail: "늦게 행동할수록 상대의 행동을 먼저 보고 결정할 수 있어요."),
-                Beat("더 늦은 자리", value: later.rawValue,
-                     detail: "상대의 행동을 먼저 보고 정할 수 있어요."),
+                order,
+                Beat(t("자리 비교", "Compare seats"),
+                     value: t("\(a.seatNumber)번과 \(b.seatNumber)번", "Seats \(a.seatNumber) and \(b.seatNumber)"),
+                     detail: t("순서에서 더 뒤에 있는 자리를 찾아요.", "Find the one further back in the order."),
+                     focus: table(lit: nil)),
+                Beat(t("더 늦은 자리", "Later seat"), value: seat(b.actsAfter(a) ? b : a),
+                     detail: t("상대의 행동을 먼저 보고 정할 수 있어요.", "It sees the other player act first."),
+                     focus: table(lit: b.actsAfter(a) ? b : a)),
             ]
         }
     }
@@ -261,163 +301,180 @@ public enum BeatScript {
     // MARK: 콤보
 
     public static func combos(_ s: BlockerSpot, language: LearningLanguage = .korean) -> [Beat] {
-        if language == .english { return EnglishBeatScript.combos(s) }
-        let removedNames = s.removed.map(\.display).joined(separator: "·")
-        let example = s.exampleCombo
-        return [
-            Beat("콤보는 상대가 실제로 들 수 있는 두 장 한 쌍이에요",
-                 detail: comboMeaning(s) + " "
-                    + "\(example.map(\.display).joined(separator: " "))처럼 무늬까지 정하면 콤보 하나예요.",
-                 focus: .grid(example)),
-            Beat("\(KO.topic(s.className)) 원래 \(s.baseline)가지예요",
-                 detail: kindExplain(s.kind)),
-            Beat("그런데 이 카드들이 보여요", detail: removedNames,
-                 focus: .grid(s.removed), highlight: s.removed),
-            Beat("보이는 카드는 상대가 가질 수 없어요",
-                 detail: "그만큼 조합이 줄어요."),
-            Beat("그래서", value: "\(s.count)가지",
-                 detail: "\(s.baseline) → \(s.count)"),
-        ]
-    }
-
-    private static func comboMeaning(_ s: BlockerSpot) -> String {
+        let t = language.text
+        let example = s.exampleCombo.map(\.display).joined(separator: " ")
+        let meaning: String, count: String
         switch s.kind {
-        case .pair: return "\(KO.topic(s.className)) \(rankName(s.rankA)) 두 장이라는 뜻이에요."
-        case .suited: return "\(s.className)의 s는 두 장의 무늬가 같다는 뜻이에요."
-        default: return "\(KO.topic(s.className)) 두 장의 무늬를 가리지 않아요."
+        case .pair:
+            let rank = rankName(s.rankA)
+            meaning = t("\(KO.topic(s.className)) \(rank) 두 장이라는 뜻이에요.", "\(s.className) means two \(rank)s.")
+            count = t("페어는 4장 중 2장을 고르니 6콤보예요.", "A pair picks 2 of 4 cards: 6 combos.")
+        case .suited:
+            meaning = t("\(s.className)의 s는 두 장의 무늬가 같다는 뜻이에요.", "The s in \(s.className) means same suit.")
+            count = t("무늬마다 하나씩이라 4콤보예요.", "One for each suit: 4 combos.")
+        case .offsuit:
+            meaning = t("\(s.className)의 o는 두 장의 무늬가 다르다는 뜻이에요.", "The o in \(s.className) means different suits.")
+            count = t("무늬가 다른 짝만 세면 4 × 3 = 12콤보예요.", "Only different suits: 4 × 3 = 12 combos.")
+        default:
+            meaning = t("\(KO.topic(s.className)) 두 장의 무늬를 가리지 않아요.", "\(s.className) allows any two suits.")
+            count = t("4장과 4장을 짝지으면 4 × 4 = 16콤보예요.", "4 cards with 4 cards: 4 × 4 = 16 combos.")
         }
-    }
-
-    private static func kindExplain(_ kind: ComboKind) -> String {
-        switch kind {
-        case .pair: return "페어는 4장 중 2장을 고르니 6가지예요."
-        case .suited: return "같은 무늬 두 장은 무늬마다 하나씩, 4가지예요."
-        default: return "두 랭크를 짝지으면 4 × 4 = 16가지예요."
-        }
+        return [
+            Beat(t("콤보는 상대가 실제로 들 수 있는 두 장 한 쌍이에요",
+                   "A combo is two exact cards your opponent could hold"),
+                 detail: meaning + " " + t("\(example)처럼 무늬까지 정하면 콤보 하나예요.",
+                                           "With exact suits, \(example) is one combo."),
+                 focus: .grid(s.exampleCombo)),
+            Beat(t("보이는 카드를 빼기 전", "Before taking out visible cards"),
+                 value: t("\(s.className) · \(s.baseline)콤보", "\(s.className) · \(s.baseline) combos"), detail: count),
+            Beat(t("이 카드들이 보여요", "These cards are visible"),
+                 value: s.removed.map(\.display).joined(separator: " · "),
+                 focus: .grid(s.removed), highlight: s.removed),
+            Beat(t("보이는 카드는 상대가 가질 수 없어요", "No one else can hold a visible card"),
+                 detail: t("그만큼 콤보가 줄어요.", "So fewer combos are left.")),
+            Beat(t("남은 콤보", "Combos left"), value: t("\(s.count)콤보", DrillTerms.count(s.count, " combos")),
+                 detail: whyText(for: s, language: language)),
+        ]
     }
 
     // MARK: 팟 오즈 · MDF
 
     public static func potOdds(_ s: BetSpot, language: LearningLanguage = .korean) -> [Beat] {
-        if language == .english { return EnglishBeatScript.potOdds(s) }
+        let t = language.text
+        func chips(_ n: Int) -> String { t("\(n)칩", DrillTerms.count(n, " chips")) }
         return [
-            Beat("콜 가격", value: "\(s.bet)칩",
-                 detail: "상대가 벳하기 전 팟은 \(s.pot)칩이에요."),
-            Beat("콜한 뒤 전체 팟", value: "\(s.pot + s.bet * 2)칩",
-                 detail: "팟 \(s.pot) + 상대 벳 \(s.bet) + 내 콜 \(s.bet)."),
-            Beat("필요 에퀴티", value: "\(pctText(s.requiredPct))%",
-                 detail: "내 콜 ÷ 전체 팟. 이기는 경우와 무승부 몫을 포함한 에퀴티가 이보다 높으면 콜해요."),
+            Beat(t("콜 가격", "Price of the call"), value: chips(s.bet),
+                 detail: t("상대가 벳하기 전 팟은 \(s.pot)칩이에요.", "The pot was \(chips(s.pot)) before the bet.")),
+            Beat(t("콜한 뒤 전체 팟", "Whole pot after you call"), value: chips(s.pot + s.bet * (2 + s.callers)),
+                 detail: t("팟 \(s.pot) + 상대 벳 \(s.bet) + 내 콜 \(s.bet).",
+                           "Pot \(s.pot) + their bet \(s.bet) + your call \(s.bet).")),
+            Beat(t("필요 에퀴티", "Required equity"), value: "\(pctText(s.requiredPct))%",
+                 detail: t("내 콜 ÷ 전체 팟. 이기는 경우와 무승부 몫을 합친 에퀴티가 이보다 높으면 콜해요.",
+                           "Your call ÷ the whole pot. Call if your equity, ties included, is higher.")),
         ]
     }
 
     public static func mdf(_ s: BetSpot, language: LearningLanguage = .korean) -> [Beat] {
-        if language == .english { return EnglishBeatScript.mdf(s) }
+        let t = language.text
         return [
-            Beat("상대의 블러프", value: "\(s.bet)bb 걸기",
-                 detail: "팟 \(s.pot)bb를 가져가려고 해요."),
-            Beat("MDF · 전체 방어 비율", value: "\(pctText(s.mdfPct))%",
-                 detail: "팟 \(s.pot) ÷ (팟 \(s.pot) + 벳 \(s.bet))."),
-            Beat("충분히 지켜요",
-                 detail: "전체 핸드에서 너무 자주 폴드하면 빈 벳이 저절로 이익이 돼요. 한 핸드의 정답은 아니에요."),
+            Beat(t("상대의 블러프", "Opponent's bluff"), value: t("\(s.bet)bb를 걸어요", "They risk \(s.bet)bb"),
+                 detail: t("팟 \(s.pot)bb를 가져가려고 해요.", "They want the \(s.pot)bb pot.")),
+            Beat(t("MDF · 최소 방어 빈도", "MDF · Minimum defense"), value: "\(pctText(s.mdfPct))%",
+                 detail: t("팟 \(s.pot) ÷ (팟 \(s.pot) + 벳 \(s.bet)).", "Pot \(s.pot) ÷ (pot \(s.pot) + bet \(s.bet)).")),
+            Beat(t("패를 충분히 남겨요", "Keep enough hands"),
+                 detail: t("너무 자주 폴드하면 상대는 아무 패로 벳해도 이익이에요. 한 핸드가 아니라 전체 핸드의 기준이에요.",
+                           "Fold too often and any bet makes a profit. This is a standard for all your hands, not for this one.")),
         ]
     }
 
     // MARK: 에퀴티 감각
 
     public static func equitySense(_ s: EquitySenseSpot, language: LearningLanguage = .korean) -> [Beat] {
-        if language == .english { return EnglishBeatScript.equitySense(s) }
+        let t = language.text
         let unseen = 52 - Set(s.hero + s.villain + s.board).count
         return [
-            Beat("두 손이 보여요", detail: "여기서 쇼다운까지 갔을 때를 세어봐요.", focus: .table),
-            Beat("내 카드", focus: .table, highlight: s.hero),
-            Beat("상대 카드", focus: .table, highlight: s.villain),
-            Beat("남은 \(unseen)장으로 가능한 보드를 전부 세요",
-                 detail: "이기는 경우와 무승부로 나눠 갖는 몫을 함께 세어요. 그 비율이 에퀴티예요.", focus: .table),
-            Beat("내 에퀴티", value: "\(pctText(s.equityPct))%",
-                 detail: "근사가 아니라 전부 세어본 정확한 값이에요.", focus: .table),
+            Beat(t("두 사람의 카드가 보여요", "Both hands are face up"),
+                 detail: t("여기서 끝까지 갔을 때의 결과를 세어 봐요.", "Count how the hand can end from here."),
+                 focus: .table),
+            Beat(t("내 카드", "Your cards"), focus: .table, highlight: s.hero),
+            Beat(t("상대 카드", "Opponent's cards"), focus: .table, highlight: s.villain),
+            Beat(t("가능한 보드를 전부 세요", "Count every possible board"),
+                 value: t("남은 \(unseen)장", "\(unseen) unseen cards"),
+                 detail: t("이기는 경우에 무승부로 나눠 갖는 몫을 더해요. 그 비율이 에퀴티예요.",
+                           "Add your wins and your share of tied pots. That is your equity."),
+                 focus: .table),
+            Beat(t("내 에퀴티", "Your equity"), value: "\(pctText(s.equityPct))%",
+                 detail: t("어림이 아니라 전부 세어 본 정확한 값이에요.", "Exact, because every board was counted."),
+                 focus: .table),
         ]
     }
 
     // MARK: EV 계산
 
     public static func evCall(_ s: EVCallSpot, language: LearningLanguage = .korean) -> [Beat] {
-        if language == .english { return EnglishBeatScript.evCall(s) }
-        let win = Double(s.pot + s.bet)
+        let t = language.text
+        let gain = s.pot + s.bet
+        let won = s.equityPct / 100 * Double(gain), lost = (1 - s.equityPct / 100) * Double(s.bet)
         return [
-            Beat("EV는 이길 때와 질 때를 저울에 올리는 거예요"),
-            Beat("이기면 \(s.pot + s.bet)bb를 가져와요",
-                 detail: "\(pctText(s.equityPct))% 확률로 +\(decimalText(s.equityPct / 100 * win))bb"),
-            Beat("지면 \(s.bet)bb를 잃어요",
-                 detail: "\(WholePercent.complementText(s.equityPct))% 확률로 −\(decimalText((1 - s.equityPct / 100) * Double(s.bet)))bb"),
-            Beat("둘을 더하면", value: "\(decimalText(s.evBB))bb",
-                 detail: s.evBB > 0 ? "장기적으로 이득인 콜이에요."
-                    : (s.evBB < 0 ? "장기적으로 손해인 콜이에요." : "평균적으로 본전인 콜이에요.")),
-            Beat("이번 판의 결과는 상관없어요",
-                 detail: "한 판의 승패는 이 계산을 바꾸지 않아요."),
+            Beat(t("콜의 평균값을 구해요", "What a call is worth"),
+                 detail: t("이길 때와 질 때를 확률만큼 반영해요.", "Weigh wins and losses by their chances.")),
+            Beat(t("이길 때", "When you win"), value: "+\(gain)bb",
+                 detail: t("\(pctText(s.equityPct))% 확률이라 평균 +\(decimalText(won))bb예요.",
+                           "\(pctText(s.equityPct))% of the time: +\(decimalText(won))bb on average.")),
+            Beat(t("질 때", "When you lose"), value: "−\(s.bet)bb",
+                 detail: t("\(WholePercent.complementText(s.equityPct))% 확률이라 평균 −\(decimalText(lost))bb예요.",
+                           "\(WholePercent.complementText(s.equityPct))% of the time: −\(decimalText(lost))bb on average.")),
+            Beat(t("둘을 더하면", "Add the two"), value: "\(signedText(s.evBB))bb",
+                 detail: s.evBB > 0 ? t("장기적으로 이득인 콜이에요.", "The call earns chips on average.")
+                    : s.evBB < 0 ? t("장기적으로 손해인 콜이에요.", "The call loses chips on average.")
+                    : t("평균적으로 본전인 콜이에요.", "The call breaks even on average.")),
+            Beat(t("이번 판의 결과는 상관없어요", "This hand's result doesn't matter"),
+                 detail: t("한 판의 승패는 이 계산을 바꾸지 않아요.", "One win or loss doesn't change this math.")),
         ]
     }
 
     // MARK: 레인지 표기법
 
     public static func rangeNotation(_ s: RangeNotationSpot, language: LearningLanguage = .korean) -> [Beat] {
-        if language == .english { return EnglishBeatScript.rangeNotation(s) }
-        var beats: [Beat] = [
-            Beat("표기법은 핸드 묶음을 줄여 쓴 거예요", value: s.notation,
-                 focus: .rangeGrid(s.range, highlight: nil)),
-            Beat("모양마다 콤보 수가 달라요",
-                 detail: "페어는 6개, 수티드는 4개, 오프수트는 12개. 여기서 헷갈리면 전부 어긋나요.",
-                 focus: .rangeGrid(s.range, highlight: nil)),
+        let t = language.text
+        let whole = BeatFocus.rangeGrid(s.range, highlight: nil)
+        var beats = [
+            Beat(t("핸드 묶음을 줄여 쓴 표기예요", "Shorthand for a group of hands"), value: s.notation, focus: whole),
+            Beat(t("모양마다 콤보 수가 달라요", "Each shape has its own count"),
+                 detail: t("페어 6개, 같은 무늬 4개, 다른 무늬 12개예요.", "A pair has 6, same suit 4, different suits 12."),
+                 focus: whole),
         ]
         for c in s.range.classes.prefix(6) {
-            beats.append(Beat(c.description, value: "\(c.comboCount) 콤보",
-                              detail: c.isPair ? "페어" : (c.suited ? "수티드" : "오프수트"),
+            beats.append(Beat(c.description, value: t("\(c.comboCount)콤보", "\(c.comboCount) combos"),
+                              detail: c.isPair ? t("페어", "Pair")
+                                  : c.suited ? t("같은 무늬", "Same suit") : t("다른 무늬", "Different suits"),
                               focus: .rangeGrid(s.range, highlight: c)))
         }
-        if s.range.classes.count > 6 {
-            beats.append(Beat("나머지 \(s.range.classes.count - 6)개도 같은 방식이에요",
-                              focus: .rangeGrid(s.range, highlight: nil)))
+        let rest = s.range.classes.count - 6
+        if rest > 0 {
+            beats.append(Beat(t("나머지 \(rest)개도 같은 방식이에요",
+                                rest == 1 ? "The same for the last one" : "The same for the other \(rest)"), focus: whole))
         }
-        beats.append(Beat("전부 더하면", value: "\(s.comboCount) 콤보",
-                          detail: "전체 1326개 중 \(pctText(s.range.percent))%예요.",
-                          focus: .rangeGrid(s.range, highlight: nil)))
+        beats.append(Beat(t("전부 더하면", "Add them all up"), value: t("\(s.comboCount)콤보", "\(s.comboCount) combos"),
+                          detail: t("전체 1,326개 중 \(pctText(s.range.percent))%예요.",
+                                    "That is \(pctText(s.range.percent))% of all 1,326 combos."),
+                          focus: whole))
         return beats
     }
 
     // MARK: RFI 차트
 
     public static func rfi(_ s: RFISpot, language: LearningLanguage = .korean) -> [Beat] {
-        if language == .english { return EnglishBeatScript.rfi(s) }
-        let h = s.handClass
-        let pct = RFIChart.openPercent[s.seat] ?? 0
-        let chart = RFIChart.range(for: s.seat)
-        var beats: [Beat] = [
-            Beat("내 핸드", value: h.description, focus: .table, highlight: s.hand),
-            Beat("자리", value: s.seat.rawValue,
-                 detail: "뒤에 \(s.seat.playersBehind(preflop: true))명 남았어요. "
-                       + "많을수록 좁게 열어요.",
-                 focus: .table, highlight: s.hand),
-            Beat("이 핸드의 점수", value: "\(pctTextScore(Chen.score(h)))점",
-                 detail: DrillTerms.chen(h, in: .korean),
-                 focus: .table, highlight: s.hand),
-            Beat("\(KO.subject(s.seat.rawValue)) 여는 범위", value: "상위 \(Int(pct))%",
-                 detail: "점수 순으로 위에서 \(Int(pct))%까지예요.",
-                 focus: .rangeGrid(chart, highlight: h)),
-        ]
+        let t = language.text
+        let hand = s.handClass, seat = s.seat.rawValue
+        let percent = Int(RFIChart.openPercent[s.seat] ?? 0)
+        let points = pctTextScore(Chen.score(hand))
+        let behind = s.seat.playersBehind(preflop: true)
+        let answer: String
         if s.opens {
-            beats.append(Beat("그래서 오픈", value: "레이즈",
-                              detail: "\(KO.topic(h.description)) \(s.seat.rawValue) 범위 안에 있어요.",
-                              focus: .rangeGrid(chart, highlight: h)))
-        } else if let earliest = RFIChart.earliestSeatOpening(s.hand) {
-            beats.append(Beat("그래서 폴드", value: "폴드",
-                              detail: "\(KO.topic(h.description)) \(earliest.rawValue)부터 열어요. "
-                                    + "\(s.seat.rawValue)에서는 아직 일러요.",
-                              focus: .rangeGrid(chart, highlight: h)))
+            answer = t("\(KO.topic(hand.description)) \(seat) 범위 안에 있어요.", "\(hand.description) is inside the \(seat) range.")
+        } else if let earliest = RFIChart.earliestSeatOpening(s.hand)?.rawValue {
+            answer = t("\(KO.topic(hand.description)) \(earliest)부터 오픈해요. \(KO.topic(seat)) 일러요.",
+                       "\(hand.description) opens from \(earliest). \(seat) is too early.")
         } else {
-            beats.append(Beat("그래서 폴드", value: "폴드",
-                              detail: "\(KO.topic(h.description)) 어느 자리에서도 열지 않아요.",
-                              focus: .rangeGrid(chart, highlight: h)))
+            answer = t("\(KO.topic(hand.description)) 어느 자리에서도 오픈하지 않아요.", "No seat opens \(hand.description) in this chart.")
         }
-        return beats
+        let chart = BeatFocus.rangeGrid(RFIChart.range(for: s.seat), highlight: hand)
+        return [
+            Beat(t("내 패", "Your hand"), value: hand.description, focus: .table, highlight: s.hand),
+            Beat(t("내 자리", "Your seat"), value: seat,
+                 detail: t("뒤에 \(behind)명이 남았어요. 뒤에 사람이 많을수록 더 좋은 패만 오픈해요.",
+                           "\(behind == 1 ? "1 player is" : "\(behind) players are") behind you. The more there are, the fewer hands you open."),
+                 focus: .table, highlight: s.hand),
+            Beat(t("이 패의 점수", "The hand's score"),
+                 value: t("\(points)점", points == "1" ? "1 point" : "\(points) points"),
+                 detail: DrillTerms.chen(hand, in: language), focus: .table, highlight: s.hand),
+            Beat(t("\(KO.subject(seat)) 오픈하는 범위", "What \(seat) opens"), value: t("상위 \(percent)%", "Top \(percent)%"),
+                 detail: t("점수가 높은 순서로 위에서 \(percent)%까지예요.", "The \(percent)% of hands with the highest scores."),
+                 focus: chart),
+            Beat(t("차트의 답", "Chart answer"), value: s.opens ? t("레이즈", "Raise") : t("폴드", "Fold"),
+                 detail: answer, focus: chart),
+        ]
     }
 
     // MARK: 레인지 리드
@@ -425,49 +482,53 @@ public enum BeatScript {
     /// The read, taken apart in the order a player actually takes it apart: what he
     /// did, who he is, where he did it from, and only then the shape that falls out.
     ///
-    /// The point of the beats is that the answer is *derived* in front of the user —
+    /// The point of the beats is that the answer is *derived* in front of the user:
     /// VPIP and PFR are printed, the seat adjustment is printed, and the grid appears
     /// last. A range handed over as a finished picture teaches nothing about reading.
     public static func rangeRead(_ s: RangeReadSpot, language: LearningLanguage = .korean) -> [Beat] {
-        if language == .english { return EnglishBeatScript.rangeRead(s) }
-        let a = s.archetype
-        let truth = s.trueRange
+        let t = language.text
+        let style = s.archetype, seat = s.seat.rawValue
+        let truth = s.trueRange, width = pctText(truth.percent)
         let raising = { if case .opened = s.action { return true } else { return false } }()
-        let headline = raising ? a.pfr : a.vpip
-        let statName = raising ? "PFR" : "VPIP"
+        let vpip = Int(style.vpip), pfr = Int(style.pfr)
+        let average = raising ? style.pfr : style.vpip
+        let wider = truth.percent >= average
+        let actions = s.actionLines(in: language)
 
-        var beats: [Beat] = [
-            Beat("상대가 한 것", value: raising ? "오픈 레이즈" : "콜",
-                 detail: "보이는 건 이게 전부예요. 카드는 끝까지 안 보여줘요.",
-                 focus: .actionList(s.actionLines, lit: raising ? 0 : 1)),
-            Beat("상대가 어떤 사람인지", value: a.name, detail: a.blurb,
-                 focus: .actionList(s.actionLines, lit: nil)),
-            Beat("숫자로 보면", value: "VPIP \(Int(a.vpip))% · PFR \(Int(a.pfr))%",
+        var beats = [
+            Beat(t("상대가 한 행동", "What they did"), value: raising ? t("오픈 레이즈", "Raised first") : t("콜", "Called"),
+                 detail: t("보이는 건 행동뿐이에요. 카드는 안 보여요.", "You see the action, not their cards."),
+                 focus: .actionList(actions, lit: raising ? 0 : 1)),
+            Beat(t("상대의 평소 스타일", "Opponent's usual style"), value: style.beginnerTitle(in: language),
+                 detail: style.beginnerDescription(in: language) + ".", focus: .actionList(actions, lit: nil)),
+            Beat(t("숫자로 보면", "The numbers"), value: "VPIP \(vpip)% · PFR \(pfr)%",
                  detail: raising
-                    ? "레이즈하는 건 PFR \(Int(a.pfr))%. 평균적으로 상위 \(Int(a.pfr))%를 열어요."
-                    : "전체 핸드 중 \(Int(a.vpip))%로 참여하고, 전체 핸드 중 \(Int(a.pfr))%로 레이즈해요. "
-                      + "콜은 그 사이 \(Int(a.vpip - a.pfr))%p예요.",
-                 focus: .actionList(s.actionLines, lit: nil)),
-            Beat("자리를 반영하면", value: raising ? "상위 \(pctText(truth.percent))%"
-                                            : "전체의 \(pctText(truth.percent))%",
-                 detail: "\(KO.topic(s.seat.rawValue)) 뒤에 \(s.seat.playersBehind(preflop: true))명 남았어요. "
-                       + "\(statName) \(Int(headline))%는 모든 자리 평균이라 여기선 "
-                       + "\(truth.percent >= headline ? "더 넓어" : "더 좁아")져요.",
-                 focus: .actionList(s.actionLines, lit: nil)),
-            Beat("그래서 이 모양", value: "\(truth.classes.count)개 핸드",
+                    ? t("레이즈하는 건 PFR \(pfr)%예요. 평균적으로 상위 \(pfr)%를 오픈해요.",
+                        "PFR is \(pfr)%: on average they open the top \(pfr)% of hands.")
+                    : t("전체 핸드 중 \(vpip)%로 참여하고, 전체 핸드 중 \(pfr)%로 레이즈해요. 콜은 그 사이 \(vpip - pfr)%p예요.",
+                        "They play \(vpip)% of all hands and raise \(pfr)% of all hands. The other \(vpip - pfr)% are calls."),
+                 focus: .actionList(actions, lit: nil)),
+            Beat(t("자리를 반영하면", "Now account for the seat"),
+                 value: raising ? t("상위 \(width)%", "Top \(width)%") : t("전체의 \(width)%", "\(width)% of hands"),
+                 detail: t("\(KO.topic(seat)) 뒤에 \(s.seat.playersBehind(preflop: true))명이 남았어요. "
+                           + "\(Int(average))%는 모든 자리의 평균이라 여기서는 더 \(wider ? "넓어" : "좁아")져요.",
+                           "\(seat) has \(DrillTerms.count(s.seat.playersBehind(preflop: true), " players")) behind. "
+                           + "\(Int(average))% is the average of all seats, so it is \(wider ? "wider" : "narrower") here."),
+                 focus: .actionList(actions, lit: nil)),
+            Beat(t("그래서 이 모양", "That gives this shape"), value: t("\(truth.classes.count)개 핸드", "\(truth.classes.count) hands"),
                  detail: raising
-                    ? "점수 순으로 위에서 \(pctText(truth.percent))%까지."
-                    : "레이즈 범위를 빼고 남은 띠예요. 플레이할 수 있지만 올리기에는 아까운 패들이에요.",
+                    ? t("점수가 높은 순서로 위에서 \(width)%까지예요.", "The \(width)% of hands with the highest scores.")
+                    : t("올릴 패를 뺀 나머지예요. 플레이할 만하지만 올리기엔 아쉬워요.",
+                        "What is left after the raises: good enough to play, not to raise."),
                  focus: .rangeGrid(truth, highlight: nil)),
         ]
         // The shape is the second half of a read, so name whichever category this
         // range actually leans on rather than claiming a generic tilt.
-        if let lean = RangeTendency.allCases.max(by: {
-            truth.tendencyShare($0) < truth.tendencyShare($1)
-        }) {
-            beats.append(Beat("어디에 몰려 있나", value: tendencyWord(lean),
-                              detail: "이 범위의 \(Int((truth.tendencyShare(lean) * 100).rounded()))%가 "
-                                    + "\(tendencyWord(lean))예요. 넓이를 맞혀도 모양이 틀리면 제대로 읽은 게 아니에요.",
+        if let lean = RangeTendency.allCases.max(by: { truth.tendencyShare($0) < truth.tendencyShare($1) }) {
+            let share = Int((truth.tendencyShare(lean) * 100).rounded())
+            beats.append(Beat(t("어디에 몰려 있나", "Where it leans"), value: DrillTerms.tendency(lean, in: language),
+                              detail: t("이 범위의 \(share)%가 \(KO.copula(DrillTerms.tendency(lean, in: .korean))) 넓이만큼 모양도 중요해요.",
+                                        "\(share)% of this range is \(DrillTerms.tendencyInSentence(lean, in: .english)). Shape matters as much as width."),
                               focus: .rangeGrid(truth, highlight: nil)))
         }
         return beats
@@ -478,35 +539,34 @@ public enum BeatScript {
     /// Builds the number instead of stating it: the board, then the range, then what
     /// that range actually made on it, then the share that is a real pair.
     public static func hitFrequency(_ s: HitFrequencySpot, language: LearningLanguage = .korean) -> [Beat] {
-        if language == .english { return EnglishBeatScript.hitFrequency(s) }
-        let d = s.distribution
-        let t = s.texture
+        let t = language.text
+        let made = s.distribution, seat = s.seat.rawValue
+        let paired = pctText(made.pairOrBetter * 100)
+        // The same whole percents the bar's legend prints (D74).
+        let shares = WholePercent.partition(MadeHand.allCases.map { made.share($0) })
+        let missed = zip(MadeHand.allCases, shares).first { $0.0 == .air }?.1 ?? 0
+        let bar = BeatFocus.buckets([BucketBar(label: t("\(seat) 오픈 레인지", "\(seat) opening range"), distribution: made)])
         return [
-            Beat("보드", value: t.summary,
-                 detail: "먼저 보드가 어떤 종류인지 봐요. 하이카드, 무늬, 페어 여부.",
+            Beat(t("공용 카드", "Shared cards"), value: DrillTerms.boardHeadline(s.texture, in: language),
+                 detail: t("먼저 높은 카드, 무늬, 페어가 있는지 봐요.", "First check the high card, suits and pairs."),
                  focus: .table, highlight: s.board),
-            Beat("상대 레인지", value: "\(s.seat.rawValue) 오픈",
-                 detail: "\(KO.subject(s.seat.rawValue)) 여는 범위는 상위 "
-                       + "\(pctText(RFIChart.openPercent[s.seat] ?? 0))%예요.",
+            Beat(t("상대 범위", "Opponent's range"),
+                 value: t("상위 \(pctText(RFIChart.openPercent[s.seat] ?? 0))%", "Top \(pctText(RFIChart.openPercent[s.seat] ?? 0))%"),
+                 detail: t("\(KO.subject(seat)) 오픈하는 범위예요.", "What \(seat) opens with."),
                  focus: .rangeGrid(s.range, highlight: nil)),
-            Beat("보드가 지운 콤보", value: "\(d.liveCombos)콤보 남음",
-                 detail: "보드에 깔린 카드는 상대가 가질 수 없어요. "
-                       + "그래서 세는 대상이 먼저 줄어요.",
+            Beat(t("보이는 카드를 뺀 뒤", "After visible cards"), value: t("\(made.liveCombos)콤보 남음", "\(made.liveCombos) combos left"),
+                 detail: t("보드에 깔린 카드는 상대가 가질 수 없어요.", "They can't hold a card on the board."),
                  focus: .table, highlight: s.board),
             // The five numbers are already printed under the bar; repeating them here
             // would put the same list in both zones. The detail carries the reading.
-            Beat("남은 콤보가 만든 것", value: "\(pctText(d.pairOrBetter * 100))%가 페어 이상",
-                 detail: "막대 왼쪽이 약한 쪽이에요. "
-                       + (d.share(.air) > 0.4
-                          ? "노페어가 가장 큰 덩어리라는 게 핵심이에요."
-                          : "이 보드는 이 레인지와 유난히 잘 맞았어요."),
-                 focus: .buckets([BucketBar(label: "\(s.seat.rawValue) 오픈 레인지",
-                                            distribution: d)])),
-            Beat("그래서", value: "\(pctText(d.pairOrBetter * 100))%",
-                 detail: "대부분의 레인지는 플랍을 대부분 빗나가요. "
-                       + "이게 벳이 통하는 이유예요.",
-                 focus: .buckets([BucketBar(label: "\(s.seat.rawValue) 오픈 레인지",
-                                            distribution: d)])),
+            Beat(t("남은 콤보가 만든 것", "What those combos made"), value: t("페어 이상 \(paired)%", "Pair or better \(paired)%"),
+                 detail: t("막대 왼쪽이 약한 쪽이에요. 노페어가 \(missed)%예요.",
+                           "The left end is weak: \(missed)% have no pair."),
+                 focus: bar),
+            Beat(t("그래서 답은", "So the answer is"), value: "\(paired)%",
+                 detail: t("대부분의 범위는 플랍을 자주 빗나가요. 그래서 페어 없이 벳해도 통할 때가 있어요.",
+                           "Most ranges miss the flop often. That is why a bet can work without a pair."),
+                 focus: bar),
         ]
     }
 
@@ -514,52 +574,45 @@ public enum BeatScript {
 
     /// Two distributions side by side, because the whole answer is the comparison.
     public static func rangeAdvantage(_ s: RangeAdvantageSpot, language: LearningLanguage = .korean) -> [Beat] {
-        if language == .english { return EnglishBeatScript.rangeAdvantage(s) }
-        let o = rangeOnBoard(s.openerRange, board: s.board)
-        let c = rangeOnBoard(s.callerRange, board: s.board)
-        let eq = s.openerEquityPct
-        let bars = [BucketBar(label: "\(s.openerSeat.rawValue) 오픈", distribution: o),
-                    BucketBar(label: "\(s.callerSeat.rawValue) 콜 · \(s.caller.beginnerTitle(in: .korean))",
-                              distribution: c)]
+        let t = language.text
+        let o = rangeOnBoard(s.openerRange, board: s.board), c = rangeOnBoard(s.callerRange, board: s.board)
+        let opener = s.openerSeat.rawValue, caller = s.callerSeat.rawValue
+        let style = s.caller.beginnerTitle(in: language)
+        let equity = s.openerEquityPct
+        let gap = widestGap(opener: o, caller: c)
+        let bars = BeatFocus.buckets([
+            BucketBar(label: t("\(opener) 오픈 레인지", "\(opener) opening range"), distribution: o),
+            BucketBar(label: t("\(caller) 콜 레인지", "\(caller) calling range"), distribution: c),
+        ])
         return [
-            Beat("보드", value: s.texture.summary,
-                 detail: "\(s.openerSeat.rawValue) 오픈, \(s.callerSeat.rawValue) 콜. "
-                       + "이 플랍이 누구 편인지 봐요.",
+            Beat(t("공용 카드", "Shared cards"), value: DrillTerms.boardHeadline(s.texture, in: language),
+                 detail: t("\(opener) 오픈, \(caller) 콜. 플랍은 누구 편일까요?", "\(opener) opens, \(caller) calls. Whose flop is it?"),
                  focus: .table, highlight: s.board),
-            Beat("오프너의 레인지", value: "상위 \(pctText(s.openerRange.percent))%",
-                 detail: "먼저 들어온 쪽은 좁고 센 범위예요.",
+            Beat(t("오프너의 범위", "Opener's range"),
+                 value: t("상위 \(pctText(s.openerRange.percent))%", "Top \(pctText(s.openerRange.percent))%"),
+                 // Not "tight": a late seat opens wide. The strongest hands are in every one.
+                 detail: t("오프너는 가장 강한 패를 모두 갖고 있어요.", "The opener has all of the strongest hands."),
                  focus: .rangeGrid(s.openerRange, highlight: nil)),
-            Beat("콜러의 레인지", value: "전체의 \(pctText(s.callerRange.percent))%",
-                 detail: "\(KO.subject(s.caller.beginnerTitle(in: .korean))) 콜만 하는 구간이에요. 올리기에는 아까운 패들이에요. "
-                       + "\(s.caller.blurb).",
+            Beat(t("콜러의 범위", "Caller's range"),
+                 value: t("전체의 \(pctText(s.callerRange.percent))%", "\(pctText(s.callerRange.percent))% of hands"),
+                 detail: t("\(style) 상대가 레이즈하지 않고 콜만 하는 패들이에요.",
+                           "The hands this \(s.caller == .station ? "caller" : style.lowercased() + " player") calls with instead of raising."),
                  focus: .rangeGrid(s.callerRange, highlight: nil)),
-            // The bucket that actually separates them, not a fixed one — on many
+            // The bucket that actually separates them, not a fixed one: on many
             // boards two-pair-plus is 2% against 0% and says nothing.
-            Beat("각자 뭘 만들었나", value: widestGapValue(opener: o, caller: c),
-                 detail: "같은 보드인데 만든 게 달라요. 이 차이가 어드밴티지예요.",
-                 focus: .buckets(bars)),
-            Beat("그래서 에퀴티", value: "오프너 \(pctText(eq))%",
-                 detail: eq > 52 ? "오프너가 앞서서 벳하기 좋은 보드예요."
-                       : (eq < 48 ? "콜러가 앞서서 오프너가 신중하게 벳해야 하는 보드예요."
-                                  : "거의 반반이에요."),
-                 focus: .buckets(bars)),
+            Beat(t("가장 크게 갈린 패 · \(DrillTerms.madeHand(gap, in: language))",
+                   "Biggest gap · \(DrillTerms.madeHandInSentence(gap, in: language))"),
+                 value: t("오프너 \(pctText(o.share(gap) * 100))% · 콜러 \(pctText(c.share(gap) * 100))%",
+                          "Opener \(pctText(o.share(gap) * 100))% · caller \(pctText(c.share(gap) * 100))%"),
+                 detail: t("같은 보드인데 만든 패가 달라요. 이 차이가 레인지 어드밴티지예요.",
+                           "Same board, different hands. That gap is range advantage."),
+                 focus: bars),
+            Beat(t("그래서 에퀴티는", "So the equity is"), value: t("오프너 \(pctText(equity))%", "Opener \(pctText(equity))%"),
+                 detail: equity > 52 ? t("오프너가 앞서서 벳하기 좋은 보드예요.", "The opener leads. A good board to bet.")
+                    : equity < 48 ? t("콜러가 앞서요. 오프너는 신중하게 벳해야 해요.", "The caller leads. The opener slows down.")
+                    : t("거의 반반이에요.", "It is close to even."),
+                 focus: bars),
         ]
-    }
-
-    static func widestGapValue(opener: RangeOnBoard, caller: RangeOnBoard,
-                               language: LearningLanguage = .korean) -> String {
-        let bucket = MadeHand.allCases.max {
-            abs(opener.share($0) - caller.share($0)) < abs(opener.share($1) - caller.share($1))
-        } ?? .strong
-        if language == .english {
-            return "\(DrillTerms.madeHand(bucket, in: language)) \(pctText(opener.share(bucket) * 100))% vs \(pctText(caller.share(bucket) * 100))%"
-        }
-        return "\(bucket.korean) \(pctText(opener.share(bucket) * 100))% 대 "
-             + "\(pctText(caller.share(bucket) * 100))%"
-    }
-
-    static func pctTextScore(_ x: Double) -> String {
-        abs(x - x.rounded()) < 0.01 ? "\(Int(x.rounded()))" : String(format: "%.1f", x)
     }
 
     // MARK: 액션 리드
@@ -568,38 +621,38 @@ public enum BeatScript {
     /// before the bars, because the whole claim of the drill is that the number is
     /// checkable against a published table rather than read off a black box.
     public static func actionRead(_ s: ActionReadSpot, language: LearningLanguage = .korean) -> [Beat] {
-        if language == .english { return EnglishBeatScript.actionRead(s) }
-        let acted = s.acted
-        let full = s.full
-        let bars = [BucketBar(label: "\(s.villain.beginnerTitle(in: .korean)) 오픈 레인지 전체",
-                              distribution: full),
-                    BucketBar(label: "\(s.action.rawValue) 이후",
-                              distribution: acted.distribution)]
+        let t = language.text
+        let acted = s.acted, full = s.full
+        let seat = s.villainSeat.rawValue, bets = s.action == .bet
+        let size = pctText(s.policy.betFraction * 100)
+        let bars = BeatFocus.buckets([
+            BucketBar(label: t("행동 전", "Before the action"), distribution: full),
+            BucketBar(label: t("행동 후", "After the action"), distribution: acted.distribution),
+        ])
         // One line per bucket: what this archetype does with it when checked to.
-        let ruleLines = MadeHand.allCases.map {
-            "\($0.korean) → \(s.policy.opens(with: $0) ? "벳" : "체크")"
+        let rules = MadeHand.allCases.map {
+            "\(DrillTerms.madeHand($0, in: language)) → \(s.policy.opens(with: $0) ? t("벳", "bet") : t("체크", "check"))"
         }
         return [
-            Beat("상황", value: "\(s.villainSeat.rawValue) 오픈 → \(s.actionLine)",
-                 detail: "\(s.villain.beginnerTitle(in: .korean)): \(s.villain.blurb). "
-                       + "\(s.texture.summary).",
+            Beat(t("상황", "What happened"),
+                 value: bets ? t("플랍에서 \(size)% 벳", "Bets \(size)% on the flop") : t("플랍에서 체크", "Checks on the flop"),
+                 detail: t("\(seat)에서 오픈한 \(s.villain.beginnerTitle(in: .korean)) 상대예요.\n\(DrillTerms.board(s.texture, in: .korean))",
+                           "\(s.villain.beginnerTitle(in: .english)), opened from \(seat).\n\(DrillTerms.board(s.texture, in: .english))"),
                  focus: .table, highlight: s.board),
-            Beat("상대 레인지", value: "상위 \(pctText(s.range.percent))%",
-                 detail: "행동을 읽기 전의 출발점이에요. \(s.villainSeat.rawValue)에서 "
-                       + "여는 범위 그대로.",
+            Beat(t("행동하기 전", "Before the action"), value: t("상위 \(pctText(s.range.percent))%", "Top \(pctText(s.range.percent))%"),
+                 detail: t("\(seat)에서 오픈하는 범위 그대로예요.", "Everything they open with from \(seat)."),
                  focus: .rangeGrid(s.range, highlight: nil)),
-            Beat("이 성향의 규칙", value: "\(s.villain.beginnerTitle(in: .korean))의 플랍",
-                 detail: "실제 상대는 섞어서 쳐요. 이 표는 성향을 규칙으로 단순화한 거예요. "
-                       + "드로우는 한 장만 더 오면 스트레이트나 플러시가 되는 패예요. 이 규칙을 이용하면 행동에서 남은 패를 거꾸로 읽을 수 있어요.",
-                 focus: .actionList(ruleLines, lit: nil)),
-            Beat("행동이 지우는 것", value: "\(acted.combos)콤보 남음",
-                 detail: "\(KO.subject(s.action.rawValue)) 남기는 건 딱 이 버킷들이에요: "
-                       + "\(s.actedBucketList).",
-                 focus: .buckets(bars)),
-            Beat("그래서", value: "페어 이상 \(pctText(acted.distribution.pairOrBetter * 100))%",
-                 detail: "전체 레인지는 \(pctText(full.pairOrBetter * 100))%였어요. "
-                       + "같은 시작 레인지도 행동 하나로 모양이 달라져요. 이 변화를 읽는 연습이에요.",
-                 focus: .buckets(bars)),
+            Beat(t("이 상대의 플랍 규칙", "This opponent's flop rule"),
+                 detail: t("패마다 행동이 정해져 있어요. 드로우는 한 장만 더 오면 스트레이트나 플러시가 되는 패예요.",
+                           "Each kind of hand has a set action. A draw is one card away from a straight or a flush."),
+                 focus: .actionList(rules, lit: nil)),
+            Beat(t("남은 패", "Hands still possible"), value: t("\(acted.combos)콤보", DrillTerms.count(acted.combos, " combos")),
+                 detail: s.actedBucketList(in: language),
+                 focus: bars),
+            Beat(t("행동한 뒤 페어 이상", "Pair or better after it"), value: "\(pctText(acted.distribution.pairOrBetter * 100))%",
+                 detail: t("행동하기 전에는 \(pctText(full.pairOrBetter * 100))%였어요. 행동 하나로 남은 패가 달라져요.",
+                           "It was \(pctText(full.pairOrBetter * 100))% before. One action changes what is left."),
+                 focus: bars),
         ]
     }
 
@@ -608,71 +661,68 @@ public enum BeatScript {
     /// Derives the chart instead of asserting it: the opener's range, the two shares
     /// applied to its width, then the finished bands with the hand ringed.
     public static func defend(_ s: DefendSpot, language: LearningLanguage = .korean) -> [Beat] {
-        if language == .english { return EnglishBeatScript.defend(s) }
-        let openPct = RFIChart.openPercent[s.opener] ?? 0
-        let correct = s.correct
+        let t = language.text
+        let seat = s.opener.rawValue, hand = s.handClass.description
+        let width = RFIChart.openPercent[s.opener] ?? 0
+        let raise = pctText(width * DefendChart.threeBetShare), call = pctText(width * DefendChart.defendShare)
+        let chart = BeatFocus.defendChart(opener: s.opener, highlight: s.handClass)
         return [
-            Beat("상황", value: "\(s.opener.rawValue) 3bb 오픈",
-                 detail: "열 패인지가 아니라, 열린 판에 어떻게 맞설지예요. "
-                       + "갈래는 셋: 폴드, 콜, 3벳.",
+            Beat(t("상대가 먼저 레이즈했어요", "Your opponent raises first"), value: t("\(seat) 3bb 오픈", "\(seat) opens to 3bb"),
+                 detail: t("폴드, 콜, 다시 올리기(3벳) 중 골라요.", "Fold, call, or raise again (3-bet)."),
                  focus: .table),
-            Beat("상대의 폭", value: "상위 \(pctText(openPct))%",
-                 detail: "\(KO.subject(s.opener.rawValue)) 여는 범위예요. 수비 기준은 전부 "
-                       + "이 폭에서 나와요.",
+            Beat(t("상대가 오픈하는 범위", "Hands they open with"), value: t("상위 \(pctText(width))%", "Top \(pctText(width))%"),
+                 detail: t("이 넓이에 맞춰 내 기준도 달라져요.", "Your own limits follow this width."),
                  focus: .rangeGrid(RFIChart.range(for: s.opener), highlight: nil)),
-            Beat("기준 유도", value: "폭에 비례해요",
-                 detail: "차트를 외우는 게 아니라 규칙에서 꺼내 쓰는 거예요.",
+            Beat(t("기준을 나누는 법", "How the chart divides hands"),
+                 detail: t("상대가 넓게 오픈할수록 더 많은 패로 맞서요.", "The wider they open, the more you play."),
                  focus: .actionList([
-                     "오픈 폭 \(pctText(openPct))%",
-                     "상위 \(pctText(openPct * DefendChart.threeBetShare))% → 3벳",
-                     "\(pctText(openPct * DefendChart.defendShare))%까지 → 콜",
-                     "나머지 → 폴드",
+                     t("오픈 넓이 \(pctText(width))%", "They open \(pctText(width))%"),
+                     t("상위 \(raise)% → 3벳", "Top \(raise)% → 3-bet"),
+                     t("\(call)%까지 → 콜", "Up to \(call)% → call"),
+                     t("나머지 → 폴드", "The rest → fold"),
                  ], lit: nil)),
-            Beat("차트", value: "빨강 3벳 · 초록 콜",
-                 detail: "내 패가 어느 밴드에 있는지 보세요.",
-                 focus: .defendChart(opener: s.opener, highlight: s.handClass)),
-            Beat("그래서", value: "\(s.handClass.description) → \(correct.rawValue)",
-                 detail: "테이블의 프리플랍도 정확히 이 차트로 채점해요.",
-                 focus: .defendChart(opener: s.opener, highlight: s.handClass)),
+            Beat(t("내 패 찾기", "Find your hand"), value: hand,
+                 detail: t("빨강은 다시 올리기, 주황은 콜이에요.", "Red raises again, amber calls."), focus: chart),
+            Beat(t("차트의 답", "Chart answer"), value: DrillTerms.action(s.correct, in: language),
+                 detail: t("테이블의 프리플랍도 같은 차트로 봐요.", "The table uses this chart before the flop."), focus: chart),
         ]
     }
 
     // MARK: EV 손실
 
     /// Walks the price and the equity separately, then puts a **number on each option**
-    /// before naming a winner. 콜/폴드 above ends at "which one" on purpose — that node
+    /// before naming a winner. 콜/폴드 above ends at "which one" on purpose: that node
     /// teaches the comparison. This one has to end at "how much", because the whole
     /// point of the concept is that being wrong is not one thing.
     public static func evLoss(_ s: EVLossSpot, language: LearningLanguage = .korean) -> [Beat] {
-        if language == .english { return EnglishBeatScript.evLoss(s) }
-        let ev = s.callEVbb
-        let gap = s.equityPct - s.requiredPct
+        let t = language.text
+        let ev = s.callEVbb, equity = pctText(s.equityPct)
+        let range = BeatFocus.rangeGrid(s.villainRange, highlight: nil)
         return [
-            Beat("리버예요", value: "팟 \(s.pot)bb · 벳 \(s.bet)bb",
-                 detail: "카드는 다 나왔어요. 더 좋아질 일도, 나빠질 일도 없어요.",
+            Beat(t("리버까지 나왔어요", "The river is out"), value: t("팟 \(s.pot)bb · 벳 \(s.bet)bb", "Pot \(s.pot)bb · bet \(s.bet)bb"),
+                 detail: t("카드가 다 나와서 패는 더 바뀌지 않아요.", "All cards are out, so no hand can change."),
                  focus: .table, highlight: s.hero),
-            // The range is a premise, not a read — the app states it rather than
+            // The range is a premise, not a read: the app states it rather than
             // claiming to know it (spec §3.1).
-            Beat("상대 레인지", value: s.rangeLabel,
-                 detail: "상대가 리버에서 어떻게 좁혔는지는 아직 안 따져요. "
-                       + "\(KO.subject(s.villain.beginnerTitle(in: .korean))) 이 자리에서 여는 범위 그대로예요.",
-                 focus: .rangeGrid(s.villainRange, highlight: nil)),
-            Beat("이 레인지 상대로 내 에퀴티", value: "\(pctText(s.equityPct))%",
-                 detail: "한 손이 아니라 저 범위 전체를 상대로 계산한 값이에요.",
-                 focus: .rangeGrid(s.villainRange, highlight: nil)),
-            Beat("낼 가격", value: "필요 에퀴티 \(pctText(s.requiredPct))%",
-                 detail: "벳 \(s.bet) ÷ (팟 \(s.pot) + 벳 \(s.bet) + 콜 \(s.bet)).",
+            Beat(t("상대 범위", "Opponent's range") + " · " + s.villain.beginnerTitle(in: language),
+                 value: t("\(s.villainSeat.rawValue) 오픈", "\(s.villainSeat.rawValue) opens"),
+                 detail: t("\(s.villainSeat.rawValue)에서 오픈하는 범위 그대로예요. 뒤의 행동으로 좁히지 않아요.",
+                           "Everything they open with, not narrowed by later actions."), focus: range),
+            Beat(t("이 범위 상대로 내 에퀴티", "Your equity against it"), value: "\(equity)%",
+                 detail: t("한 패가 아니라 범위 전체를 상대로 계산했어요.", "Against the whole range, not one hand."),
+                 focus: range),
+            Beat(t("필요 에퀴티", "Required equity"), value: "\(pctText(s.requiredPct))%",
+                 detail: t("벳 \(s.bet) ÷ (팟 \(s.pot) + 벳 \(s.bet) + 콜 \(s.bet)).", "Bet \(s.bet) ÷ (pot \(s.pot) + bet \(s.bet) + call \(s.bet))."),
                  focus: .table),
-            Beat("콜의 EV", value: "\(bbText(ev))bb",
-                 detail: "\(pctText(s.equityPct))%로 \(s.pot + s.bet)bb를 따고, "
-                       + "\(WholePercent.complementText(s.equityPct))%로 \(s.bet)bb를 잃어요.",
+            Beat(t("콜의 EV", "EV of calling"), value: "\(signedText(ev))bb",
+                 detail: t("\(equity)%로 \(s.pot + s.bet)bb를 얻고, \(WholePercent.complementText(s.equityPct))%로 \(s.bet)bb를 잃어요.",
+                           "\(equity)% to win \(s.pot + s.bet)bb, \(WholePercent.complementText(s.equityPct))% to lose \(s.bet)bb."),
                  focus: .table),
             // The concluding beat is the concept: two prices, and a gap between them.
-            Beat("폴드는 언제나 0bb", value: "차이 \(bbText(abs(ev)))bb",
-                 detail: abs(gap) < 3
-                       ? "에퀴티와 가격이 거의 같아요. 어느 쪽을 골라도 잃는 게 적은 판이에요."
-                       : "틀린 쪽을 고르면 딱 이만큼을 버리는 거예요. "
-                       + "맞다·틀리다가 아니라 얼마를 버렸는지로 채점해요.",
+            Beat(t("폴드는 언제나 0bb", "A fold is always 0bb"), value: t("차이 \(bbText(abs(ev)))bb", "Gap \(bbText(abs(ev)))bb"),
+                 detail: abs(s.equityPct - s.requiredPct) < 3
+                    ? t("두 값이 비슷해서 어느 쪽을 골라도 적게 잃어요.", "Nearly equal, so either choice loses little.")
+                    : t("틀린 쪽을 고르면 평균 이만큼을 잃어요.", "The wrong choice costs this on average."),
                  focus: .table),
         ]
     }
@@ -680,14 +730,16 @@ public enum BeatScript {
     // MARK: 콜/폴드
 
     public static func callFold(_ s: CallFoldSpot, language: LearningLanguage = .korean) -> [Beat] {
-        if language == .english { return EnglishBeatScript.callFold(s) }
+        let t = language.text
+        let share = pctText(s.equityPct), needed = pctText(s.requiredPct)
         return [
-            Beat("결정의 가격", value: "팟 \(s.pot)bb · 벳 \(s.bet)bb", focus: .table),
-            Beat("내 몫의 비율", value: "\(pctText(s.equityPct))%", detail: "이기는 경우와 무승부로 나누는 몫을 포함해요.", focus: .table,
-                 highlight: s.hero),
-            Beat("필요 에퀴티", value: "\(pctText(s.requiredPct))%"),
-            Beat("두 값을 비교해요", value: s.correctIsCall ? "콜" : "폴드",
-                 detail: "\(pctText(s.equityPct))% vs \(pctText(s.requiredPct))%"),
+            Beat(t("결정의 가격", "Price of the decision"), value: t("팟 \(s.pot)bb · 벳 \(s.bet)bb", "Pot \(s.pot)bb · bet \(s.bet)bb"), focus: .table),
+            Beat(t("내 몫의 비율", "Your share of the pot"), value: "\(share)%",
+                 detail: t("이기는 경우와 무승부로 나누는 몫을 포함해요.", "Includes wins and your share of tied pots."),
+                 focus: .table, highlight: s.hero),
+            Beat(t("필요 에퀴티", "Required equity"), value: "\(needed)%"),
+            Beat(t("두 값을 비교해요", "Compare the two"), value: s.correctIsCall ? t("콜", "Call") : t("폴드", "Fold"),
+                 detail: "\(share)% vs \(needed)%"),
         ]
     }
 
@@ -698,7 +750,12 @@ public enum BeatScript {
         a.rank == b.rank ? a.suit > b.suit : a.rank > b.rank
     }
 
-    /// Defers to the shared table in CardDisplay so suit names cannot drift between
-    /// the walkthrough prose and the card faces.
-    public static func suitName(_ suit: Int) -> String { suitKoreanName(suit) }
+    static func pctTextScore(_ x: Double) -> String {
+        abs(x - x.rounded()) < 0.01 ? "\(Int(x.rounded()))" : String(format: "%.1f", x)
+    }
+
+    /// An amount in a sum, with its sign: "+12", "−2.5", "0".
+    private static func signedText(_ x: Double) -> String {
+        abs(x) < 0.05 ? "0" : (x < 0 ? "−" : "+") + decimalText(abs(x))
+    }
 }

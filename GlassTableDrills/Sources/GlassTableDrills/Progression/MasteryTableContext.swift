@@ -27,7 +27,7 @@ extension MasteryCourseContent {
     static let multiwayReview = [
         allFold("M2-review-01", pot: 45, bet: 15, foldBoth: 20),
         allFold("M2-review-02", pot: 32, bet: 8, foldBoth: 25),
-        scenario("M2-review-03", Copy("누가 내 뒤에서 행동할까?", "Who acts after you?"),
+        scenario("M2-review-03", Copy("누가 내 뒤에서 행동할까요?", "Who acts after you?"),
                  Copy("플랍에서 스몰 블라인드가 벳했어요. 빅 블라인드인 내 차례이고 버튼도 아직 남아 있어요. 내가 콜하면 다음은 누구 차례일까요?",
                       "On the flop the small blind bets. You're the big blind and the button is still in. If you call, who is the next to act?"),
                  [Copy("버튼", "Button"), Copy("스몰 블라인드", "Small blind"), Copy("턴 카드가 나와요", "The turn is dealt")],
@@ -39,8 +39,8 @@ extension MasteryCourseContent {
                                 example: Bool = false) -> TableCourseActivity {
         let net = foldBoth * pot - (100 - foldBoth) * bet
         let options = [
-            Copy("벳이 더 높아요", "Bet EV is higher"), Copy("같아요", "They are equal"),
-            Copy("벳이 더 낮아요", "Bet EV is lower"),
+            Copy("벳의 EV가 높아요", "Bet EV is higher"), Copy("같아요", "They are equal"),
+            Copy("벳의 EV가 낮아요", "Bet EV is lower"),
         ]
         let answer = net > 0 ? 0 : net == 0 ? 1 : 2
         return scenario(id, Copy("둘 다 폴드해야 이기는 벳", "A bet that needs two folds"),
@@ -70,7 +70,7 @@ extension MasteryCourseContent {
                  evidence: .init(cards: cards("AdQc"), board: cards("Ah9h4s6h")), example: true),
         riverPlan("M3-01", "QdJs", "Qh8c4d2s6c", weaker: 5, stronger: 2),
         riverPlan("M3-02", "Td9d", "Ts8d4c3hKh", weaker: 2, stronger: 4),
-        scenario("M3-03", Copy("체크는 무엇을 알려 줄까?", "What does a check say?"),
+        scenario("M3-03", Copy("체크는 무엇을 알려 줄까요?", "What does a check say?"),
                  Copy("내가 버튼이에요. 빅 블라인드는 플랍에 약한 패도 강한 패도 체크할 수 있다는 연습 규칙을 써요. 상대가 체크했어요. 무엇을 알 수 있나요?",
                       "You're on the button. In this model, the big blind may check weak or strong hands here. They check. What can you tell?"),
                  [Copy("강한 패는 없어요", "They have no strong hands"),
@@ -101,7 +101,7 @@ extension MasteryCourseContent {
         let bet = 12
         return scenario(id, Copy("리버에서 벳할까요, 체크할까요?", "Bet or check on the river?"),
             Copy("둘만 남았고 상대가 체크했어요. 수수료와 레이즈는 없어요. 연습 모델에서 아래 콜 레인지의 콤보는 확률이 모두 같아요. 나머지 패는 폴드하고, 체크해도 내가 이겨요. 두 선택의 EV를 비교해 보세요.",
-                 "Two players remain and your opponent checks. No fees or raises. The calling combos below are equally likely in this model. All other hands fold and lose to a check. Compare the two EVs."),
+                 "Two players remain and your opponent checks. No fees or raises. The calling combos below are equally likely. All other hands fold to a bet and lose if you check. Compare the two EVs."),
             [Copy("체크의 EV가 높아요", "Checking has higher EV"), Copy("벳의 EV가 높아요", "Betting has higher EV"),
              Copy("두 EV가 같아요", "The EVs are equal")],
             answer: weaker == stronger ? 2 : weaker > stronger ? 1 : 0,
@@ -164,7 +164,7 @@ extension MasteryCourseContent {
             ? Copy("정해진 블라인드의 일반 캐시 테이블에서 한 핸드가 끝났어요. 남은 칩은 무엇을 뜻하나요?",
                    "A hand ends at a regular cash table with fixed blinds. What do your chips stand for?")
             : Copy("일반 캐시 게임을 마치고 테이블을 떠나요. 토너먼트 칩과 달리 남은 캐시 게임 칩은 어떻게 처리되나요?",
-                   "You leave a regular cash game. Unlike in a tournament, what happens to your last chips?")
+                   "You leave a regular cash game. Unlike in a tournament, what becomes of your chips?")
         return scenario(id, Copy("캐시 게임의 칩", "Cash-game chips"), prompt,
             [Copy("등수를 정하는 점수예요", "They determine a finishing place"),
              Copy("액면가대로 환전해요", "They are redeemed at face value"),
@@ -204,9 +204,9 @@ extension MasteryCourseContent {
                  Copy("차례가 오기 전에 내 행동을 공개하면 앞 사람의 판단에 영향을 줄 수 있어요.",
                       "Revealing your action out of turn can influence someone who has yet to decide."))
         case .declare:
-            let prompt = alternate ? Copy("내 차례예요. 80이 걸려 있고 220으로 레이즈하려 해요. 칩을 한 번에 내거나 금액을 말해야 하는 토너먼트 규칙이에요. 어떻게 전달할까요?",
+            let prompt = alternate ? Copy("내 차례예요. 상대가 80을 벳했고, 나는 220으로 레이즈하려 해요. 칩을 한 번에 내거나 금액을 말해야 하는 토너먼트 규칙이에요. 어떻게 전달할까요?",
                                           "It's your turn. You face 80 and want to raise to 220. The room uses tournament rules: one motion, or say the amount. How do you do it?")
-                : Copy("내 차례예요. 20이 걸려 있고 60으로 레이즈하려 해요. 칩을 한 번에 내거나 금액을 말해야 하는 토너먼트 규칙이에요. 어떻게 행동할까요?",
+                : Copy("내 차례예요. 상대가 20을 벳했고, 나는 60으로 레이즈하려 해요. 칩을 한 번에 내거나 금액을 말해야 하는 토너먼트 규칙이에요. 어떻게 행동할까요?",
                        "It's your turn. You face 20 and want to raise to 60. The room uses tournament rules: one motion, or say the amount. How do you act?")
             let total = alternate ? 220 : 60
             return scenario(id, title, prompt,

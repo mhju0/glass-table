@@ -556,7 +556,7 @@ struct LearnView: View {
             let today = pairReviewDay ?? PairLessonFollowUpProgress.localDay(at: model.pairLessonNow)
             if today < followUp.reviewDueDay, followUp.attempt(for: .review)?.finished == false {
                 Label(language.text("원 페어 복습은 레슨 다음 날 열려요.",
-                                    "One-pair review opens the next day."),
+                                    "One-pair review opens the day after the lesson."),
                       systemImage: "calendar")
                     .font(GT.body(14))
                     .foregroundStyle(GT.onFeltSecondary)
@@ -656,12 +656,12 @@ struct LearnView: View {
         let concept = Curriculum.taughtConcept(of: node)
         let title = concept.map { skillNames($0, language: language).lead }
             ?? learningNodeTitle(node, language: language)
-        let detail = concept.map { skillNames($0, language: language).tag + " · " + conceptBlurb($0, language: language) }
+        let detail = concept.map { conceptBlurb($0, language: language) }
             ?? learningNodeDescription(node, language: language)
         let steps = Curriculum.lessonSteps(for: node)
         let passedSteps = steps.filter { model.state.nodes[$0.id]?.cleared == true }.count
         let target = rowTarget(node, steps: steps)
-        return row(id: node.id, title: title, detail: detail,
+        return row(id: node.id, title: title, term: concept?.term(in: language), detail: detail,
                    passed: model.state.nodes[node.id]?.cleared == true,
                    best: bestLine(target), mark: mark(for: target), markedStep: target.level,
                    steps: steps.count > 1 ? (passedSteps, steps.count) : nil, practice: concept,
@@ -795,7 +795,7 @@ struct LearnView: View {
 
     /// Diagram, title, description and status; then the row's one action. At the
     /// accessibility sizes everything stacks and the action spans the row.
-    private func row<Glyph: View>(id: String, title: String, detail: String, passed: Bool,
+    private func row<Glyph: View>(id: String, title: String, term: String? = nil, detail: String, passed: Bool,
                                   best: String?, mark: RowMark?, markedStep: DrillLevel = .learn,
                                   steps: (passed: Int, of: Int)? = nil, practice: Concept?,
                                   open: @escaping () -> Void, buttonID: String,
@@ -809,7 +809,7 @@ struct LearnView: View {
         let stepsLabel = steps.map {
             language.text("\($0.of)단계 중 \($0.passed)단계 통과", "\($0.passed) of \($0.of) steps passed")
         }
-        let label = [title, detail, passed ? language.text("통과", "Passed") : nil, stepsLabel].compactMap { $0 }
+        let label = [title, term, detail, passed ? language.text("통과", "Passed") : nil, stepsLabel].compactMap { $0 }
             + status
         let glyphView = glyph()
             .overlay(alignment: .topTrailing) {
@@ -824,6 +824,7 @@ struct LearnView: View {
         let text = VStack(alignment: .leading, spacing: 2) {
             Text(title).font(GT.title(15)).foregroundStyle(GT.onFelt)
                 .fixedSize(horizontal: false, vertical: true)
+            if let term { Text(term).font(GT.semibold(12)).foregroundStyle(GT.mint) }
             Text(detail).font(GT.body(13)).foregroundStyle(GT.onFeltSecondary)
                 .lineSpacing(GT.Typography.bodyLineSpacing)
                 .fixedSize(horizontal: false, vertical: true)
@@ -839,12 +840,10 @@ struct LearnView: View {
             layoutStack(spacing: stacks ? 8 : 12) {
                 glyphView
                 text
-                if !stacks {
+                if !stacks, !showsPractice {
                     Spacer(minLength: 0)
-                    if !showsPractice {
-                        Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold))
-                            .foregroundStyle(GT.onFeltSecondary)
-                    }
+                    Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(GT.onFeltSecondary)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -905,7 +904,8 @@ struct LearnView: View {
             .fixedSize(horizontal: !stacks, vertical: true)
             .multilineTextAlignment(.center)
             .padding(.horizontal, 12).padding(.vertical, 7)
-            .frame(maxWidth: stacks ? .infinity : nil, minHeight: 36)
+            // As wide as "Practice", so the words beside it wrap alike in both languages.
+            .frame(minWidth: stacks ? nil : 77, maxWidth: stacks ? .infinity : nil, minHeight: 36)
             .background {
                 if filled { shape.fill(GT.actionFill) }
                 else { shape.fill(GT.surface).overlay(shape.strokeBorder(GT.border, lineWidth: 1)) }

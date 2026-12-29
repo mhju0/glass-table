@@ -28,7 +28,7 @@ final class CourseReviewFlowTests: XCTestCase {
         attach(app, "course-review-partial-en-light")
 
         tap("unit-a", app)
-        XCTAssertEqual(element("scope", app).label, "Unit A review")
+        XCTAssertEqual(element("scope", app).label, "Unit 1 review")
         XCTAssertEqual(element("set", app).label, "Set 1 of 2")
         if let pick = try? activity(named: activityID(app)).1.pick {
             pickCards([pick.mine[0]], app)
@@ -44,7 +44,7 @@ final class CourseReviewFlowTests: XCTestCase {
     func testLessonReviewUsesOneScopeAndThreeQuestions() {
         let app = launch(sample: "partial")
         tap("lesson-a1", app)
-        XCTAssertEqual(element("scope", app).label, "Your cards and shared cards")
+        XCTAssertEqual(element("scope", app).label, "Your cards, shared cards")
         XCTAssertEqual(element("step", app).label, "Question 1 of 3")
         XCTAssertEqual(element("set", app).label, "Set 1 of 1")
         XCTAssertEqual(element("coverage", app).label, "Answered 0/3")

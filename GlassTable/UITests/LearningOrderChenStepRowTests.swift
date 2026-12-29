@@ -87,8 +87,8 @@ final class LearningOrderChenStepRowTests: XCTestCase {
         XCTAssertTrue(card.waitForExistence(timeout: 5), "Open on arrival, without a tap")
         let source = app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "Bill Chen")).firstMatch
         XCTAssertTrue(source.exists)
-        let limit = language == "ko" ? "차트용으로 패를 줄 세우는 점수예요. 이길 확률이 아니에요."
-            : "It sorts hands for the chart. It is not your chance of winning."
+        let limit = language == "ko" ? "패를 줄 세우는 점수예요. 이길 확률이 아니에요."
+            : "The score ranks hands. It is not a win chance."
         let closing = app.staticTexts[limit]
         XCTAssertTrue(closing.exists)
         let yours = app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH %@",

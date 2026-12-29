@@ -90,7 +90,7 @@ final class RangeNotationDrillTests: XCTestCase {
         let why = gradeRangeNotation(estimate: 18, spot: spot).whyText
         XCTAssertTrue(why.contains("AA 6"), why)
         XCTAssertTrue(why.contains("AKo 12"), why)
-        XCTAssertTrue(why.contains("= 18"), why)
+        XCTAssertTrue(why.contains("모두 18콤보예요"), why)
     }
 }
 
@@ -145,7 +145,7 @@ final class RFIDrillTests: XCTestCase {
         let spot = RFISpot(hand: Card.parse("7h6h")!, seat: .utg)
         guard !spot.opens else { return XCTFail("76s should not open from UTG") }
         let why = gradeRFI(userOpens: false, spot: spot).whyText
-        XCTAssertTrue(why.contains("부터 열어요"), why)
+        XCTAssertTrue(why.contains("부터 오픈해요"), why)
     }
 
     func testBeatScriptsRunOnAnyGeneratedSpot() {

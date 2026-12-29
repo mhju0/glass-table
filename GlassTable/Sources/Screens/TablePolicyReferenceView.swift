@@ -16,9 +16,14 @@ struct TablePolicyReferenceView: View {
                 VStack(alignment: .leading, spacing: GT.Space.section) {
                     // A title in the content, like every other sheet, rather than centred
                     // in a system bar beside the close control.
-                    Text("\(hand.villain.beginnerTitle(in: language)) \(language.text("전략과 레인지", "policy and possible hands"))")
-                        .font(GT.title(22)).foregroundStyle(GT.onFelt)
-                        .accessibilityAddTraits(.isHeader)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(language.text("이 상대의 플레이 규칙", "How this opponent plays"))
+                            .font(GT.title(22)).foregroundStyle(GT.onFelt)
+                            .accessibilityAddTraits(.isHeader)
+                        Text(language.text("상대 스타일 · ", "Opponent style · ") + hand.villain.beginnerTitle(in: language))
+                            .font(GT.body(14)).foregroundStyle(GT.onFeltSecondary)
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
                     rangeSummary
                     policySection(title: language.text("포스트플랍 기본 · 상대가 먼저 행동할 때",
                                                        "Postflop basics · opponent acts first")) { bucket in
@@ -28,7 +33,7 @@ struct TablePolicyReferenceView: View {
                             : language.text("체크", "Check")
                     }
                     policySection(title: language.text("포스트플랍 기본 · 내가 벳했을 때",
-                                                       "After the first betting round · you bet")) { bucket in
+                                                       "Postflop basics · you bet")) { bucket in
                         switch hand.policy.response(toBetWith: bucket) {
                         case .fold: return language.text("폴드", "Fold")
                         case .call: return language.text("콜", "Call")
@@ -49,12 +54,12 @@ struct TablePolicyReferenceView: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     Text(language.text(
-                        "프리플랍은 이 표와 별개예요. 상대의 자리별 오픈 레인지에서 시작하고, "
-                        + "내 3벳에 상대가 콜하면 그 상대의 3벳 콜 레인지로 좁혀요. "
-                        + "상대가 폴드하면 폴드 레인지를 따로 추정하지 않아요.",
-                        "Preflop doesn't use this table. It starts from the opening range for the opponent's seat. "
-                        + "If they call your 3-bet, it narrows to their calling range. "
-                        + "A fold gets no separate range estimate."))
+                        "프리플랍은 이 표와 별개예요. 상대가 그 자리에서 오픈하는 패로 시작하고, "
+                        + "내 3벳에 콜하면 3벳에 콜하는 패로 좁혀요. "
+                        + "폴드했을 때는 패를 따로 추정하지 않아요.",
+                        "Preflop doesn't use this table. It starts from the hands that seat opens. "
+                        + "If they call your 3-bet, it narrows to the hands that call one. "
+                        + "After a fold, nothing is estimated."))
                         .font(GT.body(12.5)).foregroundStyle(GT.onFeltSecondary)
                         .lineSpacing(GT.Typography.bodyLineSpacing)
                         .fixedSize(horizontal: false, vertical: true)

@@ -54,14 +54,14 @@ public func handName(_ b: HandBrief) -> String {
 }
 
 func whyText(for spot: OutsSpot, language: LearningLanguage = .korean) -> String {
-    if language == .english {
-        guard !spot.excluded.isEmpty else { return "\(spot.outCount) winning river cards." }
-        let apparent = spot.outCount + spot.excluded.count
-        return "\(apparent) cards look promising. \(excludedRiverReasons(spot, language: language)) There are \(spot.outCount) winning river cards."
+    let outs = spot.outCount
+    guard !spot.excluded.isEmpty else {
+        return language.text("이기는 리버 카드 \(outs)장.", DrillTerms.count(outs, " winning river cards") + ".")
     }
-    guard !spot.excluded.isEmpty else { return "이기는 리버 카드 \(spot.outCount)장." }
-    let apparent = spot.outCount + spot.excluded.count
-    return "\(apparent) 아웃처럼 보이지만, \(excludedRiverReasons(spot, language: language)) 이기는 리버 카드는 \(spot.outCount)장."
+    let apparent = outs + spot.excluded.count
+    return language.text("아웃처럼 보이는 \(apparent)장 중 \(outs)장만 이겨요.\n",
+                         "Only \(outs) of the \(apparent) likely outs \(outs == 1 ? "wins" : "win").\n")
+        + excludedRiverReasons(spot, language: language)
 }
 
 func excludedRiverReasons(_ spot: OutsSpot, language: LearningLanguage) -> String {
@@ -70,15 +70,13 @@ func excludedRiverReasons(_ spot: OutsSpot, language: LearningLanguage) -> Strin
     var reasons: [String] = []
     if !ties.isEmpty {
         let cards = ties.map(\.display).joined(separator: " · ")
-        reasons.append(language.text("\(KO.topic(cards)) 무승부라서 이기는 아웃에서 제외돼요.",
-                                     "Only a tie, so not outs: \(cards)."))
+        reasons.append(language.text("\(KO.topic(cards)) 무승부라서 빼요.", "Only a tie on \(cards)."))
     }
     if !losses.isEmpty {
         let cards = losses.map(\.display).joined(separator: " · ")
-        reasons.append(language.text("\(KO.topic(cards)) 상대가 이겨서 아웃에서 제외돼요.",
-                                     "Your opponent still wins with \(cards)."))
+        reasons.append(language.text("\(KO.topic(cards)) 상대가 이겨서 빼요.", "They still win on \(cards)."))
     }
-    return reasons.joined(separator: " ")
+    return reasons.joined(separator: "\n")
 }
 
 func currentOutsSituation(_ spot: OutsSpot, language: LearningLanguage) -> String {

@@ -213,7 +213,7 @@ struct PotMathReplayView: View {
         case .call: return language.text("\(step.addedChips)칩 더 내요 · 콜", "Adds \(englishChips(step.addedChips)) to call")
         case let .raiseTo(total):
             return language.text("\(step.addedChips)칩 더 내요 · 총 \(total)칩으로 레이즈",
-                                 "Adds \(step.addedChips), raising to \(total) chips total")
+                                 "Adds \(step.addedChips), raising to \(total) total")
         case .fold: return language.text("폴드 · 이미 낸 칩은 남아요", "Folds · paid chips stay in the pot")
         }
     }
@@ -258,14 +258,14 @@ struct PotMathIntroView: View {
                                                "The first seat left of the dealer is the small blind and the next is the big blind. They post 1 and 2 chips before the deal."))
                 introBlock(title: language.text("어떻게 푸나요?", "How do you count?"),
                            body: language.text("각 자리의 ‘낸 칩’을 한 번씩 더해요. ‘총 18칩으로 레이즈’는 전에 낸 칩까지 포함해요.",
-                                               "Add each seat's paid chips once. 'Raise to 18 total' includes chips paid before."))
+                                               "Add each seat's paid chips once. 'Raising to 18 total' includes chips paid before."))
 
                 VStack(alignment: .leading, spacing: 6) {
                     Text(language.text("짧은 예", "A quick example"))
                         .font(GT.semibold(14))
                         .foregroundStyle(GT.inkSecondary)
-                    Text(language.text("블라인드 1 + 2, 콜 4 + 4\n합계 11칩",
-                                       "Blinds 1 + 2, calls 4 + 4\nTotal 11 chips"))
+                    Text(language.text("블라인드 1 + 2, 레이즈 4, 콜 4\n합계 11칩",
+                                       "Blinds 1 + 2, raise 4, call 4\nTotal 11 chips"))
                         .font(GT.title(19).monospacedDigit())
                         .foregroundStyle(GT.ink)
                 }

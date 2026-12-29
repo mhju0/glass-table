@@ -143,7 +143,7 @@ enum BettingUnitContent {
         case .button:
             title = Copy("버튼은 어디에 있을까요?", "Where is the button?")
             explanation = Copy("세 명 이상이면 버튼 다음부터 시계 방향으로 스몰 블라인드, 빅 블라인드예요.",
-                               "Clockwise from the button come the small blind, then the big blind.")
+                               "With three or more, the blinds sit clockwise from the button: small, then big.")
         case .smallBlind:
             title = Copy("스몰 블라인드는 누구일까요?", "Who is the small blind?")
             explanation = Copy("버튼에서 시계 방향으로 바로 옆이 스몰 블라인드예요. 먼저 칩 1개를 내요.",
@@ -286,7 +286,7 @@ enum BettingUnitContent {
 
     private static let matchWager = Copy("걸린 금액을 맞추고 핸드에 남으려면?", "How do you match the wager and stay in?")
     private static let leaveHand = Copy("이 핸드에서 빠지려면?", "How do you leave a hand?")
-    private static let increaseWager = Copy("걸린 금액을 올리려면?", "How do you make it bigger?")
+    private static let increaseWager = Copy("걸린 금액을 올리려면?", "How does a bet get bigger?")
 
     private static func response(_ spot: Spot, action: PracticeAction) -> Activity {
         let title: Copy
@@ -360,7 +360,7 @@ enum BettingUnitContent {
             options = [wager + 2, wager * 2, minimum]
         case nil where wager == 0:
             title = Copy("첫 벳은 최소 몇 개일까요?", "What's the smallest bet?")
-            explanation = Copy("첫 벳은 빅 블라인드만큼 걸어야 해요. 이 테이블의 빅 블라인드는 2개예요.",
+            explanation = Copy("첫 벳은 적어도 빅 블라인드만큼 걸어야 해요. 이 테이블의 빅 블라인드는 2개예요.",
                                "The first bet must be at least one big blind. This table's big blind is 2 chips.")
             options = [minimum, minimum - 1, minimum + 1]
         default:
@@ -380,7 +380,7 @@ enum BettingUnitContent {
             Spot("C6-example", limp + [.raise(to: 4)]).example(
                 Copy("4개에서 최소 8개로", "From 4 to at least 8"),
                 Copy("플랍 첫 벳이 칩 4개예요.", "The first bet on this flop is 4 chips."),
-                Copy("첫 레이즈는 벳만큼 더 올려야 해요. 4개에 4개를 더하면 최소 금액은 8개예요.",
+                Copy("첫 레이즈는 적어도 벳만큼 더 올려야 해요. 4개에 4개를 더하면 최소 금액은 8개예요.",
                      "The first raise must add at least the size of the bet. Add 4 to 4 for a minimum total of 8."), highlight: 2),
             minimumWager(Spot("C6-01", dealer: 1, limp)),
             minimumWager(Spot("C6-02", dealer: 2, limp + [.raise(to: 4)])),
@@ -537,12 +537,12 @@ enum BettingUnitContent {
     private static let checkpointReview = [
         nextTurn(Spot("C9-review-01", dealer: 3, [.call, .call, .call]), after: .check,
                  reason: Copy("모두 칩 2개를 맞췄고 빅 블라인드도 이제 체크했어요. 플랍 카드 세 장을 공개해요.",
-                              "All matched 2 chips and the big blind has checked. Deal the three flop cards.")),
+                              "Everyone paid 2 chips and the big blind has checked. Deal the three flop cards.")),
         nextTurn(Spot("C9-review-02", dealer: 1, limp + [.check, .check, .check, .check, .check]), after: .check,
                  reason: Copy("아직 1번과 2번 자리의 차례가 남았어요. 이번 라운드에서 1번부터 이어서 행동해요.",
                               "Seats 1 and 2 still need to act. Seat 1 is next in this round.")),
         nextTurn(Spot("C9-review-03", count: 2, [.call, .raise(to: 5)]), after: .call,
-                 reason: Copy("버튼이 콜하면 두 자리 모두 칩 5개를 냈고 차례를 마쳤어요. 플랍 카드를 공개해요.",
+                 reason: Copy("버튼이 콜하면 두 자리 모두 칩 5개를 내고 차례도 마쳐요. 플랍 카드를 공개해요.",
                               "After the call, both seats have paid 5 chips and acted. Deal the flop.")),
     ]
 

@@ -97,10 +97,10 @@ final class NumericalTeachingTests: XCTestCase {
             let why = gradeOuts(estimate: spot.outCount, spot: spot, language: language).whyText
             for text in [detail, why] {
                 XCTAssertTrue(text.contains(language == .korean ? "무승부" : "nly a tie"))
-                XCTAssertFalse(text.contains(language == .korean ? "상대가 이겨" : "opponent still wins"))
+                XCTAssertFalse(text.contains(language == .korean ? "상대가 이겨" : "They still win"))
             }
             let lossWhy = gradeOuts(estimate: 7, spot: losingSpot, language: language).whyText
-            XCTAssertTrue(lossWhy.contains(language == .korean ? "상대가 이겨" : "opponent still wins"))
+            XCTAssertTrue(lossWhy.contains(language == .korean ? "상대가 이겨" : "They still win"))
             XCTAssertFalse(lossWhy.contains(language == .korean ? "무승부" : "nly a tie"))
             XCTAssertTrue((beats[2].detail ?? "").contains(language == .korean ? "상대가 앞서" : "opponent is ahead"))
         }
@@ -116,7 +116,7 @@ final class NumericalTeachingTests: XCTestCase {
             let reveal = gradeCallFold(userCalls: true, spot: spot, language: language)
             XCTAssertEqual(reveal.band, .spotOn)
             XCTAssertEqual(reveal.equityPct, 50)
-            XCTAssertTrue(reveal.whyText.contains(language == .korean ? "무승부까지 합친 내 몫" : "final pot. Your share of it, including ties"))
+            XCTAssertTrue(reveal.whyText.contains(language == .korean ? "무승부까지 합친 내 몫" : "Your share, including ties"))
         }
     }
 }

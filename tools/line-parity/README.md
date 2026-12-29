@@ -18,7 +18,8 @@ It reports two things:
 - **Copy.** For each Korean/English pair in the sources that is found on a screen in both
   languages: line counts, how full the last line is, and how far the two blocks end apart.
 
-Screenshots show one state of a screen. Lesson texts are also measured without a simulator, by
-`LessonLineParityTests` in the Drills package.
+Screenshots show one state of a screen. Lesson texts, lesson names and skill practice are also
+measured without a simulator, by `LessonLineParityTests` and `SkillPracticeLineParityTests` in
+the Drills package.
 
 History and the copy-fitting helpers used once in 2026-09: `docs/records/2026-09-23-consistent-learning-table.md`.

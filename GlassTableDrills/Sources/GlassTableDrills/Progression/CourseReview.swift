@@ -120,8 +120,8 @@ public enum CourseReviewScope: Codable, Equatable, Hashable, Sendable {
         case .journeyPractice: language.text("틀린 주제를 새 핸드로 복습", "Review missed topics on new hands")
         case .spacedMastery: language.text("새 문제로 복습", "Review with fresh questions")
         case .all: language.text("앞 과정의 복습 항목", "Review earlier course topics")
-        case .unitA: language.text("A단원 복습", "Unit A review")
-        case .unitB: language.text("B단원 복습", "Unit B review")
+        case .unitA: language.text("1단원 복습", "Unit 1 review")
+        case .unitB: language.text("2단원 복습", "Unit 2 review")
         case .tableUnit(let unit): unit.title(in: language)
         case .lesson(let skill), .replay(let skill): skill.lessonTitle(in: language)
         }

@@ -128,7 +128,7 @@ final class EVLossTests: XCTestCase {
             let callWasBest = s.callEVbb > 0
             let r = gradeEVLoss(userCalls: callWasBest, spot: s)
             XCTAssertEqual(r.grade.loss, 0)
-            XCTAssertTrue(r.whyText.contains("최선이었어요"), r.whyText)
+            XCTAssertTrue(r.whyText.contains(callWasBest ? "콜이 더 나은 선택이었어요." : "폴드가 더 나은 선택이었어요."), r.whyText)
         }
     }
 
@@ -137,8 +137,8 @@ final class EVLossTests: XCTestCase {
             for calls in [true, false] {
                 let s = EVLossSpotGenerator.spot(baseSeed: 0xB0_7E, index: i)
                 let r = gradeEVLoss(userCalls: calls, spot: s)
-                XCTAssertTrue(r.whyText.contains("콜의 EV는"), r.whyText)
-                XCTAssertTrue(r.whyText.contains("폴드는 0bb"), r.whyText)
+                XCTAssertTrue(r.whyText.contains("콜하면 평균"), r.whyText)
+                XCTAssertTrue(r.whyText.contains("폴드는 언제나 0bb"), r.whyText)
             }
         }
     }

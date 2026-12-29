@@ -284,7 +284,7 @@ enum CombinationUnitContent {
         return TableCourseActivity(
             id: id, title: Copy("공개된 레인지와 비교", "Check the revealed range"),
             prompt: Copy("연습 모델에 맞추려면 내 추정을 어떻게 고칠까요?",
-                         "How would you fix your guess to match?"),
+                         "How would you fix your guess to fit the model?"),
             evidence: worked ? result : .init(rows: rows), choices: edits.map(\.label),
             correctChoice: worked ? nil : edits.firstIndex { $0.apply(to: estimate) == actual }!,
             explanation: Copy("모델에만 있는 패는 더하고, 내 추정에만 있는 패는 빼요. 양쪽에 있는 패는 그대로 둬요.",

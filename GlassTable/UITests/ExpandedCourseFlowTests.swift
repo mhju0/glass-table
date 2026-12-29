@@ -92,7 +92,7 @@ final class ExpandedCourseFlowTests: XCTestCase {
         XCTAssertTrue(close.waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["coach-example"].exists)
         XCTAssertTrue(app.staticTexts["Pot 3 · Call 2"].exists)
-        XCTAssertFalse(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "Break-even equity")).firstMatch.exists)
+        XCTAssertFalse(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "break-even share")).firstMatch.exists)
         attach(app, "capstone-coach-en-light")
         close.tap()
         XCTAssertTrue(element("results", app).waitForExistence(timeout: 10))

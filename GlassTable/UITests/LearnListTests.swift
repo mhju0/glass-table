@@ -26,7 +26,7 @@ final class LearnListTests: XCTestCase {
         XCTAssertTrue(course.waitForExistence(timeout: 15))
         XCTAssertTrue(course.isHittable)
         XCTAssertTrue(course.deckValue.hasPrefix(ko ? "레슨 1 / 5, 내 카드와 공용 카드, 지금 할 레슨"
-                                                    : "Lesson 1 of 5, Your cards and shared cards, Current lesson"),
+                                                    : "Lesson 1 of 5, Your cards, shared cards, Current lesson"),
                       course.deckValue)
         assertNoRemovedEntries(app, ko: ko)
         // The basics are an option on the study page; the deck alone leads Learn (D70).
@@ -88,7 +88,7 @@ final class LearnListTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["1/5"].waitForExistence(timeout: 10), "Straight into a five-question round")
         XCTAssertFalse(app.buttons["skill-position"].exists, "Not the skill picker")
         attach(app, "\(language)-\(ax ? "AX5" : "large")-learn-practice-round")
-        app.buttons[ko ? "드릴 바꾸기" : "Change skill"].tap()
+        app.buttons[ko ? "기술 바꾸기" : "Change skill"].tap()
         app.buttons[ko ? "닫기" : "Close"].firstMatch.tap()
         XCTAssertTrue(practice.waitForExistence(timeout: 10))
         for _ in 0..<12 where !practice.isHittable { app.swipeDown() }

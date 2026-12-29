@@ -131,7 +131,7 @@ public enum ChipUnitContent {
              t("D가 벳하고 A가 콜했어요. C는 폴드했고 프리플랍에 낸 칩은 팟에 남아요.",
                "D bet and A called. C folded and the chips C paid before the flop stay in the pot.")),
             (.turn, t("턴", "Turn"),
-             t("D가 벳하자 A가 레이즈했어요. D가 다시 레이즈하고 A가 콜해서 둘 다 13개씩 냈어요.",
+             t("D가 벳하자 A가 레이즈했어요. D가 다시 레이즈하고 A가 콜해서 턴에 둘 다 13개씩 냈어요.",
                "D bet, A raised, and D raised again. A called, so each paid 13 on the turn.")),
             (.river, t("리버", "River"),
              t("D와 A가 모두 체크했어요. 리버에서 팟에 더 들어간 칩은 없어요.",
@@ -198,7 +198,7 @@ public enum ChipUnitContent {
         return numeric(id, title: t("스택에 남은 칩", "Find the chips behind"),
                        prompt: beforePayout
                        ? t("팟을 받기 전, \(name)에게 남은 칩은 몇 개인가요?",
-                           "Before the payout, how many chips has \(name)?")
+                           "Before payout, how many chips does \(name) have?")
                        : t("\(name)에게 아직 남은 칩은 몇 개인가요?", "How many chips does \(name) still have behind?"),
                        evidence: evidence(hand, showPot: !beforePayout), answer: count,
                        distractors: [hand.seats[seat].committed, hand.startingStack],

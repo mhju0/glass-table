@@ -122,24 +122,23 @@ final class ShowdownTests: XCTestCase {
         }
     }
 
-    /// "two pair, K high" and "full house, Ks" carry an aside that a sentence going on
-    /// past the name has to close.
-    func testWinnerAsideIsClosedBeforeTheVerb() {
+    /// Two different hands need no ranks: the names alone say who wins and why.
+    func testDifferentHandsAreNamedWithoutTheirRanks() {
         XCTAssertEqual(gradeShowdown(answer: 0, spot: spot("Kc6d", "5d3h", "Qc6sKdJh3d"), language: .english).whyText,
-                       "Your two pair, K high, beats the opponent's pair of 3s.")
+                       "Your two pair beats their pair.")
         XCTAssertEqual(gradeShowdown(answer: 0, spot: spot("KsKh", "AhTh", "Kd8c8s4h2h"), language: .english).whyText,
-                       "Your full house, Ks, beats the opponent's pair of 8s.")
+                       "Your full house beats their pair.")
         XCTAssertEqual(gradeShowdown(answer: 0, spot: spot("AhKh", "9s8s", "QhJh2h7cTd"), language: .english).whyText,
-                       "Your A-high flush beats the opponent's Q-high straight.")
+                       "Your flush beats their straight.")
         XCTAssertEqual(gradeShowdown(answer: 0, spot: spot("KhKs", "QhQs", "2c7d9hJc4s"), language: .english).whyText,
-                       "Your pair of Ks beats the opponent's pair of Qs.")
+                       "Both have one pair.\nYour pair of Ks beats their pair of Qs.")
     }
 
     func testTieNamesTheHandInLowercase() {
         XCTAssertEqual(gradeShowdown(answer: 2, spot: spot("2c3d", "4h5c", "AsKsQsJsTs"), language: .english).whyText,
-                       "The five shared cards make the best hand for both players: royal flush. It is a tie.")
+                       "The five shared cards are best: a tie.\nBoth players make a royal flush.")
         XCTAssertEqual(gradeShowdown(answer: 2, spot: spot("Kc6d", "Kd6h", "KhQc6s9d3c"), language: .english).whyText,
-                       "Both players make equally strong five-card hands: two pair, K high. It is a tie.")
+                       "Both hands are equally strong: a tie.\nBoth players make two pair, K high.")
     }
 
     /// After "have" or "beats" a lone name needs "a"/"an" where English uses one: a pair,
@@ -159,17 +158,17 @@ final class ShowdownTests: XCTestCase {
     func testSameNameSentenceUsesTheArticleAndGivesAFlushNoKicker() {
         let flushes = spot("Kh4h", "Qh8h", "Ah9h7h2c3d")
         XCTAssertEqual(gradeShowdown(answer: 0, spot: flushes, language: .english).whyText,
-                       "Both have an A-high flush. Card by card from the top, your K beats the opponent's Q.")
+                       "Both have an A-high flush.\nCompare the cards from the top down.\nYour K beats their Q.")
         XCTAssertEqual(gradeShowdown(answer: 0, spot: flushes).whyText,
-                       "둘 다 A 하이 플러시예요. 높은 카드부터 차례로 비교해요. 내 K, 상대 Q라서 내 쪽이 이겨요.")
+                       "둘 다 A 하이 플러시예요.\n높은 카드부터 차례로 비교해요.\n내 K가 상대 Q보다 높아요.")
         let pair = brief("KhKs9d5c2h"), five = Card.parse("KhKs9d5c2h")!
         XCTAssertEqual(showdownWhy(winner: pair, loser: pair, winFive: five, loseFive: five,
                                    winnerSide: .learner, loserSide: .opponent, language: .english),
-                       "Both players have a pair of Ks.")
+                       "Both have a pair of Ks.")
     }
 
-    func testKoreanWhyIsUnchanged() {
+    func testKoreanWhyNamesOnlyTheTwoHands() {
         XCTAssertEqual(gradeShowdown(answer: 0, spot: spot("Kc6d", "5d3h", "Qc6sKdJh3d")).whyText,
-                       "내 K 투 페어가 상대 3 페어를 이겨요.")
+                       "내 투 페어가 상대 원 페어를 이겨요.")
     }
 }

@@ -324,7 +324,7 @@ struct FreeTableHandCoachView: View {
             case "fold": return language.text("\(KO.topic(name)) 폴드했어요.", "\(name) folded.")
             case "check": return language.text("\(KO.topic(name)) 체크했어요.", "\(name) checked.")
             case "call": return language.text("\(KO.topic(name)) \(pressure.chips)칩을 콜했어요.",
-                                               "\(name) called for \(DrillTerms.count(pressure.chips, " chips")).")
+                                               "\(name) called \(DrillTerms.count(pressure.chips, " chips")).")
             default: return language.text("\(KO.topic(name)) \(pressure.chips)칩을 냈어요.",
                                           "\(name) put in \(DrillTerms.count(pressure.chips, " chips")).")
             }
@@ -397,7 +397,7 @@ struct FreeTableHandCoachView: View {
                     if canRunAgain {
                         if comparison != nil { Divider() }
                         Button { showsRerun = true } label: {
-                            otherCardsRow(language.text("이 판을 다시 돌려 보면?", "What if this hand ran again?"))
+                            otherCardsRow(language.text("보드를 다시 깔아 보면?", "What if you ran it again?"))
                         }
                         .buttonStyle(.plain)
                         .accessibilityIdentifier("coach-rerun")
@@ -431,7 +431,7 @@ struct FreeTableHandCoachView: View {
                 Text(FreeTableWords.net(net, language: language))
                     .font(GT.title(24).monospacedDigit())
                 if !isExample {
-                    Text(language.text("칩 결과와 초보자 차트의 평가는 달라요. 이 차트는 단순한 규칙 몇 가지일 뿐, 최적의 선택은 아니에요.",
+                    Text(language.text("칩 결과와 초보자 차트의 평가는 별개예요. 이 차트는 단순한 규칙 몇 가지일 뿐, 최적의 선택은 아니에요.",
                                    "Chips won and the chart's rating are separate. The chart is a few simple rules, not the best play."))
                         .font(GT.body(14)).foregroundStyle(GT.inkSecondary)
                 }

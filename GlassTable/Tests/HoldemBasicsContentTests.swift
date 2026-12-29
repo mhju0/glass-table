@@ -104,7 +104,7 @@ final class HoldemBasicsContentTests: XCTestCase {
         XCTAssertEqual(Set(HoldemBasics.pairCards(pair.second)), Set(Card.parse("JcJs")!))
         XCTAssertEqual(HoldemBasics.samePairLine(pair.first, in: .korean), "J 페어는 같아요")
         XCTAssertEqual(HoldemBasics.samePairLine(pair.first, in: .english), "The pair of Js is the same")
-        XCTAssertEqual(pair.why(in: .korean), "둘 다 J 페어예요. 키커가 승부를 갈랐어요. 내 A, 상대 Q라서 내 쪽이 이겨요.")
-        XCTAssertEqual(pair.why(in: .english), "Both have a pair of Js. The kicker decides it: your A beats the opponent's Q.")
+        XCTAssertEqual(pair.why(in: .korean), "둘 다 J 페어예요.\n키커가 승부를 갈랐어요.\n내 A가 상대 Q보다 높아요.")
+        XCTAssertEqual(pair.why(in: .english), "Both have a pair of Js.\nThe kicker decides it.\nYour A beats their Q.")
     }
 }

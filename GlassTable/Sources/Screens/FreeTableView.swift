@@ -305,7 +305,7 @@ struct FreeTableView: View {
             return language.text("끝난 빠른 게임 핸드는 기록에 남아요.", "Past quick game hands stay in History.")
         }
         return language.text("진행 중인 핸드는 버리고, 끝난 빠른 게임 핸드는 기록에 남아요. 닫으면 게임이 잠시 멈추고, 나중에 이어 할 수 있어요.",
-                             "The unfinished hand is discarded. Past quick game hands stay in History. Close pauses the game so you can resume.")
+                             "The unfinished hand is discarded. Past quick game hands stay in History. Closing pauses the game so you can resume.")
     }
 
     private var replayKey: String {
@@ -1044,7 +1044,7 @@ struct FreeTableView: View {
         return layout {
             freeAction(language.text("폴드", "Fold"), price: "", role: .fold,
                        enabled: foldEnabled, suggested: suggested == .fold,
-                       reason: owed == 0 ? language.text("더 낼 칩이 없어서 폴드하지 않아도 돼요", "Nothing to call, so there's no need to fold") : reason,
+                       reason: owed == 0 ? language.text("칩을 더 내지 않아도 되니 폴드할 필요가 없어요", "Nothing to call, so there's no need to fold") : reason,
                        action: onFold)
                 .accessibilityIdentifier("free-fold")
             freeAction(owed == 0 ? language.text("체크", "Check")
@@ -1140,7 +1140,7 @@ struct FreeTableView: View {
             .accessibilityIdentifier("free-raise-context-scroll")
         }
         .padding(.top, typeSize.isAccessibilitySize
-                 ? min(GT.Space.sheet, GT.TextRole.title(18).inkLeading(in: language) * frontTitleMetric / 18) : 0)
+                 ? min(GT.Space.sheet, GT.TextRole.title(18).inkLeading * frontTitleMetric / 18) : 0)
     }
 
     private func raiseBack(onCancel: @escaping () -> Void) -> some View {
@@ -1168,7 +1168,7 @@ struct FreeTableView: View {
         } else {
             // On its own row a wrapped title grows to AX3; the dock scrolls at these sizes.
             FreeRaiseRowTitle(title: title,
-                              frontInkTop: GT.TextRole.title(18).inkLeading(in: language) * frontTitleMetric / 18)
+                              frontInkTop: GT.TextRole.title(18).inkLeading * frontTitleMetric / 18)
                 .gtTablePartTextCap()
         }
     }
@@ -2397,8 +2397,8 @@ private struct FreeTablePolicyDetails: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(language.text("규칙 \(table.storedRulesVersion) · 상대 정책 \(table.storedPolicyVersion)",
-                               "Rules \(table.storedRulesVersion) · Bot policy \(table.storedPolicyVersion)"))
+            Text(language.text("게임 규칙 \(table.storedRulesVersion) · 상대 규칙 \(table.storedPolicyVersion)",
+                               "Game rules \(table.storedRulesVersion) · Opponent rules \(table.storedPolicyVersion)"))
             if table.computerSeats.contains(where: { table.isStyleHidden(seat: $0.seat) }) {
                 Text(language.text("숨겨 둔 스타일은 테이블에서 그 자리를 누르면 여기에도 나타나요.",
                                    "A hidden style appears here once you tap its seat at the table."))
@@ -2411,8 +2411,8 @@ private struct FreeTablePolicyDetails: View {
                 Text(language.text("처음 들어오는 패: Chen 점수 상위 \(Int(style.vpip))%, 올리는 패: 상위 \(Int(style.pfr))%",
                                    "Hands played: top \(Int(style.vpip))% by Chen score; hands raised: top \(Int(style.pfr))%"))
                 if style == .casual {
-                    Text(language.text("공용 카드가 나온 뒤에는 탑 페어 이상이면 팟의 절반을 걸어요. 아무것도 없을 때도 일곱 번에 한 번쯤은 같은 금액을 걸어요(블러프). 페어나 드로우가 있으면 콜하고, 아무것도 없으면 대부분 포기해요. 이 선택은 자기 카드와 공개된 정보, 그리고 테이블마다 정해진 주사위 값으로만 정해져요.",
-                                       "Once shared cards are out, it bets half the pot with top pair or better, and about one time in seven with nothing (a bluff). It calls with a pair or draw and mostly folds with nothing. It decides from only its cards, public information and a dice roll fixed per table."))
+                    Text(language.text("공용 카드가 나온 뒤에는 탑 페어 이상이면 팟의 절반을 걸어요. 아무것도 없을 때도 일곱 번에 한 번쯤은 같은 금액을 걸어요(블러프). 페어나 드로우가 있으면 콜하고, 아무것도 없으면 대부분 포기해요. 자기 카드와 공개된 정보, 테이블마다 정해 둔 주사위 값만 보고 골라요.",
+                                       "Once shared cards are out, it bets half the pot with top pair or better, and about one time in seven with nothing (a bluff). It calls with a pair or draw and mostly folds with nothing. It sees only its own cards, public information and a dice roll fixed per table."))
                 }
                 ForEach(style == .casual ? [] : MadeHand.allCases, id: \.self) { bucket in
                     let policy = style.postflop
@@ -2431,7 +2431,7 @@ private struct FreeTablePolicyDetails: View {
                                "D is the dealer button. With three or more, the next two players post 1 and 2 chips. With two, the dealer posts 1 chip and acts first preflop."))
             if table.usesKnockouts {
                 Text(language.text("빅 블라인드는 칩이 남은 다음 자리로 이동해요. 탈락 직후에는 딜러 버튼이 같은 자리에 남을 수 있어요.",
-                                   "The big blind moves to the next seat with chips. After a knockout, the button may stay."))
+                                   "The big blind moves to the next seat with chips. After a knockout, the button may stay put."))
             } else {
                 Text(language.text("매 핸드 버튼이 이동해요.", "The button moves after each hand."))
             }
@@ -2453,13 +2453,12 @@ private struct FreeTablePolicyDetails: View {
 /// The raise title on its own row. Its metric is read under the table-part cap, so the
 /// title's ink still starts where the dock title's did.
 private struct FreeRaiseRowTitle<Title: View>: View {
-    @Environment(\.learningLanguage) private var language
     @ScaledMetric(relativeTo: .title2) private var raiseTitleMetric = 24
     let title: Title
     let frontInkTop: CGFloat
 
     var body: some View {
-        title.offset(y: frontInkTop - GT.TextRole.title(24).inkLeading(in: language) * raiseTitleMetric / 24)
+        title.offset(y: frontInkTop - GT.TextRole.title(24).inkLeading * raiseTitleMetric / 24)
     }
 }
 

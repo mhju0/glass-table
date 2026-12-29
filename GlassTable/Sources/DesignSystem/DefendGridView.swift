@@ -161,9 +161,9 @@ struct DefendGridView: View {
 
     private var chartAccessibilitySummary: String {
         guard let highlight else {
-            return language.text("\(opener.rawValue) 오픈 상대 디펜드 차트. 3벳, 콜, 폴드 밴드.", "Chart against a raise from \(opener.rawValue). Raise, call, fold.")
+            return language.text("\(opener.rawValue) 오픈에 맞서는 차트. 3벳, 콜, 폴드.", "Chart against an open from \(opener.rawValue). 3-bet, call, fold.")
         }
-        return language.text("\(opener.rawValue) 오픈 상대 디펜드 차트. 내 패 \(highlight.description), 판정 \(action(highlight).rawValue).", "Response chart against \(opener.rawValue). Your hand \(highlight.description), action \(action(highlight).englishTitle).")
+        return language.text("\(opener.rawValue) 오픈에 맞서는 차트. 내 패 \(highlight.description), \(action(highlight).rawValue).", "Chart against an open from \(opener.rawValue). Your hand \(highlight.description), \(action(highlight).englishTitle).")
     }
 
     private func cell(_ h: HandClass, side: CGFloat) -> some View {

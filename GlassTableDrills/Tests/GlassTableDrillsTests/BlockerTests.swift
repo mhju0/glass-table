@@ -38,12 +38,12 @@ final class BlockerTests: XCTestCase {
         XCTAssertEqual(gradeBlocker(estimate: 5, spot: qq).band, .close)
         XCTAssertEqual(gradeBlocker(estimate: 6, spot: qq).band, .off)
         XCTAssertEqual(gradeBlocker(estimate: 3, spot: qq).whyText,
-                       "Q 3장 남음 → 3×2÷2 = 3 콤보")
+                       "Q: 3장 남음\n3 × 2 ÷ 2 = 3콤보")
         let ak = BlockerSpot(rankA: 14, rankB: 13, kind: .any, removed: [Card("As")!], count: 12)
         XCTAssertEqual(gradeBlocker(estimate: 12, spot: ak).whyText,
-                       "A 3장 × K 4장 = 12 콤보")
+                       "A: 3장 남음 · K: 4장 남음\n3 × 4 = 12콤보")
         let aks = BlockerSpot(rankA: 14, rankB: 13, kind: .suited, removed: [Card("As")!], count: 3)
         XCTAssertEqual(gradeBlocker(estimate: 3, spot: aks).whyText,
-                       "양쪽 다 남은 무늬 3개 = 3 콤보")
+                       "양쪽 다 남은 무늬가 3개라 3콤보예요.")
     }
 }

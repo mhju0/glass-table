@@ -588,7 +588,6 @@ extension View {
 }
 
 private struct GTInkInset: ViewModifier {
-    @Environment(\.learningLanguage) private var language
     let inset: CGFloat
     let firstText: GT.TextRole?
     @ScaledMetric private var textSize: CGFloat
@@ -600,7 +599,7 @@ private struct GTInkInset: ViewModifier {
     }
 
     func body(content: Content) -> some View {
-        let leading = firstText.map { $0.inkLeading(in: language) * textSize / $0.size } ?? 0
+        let leading = firstText.map { $0.inkLeading * textSize / $0.size } ?? 0
         content.padding(.horizontal, inset)
             .padding(.top, max(0, inset - leading))
             .padding(.bottom, inset)
@@ -850,7 +849,6 @@ private struct GTChrome<L: View, T: View>: ViewModifier {
 /// Only a graded sheet can fold, so only it shows a grabber; a grabber on a sheet that
 /// cannot move promises a drag that does nothing.
 private struct GTDockTopInset: ViewModifier {
-    @Environment(\.learningLanguage) private var language
     let graded: Bool
     let firstText: GT.TextRole?
     @ScaledMetric private var textSize: CGFloat
@@ -860,7 +858,7 @@ private struct GTDockTopInset: ViewModifier {
         _textSize = ScaledMetric(wrappedValue: firstText?.size ?? 1, relativeTo: firstText?.style ?? .body)
     }
     func body(content: Content) -> some View {
-        let leading = firstText.map { $0.inkLeading(in: language) * textSize / $0.size } ?? 0
+        let leading = firstText.map { $0.inkLeading * textSize / $0.size } ?? 0
         content.padding(.top, graded ? 2 : max(0, GT.Space.sheet - leading))
     }
 }

@@ -3,7 +3,7 @@ import SwiftUI
 import GlassTableDrills
 import GlassTableEngine
 
-/// "What if this hand ran again?" (D84). The revealed hands stay on the felt, the shared
+/// "Run it again" (D84). The revealed hands stay on the felt, the shared
 /// cards still to come are dealt again, and every deal becomes one small card: filled for a
 /// win, half filled for a tie, hollow for a loss. It saves nothing and grades nothing.
 struct HandRerunView: View {

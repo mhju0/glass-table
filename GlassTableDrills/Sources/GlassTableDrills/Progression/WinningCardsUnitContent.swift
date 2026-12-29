@@ -18,7 +18,7 @@ enum WinningCardsUnitContent {
                          reason: Copy("A가 나오면 상대의 Q 페어를 이겨요. A♠는 이미 내 카드예요.",
                                       "An ace beats the opponent's queens. You already hold the A♠.")),
                 outCount("G1-03", Deal("QcQd", "KcKs", "3h5d9sTc"), options: [1, 4, 2],
-                         reason: Copy("남은 Q 두 장으로 트리플을 만들면 이겨요.", "Either queen left wins with three queens.")),
+                         reason: Copy("남은 Q 두 장으로 트리플을 만들면 이겨요.", "A third queen wins, and two are left.")),
             ]
         case .g2:
             [
@@ -409,7 +409,7 @@ enum WinningCardsUnitContent {
             correct = aRivers.equity == bRivers.equity ? 2 : (aRivers.equity > bRivers.equity ? 0 : 1)
         } else {
             prompt = Copy("상대가 각 패를 갖고 있을 확률이 옆에 있어요. 두 확률을 반영하면 내 에퀴티는 약 얼마인가요?",
-                          "Each hand's chance is beside it. Counting both, about what is your equity?")
+                          "Each hand's chance is beside it. Counting both, what is your equity, roughly?")
             let texts = WholePercent.distinctTexts([combined, aRivers.equity, bRivers.equity].map { $0 * 100 })
                 .map { "\($0)%" }
             choices = positioned(texts[0], alternatives: [texts[1], texts[2]], at: answer)

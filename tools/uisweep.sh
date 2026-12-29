@@ -235,6 +235,7 @@ SCREENS=(
   "potmath-totals:GT_DEMO_NODE=u1-potMath GT_DEMO_POT_STATE=question GT_DEMO_POT_PLAYERS=4 GT_DEMO_POT_TOTALS=shown:4"
   "explain-position:GT_DEMO_SEED=1 GT_DEMO_NODE=u1-position GT_DEMO_EXPLAIN=1"
   "explain-potodds:GT_DEMO_SEED=1 GT_DEMO_NODE=u2-potOdds GT_DEMO_EXPLAIN=1"
+  "teach-position:GT_DEMO_NODE=u1-position GT_DEMO_BEAT=2"
   "teach-potodds-check:GT_DEMO_NODE=u2-potOdds GT_DEMO_BEAT=3"
   "drill-position:GT_DEMO_SEED=1 GT_DEMO_NODE=u1-position"
   "drill-combos:GT_DEMO_SEED=1 GT_DEMO_NODE=u1-combos"

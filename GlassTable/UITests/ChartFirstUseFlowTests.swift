@@ -40,7 +40,7 @@ final class ChartFirstUseFlowTests: XCTestCase {
             let primer = app.descendants(matching: .any)["defend-chart-primer"].firstMatch
             XCTAssertTrue(primer.waitForExistence(timeout: 15))
             let definition = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@",
-                korean ? "다시 올리기(3벳)" : "a re-raise, or 3-bet")).firstMatch
+                korean ? "다시 올리면 3벳이에요" : "Raising over a raise is called a 3-bet")).firstMatch
             XCTAssertTrue(definition.exists, "The first primer must start expanded.")
             reach(definition, app: app)
             XCTAssertFalse(app.descendants(matching: .any)["defend-selected-evidence"].exists)
@@ -158,7 +158,7 @@ final class ChartFirstUseFlowTests: XCTestCase {
         for korean in [false, true] {
             let app = launch(concept: "equitySense", korean: korean, ax: korean)
             let question = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@",
-                korean ? "팟을 평균 몇 % 가져올까요" : "of the pot is yours on average")).firstMatch
+                korean ? "팟을 평균 몇 % 가져올까요" : "average pot share")).firstMatch
             XCTAssertTrue(question.waitForExistence(timeout: 15))
             reach(question, app: app)
             XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@",

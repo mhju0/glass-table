@@ -663,7 +663,7 @@ struct FirstLessonView: View {
         VStack(alignment: .leading, spacing: GT.Space.section) {
             intro(language.text("포커는 팟을 가져가는 게임이에요", "Poker is about winning the pot"),
                   language.text("매 판 가운데 모이는 칩을 팟이라고 해요. 팟을 가져가는 방법은 두 가지예요.",
-                                "The chips in the middle of each hand are the pot. There are two ways to win it."))
+                                "The chips in the middle are called the pot. There are two ways to win it."))
             VStack(alignment: .leading, spacing: 16) {
                 numberedRow(1, title: language.text("모두 폴드시키기", "Everyone else folds"),
                             detail: language.text("다른 사람이 모두 카드를 내려놓으면(폴드) 카드를 보여주지 않고 이겨요.",
@@ -819,7 +819,7 @@ struct FirstLessonView: View {
                 }
                 VStack(alignment: .leading, spacing: 3) {
                     Text(language.text("쇼다운", "Showdown")).font(GT.title(16)).foregroundStyle(GT.ink)
-                    Text(language.text("남은 사람끼리 패를 비교해요", "Players still in compare hands"))
+                    Text(language.text("남은 사람끼리 패를 비교해요", "Whoever is left compares hands"))
                         .font(GT.body(13.5)).foregroundStyle(GT.inkSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -978,7 +978,7 @@ struct FirstLessonView: View {
     private var comparisonTitle: String {
         switch comparisonRule {
         case .pairOverHighCard: language.text("어느 쪽이 이길까요?", "Which hand wins?")
-        case .higherPair: language.text("두 페어를 비교해요", "Compare two pairs")
+        case .higherPair: language.text("페어끼리 비교해요", "Compare the pairs")
         case .trips: language.text("같은 숫자 세 장", "Three of one rank")
         case .straight: language.text("이어지는 숫자 다섯 장", "Five ranks in a row")
         case .flush: language.text("같은 무늬 다섯 장", "Five of one suit")

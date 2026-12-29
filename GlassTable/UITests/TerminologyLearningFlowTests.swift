@@ -87,7 +87,7 @@ final class TerminologyLearningFlowTests: XCTestCase {
         XCTAssertTrue(a.waitForExistence(timeout: 15))
         XCTAssertEqual(a.label, first)
         XCTAssertEqual(b.label, second)
-        let promptPrefix = ko ? "플랍 이후, A와 B 중" : "After the flop, which seat acts later"
+        let promptPrefix = ko ? "플랍 이후 어느 자리가" : "Which seat acts later after the flop"
         let prompt = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", promptPrefix)).firstMatch
         XCTAssertTrue(prompt.exists, "The graded comparison must explicitly state its street")
         XCTAssertEqual(app.staticTexts["position-street"].label, ko ? "플랍 이후" : "After flop")

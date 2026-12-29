@@ -17,7 +17,7 @@ struct CombinationExampleView: View {
                                "Both are two aces (AA), but the suits differ. Swapping their order isn't a new combo."))
                 .font(GT.body(16)).foregroundStyle(GT.inkSecondary)
                 .fixedSize(horizontal: false, vertical: true)
-            DisclosureGroup(language.text("AA의 여섯 조합 보기", "See all six AA combinations")) {
+            DisclosureGroup(language.text("AA 콤보 6개 모두 보기", "See all six AA combos")) {
                 VStack(alignment: .leading, spacing: 10) {
                     ForEach(examples, id: \.self) { pair($0) }
                     Text(language.text("보이는 A가 없으면 6개예요. 보이는 A가 있으면 그 카드를 쓰는 조합은 빼요.",

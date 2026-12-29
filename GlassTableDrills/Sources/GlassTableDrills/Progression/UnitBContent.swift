@@ -153,7 +153,7 @@ enum UnitBContentV1 {
                 Copy("상대의 5부터 9까지 이어진 스트레이트가 A 페어를 이겨요.",
                      "The opponent has a straight from five through nine. It beats aces.")),
         compare("B5-02", "Ac2d3hQc4s", "5h9d", "KsJc", .straight, .highCard, .learner,
-                Copy("내 카드는 A부터 5까지 이어져요. K에서 A를 지나 2로 이어질 수는 없어요.",
+                Copy("내 패는 A부터 5까지 이어져요. K에서 A를 지나 2로 이어질 수는 없어요.",
                      "You have ace through five. King, ace and two cannot connect in a straight.")),
         compare("B5-03", "2d3s4h5cQd", "AhKc", "6h9s", .straight, .straight, .opponent,
                 Copy("둘 다 스트레이트예요. 상대는 6까지, 나는 5까지라 상대가 이겨요.",
@@ -174,7 +174,7 @@ enum UnitBContentV1 {
                 Copy("내 스페이드 다섯 장이 상대의 K 세 장을 이겨요.",
                      "Your five spades beat their three kings.")),
         compare("B6-03", "6c9cQc7d8h", "TcJs", "Kc2c", .straight, .flush, .opponent,
-                Copy("내 카드는 클럽이 네 장이에요. 상대는 클럽이 다섯 장이라 플러시예요.",
+                Copy("나는 클럽이 네 장이에요. 상대는 클럽이 다섯 장이라 플러시예요.",
                      "You have four clubs. The opponent has five clubs, enough for a flush."))
     ]
 
@@ -187,7 +187,7 @@ enum UnitBContentV1 {
                     "Three nines and a pair beat a flush.")),
         compare("B7-01", "QhQs3d8c2s", "QcAd", "Qd8d", .trips, .fullHouse, .opponent,
                 Copy("둘 다 Q 세 장이지만 상대에게 8 페어도 있어요.",
-                     "Both have three queens, but they add 8s.")),
+                     "Three queens each, but they also have 8s.")),
         compare("B7-02", "8c8d4d4cJs", "8s2s", "AsKd", .fullHouse, .twoPair, .learner,
                 Copy("내 8과 공용 카드의 8 두 장, 4 두 장이 모여 풀하우스가 돼요.",
                      "Your eight joins the two shared eights, making a full house with the fours.")),
@@ -200,7 +200,7 @@ enum UnitBContentV1 {
         worked("B8-example", "7h7d7sJc2s", "7cAd", "JsTh", .quads, .fullHouse, .learner,
                Copy("네 장이면 포카드", "Four of a kind"),
                Copy("같은 숫자나 글자가 네 장이면 포카드예요.",
-                    "All four cards have the same rank."),
+                    "Four cards of one rank are four of a kind."),
                Copy("내 7 네 장이 상대의 7 세 장과 J 두 장을 이겨요.",
                     "Four sevens beat a full house.")),
         compare("B8-01", "TdThTc4d9c", "4cAs", "Ts2h", .fullHouse, .quads, .opponent,

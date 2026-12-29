@@ -266,7 +266,7 @@ struct LearningProgressView: View {
             if showsAnswers {
                 ledger(evidence)
                 pilot(evidence)
-                Text(language.text("칩과 테이블 결과는 세지 않아요. 정확한 답만 맞은 답으로 세요.",
+                Text(language.text("테이블 결과는 세지 않아요. 정확한 답만 맞은 답으로 쳐요.",
                                    "Table results don't count. Only exact answers do."))
                     .font(GT.body(12)).foregroundStyle(GT.onFeltMuted)
                     .fixedSize(horizontal: false, vertical: true)

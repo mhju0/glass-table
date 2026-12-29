@@ -45,7 +45,7 @@ public extension ProgressState {
 
 /// A whole percentage as "1 in 4", reduced exactly, for learners who think in counts.
 public func oddsWords(_ percent: Int, language: LearningLanguage) -> String {
-    if percent <= 0 { return language.text("한 번도 아님", "never") }
+    if percent <= 0 { return language.text("한 번도 없음", "never") }
     if percent >= 100 { return language.text("매번", "every time") }
     var (a, b) = (percent, 100)
     while b != 0 { (a, b) = (b, a % b) }

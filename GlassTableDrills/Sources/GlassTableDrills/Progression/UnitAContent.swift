@@ -48,7 +48,7 @@ enum UnitAContentV1 {
         return [
             example("A1-example", Copy("카드는 두 곳에 놓여요", "Two places for cards"),
                     Copy("내 카드 두 장은 나만 써요. 공용 카드는 모두가 써요. 가장 강한 다섯 장이 내 패예요. 여기서는 공용 카드 다섯 장이 모두 쓰여요.",
-                         "Only you can use your two cards. Everyone can use the shared cards. Your hand uses the strongest five. Here, all five are shared."),
+                         "Only you can use your two cards. Everyone can use the shared cards. Your hand uses the strongest five. Here, all five are on the board."),
                     [Group(role: .mine, cards: exampleOwn, highlighted: []),
                      Group(role: .shared, cards: exampleBoard, highlighted: exampleBest)]),
             picking(.privateCards, "A1-01",

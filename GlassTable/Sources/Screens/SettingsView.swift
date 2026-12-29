@@ -323,7 +323,7 @@ struct SettingsView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(language.text("매일 알림", "Daily reminder"))
                         .font(GT.semibold(15)).foregroundStyle(GT.ink)
-                    Text(language.text("정한 시간에 한 번만 알려 드려요.", "One gentle note at a time you choose."))
+                    Text(language.text("하루 한 번, 정한 시간에 알려 드려요.", "One gentle note a day, at the time you choose."))
                         .font(GT.body(12)).foregroundStyle(GT.inkMuted)
                         .fixedSize(horizontal: false, vertical: true)
                 }

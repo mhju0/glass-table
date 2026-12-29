@@ -53,11 +53,6 @@ struct OutsRiverReveal: View {
         let pair = BestFivePair(first: spot.villain, firstOwner: .opponent,
                                 second: spot.hero, secondOwner: .learner, board: spot.board + [river])
         let reason = pair.why(in: language)
-        let visualReason = language == .english && !typeSize.isAccessibilitySize
-            ? reason.replacingOccurrences(of: #"two pair, (\S+) high\.$"#,
-                                          with: "two\u{00A0}pair,\u{00A0}$1\u{00A0}high.",
-                                          options: .regularExpression)
-            : reason
         return VStack(alignment: .leading, spacing: 6) {
             VStack(alignment: .leading, spacing: 6) {
                 ForEach(Array(pair.rows.enumerated()), id: \.offset) { index, hand in
@@ -83,11 +78,10 @@ struct OutsRiverReveal: View {
             .padding(.horizontal, GT.Space.card).padding(.vertical, 10)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background { TableFeltSurface() }
-            Text(visualReason)
+            Text(reason)
                 .font(GT.body(15)).foregroundStyle(GT.onFelt)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityLabel(reason)
                 .accessibilityIdentifier("outs-why")
         }
     }

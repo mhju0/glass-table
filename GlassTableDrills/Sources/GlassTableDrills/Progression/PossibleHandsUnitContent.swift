@@ -197,7 +197,7 @@ enum PossibleHandsUnitContent {
             answer = 2
             reason = flushDraw
                 ? Copy("같은 숫자 두 장으로 이미 원 페어예요. 같은 무늬가 한 장 더 나오면 플러시도 돼요.",
-                       "Two matching ranks already make a pair. One more of the suit makes a flush.")
+                       "Two matching ranks already make a pair. One more card of your suit makes a flush.")
                 : Copy("원 페어가 이미 있어요. 알맞은 카드가 한 장 더 나오면 스트레이트도 만들 수 있어요.",
                        "You already have a pair. The right next card could make a straight as well.")
         } else if hand.category == 1 {

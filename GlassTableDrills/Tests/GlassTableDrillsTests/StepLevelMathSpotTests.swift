@@ -148,15 +148,15 @@ final class StepLevelMathSpotTests: XCTestCase {
                 XCTAssertEqual(spot.requiredPct, price, accuracy: 1e-9, "the caller's chips are in the pot")
                 let reveal = gradePotOdds(estimatePct: Int(price.rounded()), spot: spot, language: .english)
                 XCTAssertEqual(reveal.band, .spotOn)
-                XCTAssertTrue(reveal.whyText.contains("earlier call \(spot.bet)"), reveal.whyText)
+                XCTAssertTrue(reveal.whyText.contains("calls \(spot.bet) × 2"), reveal.whyText)
                 let korean = gradePotOdds(estimatePct: 0, spot: spot, language: .korean)
-                XCTAssertTrue(korean.whyText.contains("먼저 한 콜 \(spot.bet)"), korean.whyText)
+                XCTAssertTrue(korean.whyText.contains("콜 \(spot.bet) × 2"), korean.whyText)
             }
         }
         let headsUp = BetSpot(pot: 10, bet: 5)
         XCTAssertEqual(headsUp.requiredPct, 25, accuracy: 1e-9)
         XCTAssertEqual(gradePotOdds(estimatePct: 25, spot: headsUp, language: .english).whyText,
-                       "Call 5 ÷ (pot 10 + bet 5 + call 5) = 25%.", "a heads-up price reads as before")
+                       "Pot 10 + bet 5 + call 5 = 20\nCall 5 ÷ whole pot 20 = 25%", "a heads-up price has one call")
     }
 
     func testPotOddsChoicesNarrowWithTheStep() {
@@ -207,9 +207,9 @@ final class StepLevelMathSpotTests: XCTestCase {
         // 3 aces × 2 kings, less the 2 suits that still hold both.
         XCTAssertEqual(count, 4)
         XCTAssertEqual(gradeBlocker(estimate: 4, spot: spot, language: .english).whyText,
-                       "3 A cards × 2 K cards = 6, less 2 with the same suit = 4 combinations.")
+                       "A: 3 left · K: 2 left\n3 × 2 = 6\nMinus 2 of the same suit: 4 combos.")
         XCTAssertEqual(gradeBlocker(estimate: 4, spot: spot, language: .korean).whyText,
-                       "A 3장 × K 2장 = 6, 같은 무늬 2개를 빼면 4 콤보")
+                       "A: 3장 남음 · K: 2장 남음\n3 × 2 = 6\n같은 무늬 2개를 빼면 4콤보예요.")
     }
 
     // MARK: Range notation

@@ -158,7 +158,7 @@ enum BoardPatternsUnitContent {
             ? Copy("공용 카드와 겹치는 콤보를 빼고, 페어 이상이 된 패의 비율을 구해 봐요.",
                    "Remove combos blocked by the board, then find the share with a pair or better.")
             : Copy("공용 카드와 겹치는 콤보를 빼면, 페어 이상이 된 패는 레인지의 몇 퍼센트일까요? 정수로 반올림하세요.",
-                   "Leave out the combos the board blocks. What percent of the range has a pair or better?")
+                   "Without the blocked combos, what percent of the range has a pair or better? Round it.")
         return activity(
             id, Copy("페어 이상이 된 비율", "Share with a pair or better"), prompt,
             board: board, rows: [TableCourseRow(rangeLabel, range.label)],

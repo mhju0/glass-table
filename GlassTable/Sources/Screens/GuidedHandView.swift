@@ -329,21 +329,21 @@ struct GuidedHandView: View {
                     (think, language.text("A-K는 좋은 시작 패예요. 1칩으로 공용 카드 세 장을 볼 수 있어요.",
                                           "A-K is a strong start. One chip lets you see three shared cards."))]
         case .flop:
-            return [(now, language.text("공용 카드 세 장(플랍)이 나왔어요. \(KO.topic(name)) 체크했어요. 팟은 \(pot)칩.",
+            return [(now, language.text("공용 카드 세 장(플랍)이 나왔어요. \(KO.topic(name)) 체크했어요. 팟은 \(pot)칩이에요.",
                                         "Three shared cards came out: the flop. \(name) checked. The pot is \(pot).")),
                     (look, language.text("공용 카드의 A와 내 A. 에이스 페어가 됐어요.",
                                          "The table's A and your A: a pair of aces.")),
                     (think, language.text("아직 벳이 없어서 그냥 넘길(체크) 수 있어요. 좋은 패라면 먼저 걸어(벳) 팟을 키울 수도 있어요.",
                                           "Nothing to match, so you can pass (check) for free. Or bet first to grow the pot."))]
         case .turn:
-            return [(now, language.text("네 번째 카드(턴)가 나왔고 \(KO.subject(name)) 2칩을 걸었어요. 팟은 \(pot)칩.",
+            return [(now, language.text("네 번째 카드(턴)가 나왔고 \(KO.subject(name)) 2칩을 걸었어요. 팟은 \(pot)칩이에요.",
                                         "The fourth card came: the turn. \(name) bet 2. The pot is \(pot).")),
                     (look, language.text("‘콜하려면 2칩’과 팟. 2칩을 내면 팟 \(pot)칩을 두고 계속해요.",
                                          "“To call: 2 chips” and the pot. Two chips keep you in for a pot of \(pot).")),
                     (think, language.text("에이스 페어는 여전히 좋은 패예요. 같은 금액을 내고(콜) 계속할 만해요.",
                                           "A pair of aces is still a good hand. Matching the bet (a call) is reasonable."))]
         case .river:
-            return [(now, language.text("마지막 카드(리버)가 나왔어요. \(KO.topic(name)) 체크했어요. 팟은 \(pot)칩.",
+            return [(now, language.text("마지막 카드(리버)가 나왔어요. \(KO.topic(name)) 체크했어요. 팟은 \(pot)칩이에요.",
                                         "The last card came: the river. \(name) checked. The pot is \(pot).")),
                     (look, language.text("공용 카드 다섯 장. 내 두 장과 합쳐 가장 좋은 다섯 장을 만들어요.",
                                          "All five shared cards. With your two, you make your best five.")),

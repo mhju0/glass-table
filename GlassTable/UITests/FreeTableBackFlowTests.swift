@@ -305,7 +305,7 @@ final class FreeTableBackFlowTests: XCTestCase {
         XCTAssertTrue(chip.isHittable)
         attach(app, "policy-chen-chip")
         chip.tap()
-        let entry = app.staticTexts["Starting-hand score (Chen)"]
+        let entry = app.staticTexts["Hand score (Chen)"]
         for _ in 0..<12 where !entry.isHittable { app.swipeUp() }
         XCTAssertTrue(entry.isHittable)
         attach(app, "glossary-chen")

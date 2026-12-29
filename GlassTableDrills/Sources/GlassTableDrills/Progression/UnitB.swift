@@ -30,7 +30,7 @@ public enum UnitBLesson: String, CaseIterable, Codable, Identifiable, Sendable {
         case .fourOfAKind: language.text("포카드 찾기", "Find four of a kind")
         case .straightFlush: language.text("스트레이트 플러시", "Find a straight flush")
         case .bestFive: language.text("가장 좋은 다섯 장 고르기", "Pick the best five")
-        case .kickers: language.text("같은 족보 비교하기", "Compare the same hand type")
+        case .kickers: language.text("같은 족보 비교하기", "When hand types match")
         case .boardPlays: language.text("공용 카드로 비길 때", "When the board plays")
         case .checkpoint: language.text("승부 가리기 복습", "Decide who wins")
         }

@@ -103,7 +103,7 @@ final class LearningFlowTests: XCTestCase {
 
         let verdict = app.descendants(matching: .any)["firstLesson.verdict"]
         XCTAssertTrue(verdict.waitForExistence(timeout: 5))
-        XCTAssertTrue(verdict.label.contains("다시"))
+        XCTAssertTrue(verdict.label.contains("아쉬워요"), verdict.label)
         let picked = app.descendants(matching: .any)["firstLesson.resultHand.0"]
         let winner = app.descendants(matching: .any)["firstLesson.resultHand.1"]
         XCTAssertTrue(picked.descendants(matching: .any).matching(
@@ -700,7 +700,7 @@ final class LearningFlowTests: XCTestCase {
         let policy = app.buttons["table-policy"]
         XCTAssertTrue(policy.waitForExistence(timeout: 5))
         policy.tap()
-        XCTAssertTrue(app.staticTexts["선별형 전략과 레인지"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["이 상대의 플레이 규칙"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.descendants(matching: .any)["table-policy-range-summary"].exists)
         XCTAssertTrue(app.staticTexts["포스트플랍 기본 · 상대가 먼저 행동할 때"].exists)
         app.buttons["닫기"].tap()
@@ -809,7 +809,7 @@ final class LearningFlowTests: XCTestCase {
     }
 
     func testExactAnswerSurvivesRelaunchBeforeNext() {
-        verifyCommittedAnswer(node: "u2-potOdds", title: "콜하려면 얼마나 자주 이겨야 할까요?", submit: nil)
+        verifyCommittedAnswer(node: "u2-potOdds", title: "언제 콜할 만할까요?", submit: nil)
     }
 
     func testIntervalAnswerSurvivesRelaunchBeforeNext() {
@@ -856,7 +856,7 @@ final class LearningFlowTests: XCTestCase {
         app.launchEnvironment = ["GT_TEST_STORE_ID": storeID, "GT_DEMO_TAB": "records"]
         app.launch()
         app.buttons["records-details"].tap()
-        let record = recordedLearningRow("콜하려면 얼마나 자주 이겨야 할까요?", in: app)
+        let record = recordedLearningRow("언제 콜할 만할까요?", in: app)
         XCTAssertTrue(record.label.contains("2문제"), record.label)
         print("NEXT_PERSISTED_RECORD: \(record.label)")
         attachLearning(app, name: "next-persists-exactly-two-answers")

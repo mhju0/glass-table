@@ -102,21 +102,21 @@ final class MadeHandTests: XCTestCase {
 
 final class BoardTextureTests: XCTestCase {
     func testSuitednessAndPairing() {
-        XCTAssertEqual(boardTexture(cards("QhJhTh")).suitedness, "모노톤")
-        XCTAssertEqual(boardTexture(cards("QhJhTc")).suitedness, "투톤")
+        XCTAssertEqual(boardTexture(cards("QhJhTh")).suitedness, "한 가지 무늬")
+        XCTAssertEqual(boardTexture(cards("QhJhTc")).suitedness, "두 가지 무늬")
         XCTAssertEqual(boardTexture(cards("AhKh7h2d9c")).suitedness, "플러시 가능")
-        XCTAssertEqual(boardTexture(cards("QhJdTc")).suitedness, "레인보우")
+        XCTAssertEqual(boardTexture(cards("QhJdTc")).suitedness, "세 가지 무늬")
         XCTAssertTrue(boardTexture(cards("7h7s2d")).isPaired)
         XCTAssertFalse(boardTexture(cards("Ah9d3c")).isPaired)
     }
 
     func testTheSummaryIsDerivedAndReadsRight() {
-        XCTAssertEqual(boardTexture(cards("Ah9d3c")).summary, "A 하이 · 레인보우")
-        XCTAssertTrue(boardTexture(cards("7h7s2d")).summary.contains("페어 보드"))
-        XCTAssertTrue(boardTexture(cards("QhJhTh")).summary.contains("모노톤"))
+        XCTAssertEqual(boardTexture(cards("Ah9d3c")).summary, "A 하이 · 세 가지 무늬")
+        XCTAssertTrue(boardTexture(cards("7h7s2d")).summary.contains("페어"))
+        XCTAssertTrue(boardTexture(cards("QhJhTh")).summary.contains("한 가지 무늬"))
         // A connected board must say so; a dry one must not.
-        XCTAssertTrue(boardTexture(cards("9h8d7c")).summary.contains("스트레이트"))
-        XCTAssertFalse(boardTexture(cards("Ah9d3c")).summary.contains("스트레이트"))
+        XCTAssertTrue(boardTexture(cards("9h8d7c")).summary.contains("연결된 숫자"))
+        XCTAssertFalse(boardTexture(cards("Ah9d3c")).summary.contains("연결된 숫자"))
     }
 }
 

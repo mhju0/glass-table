@@ -36,16 +36,25 @@ struct GlossaryView: View {
     }
 
     private func names(_ entry: GlossaryEntry, titleSize: CGFloat) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(entry.name.text(in: language))
+        let lines = Self.nameLines(entry, in: language)
+        return VStack(alignment: .leading, spacing: 4) {
+            Text(lines.name)
                 .font(GT.title(titleSize)).foregroundStyle(GT.onFelt)
-            // The name players say at a table. English already is that name.
-            if language == .korean {
-                Text(entry.name.english)
+            if let detail = lines.detail {
+                Text(detail)
                     .font(GT.body(14)).foregroundStyle(GT.onFeltSecondary)
             }
         }
         .fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// The name and a smaller line under it: in Korean the name players say at a table, in
+    /// English the words behind an abbreviation, so "MDF" never wraps with its full name.
+    static func nameLines(_ entry: GlossaryEntry, in language: LearningLanguage) -> (name: String, detail: String?) {
+        let english = entry.name.english
+        guard language == .english else { return (entry.name.korean, english) }
+        guard let dot = english.range(of: " · ") else { return (english, nil) }
+        return (String(english[..<dot.lowerBound]), String(english[dot.upperBound...]))
     }
 
     private func detail(_ entry: GlossaryEntry) -> some View {

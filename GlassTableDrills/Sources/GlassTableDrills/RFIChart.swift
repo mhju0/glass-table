@@ -38,7 +38,7 @@ public enum RFIChart {
         range(for: seat).contains(hand)
     }
 
-    /// The narrowest seat that would open this hand — "이 핸드는 CO부터 열어요".
+    /// The narrowest seat that would open this hand — "이 패는 CO부터 오픈해요".
     /// Nil when no seat opens it at all.
     public static func earliestSeatOpening(_ hand: [Card]) -> Position? {
         seats.first { opens(hand, from: $0) }

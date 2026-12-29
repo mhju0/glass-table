@@ -18,7 +18,7 @@ enum GradedTableLearning {
                                      "The chart calls with this starting hand and doesn't raise again.")
             case .threeBet:
                 return language.text("이 시작 패는 차트에서 다시 올리는 쪽에 속해요. 공용 카드가 나오기 전의 기준이에요.",
-                                     "The chart raises again with this starting hand. That's before the shared cards.")
+                                     "The chart raises this starting hand again. It covers play before the shared cards.")
             }
         case let .ev(_, best):
             return language.text("이후 베팅이 없다고 보면, \(KO.subject(best.label(in: language))) 평균적으로 가장 유리해요. 실제 플레이에서는 이후 행동도 중요해요.",

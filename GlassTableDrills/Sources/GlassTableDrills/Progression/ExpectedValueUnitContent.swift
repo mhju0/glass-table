@@ -156,13 +156,13 @@ enum ExpectedValueUnitContent {
             Row(Copy("핸드 전체의 순손익", "Net over the whole hand"), subtraction(net, 100 * paid)),
         ]
         return exercise(
-            id, title: Copy("지금부터 칩이 얼마나 바뀔까?", "What changes from here?"),
+            id, title: Copy("지금부터 칩이 얼마나 바뀔까요?", "What changes from here?"),
             prompt: Copy("상대와 둘만 남았어요. 폴드하면 끝나고, 콜하면 바로 결과를 봐요. 수수료는 없어요. 지금 가진 칩을 기준으로 얼마나 늘거나 줄까요?",
                          "Two players remain. A fold ends the hand and a call goes to showdown. No fees. How much does your stack change from here?"),
             rows: rows, steps: steps, choices: [net, wholeHand, outcome == .fold ? -100 * call.cost : payout].map { chips($0, signed: true) },
             order: order,
             explanation: Copy("지금 받는 칩에서 지금 내는 칩을 빼요. 이미 낸 칩은 핸드 전체의 손익을 셀 때 빼요.",
-                              "Subtract what you pay now from what you get. Earlier chips count for the whole hand."),
+                              "What you get minus what you pay now. Earlier chips count only in the whole hand."),
             worked: worked
         )
     }
@@ -189,14 +189,14 @@ enum ExpectedValueUnitContent {
         let firstDistractor = observed.map { $0.payout(from: call.finalPot) - 100 * call.cost }
             ?? ((wins * amounts[0] + (ties + losses) * amounts[2]) / 10)
         return exercise(
-            id, title: Copy("콜하면 평균 얼마가 남을까?", "What is a call worth?"),
+            id, title: Copy("콜하면 평균 얼마가 남을까요?", "What is a call worth?"),
             prompt: Copy("둘이 바로 쇼다운을 해요. 수수료는 없고, 10가지 경우의 가능성이 같아요. 콜의 평균 순손익(EV)은 얼마일까요?",
                          "Two players go straight to showdown with no fees. All 10 cases are equally likely. What is the average net gain or loss from calling (EV)?"),
             rows: rows, steps: steps,
             choices: [ev, firstDistractor, ev + 100 * call.cost].map { chips($0, signed: true) },
             order: order,
             explanation: Copy("무승부면 팟의 절반을 받고 콜에 낸 칩을 빼요. 각 순손익에 횟수를 곱해 더한 뒤 10으로 나누면 기댓값(EV)이 나와요. 실제 한 핸드의 결과는 이 값과 다를 수 있어요.",
-                              "A tie pays half the pot, minus your call. Multiply each net result by its count, add them and divide by 10. That's the expected value (EV). One hand can differ."),
+                              "A tie pays half the pot, minus your call. Multiply each net result by its count, add them and divide by 10. That's the expected value (EV). Real hands vary."),
             worked: worked
         )
     }
@@ -237,7 +237,7 @@ enum ExpectedValueUnitContent {
             Row(Copy("내 선택", "Your choice"), betChosen ? Copy("벳", "Bet") : Copy("체크", "Check")),
         ]
         return exercise(
-            id, title: Copy("내 선택으로 EV를 얼마나 놓쳤을까?", "How much EV did the choice cost?"),
+            id, title: Copy("내 선택으로 EV를 얼마나 놓쳤을까요?", "How much EV did the choice cost?"),
             prompt: Copy("리버에 둘만 남았어요. 상대가 체크한 뒤 내가 체크하면 쇼다운이에요. 내가 벳하면 상대는 콜이나 폴드만 해요. 수수료는 없어요. 가장 높은 EV에서 내 선택의 EV를 빼면 얼마일까요?",
                          "Two players are on the river and your opponent checks. If you check, it's showdown. If you bet, they call or fold. No fees. How far is your choice below the highest EV?"),
             rows: rows, steps: [
@@ -273,16 +273,16 @@ enum ExpectedValueUnitContent {
         let explanation: Copy
         switch task {
         case .minimum:
-            title = Copy("얼마나 자주 콜해야 할까?", "How often should they call?")
+            title = Copy("얼마나 자주 콜해야 할까요?", "How often should they call?")
             question = Copy("레인지 전체에서 블러프가 본전이 되는 콜 비율은 얼마인가요?",
                             "How often must the whole range call to make the bluff break even?")
             choices = [minimum, share(bet, of: total), share(pot, of: pot + 2 * bet)].map(same)
             steps.append(Row(Copy("이 빈도에서 블러프의 EV", "Bluff EV at this frequency"),
                              same("(\(bet) × \(pot) − \(pot) × \(bet)) ÷ \(total) = 0")))
             explanation = Copy("콜이 충분히 많으면 폴드로 얻는 칩을 콜로 잃는 칩이 상쇄해요. 두 값이 같아지는 콜 빈도는 벳 전 팟을 그 팟과 벳의 합으로 나눈 값이에요. 이 기준은 레인지 전체에 적용돼요.",
-                               "With enough calls, chips lost to calls cancel chips won from folds. They balance at the pot before the bet divided by that pot plus the bet. It covers the whole range.")
+                               "With enough calls, chips lost to calls cancel chips won from folds. That call rate is the pot before the bet divided by that pot plus the bet. It covers the whole range.")
         case .bluffValue(let calls):
-            title = Copy("이 빈도면 블러프가 이득일까?", "Does this bluff pay off?")
+            title = Copy("이 빈도면 블러프가 이득일까요?", "Does this bluff pay off?")
             question = Copy("이 방어 빈도에서 블러프의 평균 순손익은 얼마일까요?",
                             "What does the bluff earn on average here?")
             rows.append(Row(Copy("레인지 전체의 콜 빈도", "Call frequency across the range"), same("\(calls)%")))
@@ -302,7 +302,7 @@ enum ExpectedValueUnitContent {
                        Copy("\(hand)면 항상 콜해요", "Always call with \(hand)"),
                        Copy("\(hand)도 이 빈도로 콜해요", "Call with \(hand) at this rate")]
             explanation = Copy("이 모델에서 레인지 전체가 최소한 이만큼은 콜해야 한다는 기준이에요. 어떤 패로 콜할지는 그 패와 상대의 베팅 레인지에 따라 달라요.",
-                               "The whole range should call at least this often here. Which hands call depends on the hand and the betting range.")
+                               "The whole range should call at least this often here. Which hands call depends on their strength and the betting range.")
         }
         let model = Copy("둘만 남은 리버예요. 체크 기댓값은 0칩이에요.\n크기가 고정된 블러프는 콜을 받으면 져요.\n상대는 콜이나 폴드만 하고, 수수료는 없어요.",
                          "Two players on the river. Checking earns 0.\nA fixed-size bluff loses when called.\nYour opponent can only call or fold. No fees.")

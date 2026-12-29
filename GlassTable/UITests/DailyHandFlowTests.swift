@@ -52,7 +52,7 @@ final class DailyHandFlowTests: XCTestCase {
         let fold = app.buttons["Fold"]
         XCTAssertTrue(fold.waitForExistence(timeout: 10))
         fold.tap()
-        XCTAssertTrue(app.staticTexts["A new hand tomorrow"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["New hand tomorrow"].waitForExistence(timeout: 10))
         app.buttons["daily-hand-finish"].tap()
         XCTAssertTrue(app.buttons["learn-daily-hand-done"].waitForExistence(timeout: 10))
     }

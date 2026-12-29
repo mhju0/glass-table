@@ -161,8 +161,7 @@ final class BeatsTests: XCTestCase {
         let beats = BeatScript.position(PositionSpot(question: .behind(.hj, preflop: true)))
         let all = text(beats)
         XCTAssertEqual(beats[2].value, "4명")
-        XCTAssertTrue(all.contains("CO"))
-        XCTAssertTrue(all.contains("BTN"))
+        XCTAssertTrue(all.contains("5 · 6 · 7 · 8번 자리"), all)
     }
 
     func testLastSeatScriptDoesNotClaimSeatsBehind() {

@@ -313,9 +313,10 @@ struct CourseSheet: View {
                              "Unit \(row.number) · \(row.scoredCount)/\(row.cards.count) · \(units) units")
     }
 
-    /// Why a locked unit is closed: the unit before it comes first.
+    /// Why a locked unit is closed, the unit before it, and how many lessons it holds.
     private func lockReason(_ row: LearnPathUnitRow) -> String {
-        language.text("\(row.number - 1)단원을 마치면 열려요", "Opens after Unit \(row.number - 1)")
+        language.text("\(row.number - 1)단원을 마치면 열려요 · 레슨 \(row.cards.count)개",
+                      "Opens after Unit \(row.number - 1) · \(row.cards.count) lessons")
     }
 
     private func unitRow(_ row: LearnPathUnitRow) -> some View {
@@ -330,11 +331,8 @@ struct CourseSheet: View {
                     .font(GT.title(16))
                     .foregroundStyle(row.isLocked ? GT.inkSecondary : GT.ink)
                     .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: GT.Space.compact)
-                if row.isLocked {
-                    Text(language.text("레슨 \(row.cards.count)개", "\(row.cards.count) lessons"))
-                        .font(GT.semibold(13)).foregroundStyle(GT.inkSecondary)
-                } else {
+                if !row.isLocked {
+                    Spacer(minLength: GT.Space.compact)
                     Text(verbatim: "\(row.scoredCount) / \(row.cards.count)")
                         .font(GT.semibold(14).monospacedDigit()).foregroundStyle(GT.inkSecondary)
                 }

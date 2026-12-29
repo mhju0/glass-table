@@ -295,7 +295,7 @@ struct TableCourseView: View {
             case (_, nil): language.text("완료", "Done")
             case (.allIns, .milestone): language.text("안내 핸드 연습", "Try the guided hand")
             case (.allIns, _): language.text("칩 세기 레슨 열기", "Open Count chips")
-            case (.independentHands, _): language.text("패 읽기 연습", "Read hands street by street")
+            case (.independentHands, _): language.text("패 읽기 연습", "Practice hand reading")
             default: language.text("계속", "Continue")
             }
             PrimaryCTAButton(title: title) {

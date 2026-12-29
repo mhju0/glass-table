@@ -101,7 +101,7 @@ extension JourneyCaseContent {
         let options = arranged(candidates, rotate: deal.open % 3)
         return MasteryCourseContent.scenario(id, Copy("플랍에서 콜할 수 있는 패", "Hands that call the flop"),
             Copy("별도의 플랍 상황을 가정해요. 상대는 원 페어 이상일 때만 콜하는 규칙을 쓰고 방금 콜했어요. 이 보드에서 규칙과 보이는 카드에 모두 맞는 후보는?",
-                 "Take a separate flop. The opponent calls only with a pair or better, and just called. Which combo fits the rule and the visible cards?"),
+                 "Picture a different flop. The opponent calls only with a pair or better, and just called. Which combo fits the rule and the visible cards?"),
             options.values, answer: options.firstIndex,
             Copy("가능한 후보 두 개를 공용 카드와 합쳐 보면 하나는 원 페어, 하나는 하이 카드예요. 공용 카드와 겹친 후보는 처음부터 나올 수 없어요.",
                  "Add the flop to each possible combo: one makes a pair, the other only high card. The one with a board card can't happen."),

@@ -117,16 +117,12 @@ public func gradeShowdown(answer: Int, spot: ShowdownSpot,
 /// mean the board plays: two players can use different hole cards to make the same
 /// straight, flush, or kicked hand.
 func showdownTieWhy(_ spot: ShowdownSpot, language: LearningLanguage = .korean) -> String {
-    let name = DrillTerms.handInSentence(spot.heroBest, in: language)
-    if language == .english {
-        return showdownBoardPlays(spot)
-            ? "The five shared cards make the best hand for both players: \(name). It is a tie."
-            : "Both players make equally strong five-card hands: \(name). It is a tie."
-    }
-    if showdownBoardPlays(spot) {
-        return "공용 카드 다섯 장이 두 사람의 가장 강한 패라서 비겨요. 완성한 패는 둘 다 \(KO.copula(name))"
-    }
-    return "두 사람이 가장 강한 다섯 장으로 만든 패의 세기가 같아서 비겨요. 완성한 패는 둘 다 \(KO.copula(name))"
+    let t = language.text
+    let tie = showdownBoardPlays(spot)
+        ? t("공용 카드 다섯 장이 가장 강해서 비겨요.", "The five shared cards are best: a tie.")
+        : t("두 사람이 만든 패의 세기가 같아서 비겨요.", "Both hands are equally strong: a tie.")
+    return tie + "\n" + t("완성한 패는 둘 다 \(KO.copula(handName(spot.heroBest)))",
+                          "Both players make \(DrillTerms.handWithArticle(spot.heroBest, in: .english)).")
 }
 
 /// `HandBrief` omits kickers, so identifying a board-play tie also compares the
@@ -161,50 +157,61 @@ func showdownWhy(winner: HandBrief, loser: HandBrief, spot: ShowdownSpot, heroWo
 func showdownWhy(winner winnerHand: HandBrief, loser loserHand: HandBrief, winFive: [Card], loseFive: [Card],
                  winnerSide: BestFiveOwner, loserSide: BestFiveOwner,
                  language: LearningLanguage) -> String {
-    let winner = DrillTerms.handInSentence(winnerHand, in: language)
-    let loser = DrillTerms.handInSentence(loserHand, in: language)
-    guard winner == loser else {
-        if language == .english {
-            return "\(winnerSide.englishPossessive(capitalized: true)) \(DrillTerms.closingAside(winner)) beats \(loserSide.englishPossessive(capitalized: false)) \(loser)."
+    let t = language.text
+    let mine = t(winnerSide.koreanPossessive, winnerSide.englishPossessive(capitalized: true))
+    let theirs = t(loserSide.koreanPossessive, loserSide.englishPossessive(capitalized: false))
+    let category = winnerHand.category
+    guard category == loserHand.category else {
+        // The two rows name both hands in full, so the sentence says which kind beats which.
+        let win = DrillTerms.handKind(winnerHand, in: language), lose = DrillTerms.handKind(loserHand, in: language)
+        guard winnerSide.isNamed || loserSide.isNamed else {
+            return t("\(mine) \(KO.subject(win)) \(theirs) \(KO.object(lose)) 이겨요.", "\(mine) \(win) beats \(theirs) \(lose).")
         }
-        return "\(winnerSide.koreanPossessive) \(KO.subject(winner)) \(loserSide.koreanPossessive) \(KO.object(loser)) 이겨요."
+        // Two names make that sentence too long for one line, so each hand gets its own.
+        return t("\(mine) \(KO.subject(win)) 이겨요.", "\(mine) \(win) wins.") + "\n"
+            + t("\(loserSide.koreanTopic) \(KO.copula(lose))", "\(loserSide.englishHas) \(DrillTerms.handKindHeld(loserHand)).")
     }
-    if let i = decidingIndex(winFive, loseFive) {
-        let w = rankLabel(winFive[i].rank), l = rankLabel(loseFive[i].rank)
-        // Same name, so the top group matched: positions 2-3 of two pair are the second
-        // pair and 3-4 of a full house its pair. Only a leftover card is a kicker, and a
-        // flush leaves none.
-        let secondPair = winnerHand.category == 2 && i < 4
-        let fullHousePair = winnerHand.category == 6
-        let flush = winnerHand.category == 5
-        if language == .english {
-            // The shared part is named the way the comparison reads ("two pair, Js up",
-            // "a full house of 5s"), not with the hand-name label used elsewhere.
-            let top = rankLabel(winnerHand.topRank)
-            let both = winnerHand.category == 2
-                ? "Both have two pair, \(top)s up."
-                : "Both have \(DrillTerms.handWithArticle(winnerHand, in: language))."
-            let mine = winnerSide.englishPossessive(capitalized: false)
-            let theirs = loserSide.englishPossessive(capitalized: false)
-            if secondPair {
-                return "\(both) The second pair decides it: \(mine) \(w)s beat \(theirs) \(l)s."
-            }
-            if fullHousePair {
-                return "Both have a full house of \(top)s. The pair decides it: \(mine) \(w)s beat \(theirs) \(l)s."
-            }
-            if flush {
-                return "\(both) Card by card from the top, \(mine) \(w) beats \(theirs) \(l)."
-            }
-            return "\(both) The kicker decides it: \(mine) \(w) beats \(theirs) \(l)."
+    func higherCard(_ w: String, _ l: String) -> String {
+        t("\(mine) \(KO.subject(w)) \(theirs) \(l)보다 높아요.", "\(mine) \(w) beats \(theirs) \(l).")
+    }
+    func higherPair(_ w: String, _ l: String) -> String {
+        t("\(mine) \(w) 페어가 \(theirs) \(l) 페어를 이겨요.", "\(mine) pair of \(w)s beats \(theirs) pair of \(l)s.")
+    }
+    func higherSet(_ w: String, _ l: String, _ ko: String, _ en: String) -> String {
+        t("\(mine) \(w) \(ko) 장이 \(theirs) \(l) \(ko) 장을 이겨요.", "\(mine) \(en) \(w)s beat \(theirs) \(en) \(l)s.")
+    }
+    let w = rankLabel(winnerHand.topRank), l = rankLabel(loserHand.topRank)
+    guard w == l else {
+        let both = t("둘 다 \(KO.copula(DrillTerms.handKind(winnerHand, in: .korean)))",
+                     "Both have \(DrillTerms.handKindHeld(winnerHand)).") + "\n"
+        switch category {
+        case 0: return both + higherCard(w, l)
+        case 1, 2: return both + higherPair(w, l)
+        case 3, 6: return both + higherSet(w, l, "세", "three")
+        case 7: return both + higherSet(w, l, "네", "four")
+        default: return both + t("\(mine) \(w) 하이가 \(theirs) \(l) 하이를 이겨요.", "\(mine) \(w)-high beats \(theirs) \(l)-high.")
         }
-        let decider = flush ? "높은 카드부터 차례로 비교해요."
-            : (secondPair ? "두 번째 페어가" : fullHousePair ? "함께 쓰는 페어가" : "키커가") + " 승부를 갈랐어요."
-        let pairWord = secondPair ? " 페어" : ""
-        let last = l + pairWord
-        return "둘 다 \(KO.copula(winner)) \(decider) "
-             + "\(winnerSide.koreanPossessive) \(w)\(pairWord), \(loserSide.koreanPossessive) \(last)\(KO.endsInConsonant(last) ? "이라서" : "라서") \(winnerSide.koreanSide) 쪽이 이겨요."
     }
-    return language == .english ? "Both players have \(DrillTerms.handWithArticle(winnerHand, in: language))." : "둘 다 \(KO.copula(winner))"
+    // The shared part is named the way the comparison reads ("two pair, Js up", "a full
+    // house of 5s"), not with the hand-name label used elsewhere.
+    let both = t("둘 다 \(KO.copula(handName(winnerHand)))",
+                 category == 2 ? "Both have two pair, \(w)s up."
+                    : category == 6 ? "Both have a full house of \(w)s."
+                    : "Both have \(DrillTerms.handWithArticle(winnerHand, in: .english)).")
+    guard let i = decidingIndex(winFive, loseFive) else { return both }
+    let a = rankLabel(winFive[i].rank), b = rankLabel(loseFive[i].rank)
+    // Same name, so the top group matched: positions 2-3 of two pair are the second
+    // pair and 3-4 of a full house its pair. Only a leftover card is a kicker, and a
+    // flush leaves none.
+    if category == 2, i < 4 {
+        return "\(both)\n" + t("두 번째 페어가 승부를 갈랐어요.", "The second pair decides it.") + "\n" + higherPair(a, b)
+    }
+    if category == 6 {
+        return "\(both)\n" + t("함께 쓰는 페어가 승부를 갈랐어요.", "The pair decides it.") + "\n" + higherPair(a, b)
+    }
+    return "\(both)\n" + (category == 5
+        ? t("높은 카드부터 차례로 비교해요.", "Compare the cards from the top down.")
+        : t("키커가 승부를 갈랐어요.", "The kicker decides it.")) + "\n" + higherCard(a, b)
 }
 
 /// The first position where two best fives differ in rank. `bestFiveCards` lists

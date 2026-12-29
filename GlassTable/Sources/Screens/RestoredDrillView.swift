@@ -328,22 +328,21 @@ private struct RestoredDrillContextView: View {
             .onAppear { potStepIndex = max(0, spot.replaySteps.count - 1) }
         case .position:
             let spot = PositionSpotGenerator.spot(baseSeed: seed, index: index, level: level)
+            let marks = spot.marks.mapValues { $0.label(in: language) }
             switch spot.question {
             case let .behind(seat, preflop):
-                LessonSeatLoop(active: seat, markers: [seat: language.text("나", "You")], postflop: !preflop)
+                LessonSeatLoop(active: seat, markers: marks, postflop: !preflop)
                 Text(language.text("\(LessonSeatIdentity.label(seat, language: language)) · \(preflop ? "플랍 전" : "플랍 이후")",
                                    "\(LessonSeatIdentity.label(seat, language: language)) · \(preflop ? "before" : "after") the flop"))
                     .font(GT.body(15)).foregroundStyle(GT.onFelt)
             case let .behindInHand(seat, stillIn):
-                LessonSeatLoop(active: seat, markers: Dictionary(uniqueKeysWithValues:
-                    [(seat, language.text("나", "You"))] + stillIn.map { ($0, language.text("참여", "In")) }),
-                               showsOrder: false, postflop: true)
+                LessonSeatLoop(active: seat, markers: marks, showsOrder: false, postflop: true)
                 Text(language.text("\(LessonSeatIdentity.label(seat, language: language)) · 플랍 이후 · 남은 상대 \(stillIn.count)명",
                                    "\(LessonSeatIdentity.label(seat, language: language)) · after the flop · \(stillIn.count) still in"))
                     .font(GT.body(15)).foregroundStyle(GT.onFelt)
             case let .whichIsLater(a, b):
-                LessonSeatLoop(markers: [a: "A", b: "B"], postflop: true)
-                Text(language.text("플랍 이후 A와 B 중 누가 더 늦게 행동하나요?", "After the flop, which seat acts later: A or B?"))
+                LessonSeatLoop(markers: marks, postflop: true)
+                Text(language.text("플랍 이후 어느 자리가 더 늦게 행동하나요?", "Which seat acts later after the flop?"))
                     .font(GT.body(15)).foregroundStyle(GT.onFelt)
                 Text(LessonSeatIdentity.label(a, marker: "A", language: language))
                     .font(GT.body(15)).foregroundStyle(GT.onFelt)
@@ -387,7 +386,7 @@ private struct RestoredDrillContextView: View {
         case .evLoss:
             let spot = EVLossSpotGenerator.spot(baseSeed: seed, index: index)
             Text(language.text("\(spot.rangeLabel) · \(Int(spot.villainRange.comboCount))콤보",
-                               "\(spot.rangeLabel(in: language)) · \(Int(spot.villainRange.comboCount)) combinations"))
+                               "\(spot.rangeLabel(in: language)) · \(Int(spot.villainRange.comboCount)) combos"))
                 .font(GT.body(14)).foregroundStyle(GT.onFelt)
             Text(language.text("리버에서 어떻게 좁혔는지는 아직 안 따져요",
                                "Their river action isn't counted yet"))
@@ -399,8 +398,8 @@ private struct RestoredDrillContextView: View {
                 .font(GT.body(14)).foregroundStyle(GT.onFelt)
         case .defend:
             let spot = DefendSpotGenerator.spot(baseSeed: seed, index: index, level: level)
-            Text(language.text("\(KO.subject(spot.opener.rawValue)) 3bb 오픈",
-                               "\(spot.opener.rawValue) raises first to 3bb"))
+            Text(language.text("\(spot.opener.rawValue) 3bb 오픈",
+                               "\(spot.opener.rawValue) opens to 3bb"))
                 .font(GT.body(14)).foregroundStyle(GT.onFelt)
         case .combos:
             let spot = BlockerSpotGenerator.spot(baseSeed: seed, index: index, level: level)
@@ -408,12 +407,12 @@ private struct RestoredDrillContextView: View {
         case .hitFrequency:
             let spot = HitFrequencySpotGenerator.spot(baseSeed: seed, index: index)
             Text(language.text("\(spot.seat.rawValue) 오픈 · 상위 약 \(pctText(RFIChart.openPercent[spot.seat] ?? 0))%",
-                               "\(spot.seat.rawValue) raises first · about \(pctText(RFIChart.openPercent[spot.seat] ?? 0))% of hands"))
+                               "\(spot.seat.rawValue) opens · about \(pctText(RFIChart.openPercent[spot.seat] ?? 0))% of hands"))
                 .font(GT.body(14)).foregroundStyle(GT.onFelt)
         case .rangeAdvantage:
             let spot = RangeAdvantageSpotGenerator.spot(baseSeed: seed, index: index)
             Text(language.text("\(spot.openerSeat.rawValue) 오픈 · \(spot.callerSeat.rawValue) 콜",
-                               "\(spot.openerSeat.rawValue) raises first · \(spot.callerSeat.rawValue) calls"))
+                               "\(spot.openerSeat.rawValue) opens · \(spot.callerSeat.rawValue) calls"))
                 .font(GT.body(14)).foregroundStyle(GT.onFelt)
         case .actionRead:
             let spot = ActionReadSpotGenerator.spot(baseSeed: seed, index: index, level: level)
@@ -425,14 +424,14 @@ private struct RestoredDrillContextView: View {
                     .font(GT.body(13)).foregroundStyle(GT.onFeltSecondary)
                     .accessibilityIdentifier("action-read-policy")
             }
-            Text(language.text("\(spot.villainSeat.rawValue) 오픈 → \(spot.actionLine)",
-                               "\(spot.villainSeat.rawValue) raises first → \(spot.actionLine(in: language))"))
+            Text(language.text("\(spot.villainSeat.rawValue) 오픈", "\(spot.villainSeat.rawValue) opens")
+                 + "\n" + spot.actionLine(in: language))
                 .font(GT.body(14)).foregroundStyle(GT.onFelt)
         case .rfi:
             let spot = RFISpotGenerator.spot(baseSeed: seed, index: index, level: level)
             // The third step asked for the first seat, so the hand is the question.
             Text(level == .sharp
-                 ? language.text("\(spot.handClass.description) · 먼저 올리는 첫 자리", "\(spot.handClass.description) · first seat to raise")
+                 ? language.text("\(spot.handClass.description) · 처음 오픈하는 자리", "\(spot.handClass.description) · first seat to open it")
                  : language.text("내 자리 · \(spot.seat.rawValue)", "Your seat · \(spot.seat.rawValue)"))
                 .font(GT.body(14)).foregroundStyle(GT.onFelt)
         case .showdown, .outs, .equitySense: EmptyView()
@@ -442,7 +441,7 @@ private struct RestoredDrillContextView: View {
     @ViewBuilder
     private func focusView(_ focus: BeatFocus) -> some View {
         switch focus {
-        case .none, .table: EmptyView()
+        case .none, .table, .seats: EmptyView()
         case let .grid(cards):
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 48), spacing: 7)], spacing: 7) {
                 ForEach(Array(cards.enumerated()), id: \.offset) { _, card in

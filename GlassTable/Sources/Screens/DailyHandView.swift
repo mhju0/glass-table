@@ -22,7 +22,7 @@ struct DailyHandView: View {
 
     private var completion: DrillCompletion {
         DrillCompletion(buttonTitle: language.text("마치기", "Done"),
-                        note: language.text("내일 새 판이 나와요", "A new hand tomorrow"),
+                        note: language.text("내일 새 판이 나와요", "New hand tomorrow"),
                         noteIdentifier: "daily-hand-tomorrow", buttonIdentifier: "daily-hand-finish",
                         share: DailyHandShare(day: day, dateText: dateText))
     }

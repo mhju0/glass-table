@@ -12,7 +12,7 @@ public enum UnitALesson: String, CaseIterable, Codable, Identifiable, Sendable {
 
     public func title(in language: LearningLanguage) -> String {
         switch self {
-        case .privateCards: language.text("내 카드와 공용 카드", "Your cards and shared cards")
+        case .privateCards: language.text("내 카드와 공용 카드", "Your cards, shared cards")
         case .rankAndSuit: language.text("숫자와 무늬", "Rank and suit")
         case .findPair: language.text("페어 찾기", "Find a pair")
         case .streets: language.text("프리플랍부터 리버까지", "From preflop to river")

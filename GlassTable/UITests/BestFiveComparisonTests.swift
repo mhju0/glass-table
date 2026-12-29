@@ -233,9 +233,9 @@ final class BestFiveComparisonTests: XCTestCase {
         XCTAssertFalse(comparison(app).exists, "Never before the answer is locked in")
         answer(app)
         XCTAssertTrue(comparison(app).waitForExistence(timeout: 10))
-        assertLabel(app, 0, contains: ko ? "내 카드 2장 · 공용 카드 3장" : "2 of your cards · 3 board cards")
-        assertLabel(app, 1, contains: ko ? "상대 카드 1장 · 공용 카드 4장" : "1 of the opponent's cards · 4 board cards")
-        let why = ko ? "내 K 투 페어가 상대 3 페어를 이겨요." : "Your two pair, K high, beats the opponent's pair of 3s."
+        assertLabel(app, 0, contains: ko ? "내 카드 2장 · 공용 카드 3장" : "2 of your cards · 3 shared cards")
+        assertLabel(app, 1, contains: ko ? "상대 카드 1장 · 공용 카드 4장" : "1 of their cards · 4 shared cards")
+        let why = ko ? "내 투 페어가 상대 원 페어를 이겨요." : "Your two pair beats their pair."
         XCTAssertEqual(app.staticTexts["best-five-why"].label, why)
         assertSaidOnce(app, why)
         assertCardsFit(app)
@@ -411,9 +411,9 @@ final class BestFiveComparisonTests: XCTestCase {
         if seed == nil {
             let ko = language == "ko"
             assertLabel(app, 0, contains: ko ? "플러시" : "flush")
-            assertLabel(app, 0, contains: ko ? "내 카드 2장 · 공용 카드 3장" : "2 of your cards · 3 board cards")
+            assertLabel(app, 0, contains: ko ? "내 카드 2장 · 공용 카드 3장" : "2 of your cards · 3 shared cards")
             assertLabel(app, 1, contains: ko ? "스트레이트" : "straight")
-            assertLabel(app, 1, contains: ko ? "상대 카드 2장 · 공용 카드 3장" : "2 of the opponent's cards · 3 board cards")
+            assertLabel(app, 1, contains: ko ? "상대 카드 2장 · 공용 카드 3장" : "2 of their cards · 3 shared cards")
         }
         assertCardsFit(app)
         show(app, app.descendants(matching: .any)["best-five-row-0"])
@@ -461,8 +461,8 @@ final class BestFiveComparisonTests: XCTestCase {
         show(app, app.descendants(matching: .any)["best-five-row-0"])
         attach(app, "\(tag)basics-kicker-rows")
         let why = app.staticTexts["best-five-why"]
-        XCTAssertEqual(why.label, ko ? "둘 다 J 페어예요. 키커가 승부를 갈랐어요. 내 A, 상대 Q라서 내 쪽이 이겨요."
-                                     : "Both have a pair of Js. The kicker decides it: your A beats the opponent's Q.")
+        XCTAssertEqual(why.label, ko ? "둘 다 J 페어예요.\n키커가 승부를 갈랐어요.\n내 A가 상대 Q보다 높아요."
+                                     : "Both have a pair of Js.\nThe kicker decides it.\nYour A beats their Q.")
         let duel = app.descendants(matching: .any)["basics.kicker-duel"]
         show(app, duel)
         XCTAssertTrue(app.staticTexts[ko ? "J 페어는 같아요" : "The pair of Js is the same"].exists)

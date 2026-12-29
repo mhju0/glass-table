@@ -50,9 +50,12 @@ public func gradeHitFrequency(estimate: Estimate, spot: HitFrequencySpot,
         estimate: estimate, correct: correct,
         intervalAnswer: estimate.answer(truth: correct),
         whyText: language.text(
-            "\(spot.seat.rawValue) 오픈 레인지(전체 패의 \(exactPctText(spot.range.percent))%) \(d.liveCombos)콤보 중 \(pctText(correct))%가 페어 이상이에요. "
-            + "드로우까지 포함하면 \(pctText(d.hitRate * 100))%예요. 보드: \(spot.texture.summary).",
-            "Of \(d.liveCombos) live \(spot.seat.rawValue) opening combos (\(exactPctText(spot.range.percent))% of hands), \(pctText(correct))% have at least a pair. With draws, \(pctText(d.hitRate * 100))% connect. Board: \(DrillTerms.board(spot.texture, in: language))."))
+            "콤보의 \(pctText(correct))%가 페어 이상이에요.\n"
+            + "드로우까지 치면 \(pctText(d.hitRate * 100))%예요.\n"
+            + "이 보드에서 \(spot.seat.rawValue) 오픈 콤보는 \(d.liveCombos)개예요.\n보드: \(spot.texture.summary)",
+            "\(pctText(correct))% of combos have a pair or better.\n"
+            + "With draws, it is \(pctText(d.hitRate * 100))%.\n"
+            + "\(spot.seat.rawValue) has \(d.liveCombos) opening combos here.\nBoard: \(DrillTerms.board(spot.texture, in: language))"))
 }
 
 // MARK: - 레인지 어드밴티지
@@ -119,37 +122,34 @@ public func gradeRangeAdvantage(estimate: Estimate, spot: RangeAdvantageSpot,
     let correct = openerEquityPct ?? spot.openerEquityPct
     let o = rangeOnBoard(spot.openerRange, board: spot.board)
     let c = rangeOnBoard(spot.callerRange, board: spot.board)
-    let who = correct > 52 ? "오프너가 앞서요" : (correct < 48 ? "콜러가 앞서요" : "거의 반반이에요")
+    let gap = widestGap(opener: o, caller: c)
+    let share = pctText(correct)
+    let who = correct > 52
+        ? language.text("오프너가 \(share)%로 앞서요.", "The opener leads with \(share)%.")
+        : correct < 48
+        ? language.text("콜러가 앞서요. 오프너는 \(share)%예요.", "The caller leads. The opener has \(share)%.")
+        : language.text("오프너가 \(share)%예요. 거의 반반이에요.", "The opener has \(share)%, nearly even.")
     return EstimateReveal(
         band: gradeEstimate(user: estimate.point, correct: correct,
                             closeWithin: 10, spotOnWithin: 4),
         estimate: estimate, correct: correct,
         intervalAnswer: estimate.answer(truth: correct),
-        whyText: language.text(
-            "\(spot.texture.summary). \(who). 오프너 \(pctText(correct))%. "
-            + widestGapSentence(opener: o, caller: c) + " "
-            + "8,000회 표본으로 추정했어요.",
-            "Board: \(DrillTerms.board(spot.texture, in: language)). "
-            + (correct > 52 ? "The opener is ahead. " : (correct < 48 ? "The caller is ahead. " : "The ranges are nearly even. "))
-            + "Opener equity: \(pctText(correct))%. \(widestGapSentence(opener: o, caller: c, language: language)) "
-            + "Estimated from 8,000 samples."))
+        whyText: [who,
+                  language.text("보드: ", "Board: ") + DrillTerms.board(spot.texture, in: language),
+                  language.text("가장 크게 갈린 패: ", "Biggest gap: ") + DrillTerms.madeHandInSentence(gap, in: language),
+                  language.text("오프너 ", "Opener ") + "\(pctText(o.share(gap) * 100))% · "
+                    + language.text("콜러 ", "caller ") + "\(pctText(c.share(gap) * 100))%",
+                  language.text("8,000회 표본으로 추정했어요.", "Estimated from 8,000 samples.")]
+            .joined(separator: "\n"))
 }
 
-/// Names whichever bucket the two ranges differ on **most**, rather than always
-/// reporting two-pair-plus.
+/// The bucket the two ranges differ on **most**, rather than always two-pair-plus.
 ///
 /// Hardcoding 투 페어 이상 produced headlines like "2.7% 대 0%" on boards where the real
 /// story was top pair 24% against nothing — comparing two near-zero numbers and calling
 /// it the lesson.
-func widestGapSentence(opener: RangeOnBoard, caller: RangeOnBoard,
-                       language: LearningLanguage = .korean) -> String {
-    let bucket = MadeHand.allCases.max {
+func widestGap(opener: RangeOnBoard, caller: RangeOnBoard) -> MadeHand {
+    MadeHand.allCases.max {
         abs(opener.share($0) - caller.share($0)) < abs(opener.share($1) - caller.share($1))
     } ?? .strong
-    let a = opener.share(bucket) * 100, b = caller.share(bucket) * 100
-    if language == .english {
-        return "The largest gap is \(DrillTerms.madeHandInSentence(bucket, in: language)): opener \(pctText(a))% versus caller \(pctText(b))%."
-    }
-    return "가장 크게 갈리는 건 \(KO.copula(bucket.korean)) "
-         + "오프너 \(pctText(a))% 대 콜러 \(pctText(b))%."
 }

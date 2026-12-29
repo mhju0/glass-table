@@ -73,7 +73,7 @@ struct PlayView: View {
            endedGames.count == ProgressState.quickPlayCompletedSessionCap,
            endedGames.first?.id == point.sessionID {
             return language.text("이 문제를 마치기 전에 끝난 빠른 게임이 기록에 추가되면, 이 게임을 제외한 가장 오래된 기록이 지워져요.",
-                                 "Until you finish this question, each quick game added to History removes the oldest one, but not this game.")
+                                 "Until you finish this question, each quick game added to History removes the oldest game other than this one.")
         }
         return language.text("연습 문제를 풀기 전에 보던 장면이에요.", "The step you left for a practice question.")
     }
@@ -347,13 +347,12 @@ struct PlayView: View {
         let players = remaining == table.seatCount
             ? language.text("\(remaining)명", "\(remaining) players")
             : language.text("\(remaining)명 남음", "\(DrillTerms.count(remaining, " players")) left")
-        let title = table.handLimit == nil
-            ? language.text("긴 테이블 · \(players)", "Long table · \(players)")
-            : language.text("빠른 게임 · \(players)", "Quick game · \(players)")
+        let title = table.handLimit == nil ? language.text("긴 테이블", "Long table")
+                                           : language.text("빠른 게임", "Quick game")
         let hand = table.handNumber + 1
-        let detail = table.handLimit.map {
-            language.text("\($0)핸드 중 \(hand)번째예요.", "Hand \(hand) of \($0).")
-        } ?? language.text("지금 \(hand)번째 핸드예요.", "You're on hand \(hand).")
+        let detail = players + " · " + (table.handLimit.map {
+            language.text("\($0)핸드 중 \(hand)번째", "Hand \(hand) of \($0)")
+        } ?? language.text("\(hand)번째 핸드", "Hand \(hand)"))
         // Between hands the last hand's cards are no longer in play, so backs stand in.
         let hole = table.street == .finished ? [] : table.learnerHole.compactMap(Card.init)
         let cards = hole.count == 2
@@ -696,13 +695,13 @@ struct PlayTableGuideList: View {
                            "Opponents' cards stay face down. They turn over at a showdown.")),
             ("square.grid.3x1.below.line.grid.1x2", language.text("공용 카드", "Shared cards"),
              language.text("가운데 카드는 모두가 함께 써요. 세 장, 한 장, 다시 한 장 순서로 펼쳐져요.",
-                           "Everyone uses the middle cards. They come out three, one, one.")),
+                           "Everyone uses the middle cards. They come out three, then one, then one.")),
             ("circle.grid.cross", language.text("팟", "The pot"),
              language.text("가운데 숫자는 이번 핸드에 모인 칩이에요. 이긴 사람이 모두 가져가요.",
                            "The middle number is every chip bet this hand. The winner takes it.")),
             ("hand.point.right", language.text("차례", "Whose turn"),
              language.text("밝게 표시된 자리가 행동할 차례예요. 컴퓨터는 한 명씩 차례로 움직이고, 내 차례가 되면 버튼을 누를 수 있어요.",
-                           "The highlighted seat acts next. Computers move one at a time, and the buttons open on your turn.")),
+                           "The highlighted seat acts next. Computers move one at a time, and the buttons work on your turn.")),
             ("arrow.up.arrow.down", language.text("버튼마다 드는 칩", "What each action costs"),
              language.text("폴드하면 칩을 더 내지 않아요. 콜은 버튼에 적힌 칩을 내고, 레이즈는 가격을 더 올려요.",
                            "Folding adds no chips. Calling pays the chips shown. Raising sets a higher price.")),

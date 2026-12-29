@@ -519,7 +519,7 @@ final class AccessibilityFlowTests: XCTestCase {
             "GT_DEMO_TABLE_POLICY": "1",
         ])
 
-        XCTAssertTrue(app.staticTexts["선별형 전략과 레인지"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.staticTexts["이 상대의 플레이 규칙"].waitForExistence(timeout: 15))
         let rangeSummary = app.descendants(matching: .any)["table-policy-range-summary"]
         XCTAssertTrue(rangeSummary.waitForExistence(timeout: 5))
         XCTAssertTrue(rangeSummary.label.contains("내 3벳에 상대가 폴드했다면 폴드 직전의 레인지를 유지해요"))
@@ -531,7 +531,7 @@ final class AccessibilityFlowTests: XCTestCase {
             format: "label BEGINSWITH %@", "프리플랍은 이 표와 별개예요"
         )).firstMatch
         XCTAssertTrue(scrollForwardUntilMaterializedAndHittable(preflop, in: app))
-        XCTAssertTrue(preflop.label.contains("상대가 폴드하면 폴드 레인지를 따로 추정하지 않아요"))
+        XCTAssertTrue(preflop.label.contains("폴드했을 때는 패를 따로 추정하지 않아요"))
         let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         attachment.name = "table-policy-caveats-ax5"
         attachment.lifetime = .keepAlways

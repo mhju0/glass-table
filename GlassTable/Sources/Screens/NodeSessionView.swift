@@ -534,7 +534,7 @@ struct NodeSessionView: View {
                 if model.state.offersSkipAhead, onOpenLesson != nil,
                    let challenge = Curriculum.skipAheadChallenge(after: node, in: model.state) {
                     VStack(alignment: .leading, spacing: 10) {
-                        Text(language.text("세 레슨을 연달아 깔끔하게 풀었어요. 이 트랙이 쉽다면 섞어 풀기 한 번으로 건너뛸 수 있어요.",
+                        Text(language.text("세 레슨을 연달아 깔끔하게 풀었어요. 쉽다면 섞어 풀기 한 번으로 이 트랙의 나머지를 건너뛰어도 돼요.",
                                            "Three clean lessons in a row. If this track is easy, one mixed round skips the rest."))
                             .font(GT.body(15)).foregroundStyle(GT.onFelt)
                             .fixedSize(horizontal: false, vertical: true)
@@ -919,7 +919,7 @@ struct FreePlayView: View {
         // free play altogether, inside a drill it only steps back to the picker.
         .gtChrome(leading: {
             if concept == nil { ChromeButton.close { dismiss() } }
-            else { ChromeButton.back(language.text("드릴 바꾸기", "Change skill")) {
+            else { ChromeButton.back(language.text("기술 바꾸기", "Change skill")) {
                 concept = nil
             } }
         }, trailing: {

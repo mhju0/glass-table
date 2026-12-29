@@ -72,8 +72,8 @@ public enum CapstoneUnitContent {
             explanation = Copy("공용 카드 세 장이 같은 무늬예요. 같은 무늬 카드 두 장을 든 상대는 플러시예요.",
                                "All three board cards share a suit. Two more of that suit make a flush.")
         case (true, false):
-            explanation = Copy("플랍 플러시는 공용 카드 세 장의 무늬가 모두 같아야 해요. 두 장으로는 부족해요.",
-                               "A flop flush needs all three board cards in one suit plus two hole cards.")
+            explanation = Copy("플랍 플러시는 공용 카드 세 장과 손에 든 두 장이 모두 같은 무늬여야 해요.",
+                               "A flush on the flop needs all three board cards and both hole cards in one suit.")
         case (false, true):
             explanation = Copy("공용 카드 세 장에 맞는 두 장을 더하면 다섯 숫자가 이어져요. 상대의 카드는 아직 몰라요.",
                                "The right two cards make five in a row. The opponent's cards are still unknown.")
@@ -95,11 +95,8 @@ public enum CapstoneUnitContent {
         let finalPot = pot + call
         let compare = share * finalPot - 100 * call
         let outcome = compare > 0 ? 0 : compare < 0 ? 1 : 2
-        let comparison = [Copy("기대 몫이 콜 비용보다 커요.", "Your share is more."),
-                          Copy("기대 몫이 콜 비용보다 작아요.", "Your share is less."),
-                          Copy("기대 몫이 콜 비용과 같아요.", "The two are equal.")][outcome]
-        let math = Copy("콜하면 팟은 \(finalPot)칩이에요. \(finalPot)칩의 \(share)%를 \(call)칩과 비교해요.",
-                        "A call makes the pot \(finalPot). Compare \(share)% of \(finalPot) with the \(call) it costs.")
+        let comparison = [Copy("보다 커요", "is more than"), Copy("보다 작아요", "is less than"),
+                          Copy("과 같아요", "equals")][outcome]
         let evidence = TableCourseEvidence(rows: [
             TableCourseRow(Copy("지금 팟", "Pot now"), chips(pot)),
             TableCourseRow(Copy("콜 가격", "Call price"), chips(call)),
@@ -112,8 +109,8 @@ public enum CapstoneUnitContent {
                             Copy("평균적으로 이득", "Gains on average"), Copy("평균적으로 손해", "Loses on average"),
                             Copy("본전", "Break even"),
                         ], correctChoice: worked ? nil : outcome,
-                        explanation: Copy("\(math.text(in: .korean)) \(comparison.text(in: .korean))",
-                                          "\(math.text(in: .english)) \(comparison.text(in: .english))"))
+                        explanation: Copy("콜하면 팟은 \(finalPot)칩이에요. \(finalPot)칩의 \(share)%를 \(call)칩과 비교해요. 기대 몫이 콜 비용\(comparison.text(in: .korean)).",
+                                          "A call makes the pot \(finalPot). Your share, \(share)% of \(finalPot), \(comparison.text(in: .english)) the \(call) it costs."))
     }
 
     private static func showdown(_ id: String, mine: String, other: String, board: String,

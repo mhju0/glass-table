@@ -200,7 +200,7 @@ func lessonCueSentence(_ concept: Concept, language: LearningLanguage) -> String
         "Estimate how often the remaining cards let you win or tie.")
     case .evCall: return language.text(
         "이길 때 얻는 칩과 질 때 잃는 칩에 각각 확률을 곱해 보세요.",
-        "Multiply the chips won and the call lost by their chances.")
+        "Multiply the chips won and the chips lost by the chance of each.")
     case .callFold: return language.text(
         "콜에 필요한 승률을 내 승률과 비교하세요.",
         "Compare the needed win rate with yours.")
@@ -354,8 +354,8 @@ struct LessonChartPrimer: View {
             LessonPairedText(korean: ["위와 왼쪽: A부터 2까지", "대각선: 같은 숫자 두 장", "오른쪽 위: 같은 무늬", "왼쪽 아래: 다른 무늬"],
                             english: ["Top and left: A down to 2", "Diagonal: two matching ranks", "Above right: the same suit", "Below left: different suits"])
                 .font(GT.body(15)).foregroundStyle(GT.ink)
-            Text(language.text("한 칸은 시작 패 한 종류예요. 색은 이 연습 차트에서 그 패를 플레이할지, 어떻게 할지를 뜻해요. 승률은 아니에요.",
-                               "Each cell is one starting hand. Its color shows how this practice chart plays it, not your chance to win."))
+            Text(language.text("한 칸은 시작 패 한 종류예요. 색은 그 패를 어떻게 플레이하는지 보여 줘요. 이길 확률은 아니에요.",
+                               "Each cell is one starting hand. The color shows how this chart plays it, not your chance to win."))
                 .font(GT.body(14)).foregroundStyle(GT.inkSecondary)
         }.padding(14).gtPanel().accessibilityIdentifier("lesson-chart-primer")
     }

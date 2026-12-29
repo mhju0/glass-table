@@ -28,7 +28,7 @@ struct PlacementView: View {
                         Text(language.text("여기부터 해 볼까요?", "How about starting here?")).font(GT.body(16))
                         Text(intro.title).font(GT.title(24))
                         Text(intro.why).font(GT.body(16))
-                        Text(language.text("시작점 제안일 뿐이에요. 어떤 레슨이든 고를 수 있고, 이전 레슨은 완료로 바뀌지 않아요.", "Only a suggestion. All lessons stay open; earlier ones aren't marked done."))
+                        Text(language.text("시작점 제안일 뿐이에요. 어떤 기술이든 고를 수 있고, 앞의 기술은 완료로 바뀌지 않아요.", "Only a suggestion. All skills stay open; earlier ones aren't marked done."))
                             .font(GT.body(14)).foregroundStyle(GT.inkSecondary)
                         Spacer(minLength: 12)
                         PrimaryCTAButton(title: onFinish == nil ? language.text("배우기로 돌아가기", "Back to Learn")
@@ -81,6 +81,7 @@ struct PlacementView: View {
                 .frame(minHeight: viewport.size.height, alignment: .top)
             }
         }
+        .foregroundStyle(GT.ink)
         .background(FeltBackground())
         .modifier(ProgressSaveNotice())
         .gtChrome(leading: { ChromeButton.close { if onFinish == nil { dismiss() } else { skip() } }.accessibilityIdentifier("placement.close") })
@@ -132,7 +133,7 @@ struct PlacementView: View {
     private func reportTitle(_ value: PlacementSelfReport) -> String {
         switch value {
         case .newToPoker: language.text("처음 배워요", "I'm new to poker")
-        case .knowRules: language.text("규칙은 알지만 선택이 어려워요", "I know the rules, but decisions are hard")
+        case .knowRules: language.text("규칙은 알지만 선택이 어려워요", "I know the rules, but not strategy")
         case .playRegularly: language.text("자주 하고 더 깊이 배우고 싶어요", "I play regularly and want to go deeper")
         }
     }
@@ -141,7 +142,7 @@ struct PlacementView: View {
     private func reportDetail(_ value: PlacementSelfReport) -> String {
         switch value {
         case .newToPoker: language.text("처음부터 차근차근 시작해요.", "Starts from the beginning, step by step.")
-        case .knowRules: language.text("세 문제로 시작할 레슨을 골라요.", "Three questions pick your first lesson.")
+        case .knowRules: language.text("세 문제로 시작할 기술을 골라요.", "Three questions pick your first skill.")
         case .playRegularly: language.text("세 문제를 다 맞히면 레인지 읽기부터 시작해요.", "Get all three right to start with ranges.")
         }
     }

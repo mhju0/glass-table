@@ -31,8 +31,8 @@ Its stable IDs are independent of the display language and are not persisted.
 6. 핸드 is one deal from the cards to the showdown; 패 is what a player holds or makes.
    English says "hand" for both, so check the Korean each time.
 7. Both languages say the same thing in the same number of lines on a 375 pt iPhone
-   (DESIGN.md). `LessonLineParityTests` measures the lessons; `tools/line-parity`
-   compares screens.
+   (DESIGN.md). `LessonLineParityTests` measures the lessons and their names,
+   `SkillPracticeLineParityTests` skill practice; `tools/line-parity` compares screens.
 
 ## One wording for one thing
 
@@ -68,7 +68,7 @@ English uses US spelling and straight apostrophes.
 | `position` | 포지션 | position; UTG / UTG+1 (early seats), LJ / lojack and HJ / hijack (middle seats), CO / cutoff; UTG1 and under-the-gun+1 aliases |
 | `hand` | 핸드 · 패 | hand |
 | `board` | 보드 · 공용 카드 | board, shared / community cards |
-| `suits` | 무늬 · 스페이드 · 하트 · 다이아몬드 · 클럽 | suits, spades, hearts, diamonds, clubs; singular forms too |
+| `suits` | 네 가지 무늬 | the four suits; 스페이드, 하트, 다이아몬드, 클럽 / spades, hearts, diamonds, clubs; singular forms too |
 | `showdown` | 쇼다운 | showdown |
 | `hand-rank` | 족보 | hand ranking, pair, flush, straight, full house, etc. |
 | `kicker` | 키커 | kicker |
@@ -91,7 +91,7 @@ English uses US spelling and straight apostrophes.
 | `range` | 레인지 | range |
 | `combo` | 콤보 | combo, combination |
 | `range-notation` | 레인지 표기 | range notation, suited / 수티드, offsuit / 오프수트, AKs / AKo |
-| `chen-score` | 시작 패 점수 (Chen) | starting-hand score (Chen), 첸 점수 |
+| `chen-score` | 시작 패 점수 (Chen) | hand score (Chen); starting-hand score, 첸 점수 |
 | `rfi` | RFI · 먼저 레이즈하기 | raise first in, open raise / 오픈 레이즈 |
 | `defend-chart` | 디펜드 차트 | defend chart, starting-hand chart / 시작 패 차트 |
 | `equity` | 에퀴티 | equity |
@@ -112,10 +112,10 @@ English uses US spelling and straight apostrophes.
 | `hit-frequency` | 레인지 적중 빈도 | range hit frequency |
 | `action-read` | 행동으로 레인지 좁히기 | action read |
 | `range-advantage` | 레인지 어드밴티지 | range advantage |
-| `grade-bands` | 정확 · 근접 · 다시 살펴볼까요? | Exact · Close · Review this one |
+| `grade-bands` | 채점 결과 | answer grades: 정확 / Exact, 근접 / Close, 다시 살펴볼까요? / Review this one |
 | `calibration` | 추정 감각 · 캘리브레이션 | calibration, 90% interval |
 | `review` | 복습 · 간격 반복 | review, spaced repetition, FSRS |
-| `mastery` | 막 시작 · 익히는 중 · 능숙 · 숙달 | Just started · Getting familiar · Strong · Mastered |
+| `mastery` | 기술 단계 | skill stages: 막 시작 / Just started, 익히는 중 / Getting familiar, 능숙 / Strong, 숙달 / Mastered |
 
 Search ignores case, spacing and punctuation within names/aliases. Stable IDs win
 over aliases when routing a chip. Blank search shows all entries; unknown queries

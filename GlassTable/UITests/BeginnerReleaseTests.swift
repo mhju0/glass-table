@@ -480,10 +480,10 @@ final class BeginnerReleaseTests: XCTestCase {
         XCTAssertTrue(app.buttons["game-length-quick"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["game-length-quick"].isSelected)
         XCTAssertEqual(app.staticTexts["game-length-detail"].label,
-                       "40 chips each · up to 10 hands · zero chips means out · blinds 1 and 2")
+                       "40 chips each · blinds 1 and 2\nUp to 10 hands · zero chips means out")
         app.buttons["game-length-long"].tap()
         XCTAssertEqual(app.staticTexts["game-length-detail"].label,
-                       "100 chips each · until you stop · blinds 1 and 2")
+                       "100 chips each · blinds 1 and 2\nPlay until you stop")
         app.buttons["game-length-quick"].tap()
         app.buttons["2 players"].tap()
         app.buttons["table-start"].tap()
@@ -604,7 +604,7 @@ final class BeginnerReleaseTests: XCTestCase {
         // Play opens on its landing; the table in progress is one tap away.
         let resume = app.buttons["play-continue"]
         XCTAssertTrue(resume.waitForExistence(timeout: 15))
-        XCTAssertTrue(resume.label.hasPrefix("Quick game · 4 players, Hand 1 of 10."), resume.label)
+        XCTAssertTrue(resume.label.hasPrefix("Quick game, 4 players · Hand 1 of 10"), resume.label)
         resume.tap()
         XCTAssertTrue(table.waitForExistence(timeout: 10))
         XCTAssertFalse(app.staticTexts["Your cards"].exists, "The guide shows only once")
@@ -663,7 +663,7 @@ final class BeginnerReleaseTests: XCTestCase {
         app.launch()
         let resume = app.buttons["play-continue"]
         XCTAssertTrue(resume.waitForExistence(timeout: 15))
-        XCTAssertTrue(resume.label.hasPrefix("Long table · 4 players, Hand 2."), resume.label)
+        XCTAssertTrue(resume.label.hasPrefix("Long table, 4 players · Hand 2"), resume.label)
         resume.tap()
         XCTAssertTrue(app.staticTexts["Four players · Hand 2"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.descendants(matching: .any)["practice-table"].exists)
@@ -743,7 +743,7 @@ final class BeginnerReleaseTests: XCTestCase {
         let hero = app.otherElements["equity-hero-cards"]
         let opponent = app.otherElements["equity-opponent-cards"]
         let board = app.otherElements["equity-board-cards"]
-        let question = app.staticTexts["What % of the pot is yours on average?"]
+        let question = app.staticTexts["What is your average pot share?"]
         let choice = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "lesson-estimate-choice-")).firstMatch
         XCTAssertTrue(choice.waitForExistence(timeout: 15))
         XCTAssertTrue(hero.exists && opponent.exists && board.exists && question.exists)

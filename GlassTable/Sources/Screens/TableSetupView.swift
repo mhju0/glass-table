@@ -86,10 +86,10 @@ struct TableSetupView: View {
                                 .accessibilityIdentifier("game-length-long")
                         }
                         Text(quick
-                             ? language.text("각자 \(Self.quickStack)칩 · \(Self.quickHands)핸드까지 · 칩을 모두 잃으면 탈락 · 블라인드 1칩\u{2060}/\u{2060}2칩",
-                                             "\(Self.quickStack) chips each · up to \(Self.quickHands) hands · zero chips means out · blinds 1 and 2")
-                             : language.text("각자 100칩 · 그만할 때까지 · 블라인드 1칩\u{2060}/\u{2060}2칩",
-                                             "100 chips each · until you stop · blinds 1 and 2"))
+                             ? language.text("각자 \(Self.quickStack)칩 · 블라인드 1칩\u{2060}/\u{2060}2칩\n\(Self.quickHands)핸드까지 · 칩을 모두 잃으면 탈락",
+                                             "\(Self.quickStack) chips each · blinds 1 and 2\nUp to \(Self.quickHands) hands · zero chips means out")
+                             : language.text("각자 100칩 · 블라인드 1칩\u{2060}/\u{2060}2칩\n그만할 때까지 계속",
+                                             "100 chips each · blinds 1 and 2\nPlay until you stop"))
                             .font(GT.body(14)).foregroundStyle(GT.inkSecondary)
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityIdentifier("game-length-detail")
@@ -118,6 +118,7 @@ struct TableSetupView: View {
                 .disabled(model.saveError != nil)
                 .padding(.horizontal, GT.Space.edge).padding(.top, 10).padding(.bottom, 12)
         }
+        .foregroundStyle(GT.ink)
         .background(FeltBackground())
         .toolbar(.hidden, for: .tabBar)
         .gtChrome(leading: {
@@ -246,6 +247,7 @@ struct StyleGuideView: View {
                 }
                 .gtContentEdge()
             }
+            .foregroundStyle(GT.ink)
             .background(FeltBackground())
             .gtChrome(leading: { ChromeButton.close(onClose) })
             .gtSheetSurface()

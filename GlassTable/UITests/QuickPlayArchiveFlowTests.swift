@@ -68,13 +68,20 @@ final class QuickPlayArchiveFlowTests: XCTestCase {
         XCTAssertTrue(coverage.label.contains("1–10"), "Cold restart must retain all ten hands")
     }
 
+    /// Drags instead of flings: at the largest text one row nearly fills the page, and a
+    /// fling can jump from above it to below it.
     private func reveal(_ element: XCUIElement, scroll: XCUIElement) {
-        for _ in 0..<25 {
-            if element.isHittable, element.frame.minY >= scroll.frame.minY,
-               element.frame.maxY <= scroll.frame.maxY { return }
-            scroll.swipeUp()
+        let page = scroll.frame
+        for _ in 0..<40 {
+            element.waitForStableFrame()
+            let row = element.frame
+            if element.isHittable, row.minY >= page.minY, row.maxY <= page.maxY { return }
+            let below = row.maxY > page.maxY
+            let distance = min(below ? row.maxY - page.maxY + 24 : page.minY - row.minY + 24, page.height * 0.5)
+            scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: below ? 0.8 : 0.3))
+                .slowDrag(by: CGVector(dx: 0, dy: below ? -distance : distance))
         }
-        XCTFail("Archived hand is not fully reachable")
+        XCTFail("Archived hand is not fully reachable: \(element.frame) in \(page)")
     }
 
     private func capture(_ app: XCUIApplication, _ name: String) {

@@ -73,7 +73,7 @@ final class NumericalRevealFlowTests: XCTestCase {
         XCTAssertTrue(check.isHittable)
         capture(example, name: "ev-example-explanation-\(code)-\(appearance)")
         check.tap()
-        XCTAssertTrue(example.staticTexts[code == "ko" ? "이번 판의 결과는 상관없어요" : "One result does not change it"].waitForExistence(timeout: 5))
+        XCTAssertTrue(example.staticTexts[code == "ko" ? "이번 판의 결과는 상관없어요" : "This hand's result doesn't matter"].waitForExistence(timeout: 5))
         example.terminate()
     }
 

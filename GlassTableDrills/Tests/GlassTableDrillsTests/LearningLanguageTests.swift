@@ -14,8 +14,8 @@ struct LearningLanguageTests {
 
     @Test func walkthroughStepsStayAlignedAcrossLanguages() {
         for seed: UInt64 in [19, 23, 91, 0x5EED] {
-            let korean = walkthroughs(seed: seed, language: .korean)
-            let english = walkthroughs(seed: seed, language: .english)
+            let korean = Self.walkthroughs(seed: seed, language: .korean)
+            let english = Self.walkthroughs(seed: seed, language: .english)
             #expect(Set(korean.keys) == Set(Concept.allCases))
             #expect(Set(english.keys) == Set(Concept.allCases))
             for concept in Concept.allCases {
@@ -42,11 +42,12 @@ struct LearningLanguageTests {
         case let (.buckets(a), .buckets(b)):
             return a.map(\.distribution) == b.map(\.distribution)
         case let (.defendChart(a, ah), .defendChart(b, bh)): return a == b && ah == bh
+        case let (.seats(a, am, aa), .seats(b, bm, ba)): return a == b && am == bm && aa == ba
         default: return false
         }
     }
 
-    private func walkthroughs(seed: UInt64, language: LearningLanguage) -> [Concept: [Beat]] {
+    static func walkthroughs(seed: UInt64, language: LearningLanguage) -> [Concept: [Beat]] {
         let bet = BetSpotGenerator.spot(baseSeed: seed, index: 0)
         return [
             .showdown: BeatScript.showdown(ShowdownSpotGenerator.spot(baseSeed: seed, index: 0), language: language),
@@ -217,7 +218,7 @@ struct LearningLanguageTests {
     #expect(DrillTerms.madeHand(.topPair, in: .english) == "Top pair")
     #expect(DrillTerms.madeHandInSentence(.topPair, in: .korean) == MadeHand.topPair.korean)
     #expect([RangeTendency.pairs, .suited, .offsuitBroadway, .connectors].map { DrillTerms.tendencyInSentence($0, in: .english) }
-            == ["pairs", "same-suit hands", "high cards of different suits", "neighboring ranks"])
+            == ["pairs", "same-suit hands", "offsuit high cards", "neighboring ranks"])
     #expect(DrillTerms.tendency(.suited, in: .english) == "Same-suit hands")
 
     let groups = MadeHand.allCases.map { DrillTerms.madeHandInSentence($0, in: .english) }
@@ -225,16 +226,17 @@ struct LearningLanguageTests {
         let advantage = RangeAdvantageSpotGenerator.spot(baseSeed: seed, index: 0)
         let why = gradeRangeAdvantage(estimate: Estimate(point: 50, lo: 40, hi: 60), spot: advantage,
                                       openerEquityPct: 50, language: .english).whyText
-        #expect(groups.contains { why.contains("The largest gap is \($0):") }, "\(why)")
+        #expect(groups.contains { why.contains("Biggest gap: \($0)") }, "\(why)")
 
         let read = ActionReadSpotGenerator.spot(baseSeed: seed, index: 0)
         let readWhy = gradeActionRead(estimate: Estimate(point: 50, lo: 40, hi: 60), spot: read, language: .english).whyText
         let held = MadeHand.allCases.filter { read.policy.buckets(after: read.action).contains($0) }
-            .map { DrillTerms.madeHandInSentence($0, in: .english) }.joined(separator: " · ")
-        #expect(readWhy.contains("opponent can hold: \(held). "), "\(readWhy)")
+            .map { DrillTerms.madeHandInSentence($0, in: .english) }.joined(separator: ", ")
+        #expect(readWhy.contains(read.actsWithEverything ? "Every kind of hand is still possible."
+                                 : "Hands left after the \(read.action == .bet ? "bet" : "check"):\n\(held)"), "\(readWhy)")
         #expect(read.actedBucketList(in: .english).first?.isUppercase == true, "The beat label stays capitalized")
 
-        let leans = EnglishBeatScript.rangeRead(RangeReadSpotGenerator.spot(baseSeed: seed, index: 0))
+        let leans = BeatScript.rangeRead(RangeReadSpotGenerator.spot(baseSeed: seed, index: 0), language: .english)
             .first { $0.caption == "Where it leans" }
         if let leans, let value = leans.value {
             #expect(value.first?.isUppercase == true)

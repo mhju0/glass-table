@@ -45,22 +45,22 @@ public struct RangeReadSpot: Equatable {
     }
 
     public func gradingAssumption(in language: LearningLanguage) -> String {
-        language.text("이 문제는 \(archetype.beginnerTitle(in: language)) 상대의 규칙을 가정해요.",
-                      "This exercise assumes the \(archetype.beginnerTitle(in: language)) opponent model.")
+        language.text("상대 스타일 · \(archetype.beginnerTitle(in: language))",
+                      "Opponent style · \(archetype.beginnerTitle(in: language))")
     }
 
     public func actionLines(in language: LearningLanguage) -> [String] {
         switch action {
         case let .opened(seat):
             return language == .korean
-                ? ["\(seat.plainName(in: language)): 빅 블라인드 3개(3bb)로 먼저 올림", "이후 전원 폴드"]
-                : ["\(seat.plainName(in: language)) raises first to 3 big blinds (3bb)", "Everyone else folds"]
+                ? ["\(seat.plainName(in: language)): 3bb로 오픈", "나머지는 모두 폴드"]
+                : ["\(seat.plainName(in: language)): opens to 3bb", "Everyone else folds"]
         case let .called(seat, opener):
             return language == .korean
-                ? ["\(opener.plainName(in: language)): 빅 블라인드 3개(3bb)로 먼저 올림",
-                   "\(seat.plainName(in: language)): 콜", "이후 전원 폴드"]
-                : ["\(opener.plainName(in: language)) raises first to 3 big blinds (3bb)",
-                   "\(seat.plainName(in: language)) calls", "Everyone else folds"]
+                ? ["\(opener.plainName(in: language)): 3bb로 오픈",
+                   "\(seat.plainName(in: language)): 콜", "나머지는 모두 폴드"]
+                : ["\(opener.plainName(in: language)): opens to 3bb",
+                   "\(seat.plainName(in: language)): calls", "Everyone else folds"]
         }
     }
 }
@@ -229,47 +229,45 @@ func explain(guess: HandRange, truth: HandRange, spot: RangeReadSpot, band: Grad
     else if keptRaises > 0.15 { story = .raises }
     else { story = .shape(missedTendency) }
 
-    if language == .english {
-        var text = "\(spot.archetype.beginnerTitle(in: language))'s \(actionWord(spot, language: language)) range is \(pctText(tw))% of all hands. You estimated \(pctText(gw))%."
-        if raised != nil { text += " The strongest hands raise instead, so they are not in a calling range." }
-        switch story {
-        case .match: text += " Most hands overlap: a good read."
-        case .wide: text += " Your range was too wide."
-        case .narrow: text += " Your range was too narrow."
-        case .raises: text += " Your estimate kept hands this player would have raised. Take more off the top."
-        case .shape(let t?): text += " The width is close, but the shape differs. Most missed hands are \(DrillTerms.tendencyInSentence(t, in: language))."
-        case .shape(nil): text += " The width is close, but few of the same hands overlap."
-        }
-        return text
+    let t = language.text
+    let guessed = pctText(gw), held = pctText(tw)
+    var lines = [raised == nil
+        ? t("이 상대는 전체 조합의 \(held)%로 오픈해요.", "This player opens \(held)% of all hands.")
+        : t("이 상대는 전체 조합의 \(held)%로 콜해요.", "This player calls with \(held)% of all hands.")]
+    if raised != nil {
+        lines.append(t("가장 강한 패는 콜하지 않고 레이즈해요.", "The strongest hands raise instead."))
     }
-    var text = "\(spot.archetype.beginnerTitle(in: .korean))의 \(actionWord(spot)) 레인지는 전체 조합의 "
-        + "\(pctText(tw))%예요. 내 추정은 \(pctText(gw))%."
-    if raised != nil { text += " 가장 강한 패는 콜 대신 레이즈하니까 콜 레인지에는 없어요." }
+    let estimate = t("내 추정은 \(guessed)%예요.", "You estimated \(guessed)%.")
     switch story {
-    case .match: text += " 대부분 겹쳐요. 잘 읽었어요."
-    case .wide: text += " 너무 넓게 봤어요. \(spot.archetype.blurb)."
-    case .narrow: text += " 너무 좁게 봤어요. \(spot.archetype.blurb)."
-    case .raises: text += " 이 상대라면 레이즈했을 패까지 넣었어요. 위쪽을 더 빼 보세요."
-    case .shape(let t?): text += " 넓이는 비슷한데 모양이 달라요. 놓친 패는 주로 \(tendencyWord(t))예요."
-    case .shape(nil): text += " 넓이는 비슷한데 겹치는 패가 적어요."
+    case .match:
+        lines.append(t("내 추정 \(guessed)%와 대부분 겹쳐요. 잘 읽었어요.", "Your \(guessed)% mostly overlaps it. Good read."))
+    case .wide:
+        lines.append(t("내 추정 \(guessed)%는 너무 넓게 본 거예요.", "Your estimate of \(guessed)% was too wide."))
+    case .narrow:
+        lines.append(t("내 추정 \(guessed)%는 너무 좁게 본 거예요.", "Your estimate of \(guessed)% was too narrow."))
+    case .raises:
+        lines += [estimate,
+                  t("이 상대라면 레이즈했을 패까지 넣었어요.", "You kept hands this player would raise."),
+                  t("가장 강한 패를 더 빼 보세요.", "Leave out more of the strongest hands.")]
+    case .shape(let missed?):
+        lines += [estimate, t("넓이는 비슷한데 모양이 달라요.", "The width fits, but the shape differs."),
+                  t("놓친 패는 주로 \(tendencyWord(missed))예요.",
+                    "You mostly missed \(DrillTerms.tendencyInSentence(missed, in: language)).")]
+    case .shape(nil):
+        lines += [estimate, t("넓이는 비슷한데 겹치는 패가 적어요.", "The width fits, but few hands overlap.")]
     }
-    return text
+    return lines.joined(separator: "\n")
 }
 
-func actionWord(_ spot: RangeReadSpot, language: LearningLanguage = .korean) -> String {
-    switch spot.action {
-    case .opened: return language.text("오픈", "opening")
-    case .called: return language.text("콜", "calling")
-    }
-}
+
 
 public func tendencyWord(_ t: RangeTendency,
                          language: LearningLanguage = .korean) -> String {
     if language == .english { return DrillTerms.tendency(t, in: language) }
     switch t {
     case .pairs: return "페어"
-    case .suited: return "수티드"
-    case .offsuitBroadway: return "오프수트 브로드웨이"
-    case .connectors: return "커넥터"
+    case .suited: return "같은 무늬"
+    case .offsuitBroadway: return "다른 무늬 높은 카드"
+    case .connectors: return "가까운 숫자"
     }
 }

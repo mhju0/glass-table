@@ -70,7 +70,7 @@ final class NativeRefinementTests: XCTestCase {
             app.launchEnvironment["GT_DEMO_SESSION_MARKS"] = "rww"
             app.launch()
             XCTAssertTrue(app.staticTexts[code == "ko" ? "아직 통과 전이에요" : "Not passed yet"].waitForExistence(timeout: 15))
-            XCTAssertTrue(app.staticTexts[code == "ko" ? "3문제 중 1문제를 맞혔어요. 통과하려면 2문제가 필요해요."
+            XCTAssertTrue(app.staticTexts[code == "ko" ? "3문제 중 1문제를 맞혔어요. 통과하려면 2문제를 맞혀야 해요."
                                                        : "You got 1 of 3 right. You need 2 to pass."].exists)
             for id in ["summary-retry", "summary-explain", "summary-go-on", "summary-done"] {
                 XCTAssertTrue(app.buttons[id].exists, id)

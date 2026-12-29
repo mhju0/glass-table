@@ -31,8 +31,8 @@ final class BestFivePairTests: XCTestCase {
         XCTAssertEqual(pair.second.name(in: .korean), "3 페어")
         XCTAssertEqual(pair.first.countLine(in: .korean), "내 카드 2장 · 공용 카드 3장")
         XCTAssertEqual(pair.second.countLine(in: .korean), "상대 카드 1장 · 공용 카드 4장")
-        XCTAssertEqual(pair.first.countLine(in: .english), "2 of your cards · 3 board cards")
-        XCTAssertEqual(pair.second.countLine(in: .english), "1 of the opponent's cards · 4 board cards")
+        XCTAssertEqual(pair.first.countLine(in: .english), "2 of your cards · 3 shared cards")
+        XCTAssertEqual(pair.second.countLine(in: .english), "1 of their cards · 4 shared cards")
     }
 
     func testDifferentHandNamesRingNothing() {
@@ -48,8 +48,8 @@ final class BestFivePairTests: XCTestCase {
             XCTAssertEqual(BestFivePair(s).why(in: language),
                            gradeShowdown(answer: 0, spot: s, language: language).whyText)
         }
-        XCTAssertEqual(BestFivePair(s).why(in: .korean), "내 K 투 페어가 상대 3 페어를 이겨요.")
-        XCTAssertEqual(BestFivePair(s).why(in: .english), "Your two pair, K high, beats the opponent's pair of 3s.")
+        XCTAssertEqual(BestFivePair(s).why(in: .korean), "내 투 페어가 상대 원 페어를 이겨요.")
+        XCTAssertEqual(BestFivePair(s).why(in: .english), "Your two pair beats their pair.")
     }
 
     // MARK: A kicker decides
@@ -88,9 +88,9 @@ final class BestFivePairTests: XCTestCase {
         XCTAssertEqual(Set(pair.first.deciding), Set(cards("6h6c")))
         XCTAssertEqual(Set(pair.second.deciding), Set(cards("5d5c")))
         let ko = gradeShowdown(answer: 0, spot: s, language: .korean).whyText
-        XCTAssertTrue(ko.contains("내 6 페어, 상대 5 페어라서"), ko)
+        XCTAssertTrue(ko.contains("내 6 페어가 상대 5 페어를 이겨요"), ko)
         let en = gradeShowdown(answer: 0, spot: s, language: .english).whyText
-        XCTAssertTrue(en.contains("your 6s beat the opponent's 5s"), en)
+        XCTAssertTrue(en.contains("Your pair of 6s beats their pair of 5s"), en)
     }
 
     /// The word kicker names a leftover card. When the second pair of two pair decides,
@@ -100,9 +100,9 @@ final class BestFivePairTests: XCTestCase {
         let pair = BestFivePair(s)
         XCTAssertEqual(pair.winner, 0)
         XCTAssertEqual(pair.why(in: .korean),
-                       "둘 다 J 투 페어예요. 두 번째 페어가 승부를 갈랐어요. 내 9 페어, 상대 6 페어라서 내 쪽이 이겨요.")
+                       "둘 다 J 투 페어예요.\n두 번째 페어가 승부를 갈랐어요.\n내 9 페어가 상대 6 페어를 이겨요.")
         XCTAssertEqual(pair.why(in: .english),
-                       "Both have two pair, Js up. The second pair decides it: your 9s beat the opponent's 6s.")
+                       "Both have two pair, Js up.\nThe second pair decides it.\nYour pair of 9s beats their pair of 6s.")
     }
 
     /// Two full houses on the same three: the pair decides, not a kicker.
@@ -111,9 +111,9 @@ final class BestFivePairTests: XCTestCase {
         let pair = BestFivePair(s)
         XCTAssertEqual(pair.winner, 0)
         XCTAssertEqual(pair.why(in: .korean),
-                       "둘 다 5 풀하우스예요. 함께 쓰는 페어가 승부를 갈랐어요. 내 9, 상대 7이라서 내 쪽이 이겨요.")
+                       "둘 다 5 풀하우스예요.\n함께 쓰는 페어가 승부를 갈랐어요.\n내 9 페어가 상대 7 페어를 이겨요.")
         XCTAssertEqual(pair.why(in: .english),
-                       "Both have a full house of 5s. The pair decides it: your 9s beat the opponent's 7s.")
+                       "Both have a full house of 5s.\nThe pair decides it.\nYour pair of 9s beats their pair of 7s.")
     }
 
     /// Same two pair, the fifth card decides: the hand reads "Qs up" like the second-pair case.
@@ -121,15 +121,15 @@ final class BestFivePairTests: XCTestCase {
         let pair = BestFivePair(spot("AcQd", "KcQh", "QsJhJd5c3s"))
         XCTAssertEqual(pair.winner, 0)
         XCTAssertEqual(pair.why(in: .english),
-                       "Both have two pair, Qs up. The kicker decides it: your A beats the opponent's K.")
+                       "Both have two pair, Qs up.\nThe kicker decides it.\nYour A beats their K.")
     }
 
     /// The ten reads "10" as on the card face, pluralised like the other ranks.
     func testSameHandSentenceNamesTheTenAsOnTheCardFace() {
         XCTAssertEqual(BestFivePair(spot("9hQc", "6d6s", "ThTs2h3d9s")).why(in: .english),
-                       "Both have two pair, 10s up. The second pair decides it: your 9s beat the opponent's 6s.")
+                       "Both have two pair, 10s up.\nThe second pair decides it.\nYour pair of 9s beats their pair of 6s.")
         XCTAssertEqual(BestFivePair(spot("9c9d", "7c7d", "TsThTd2c3h")).why(in: .english),
-                       "Both have a full house of 10s. The pair decides it: your 9s beat the opponent's 7s.")
+                       "Both have a full house of 10s.\nThe pair decides it.\nYour pair of 9s beats their pair of 7s.")
     }
 
     /// The spot the Hold'em basics teaches the kicker with: the same pair of jacks,
@@ -139,14 +139,14 @@ final class BestFivePairTests: XCTestCase {
         XCTAssertEqual(pair.winner, 0)
         XCTAssertEqual(pair.first.deciding, cards("As"))
         XCTAssertEqual(pair.second.deciding, cards("Qd"))
-        XCTAssertEqual(pair.why(in: .korean), "둘 다 J 페어예요. 키커가 승부를 갈랐어요. 내 A, 상대 Q라서 내 쪽이 이겨요.")
+        XCTAssertEqual(pair.why(in: .korean), "둘 다 J 페어예요.\n키커가 승부를 갈랐어요.\n내 A가 상대 Q보다 높아요.")
     }
 
-    /// "6라서" reads 육라서; a rank read with a final consonant takes 이라서.
+    /// The particle follows the rank as it is read aloud: 칠이, not 칠가.
     func testKickerSentenceParticleFollowsTheRankReading() {
         let s = spot("Ac7c", "Ad6d", "AsKh9c4d2h")
         let ko = gradeShowdown(answer: 0, spot: s, language: .korean).whyText
-        XCTAssertTrue(ko.contains("상대 6이라서"), ko)
+        XCTAssertTrue(ko.contains("내 7이 상대 6보다 높아요"), ko)
     }
 
     // MARK: Board plays
@@ -160,7 +160,7 @@ final class BestFivePairTests: XCTestCase {
         XCTAssertEqual(Set(pair.second.used), Set(s.board))
         XCTAssertEqual(pair.first.countLine(in: .korean), "내 카드 0장 · 공용 카드 5장")
         XCTAssertEqual(pair.why(in: .korean), "둘 다 공용 카드 다섯 장을 써서 팟을 나눠요.")
-        XCTAssertEqual(pair.why(in: .english), "You both play the board, so the pot is split.")
+        XCTAssertEqual(pair.why(in: .english), "You both play the board and split the pot.")
         XCTAssertTrue(pair.first.deciding.isEmpty && pair.second.deciding.isEmpty)
     }
 
@@ -191,18 +191,18 @@ final class BestFivePairTests: XCTestCase {
         let pair = BestFivePair(first: cards("AcKc"), firstOwner: tom,
                                 second: cards("QdKd"), secondOwner: mike, board: cards("Kh7s2d5c9h"))
         XCTAssertEqual(pair.first.countLine(in: .korean), "토마스의 카드 2장 · 공용 카드 3장")
-        XCTAssertEqual(pair.first.countLine(in: .english), "2 of Tom's cards · 3 board cards")
+        XCTAssertEqual(pair.first.countLine(in: .english), "2 of Tom's cards · 3 shared cards")
         XCTAssertEqual(pair.why(in: .korean),
-                       "둘 다 K 페어예요. 키커가 승부를 갈랐어요. 토마스의 A, 마이클의 Q라서 토마스 쪽이 이겨요.")
+                       "둘 다 K 페어예요.\n키커가 승부를 갈랐어요.\n토마스의 A가 마이클의 Q보다 높아요.")
         XCTAssertEqual(pair.why(in: .english),
-                       "Both have a pair of Ks. The kicker decides it: Tom's A beats Mike's Q.")
+                       "Both have a pair of Ks.\nThe kicker decides it.\nTom's A beats Mike's Q.")
     }
 
     func testTwoSeatsPlayingTheBoardAreNotAddressedAsYou() {
         let pair = BestFivePair(first: cards("2c3c"), firstOwner: .seat(korean: "토마스", english: "Tom"),
                                 second: cards("4d5d"), secondOwner: .seat(korean: "마이클", english: "Mike"),
                                 board: cards("AsKsQhJhTc"))
-        XCTAssertEqual(pair.why(in: .english), "Both players play the board, so the pot is split.")
+        XCTAssertEqual(pair.why(in: .english), "Both play the board and split the pot.")
     }
 
     // MARK: Free table: the winner and whoever came closest

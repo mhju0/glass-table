@@ -43,33 +43,45 @@ struct WalkthroughView: View {
         _positionTeachingStep = State(initialValue: concept == .position && initialIndex == 0 ? 0 : nil)
     }
 
+    /// Who sits where and who acts when, before the position example asks its question.
     private var orientation: [Beat] {
-            var beats = [Beat(language.text("여덟 자리를 살펴봐요", "Explore eight seats"),
-                              detail: language.text("6번이 딜러예요. 그 왼쪽이 스몰(작은) 블라인드, 다음이 빅(큰) 블라인드예요.", "Seat 6 is the dealer. To its left are the small blind, then the big blind.")),
-                         Beat(language.text("차례 전에 칩을 내요", "Post before taking turns"),
-                              detail: language.text("스몰 블라인드는 1칩, 빅 블라인드는 2칩을 먼저 내요. 미리 내는 것과 차례에 행동하는 것은 달라요.", "The small blind posts 1 chip and the big blind 2. Posting is different from taking a turn."))]
-            for position in Position.preflopOrder {
-                let number = position.seatNumber
-                beats.append(Beat(language.text("플랍 전 · 자리 \(number)", "Before the flop · Seat \(number)"),
-                                  detail: language.text("빅 블라인드 다음인 1번부터 시계 방향으로 행동해요. 이번은 \(number)번 차례예요.", "Start at seat 1 after the big blind and move clockwise. Seat \(number) acts now.")))
+        let t = language.text
+        func step(_ caption: String, _ detail: String, preflop: Bool = true, _ seat: Position?) -> Beat {
+            Beat(caption, detail: detail, focus: .seats(preflop: preflop, marks: [:], active: seat))
+        }
+        var steps = [
+            step(t("여덟 자리를 살펴봐요", "Meet the eight seats"),
+                 t("6번이 딜러예요. 그 왼쪽이 스몰 블라인드, 그다음이 빅 블라인드예요.",
+                   "Seat 6 is the dealer. To its left sit the small blind, then the big blind."), .btn),
+            step(t("두 자리가 먼저 칩을 내요", "Two seats pay first"),
+                 t("스몰 블라인드는 1칩, 빅 블라인드는 2칩을 먼저 내요. 아직 차례는 아니에요.",
+                   "The small blind posts 1 chip, the big blind posts 2. It is not their turn yet."), nil),
+        ]
+        let onward = t("시계 방향으로 한 자리씩 이어져요.", "Turns move clockwise, one seat at a time.")
+        for seat in Position.preflopOrder {
+            let detail = switch seat {
+            case .utg: t("빅 블라인드 다음인 1번이 먼저예요.", "Seat 1, after the big blind, starts.")
+            case .sb, .bb: t("블라인드 두 자리는 플랍 전에 마지막이에요.", "The two blinds act last before the flop.")
+            default: onward
             }
-            for position in Position.postflopOrder {
-                let number = position.seatNumber
-                beats.append(Beat(language.text("플랍 이후 · 자리 \(number)", "After the flop · Seat \(number)"),
-                                  detail: language.text("딜러 왼쪽부터 참여 중인 자리가 행동해요. 모두 참여 중이면 7번부터 시작해요. 지금은 \(number)번 차례예요. 폴드한 자리는 건너뛰어요.", "The first active seat left of the dealer starts. With all eight in, that's seat 7. Seat \(number) acts now. Skip folded seats.")))
+            steps.append(step(t("플랍 전 · \(seat.seatNumber)번 차례", "Before the flop · Seat \(seat.seatNumber)"), detail, seat))
+        }
+        for seat in Position.postflopOrder {
+            let detail = switch seat {
+            case .sb: t("플랍부터는 딜러 왼쪽인 7번이 먼저예요. 폴드한 자리는 건너뛰어요.",
+                        "From the flop on, seat 7, left of the dealer, starts. Folded seats are skipped.")
+            case .btn: t("딜러는 플랍 이후 언제나 마지막에 행동해요.", "After the flop, the dealer always acts last.")
+            default: onward
             }
-            return beats
+            steps.append(step(t("플랍 이후 · \(seat.seatNumber)번 차례", "After the flop · Seat \(seat.seatNumber)"), detail,
+                              preflop: false, seat))
+        }
+        return steps
     }
+
     private var beat: Beat {
         if let positionTeachingStep { return orientation[positionTeachingStep] }
-        let original = beats[min(index, beats.count - 1)]
-        guard concept == .position else { return original }
-        func plain(_ text: String) -> String {
-            Position.allCases.sorted { $0.rawValue.count > $1.rawValue.count }.reduce(text) { text, position in
-                text.replacingOccurrences(of: position.rawValue, with: language.text("자리 \(position.seatNumber)", "Seat \(position.seatNumber)"))
-            }
-        }
-        return Beat(plain(original.caption), value: original.value.map(plain), detail: original.detail.map(plain), focus: original.focus)
+        return beats[min(index, beats.count - 1)]
     }
     private var isLast: Bool { positionTeachingStep == nil && index >= beats.count - 1 }
 
@@ -110,6 +122,7 @@ struct WalkthroughView: View {
             #if DEBUG
             if let n = ProcessInfo.processInfo.environment["GT_DEMO_BEAT"].flatMap(Int.init) {
                 index = min(max(0, n), beats.count - 1)
+                positionTeachingStep = nil
             }
             #endif
         }
@@ -228,9 +241,7 @@ struct WalkthroughView: View {
     private var content: some View {
         VStack(alignment: .leading, spacing: GT.Space.related) {
             if concept == .combos, index == 0 { CombinationExampleView() }
-            if concept == .position {
-                LessonSeatLoop(active: positionActiveSeat, showsOrder: true, postflop: (positionTeachingStep ?? -1) >= 10)
-            } else if concept == .potMath {
+            if concept == .potMath {
                 VStack(alignment: .leading, spacing: 12) {
                     LessonPairedText(korean: ["블라인드는 차례 전에 내는 칩이에요.", "딜러 왼쪽 두 자리가 1칩과 2칩을 내요."],
                                     english: ["Blinds are chips posted before turns.", "Two seats left of the dealer post 1 and 2."])
@@ -267,17 +278,18 @@ struct WalkthroughView: View {
         }
     }
 
-    private var positionActiveSeat: Position? {
-        guard let step = positionTeachingStep else { return nil }
-        if (2...9).contains(step) { return Position.preflopOrder[step - 2] }
-        return (10...17).contains(step) ? Position.postflopOrder[step - 10] : nil
+    /// While the result is covered the table stays as the step before left it, so the lit seat
+    /// cannot give the answer away.
+    private func litSeat(_ active: Position?) -> Position? {
+        guard isCovered, index > 0, case let .seats(_, _, before) = beats[index - 1].focus else { return active }
+        return before
     }
 
     @ViewBuilder
     private var beatContent: some View {
         switch beat.focus {
         case .none:
-            // A concept with no cards — EV, pot odds, position — otherwise left the
+            // A concept with no cards — EV, pot odds — otherwise left the
             // whole content area empty, which reads as a broken screen rather than a
             // text beat. The payload moves up onto the felt so the beat has a subject;
             // the sheet keeps the label, the reasoning and the button.
@@ -331,7 +343,7 @@ struct WalkthroughView: View {
                             .fill(i == lit ? GT.mint : GT.onFelt.opacity(0.35))
                             .frame(width: i == lit ? 7 : 4, height: i == lit ? 7 : 4)
                         Text(line)
-                            .font(i == lit ? GT.title(19) : GT.semibold(17))
+                            .font(i == lit ? GT.title(17) : GT.semibold(17))
                             .foregroundStyle(i == lit ? GT.onFelt : GT.onFeltSecondary)
                     }
                 }
@@ -356,6 +368,10 @@ struct WalkthroughView: View {
                 .frame(maxWidth: 330)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
+        case let .seats(preflop, marks, active):
+            // With folded seats the "all eight seats" order would be wrong.
+            LessonSeatLoop(active: litSeat(active), markers: marks.mapValues { $0.label(in: language) },
+                           showsOrder: !marks.values.contains(.stillIn), postflop: !preflop)
         case let .grid(cards):
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 50), spacing: 9)],
                       alignment: .leading, spacing: 8) {
@@ -454,8 +470,8 @@ struct WalkthroughView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             if isCovered {
-                Text(language.text(concept == .potMath ? "앞의 기여액을 더한 뒤 아래에서 합계를 골라요." : "먼저 스스로 계산해 본 뒤 눌러서 확인해요.",
-                                   concept == .potMath ? "Add the contributions, then choose the total below." : "Work it out first, then tap to check."))
+                Text(language.text(concept == .potMath ? "위의 칩을 모두 더해 아래에서 답을 골라요." : "먼저 스스로 계산해 본 뒤 눌러서 확인해요.",
+                                   concept == .potMath ? "Add the chips above, then pick the total." : "Work it out first, then tap to check."))
                     .font(GT.body(GT.Typography.explanationSize)).foregroundStyle(GT.inkSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             } else if concept != .potMath, !(concept == .rfi && simple && index == 2), let detail = beat.detail {

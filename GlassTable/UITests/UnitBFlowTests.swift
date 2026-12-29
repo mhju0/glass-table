@@ -128,7 +128,7 @@ final class UnitBFlowTests: XCTestCase {
         tap("review", app)
         let scope = app.staticTexts["course-review-scope"]
         XCTAssertTrue(scope.waitForExistence(timeout: 10))
-        XCTAssertEqual(scope.label, "Unit B review")
+        XCTAssertEqual(scope.label, "Unit 2 review")
         XCTAssertEqual(app.staticTexts["course-review-set"].label, "Set 1 of 3")
     }
 
@@ -155,15 +155,15 @@ final class UnitBFlowTests: XCTestCase {
     private func tap(_ name: String, _ app: XCUIApplication) {
         let target = button(name, app)
         XCTAssertTrue(target.waitForExistence(timeout: 6), name)
-        if name.hasPrefix("choice-") || name.hasPrefix("card-") { reveal(target, in: app) }
+        // The finish page is longer than the screen: its share picture stands above "review".
+        if name.hasPrefix("choice-") || name.hasPrefix("card-") || name == "review" { reveal(target, in: app) }
         XCTAssertTrue(target.isHittable, name)
         target.tap()
     }
 
     private func reveal(_ target: XCUIElement, in app: XCUIApplication) {
         let scroll = app.scrollViews["unit-b-scroll"]
-        let submit = button("submit", app)
-        let dock = submit.exists ? submit : button("next", app)
+        let dock = ["submit", "next"].map { button($0, app) }.first(where: \.exists) ?? button("done", app)
         let top = button("close", app).frame.maxY
         let bottom = dock.frame.minY
         for _ in 0..<8 {
