@@ -117,7 +117,7 @@ enum MasteryCourseContent {
                        "\(common.text(in: .english)) C called B's all-in. A and C can each put in at least \(minimum) total on this flop. Action returns to A.")
                 : Copy(
                 "\(common.text(in: .korean)) C도 올인을 콜했고, A와 C에게는 칩이 충분해요. 다시 A 차례예요.",
-                "\(common.text(in: .english)) C calls the all-in. A and C still have chips. It is A's turn again.")
+                "\(common.text(in: .english)) C called the all-in. A and C have plenty left. It's A's turn again.")
             return scenario(id, title, situation,
                 [raise, call, Copy("체크 또는 콜", "Check or call")], answer: short ? 1 : 0,
                 short

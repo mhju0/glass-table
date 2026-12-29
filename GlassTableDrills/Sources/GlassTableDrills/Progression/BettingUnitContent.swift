@@ -364,7 +364,7 @@ enum BettingUnitContent {
                                "The first bet must be at least one big blind. This table's big blind is 2 chips.")
             options = [minimum, minimum - 1, minimum + 1]
         default:
-            title = Copy("최소 레이즈는 총 몇 개일까요?", "What's the smallest raise?")
+            title = Copy("레이즈하려면 총 몇 개 이상 걸어야 할까요?", "What's the smallest total you can raise to?")
             explanation = Copy("첫 벳이 \(wager)개예요. 최소 \(wager)개를 더 올려서 총 \(minimum)개를 걸어야 해요.",
                                "The first bet was \(wager). Raise by at least \(wager) more, to a total of \(minimum).")
             options = [minimum - 1, minimum, minimum + 2]
@@ -475,7 +475,7 @@ enum BettingUnitContent {
                            title: Copy("프리플랍에서 첫 차례는 누구일까요?", "Who has the first preflop turn?"),
                            explanation: twoPlayerRule),
             actingQuestion(Spot("C8-review-03", count: 2, headsUpLimp + [.check, .check]),
-                           title: Copy("턴에서는 누가 먼저 할까요?", "Who acts first on the turn?"),
+                           title: Copy("턴에서는 누가 먼저 행동할까요?", "Who acts first on the turn?"),
                            explanation: twoPlayerRule),
         ]
     )

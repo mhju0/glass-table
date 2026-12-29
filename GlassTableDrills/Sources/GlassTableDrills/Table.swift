@@ -1,4 +1,5 @@
 // Copyright (c) 2026 Michael Ju (github.com/mhju0)
+import Foundation
 import GlassTableEngine
 
 /// Facts about a table action. Display language is chosen by the view, so a hand
@@ -515,6 +516,19 @@ public struct GradedOption: Equatable {
                 ? language.text("벳 \(pctText(f * 100))%", "Bet \(pctText(f * 100))% of pot")
                 : language.text("벳 \(chips) (\(pctText(f * 100))%)",
                                 "Bet \(chips) (\(pctText(f * 100))% pot)")
+        }
+    }
+
+    /// The choice as the subject inside a sentence: "콜 3bb가", "calling 3bb".
+    public func subject(in language: LearningLanguage) -> String {
+        let name = label(in: language)
+        guard language == .english else { return KO.subject(name) }
+        switch choice {
+        case .fold: return "folding"
+        case .check: return "checking"
+        case .call: return name.replacingOccurrences(of: "Call", with: "calling")
+        case .raise: return name.replacingOccurrences(of: "Raise", with: "raising")
+        case .bet: return name.replacingOccurrences(of: "Bet", with: "betting")
         }
     }
 

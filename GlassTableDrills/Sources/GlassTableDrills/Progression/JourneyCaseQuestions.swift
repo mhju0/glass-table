@@ -50,8 +50,8 @@ extension JourneyCaseContent {
             let cost = deal.open - 2
             let options = [deal.open, 2, cost].map { same("\($0)") }
             return MasteryCourseContent.scenario(id, Copy("빅 블라인드의 콜 금액", "Price the big blind's call"),
-                Copy("블라인드는 1/2예요. 버튼이 \(KO.instrumental(deal.open)) 오픈했고 다른 사람은 폴드했어요. 빅 블라인드가 콜하려면 칩을 몇 개 더 내야 할까요?",
-                     "Blinds are 1/2. The button opens to \(deal.open) and all others fold. How many more chips does the big blind need to call?"),
+                Copy("블라인드는 1/2예요. 버튼이 \(KO.instrumental(deal.open)) 오픈했고 스몰 블라인드는 폴드했어요. 빅 블라인드가 콜하려면 칩을 몇 개 더 내야 할까요?",
+                     "Blinds are 1/2. The button opens to \(deal.open) and only the big blind is left. How many more chips does it need to call?"),
                 options, answer: 2,
                 Copy("총 \(deal.open)에 맞춰야 해요. 이미 낸 빅 블라인드 2를 빼면 \(cost)만 더 내면 돼요.",
                      "Match the total of \(deal.open). Subtract the big blind's 2 already posted, leaving \(cost)."),
@@ -186,7 +186,7 @@ extension JourneyCaseContent {
         let best = comparison > 0 ? 0 : comparison < 0 ? 1 : 2
         return MasteryCourseContent.scenario(id, Copy("가능한 리버를 모두 고려한 결정", "Decide across every river"),
             Copy("둘만 남았고 팟은 \(KO.copula(deal.turnPot)) \(deal.turnOpening.text(in: .korean)) 콜할 칩은 충분해요. 상대 패는 연습용 가정이에요. 콜하면 리버를 열고 추가 베팅과 수수료 없이 쇼다운해요. 어느 쪽의 EV가 더 높을까요?",
-                 "Two players, pot \(deal.turnPot). \(deal.turnOpening.text(in: .english)) You can call. Their hand is assumed. A call deals the river, with no more bets or fees. Which has higher EV?"),
+                 "Two players, pot \(deal.turnPot). \(deal.turnOpening.text(in: .english)) You can call. Assume the hand shown. A call deals the river, with no more bets or fees. Which has higher EV?"),
             [Copy("콜", "Call"), Copy("폴드", "Fold"), Copy("둘 다 같아요", "Same EV")], answer: best,
             Copy("이기는 리버는 팟 전부, 비기는 리버는 절반을 받아요. 가능한 리버의 평균 팟 몫과 콜의 본전 기준을 비교해요.",
                  "A win pays the whole pot and a tie pays half. Compare your average share across the rivers with the break-even price."),

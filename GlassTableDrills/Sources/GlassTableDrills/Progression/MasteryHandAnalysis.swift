@@ -35,8 +35,8 @@ extension MasteryCourseContent {
             Row(Copy("상대 올인과 콜 가격", "Opponent shove and call price"), same("\(call)")),
         ]
         let evidence = TableCourseEvidence(cards: hero, board: board, opponent: villain, rows: rows)
-        let assumptions = Copy("턴에 둘만 남았어요. 상대가 먼저 올인했고, 내 칩은 콜할 만큼 있어요. 상대 패는 보이는 대로 가정해요. 콜하면 추가 베팅 없이 쇼다운해요. 수수료는 없어요.",
-                          "Two players are on the turn. Your opponent is all in and you can call. Their hand is assumed. A call goes to showdown, with no fees.")
+        let assumptions = Copy("턴에 둘만 남았어요. 상대가 먼저 올인했고, 내 칩은 콜할 만큼 있어요. 상대 패는 보이는 카드로 가정해요. 콜하면 추가 베팅 없이 쇼다운해요. 수수료는 없어요.",
+                          "Two players are left on the turn. Your opponent shoves first and you can call. Assume the hand shown. A call goes to showdown, with no fees.")
         let common = history.map {
             Copy("\($0.text(in: .korean)) \(assumptions.text(in: .korean))",
                  "\($0.text(in: .english)) \(assumptions.text(in: .english))")
@@ -130,8 +130,8 @@ extension MasteryCourseContent {
             Copy("폴드가 유리했고 콜했다면 리버에서 졌어요", "Folding had higher EV; a call would've lost"),
         ]
         return scenario(id, Copy("리버 결과가 턴 판단의 답일까요?", "Does the river settle it?"),
-            Copy("턴에서 둘만 남았고 상대가 \(pot) 팟에 \(call) 올인했어요. 내 스택은 충분하고 수수료는 없어요. 상대 카드는 보이는 대로 가정해요. 맨 오른쪽 카드가 리버예요. 턴부터의 EV와 이 리버의 결과를 따로 판단해 보세요.",
-                 "Two players are on the turn. Your opponent shoves \(call) into \(pot) and you can call. No fees. Their hand is assumed. The last card is the river. Judge the turn EV apart from the result."),
+            Copy("턴에서 둘만 남았고 상대가 \(pot) 팟에 \(call) 올인했어요. 내 스택은 충분하고 수수료는 없어요. 상대 패는 보이는 카드로 가정해요. 맨 오른쪽 카드가 리버예요. 턴부터의 EV와 이 리버의 결과를 따로 판단해 보세요.",
+                 "Two players are left on the turn. Your opponent shoves \(call) into \(pot) and you can call. No fees. Assume the hand shown. The last card is the river. Judge the turn EV apart from the result."),
             group, answer: won ? (paidOff ? 0 : 1) : (paidOff ? 2 : 3),
             Copy("턴의 판단은 그때 가능했던 모든 리버를 바탕으로 해요. 실제로 어떤 리버가 나왔든 턴에 어느 쪽 EV가 컸는지는 바뀌지 않아요.",
                  "Judge the turn using all rivers possible then. The one that came doesn't change which action had higher EV."),
@@ -220,7 +220,7 @@ extension MasteryCourseContent {
              Copy("플랍에서 내가 먼저 행동해요. 올인 전 팟으로 콜 가격을 나눠요.",
                   "You act first on the flop. Price the call against the pot before the shove.")],
             answer: callWins ? 1 : 0,
-            Copy("버튼은 빅 블라인드 뒤에 행동해요. 두 사람이 낸 \(open)씩에 스몰 블라인드의 1이 남아 있어요. 양쪽의 올인 금액까지 모두 더한 최종 팟을 콜 가격과 비교해 보세요.",
+            Copy("버튼은 빅 블라인드 뒤에 행동해요. 두 사람이 \(open)씩 냈고 스몰 블라인드의 1도 팟에 있어요. 상대의 올인과 내 콜까지 모두 더한 최종 팟을 콜 가격과 비교해 보세요.",
                  "The button acts after the big blind. Both put in \(open), and the small blind's 1 stays in. Compare your call with the final pot, shove and call included."),
             evidence: .init(cards: hero, board: board, opponent: villain), reveal: [
                 Row(Copy("턴 시작 팟", "Pot at turn start"), same("\(open) + \(open) + 1 = \(pot)")),

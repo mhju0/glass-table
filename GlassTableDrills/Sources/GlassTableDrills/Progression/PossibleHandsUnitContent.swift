@@ -124,8 +124,8 @@ enum PossibleHandsUnitContent {
             }
         } else {
             answer = 1
-            reason = Copy("내 카드와 공용 카드는 확인할 수 있어요. 상대 카드가 뒷면이라 이 조합은 가능한 후보 중 하나예요.",
-                          "You can see your cards and the board. Theirs are face down, so this is one possibility.")
+            reason = Copy("상대 카드 두 장이 뒷면이라 이 조합은 여러 가능한 후보 중 하나예요.",
+                          "Your opponent's cards are face down, so this hand is only one possibility.")
         }
 
         if worked {

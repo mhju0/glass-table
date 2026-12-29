@@ -21,7 +21,7 @@ on the App Store since 2026-11-19; dated entries below describe the app as it wa
 ### Changed (2026-12-29)
 - Every lesson, screen, glossary entry and study-guide page was read again in both languages.
   Korean reads like Korean and not like a translation, English speaks to "you", and both say
-  the same thing in the same number of lines, so switching language moves nothing.
+  the same thing in the same number of lines, so switching language keeps a screen in place.
 - The English app shows no Korean. Term chips there carry the English name alone.
 - The study guide describes the course as it is now: the path of 14 units, lessons that end
   without a pass mark, and what skill practice adds.
@@ -37,9 +37,15 @@ on the App Store since 2026-11-19; dated entries below describe the app as it wa
 - The winning-card list always puts the count under the kind of hand, and a question's term
   chip and price key stay on one line.
 - Reasons after an answer are one short sentence per line, with the result first.
+- Progress shows its totals in the same two columns in both languages.
+- The 1:1 practice table names the option that does "best on average" instead of a "model
+  choice".
 
 ### Fixed (2026-12-29)
 - A saved answer reads the same as it did right after the question.
+- The worked example about seats never showed its answer. It does now.
+- The worked example about answering a raise called the calling hands green. The chart draws
+  them amber.
 - The page after a lesson no longer moves when its picture to share arrives.
 - The opponent page and a few other screens no longer draw some text in plain black.
 - Three labels in skill practice were wrong: hit frequency counted hands with a draw as "no

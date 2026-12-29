@@ -652,7 +652,7 @@ public enum BeatScript {
                  focus: bars),
             Beat(t("행동한 뒤 페어 이상", "Pair or better after it"), value: "\(after)%",
                  detail: before == after
-                    ? t("행동하기 전에도 \(before)%였어요. 이번 행동은 거의 바꾸지 않았어요.",
+                    ? t("행동하기 전에도 \(before)%였어요. 이번 행동으로는 거의 달라지지 않았어요.",
                         "It was \(before)% before, too. This action hardly changed anything.")
                     : t("행동하기 전에는 \(before)%였어요. 행동 하나로 남은 패가 달라져요.",
                         "It was \(before)% before. One action changes the hands that are left."),

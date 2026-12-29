@@ -56,7 +56,7 @@ enum LearningMilestone: Equatable, Hashable {
             return language.text("레슨 \(unit.lessons.count)개를 마쳤어요", "\(unit.lessons.count) lessons done")
         case let .trackFinished(id):
             let count = Curriculum.tracks.first { $0.id == id }?.concepts.count ?? 0
-            return language.text("개념 \(count)개 섞어 풀기를 마쳤어요",
+            return language.text("기술 \(count)개 섞어 풀기를 마쳤어요",
                                  "Passed a \(count)-skill mixed check")
         case .skillMastered:
             return language.text("섞어 풀기 목표를 달성했어요",

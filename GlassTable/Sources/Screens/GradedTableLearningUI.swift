@@ -21,8 +21,8 @@ enum GradedTableLearning {
                                      "The chart re-raises with this starting hand. It covers play before the shared cards.")
             }
         case let .ev(_, best):
-            return language.text("이후 베팅이 없다면 \(KO.subject(best.label(in: language))) 평균적으로 가장 유리해요. 실제 플레이에서는 이후 행동도 중요해요.",
-                                 "If betting stops here, \(best.label(in: language)) does best on average. Later actions matter in real play.")
+            return language.text("이후 베팅이 없다면 \(best.subject(in: language)) 평균적으로 가장 유리해요. 실제 플레이에서는 이후 행동도 중요해요.",
+                                 "With no more bets, \(best.subject(in: language)) does best on average. In real play, later actions matter.")
         }
     }
 
