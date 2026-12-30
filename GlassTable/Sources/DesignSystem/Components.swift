@@ -507,16 +507,15 @@ struct GlossaryChip: View {
         let label = Self.label(for: term, in: language)
         Button { open = true } label: {
             // Where the whole name does not fit on one line, the entry gives the rest. Each
-            // candidate is a whole chip: beside the icon, a rounded width could pick a shorter
-            // name and center it in the room of the longer one.
+            // candidate is a whole chip with its own 44pt height. With one frame around them
+            // all, the press effect rounds the width down, so a shorter name was picked and
+            // centered in the room of the longer one.
             ViewThatFits(in: .horizontal) {
                 let own = GlossaryView.displayName(for: term, language: language)
                 chip(label)
                 chip(own)
                 chip(own.range(of: " · ").map { String(own[..<$0.lowerBound]) } ?? own)
             }
-            // The capsule stays chip-sized; the tap target meets the 44pt floor.
-            .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
         .buttonStyle(GTPress())
@@ -535,6 +534,8 @@ struct GlossaryChip: View {
         .foregroundStyle(GT.inkSecondary)
         .padding(.horizontal, 11).padding(.vertical, 6)
         .background(GT.surface, in: Capsule())
+        // The capsule stays chip-sized; the tap target meets the 44pt floor.
+        .frame(minHeight: 44)
     }
 }
 
