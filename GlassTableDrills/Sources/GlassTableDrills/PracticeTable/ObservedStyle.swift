@@ -45,9 +45,9 @@ public enum EnteredHandsText {
 
     /// The style card's evidence line.
     public static func entriesDetail(entries: Int, hands: Int, raises: Int, language: LearningLanguage) -> String {
-        let entered = language.text("자발적으로 참여 \(entries)/\(hands)", "Voluntary entries \(entries)/\(hands)")
+        let entered = language.text("자발적 참여 \(entries)/\(hands)", "Voluntary entries \(entries)/\(hands)")
         let raised = entries == 0 ? noEntries(language)
-            : language.text("그중 프리플랍 레이즈 \(raises)/\(entries)", "raises among entries \(raises)/\(entries)")
+            : language.text("그중 프리플랍 레이즈 \(raises)/\(entries)", "raised preflop \(raises)/\(entries)")
         return "\(entered) · \(raised)"
     }
 
