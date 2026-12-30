@@ -7,14 +7,15 @@ release build on the shipping toolchain. The TestFlight job checks the archive
 for iOS SDK 27 or later before upload.
 
 No simulator starts on the `xcode-27` runner, because one release job in four failed there
-(D87). So CI opens the app on iOS 26 only. [Shipping a build](#shipping-a-build) has the step
-for iOS 27.
+(D87). So CI opens the app on iOS 26, and one job of the full UI suite on iOS 18: `macos-15` is
+the only image with an older system. [Shipping a build](#shipping-a-build) has the steps for
+iOS 17 and iOS 27.
 
 | Workflow | Runs on | What it checks | Time |
 | --- | --- | --- | --- |
 | `ci.yml` | pushes to `main`, pull requests, by hand | three parallel jobs: `unit` (tool tests, Drills tests, app build + unit tests, Release launch smoke test), `focused-ui` (focused teaching, recovery, table and control flows, shared by two `focused-ui-half` runners), `release` (device Release build checked by `tools/verify_release.py`) | 22 to 29 min with four free runners |
 | `engine-gate.yml` | Engine changes, Sundays, by hand | `swift test -c release` for GlassTableEngine | about 5 min |
-| `ui-tests.yml` | nightly on `main` (due 03:23 KST, often hours late) when `main` has a commit without a finished run, pull requests that edit it, by hand; a newer push cancels an older branch run | the full UI flow suite, split across five balanced shards; a failed test is retried once only if `.github/flaky-tests.txt` lists it with an open `flaky-test` issue (D63) | 84 to 89 min for each shard since they were balanced again on 2026-12-28, 86 to 100 in the run before. The suite ends with its last shard, which may have to wait for a runner: about 95 min alone, 111 to 153 beside CI |
+| `ui-tests.yml` | nightly on `main` (due 03:23 KST, often hours late) when `main` has a commit without a finished run, pull requests that edit it, by hand; a newer push cancels an older branch run | the full UI flow suite, split across five balanced shards, and the focused flows of `ci.yml` on an iPhone SE with iOS 18 (`ios-18`); in a shard a failed test is retried once only if `.github/flaky-tests.txt` lists it with an open `flaky-test` issue (D63) | 84 to 89 min for each shard since they were balanced again on 2026-12-28, 86 to 100 in the run before. The suite ends with its last shard, which may have to wait for a runner: about 95 min alone, 111 to 153 beside CI |
 | `release.yml` | a pushed `v*` tag | requires a CI run that tested the tagged commit, a passing UI suite on it and a green engine gate, then archives, signs and uploads to TestFlight | 8 to 10 min |
 
 Dependabot proposes action updates once a month. Actions are pinned by commit, with the
@@ -75,7 +76,7 @@ shard.
 Each shard starts its simulator before it builds. A new simulator is busy with itself for about
 three minutes, and most of that then passes during the build and not during the first tests.
 
-The account has five macOS runners, `ci.yml` needs four and the suite five. So on a branch:
+The account has five macOS runners, `ci.yml` needs four and the suite six. So on a branch:
 cancel a suite run that is still going, push, wait until the four CI jobs are running, then
 start the suite. A suite that is queued first takes all five and CI waits behind it.
 
@@ -180,10 +181,13 @@ Keep one frozen candidate for the checks; record any unresolved failures explici
 2. Open the pull request and wait for CI. Then run the full UI suite once on the branch
    head and wait (about 90 min when no other macOS job runs):
    `gh workflow run ui-tests.yml --ref <branch>`.
-3. Open the Release build once on iOS 27, which CI does not do (D87). Take the id of an `Audit`
-   simulator with that version from `xcrun simctl list devices available`:
+3. Test on the two systems that no runner has: the focused UI flows on iOS 17, the oldest one
+   the app supports, and the Release build on iOS 27 (D87). Take the ids of two `Audit`
+   simulators from `xcrun simctl list devices available`:
 
    ```sh
+   GATE_SIMULATOR_UDID='replace-with-an-iOS-17-Audit-UDID' ~/.agents/bin/heavy xcode -- \
+     scripts/check.sh --part focused-ui
    GATE_SIMULATOR_UDID='replace-with-an-iOS-27-Audit-UDID' ~/.agents/bin/heavy xcode -- \
      scripts/check.sh --part release-smoke
    ```
