@@ -232,6 +232,9 @@ struct FeltCardRegion: View {
         VStack(spacing: 9) {
             Text(title).font(GT.semibold(13)).tracking(0.3)
                 .foregroundStyle(GT.onTableSecondary)
+                .multilineTextAlignment(.center)
+                // At the largest text size the label wraps before it reaches the rail.
+                .padding(.horizontal, TableSurface.inset + TableSurface.rail)
             CardRow(cards: cards, highlight: highlight)
         }
         .frame(maxWidth: .infinity)

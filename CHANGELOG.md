@@ -53,6 +53,8 @@ on the App Store since 2026-11-19; dated entries below describe the app as it wa
   way and its worked example or its result the other.
 - A dozen titles and notes broke differently in the two languages on an iPhone 17, although
   they matched on smaller iPhones.
+- At the largest text size the label over a group of cards stays inside the felt. In English
+  "Shared cards · river" ran across its edge.
 - The first step of the pot-odds example says that calling costs as much as the bet, and what
   was in the pot before it.
 - The hint card's second button at the table reads "숨기기" in Korean. "접기" is also what
