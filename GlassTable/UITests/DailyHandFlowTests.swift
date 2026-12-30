@@ -57,6 +57,20 @@ final class DailyHandFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["learn-daily-hand-done"].waitForExistence(timeout: 10))
     }
 
+    func testAnsweredHandOpensTheShareSheet() {
+        let app = launch("en")
+        let entry = app.buttons["learn-daily-hand"]
+        app.reveal(entry, "Today's hand entry")
+        entry.tap()
+        let fold = app.buttons["Fold"]
+        XCTAssertTrue(fold.waitForExistence(timeout: 10))
+        fold.tap()
+        let share = app.buttons["daily-hand-share"]
+        app.reveal(share, "Send to a friend")
+        share.tap()
+        XCTAssertTrue(app.otherElements["ActivityListView"].waitForExistence(timeout: 30), "no share sheet")
+    }
+
     func testAX5ReachesTheAnswerAndBothDoneButtons() {
         let app = launch("ko", accessibility: true)
         let entry = app.buttons["learn-daily-hand"]

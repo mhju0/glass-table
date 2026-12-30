@@ -182,6 +182,22 @@ final class MilestoneTests: XCTestCase {
         XCTAssertNotNil(picture.activityViewControllerLinkMetadata(sheet)?.imageProvider)
     }
 
+    /// A message goes along with a link or picture, a file goes alone.
+    @MainActor func testShareButtonsHandOverTheItemAndItsMessage() {
+        let sheet = UIActivityViewController(activityItems: [""], applicationActivities: nil)
+        let drawn = UIImage(systemName: "suit.spade.fill")!
+        let link = ShareButton(app: StoreLink.app, message: "Learn Hold'em") { EmptyView() }.items()
+        XCTAssertEqual((link.first as? SharedItem)?.activityViewControllerPlaceholderItem(sheet) as? URL, StoreLink.app)
+        XCTAssertEqual(link.dropFirst().map { $0 as? String }, ["Learn Hold'em"])
+
+        let picture = ShareButton(picture: drawn, title: "The basics", message: "I'm learning") { EmptyView() }.items()
+        XCTAssertIdentical((picture.first as? SharedItem)?.activityViewControllerPlaceholderItem(sheet) as? UIImage, drawn)
+        XCTAssertEqual(picture.dropFirst().map { $0 as? String }, ["I'm learning"])
+
+        let file = URL(fileURLWithPath: "/progression.json")
+        XCTAssertEqual(ShareButton(file: file) { EmptyView() }.items() as? [URL], [file])
+    }
+
     func testStoreLinksCarryNoTrackingAndNoCountry() {
         XCTAssertEqual(StoreLink.app.absoluteString, "https://apps.apple.com/app/id6818035006")
         XCTAssertEqual(StoreLink.review.query, "action=write-review")

@@ -8,7 +8,8 @@ import SwiftUI
 /// iOS 17 two of those at once crash the app inside CoreTransferable. Opening Settings was
 /// enough. Here nothing is prepared before the button is pressed.
 struct ShareButton<Label: View>: View {
-    private let items: () -> [Any]
+    /// What the sheet gets, made when the button is pressed.
+    let items: () -> [Any]
     private let label: Label
 
     /// Shares the app's link. The sheet shows the app's icon and name with it.
