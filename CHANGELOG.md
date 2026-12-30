@@ -75,8 +75,9 @@ on the App Store since 2026-11-19; dated entries below describe the app as it wa
   possible are named, and a pair that lies on the board is said not to count.
 - The two parts of a call's average value add up to the total shown, and the words beside the
   total follow it.
-- When a call breaks exactly even, a call and a fold are both right. Two shares that differ no
-  longer print as the same number.
+- When a call breaks exactly even, a call and a fold are both right. A session left open in an
+  earlier version, where such a fold was marked wrong, now counts it as right. Two shares that
+  differ no longer print as the same number.
 - Counting outs no longer speaks of a flush where every flush card loses or ties. A hand that
   only the dealer seat opens is called that, and the small blind is no longer "too early" for
   it. The answer to a raise prints the chart's own limits.

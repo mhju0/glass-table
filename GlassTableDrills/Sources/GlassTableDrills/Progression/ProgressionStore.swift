@@ -130,7 +130,7 @@ public struct ProgressionStore {
             throw StoreError.unsupportedSchemaVersion(
                 found: version, supported: ProgressState.currentSchemaVersion)
         }
-        let state: ProgressState
+        var state: ProgressState
         do { state = try JSONDecoder().decode(ProgressState.self, from: data) }
         catch { throw StoreError.notDecodable }
         guard state.schemaVersion <= ProgressState.currentSchemaVersion else {
@@ -138,6 +138,7 @@ public struct ProgressionStore {
                 found: state.schemaVersion, supported: ProgressState.currentSchemaVersion)
         }
         try Self.validate(state, verifyAnswers: true)
+        state.creditBreakEvenFolds()
         return state
     }
 
