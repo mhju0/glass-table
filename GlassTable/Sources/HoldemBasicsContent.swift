@@ -111,10 +111,10 @@ enum HoldemBasics {
                     koreanDetail: template.koreanDetail, englishDetail: template.englishDetail, example: example)
     }
 
-    /// The line under the check's verdict. The English names the winner mid-sentence.
+    /// The lines under the check's verdict. The English names the winner mid-sentence.
     static func answerText(winner: Rank, in language: LearningLanguage) -> String {
-        language.text("\(winner.name(in: .korean)) 쪽이 이겨요. 먼저 족보를 비교하고, 같은 족보라면 조합을 만든 숫자부터 비교해요. 무늬에는 우열이 없어요.",
-                      "The \(DrillTerms.closingAside(winner.sentenceName(in: .english))) wins. Compare the hand types first; if they match, compare the ranks. Suits don't rank.")
+        language.text("\(winner.name(in: .korean)) 쪽이 이겨요.\n족보를 먼저 비교하고, 같으면 숫자를 비교해요.\n무늬에는 우열이 없어요.",
+                      "The \(DrillTerms.closingAside(winner.sentenceName(in: .english))) wins.\nCompare hand types first, then the ranks.\nSuits don't rank.")
     }
 
     /// The first check, dealt from seven cards like every later one: my A-high flush

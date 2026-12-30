@@ -396,7 +396,7 @@ final class BeginnerReleaseTests: XCTestCase {
         let verdict = app.descendants(matching: .any)["table-verdict"].firstMatch
         XCTAssertTrue(verdict.waitForExistence(timeout: 15))
         XCTAssertTrue(verdict.label.contains("Your choice:"), verdict.label)
-        XCTAssertTrue(verdict.label.contains("Best on average:") || verdict.label.contains("Chart · vs "),
+        XCTAssertTrue(verdict.label.contains("Best on average:") || verdict.label.contains("The chart's choice:"),
                       verdict.label)
         XCTAssertTrue(app.descendants(matching: .any)["table-takeaway"].firstMatch.exists)
         XCTAssertTrue(app.descendants(matching: .any)["table-decision-details"].firstMatch.exists)

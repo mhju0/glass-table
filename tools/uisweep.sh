@@ -250,6 +250,7 @@ SCREENS=(
   "lesson-callfold:GT_DEMO_SEED=1 GT_DEMO_NODE=u2-callFold"
   "drill-notation:GT_DEMO_SEED=1 GT_DEMO_NODE=u3-notation"
   "drill-rfi:GT_DEMO_SEED=1 GT_DEMO_NODE=u3-rfi"
+  "drill-rfi-reveal:GT_DEMO_SEED=1 GT_DEMO_NODE=u3-rfi GT_DEMO_REVEAL=1"
   "drill-rangeread:GT_DEMO_SEED=1 GT_DEMO_NODE=u4-rangeRead"
   # The reveal is the two-channel comparison grid: fill = truth, ring = your guess.
   # 18 lands close, 60 lands badly wrong — both bands need looking at.

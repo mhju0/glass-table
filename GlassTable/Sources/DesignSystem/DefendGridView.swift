@@ -84,6 +84,11 @@ struct DefendGridView: View {
                     }
                 }
             }
+            if highlight != nil {
+                Text(language.text("테두리로 표시한 칸이 내 패예요.", "The outlined cell is your hand."))
+                    .font(GT.body(12)).foregroundStyle(GT.inkSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             GeometryReader { geo in
                 let side = (geo.size.width - 1.5 * 12) / 13
                 VStack(spacing: 1.5) {
@@ -134,9 +139,6 @@ struct DefendGridView: View {
                     .font(GT.title(15)).foregroundStyle(GT.ink)
                 Text(hand.plainName(in: language))
                     .font(GT.body(13)).foregroundStyle(GT.ink)
-                    .fixedSize(horizontal: false, vertical: true)
-                Text(language.text("테두리로 표시한 칸이 내 패예요", "The outlined cell is your hand"))
-                    .font(GT.body(11)).foregroundStyle(GT.inkSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -206,8 +208,8 @@ private struct DefendChartExplorer: View {
             ScrollViewReader { proxy in
                 VStack(alignment: .leading, spacing: 12) {
                     Text(language.text("시작 패 차트", "Hand chart")).font(GT.title(24)).foregroundStyle(GT.ink)
-                    Text(KO.wordJoined(language.text("상대가 \(opener.plainName(in: language))에서 먼저 올렸을 때",
-                                                     "When \(opener.plainName(in: language)) raises first")))
+                    Text(KO.wordJoined(language.text("상대가 \(opener.nameInSentence(in: language))에서 먼저 올렸을 때",
+                                                     "When \(opener.nameInSentence(in: language)) raises first")))
                         .font(GT.semibold(15)).foregroundStyle(GT.ink)
                     Text(language.text("s는 같은 무늬, o는 다른 무늬예요. AA처럼 같은 글자는 페어예요. T는 10이에요.", "s means same suit; o means different suits. Repeated ranks, like AA, are pairs. T is 10."))
                         .font(GT.body(14)).foregroundStyle(GT.inkSecondary)

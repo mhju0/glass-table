@@ -216,8 +216,9 @@ struct CardRow: View {
             }
         }
     }
+    /// Six cards at the usual size would reach the felt's rail on a 375-point phone.
     var body: some View {
-        row(PlayingCardView.canonicalSize)
+        row(cards.count > 5 ? 56 : PlayingCardView.canonicalSize)
     }
 }
 
@@ -256,11 +257,16 @@ struct FeltCardStack: View {
             ForEach(regions.indices, id: \.self) { index in
                 if index > 0 { FeltRule() }
                 FeltCardRegion(title: regions[index].title, cards: regions[index].cards)
-                    .padding(.vertical, 11)
+                    .padding(.vertical, GT.shortScreen ? 7 : 11)
             }
         }
         .frame(maxWidth: .infinity)
         .background { TableFeltSurface() }
+    }
+
+    /// The learner's own two cards, the higher one first as at the table.
+    static func own(_ cards: [Card], in language: LearningLanguage) -> (title: String, cards: [Card]) {
+        (language.text("내 카드", "Your cards"), cards.highCardFirst)
     }
 }
 

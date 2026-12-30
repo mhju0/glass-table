@@ -170,7 +170,7 @@ struct RangeDifferenceList: View {
     private func row(_ title: String, _ hands: [HandClass]) -> some View {
         let names = hands.prefix(limit).map(\.description).joined(separator: " ")
         let more = hands.count > limit
-            ? language.text(" 외 \(hands.count - limit)개", " and \(hands.count - limit) more") : ""
+            ? language.text(" 외 \(hands.count - limit)종류", " · \(hands.count - limit) more") : ""
         return VStack(alignment: .leading, spacing: 2) {
             Text("\(title) · \(language.text("\(hands.count)종류", "\(hands.count) kinds"))")
                 .font(GT.semibold(12)).foregroundStyle(GT.onFeltSecondary)

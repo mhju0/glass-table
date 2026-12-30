@@ -87,14 +87,14 @@ struct FreeHintCard: View {
     private var controls: some View {
         HStack(spacing: 4) {
             Button(action: onWhy) {
-                Text(expanded ? language.text("접기", "Hide") : language.text("왜?", "Why?"))
+                Text(expanded ? language.text("숨기기", "Hide") : language.text("왜?", "Why?"))
                     .font(GT.semibold(15)).foregroundStyle(GT.supportInk)
                     .fixedSize()
                     .padding(.horizontal, 8)
                     .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
             }
             .buttonStyle(GTPress())
-            .accessibilityHint(expanded ? language.text("계산을 접어요", "Folds the math away")
+            .accessibilityHint(expanded ? language.text("계산을 숨겨요", "Hides the math")
                                         : language.text("이 선택의 계산을 보여 줘요", "Shows the math behind this pick"))
             .accessibilityIdentifier("free-hint-why")
             Button(action: onClose) {
@@ -112,6 +112,7 @@ struct FreeHintCard: View {
     private var rows: some View {
         VStack(alignment: .leading, spacing: 6) {
             if hint.toCall > 0 {
+                // Not "the pot after you call": an all-in for less cannot win all of it.
                 row(language.text("가져올 수 있는 팟", "Pot you can win"), chips(hint.potAfterCall), id: "pot")
                 let refunded = hint.callCost < hint.toCall
                 if refunded && hint.hasPendingOpponentCall {
@@ -169,7 +170,7 @@ struct FreeHintCard: View {
                      ? language.text("상대 행동에 맞는 패로 추정했어요. 무승부면 팟을 나눠요.",
                                      "Counts hands that fit their play. Ties split the pot.")
                      : language.text("행동만으로 패를 좁힐 수 없는 상대는 모든 패를 넣고 계산했어요. 무승부면 팟을 나눠요.",
-                                     "Players whose actions say little could hold any hand. Ties split the pot."))
+                                     "Players whose actions say little are counted with any hand. Ties split the pot."))
                     .font(GT.body(13)).foregroundStyle(GT.supportInk)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("free-hint-win-basis")
@@ -236,18 +237,18 @@ struct FreeHintCard: View {
         }
         if !expanded, hint.winPercent != nil, !hint.winFollowsActions {
             notes.append(language.text("행동만으로 패를 좁힐 수 없는 상대는 모든 패를 넣고 계산했어요.",
-                                       "Players whose actions say little could hold any hand."))
+                                       "Players whose actions say little are counted with any hand."))
         }
         if hint.winPercent != nil {
             switch (hint.winIsSampled, hint.boardCount < 5) {
             case (true, true):
-                notes.append(language.text("추가 베팅이 없다고 보고, 가능한 경우 중 일부를 뽑아 추정했어요.",
-                                           "Estimated from sampled deals, with no further betting."))
+                notes.append(language.text("추가 베팅이 없다고 보고 일부 경우만 뽑아 추정했어요.",
+                                           "Estimated from sampled deals with no more bets."))
             case (true, false):
-                notes.append(language.text("가능한 경우 중 일부를 뽑아 추정했어요.", "Estimated from sampled deals."))
+                notes.append(language.text("일부 경우만 뽑아 추정했어요.", "Based on sampled deals."))
             case (false, true):
                 notes.append(language.text("예상 몫은 추가 베팅이 없다고 보고 계산해요.",
-                                           "The estimate assumes no further betting."))
+                                           "The estimate assumes no more bets."))
             case (false, false): break
             }
         }
@@ -394,17 +395,11 @@ struct FreeHintExplanation: View {
         ScrollView {
             VStack(alignment: .leading, spacing: GT.Space.section) {
                 Text(language.text("이 선택을 권하는 이유", "Why this choice?"))
-                    .font(GT.title(26)).accessibilityAddTraits(.isHeader)
-                HStack(spacing: 6) {
-                    ForEach(hole, id: \.self) { PlayingCardView(card: $0, size: 43) }
-                }
-                .accessibilityElement(children: .contain)
-                .accessibilityLabel(language.text("내 카드", "Your cards"))
-                if !board.isEmpty {
-                    CardRow(cards: board)
-                        .accessibilityElement(children: .contain)
-                        .accessibilityLabel(language.text("공용 카드", "Shared cards"))
-                }
+                    .font(GT.title(26)).foregroundStyle(GT.onFelt)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                FeltCardStack(regions: (board.isEmpty ? [] : [(language.text("공용 카드", "Shared cards"), board)])
+                    + [FeltCardStack.own(hole, in: language)])
                 FreeHintCard(hint: hint, expanded: true, onWhy: {}, onClose: {}, showsControls: false)
             }
             .gtContentEdge()

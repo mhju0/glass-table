@@ -158,13 +158,17 @@ public enum ShowdownDecider: Equatable, Sendable {
     case fullHousePair(String)
     case flushCard(String)
 
-    /// "Q 키커", "두 번째 페어 7" / "the Q kicker", "the second pair, 7s"
-    public func phrase(in language: LearningLanguage) -> String {
+    /// The result's headline; `winner` is a rival's name, or nil for the learner. What decided
+    /// it is always in the winner's own hand, so it is told as theirs, without the term "kicker".
+    public func headline(winner: String?, in language: LearningLanguage) -> String {
+        let whose = winner.map { "\($0)'s" } ?? "Your"
         switch self {
-        case let .kicker(rank): language.text("\(rank) 키커", "the \(rank) kicker")
-        case let .secondPair(rank): language.text("두 번째 페어 \(rank)", "the second pair, \(rank)s")
-        case let .fullHousePair(rank): language.text("풀하우스의 \(rank) 페어", "the full house's \(rank)s")
-        case let .flushCard(rank): language.text("플러시의 \(rank)", "the flush's \(rank)")
+        case let .kicker(rank), let .flushCard(rank):
+            return language.text("\(winner.map { "\($0)의" } ?? "내") \(KO.subject(rank)) 더 높아서 이겼어요",
+                                 "\(whose) higher \(rank) won it")
+        case let .secondPair(rank), let .fullHousePair(rank):
+            return language.text("\(winner.map { KO.subject($0) + " " } ?? "")더 높은 \(rank) 페어로 이겼어요",
+                                 "\(whose) pair of \(rank)s won it")
         }
     }
 }

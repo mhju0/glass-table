@@ -103,8 +103,8 @@ enum PossibleHandsUnitContent {
     ) -> TableCourseActivity {
         let cards = Card.parse(deal)!
         let board = Card.parse(flop)!
-        let guess = Card.parse(candidate)!
-        let shownCards = shown.map { Card.parse($0)! }
+        let guess = Card.parse(candidate)!.highCardFirst
+        let shownCards = shown.map { Card.parse($0)!.highCardFirst }
         var rows = [
             TableCourseRow(Copy("상대 카드", "Opponent's cards"),
                            shownCards.map(cardCopy) ?? Copy("아직 뒷면", "Still face down")),
@@ -151,7 +151,7 @@ enum PossibleHandsUnitContent {
         let cards = Card.parse(deal)!
         let board = Card.parse(flop)!
         let visible = Set(cards + board)
-        let candidates = guesses.map { Card.parse($0)! }
+        let candidates = guesses.map { Card.parse($0)!.highCardFirst }
         let overlaps = candidates.map { hand in hand.filter { visible.contains($0) } }
         let available = overlaps.indices.filter { overlaps[$0].isEmpty }
         precondition(available.count == 1)
@@ -292,7 +292,7 @@ enum PossibleHandsUnitContent {
         let cards = Card.parse(deal)!
         let board = Card.parse(flop)!
         let visible = Set(cards + board)
-        let candidates = guesses.map { Card.parse($0)! }
+        let candidates = guesses.map { Card.parse($0)!.highCardFirst }
         let categories: [Int?] = candidates.map { hand in
             visible.isDisjoint(with: hand) ? bestHandOfAny(hand + board).category : nil
         }

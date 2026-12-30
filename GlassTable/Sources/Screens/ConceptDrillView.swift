@@ -1285,7 +1285,7 @@ private struct PositionDrill: View {
         DrillShell(title: "포지션", progressText: progressText) {
             VStack(alignment: .leading, spacing: 10) {
                 SectionLabel(text: reveal == nil
-                    ? language.text("8명 테이블 · 딜러 버튼부터 시계 방향", "8-player table · clockwise from the button")
+                    ? language.text("8명 테이블 · 숫자는 자리 번호예요", "8-player table · each number is a seat")
                     : language.text("8명 테이블 · 행동 순서", "8-player table · action order"))
                 seatDiagram
             }
@@ -1653,8 +1653,7 @@ private struct CountDrill: View {
         VStack(alignment: .leading, spacing: 10) {
             SectionLabel(text: language.text("상대 패 종류", "Opponent hand type"))
             Text(spot.className).font(GT.title(26)).foregroundStyle(GT.onFelt)
-            SectionLabel(text: language.text("보이는 카드", "Visible cards"))
-            CardRow(cards: spot.removed)
+            FeltCardStack(regions: [(language.text("보이는 카드", "Visible cards"), spot.removed)])
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -1931,9 +1930,8 @@ private struct RFIDrill: View {
     var body: some View {
         DrillShell(title: "RFI 차트", progressText: progressText) {
             VStack(alignment: .leading, spacing: 10) {
-                SectionLabel(text: language.text("내 패", "Your hand"))
                 if simple { LessonHandNotation(cards: spot.hand) }
-                else { CardRow(cards: spot.hand) }
+                else { FeltCardStack(regions: [FeltCardStack.own(spot.hand, in: language)]) }
                 if !asksFirstSeat {
                     SectionLabel(text: language.text("내 자리", "Your seat"))
                         .padding(.top, 8)
@@ -1962,6 +1960,19 @@ private struct RFIDrill: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            .onAppear {
+                #if DEBUG
+                // GT_DEMO_REVEAL=1 answers 오픈, =0 answers 폴드; at the third step it is the
+                // number of the seat chosen.
+                if let v = ProcessInfo.processInfo.environment["GT_DEMO_REVEAL"].flatMap(Int.init) {
+                    if asksFirstSeat {
+                        firstSeatReveal = gradeRFIFirstSeat(answer: v, spot: spot, language: language)
+                    } else {
+                        reveal = gradeRFI(userOpens: v == 1, spot: spot, language: language)
+                    }
+                }
+                #endif
+            }
         } sheet: {
             if let firstSeatReveal {
                 RevealSheet(band: firstSeatReveal.band,
@@ -2410,6 +2421,19 @@ private struct RangeReadDrill: View {
 
 // MARK: - 히트 프리퀀시
 
+/// The flop a board question is about, and in words what kind of flop it is.
+private struct FlopOnFelt: View {
+    @Environment(\.learningLanguage) private var language
+    let cards: [Card]
+    let texture: BoardTexture
+
+    var body: some View {
+        FeltCardStack(regions: [(language.text("공용 카드 · 플랍", "Shared cards · flop"), cards)])
+        Text(DrillTerms.board(texture, in: language))
+            .font(GT.semibold(12)).foregroundStyle(GT.onFeltSecondary)
+    }
+}
+
 /// The first postflop drill: not "what should I do" — that needs S2's EV-loss grading —
 /// but "what is even out there", which is the question every postflop decision starts
 /// from and the one beginners skip.
@@ -2429,11 +2453,8 @@ private struct HitFrequencyDrill: View {
     var body: some View {
         DrillShell(title: "히트 프리퀀시", progressText: progressText) {
             VStack(alignment: .leading, spacing: 10) {
-                SectionLabel(text: language.text("보드 · 플랍", "Shared cards · flop"))
-                CardRow(cards: spot.board)
-                Text(DrillTerms.board(spot.texture, in: language))
-                    .font(GT.semibold(12)).foregroundStyle(GT.onFeltSecondary)
-                SectionLabel(text: language.text("상대 레인지", "Opponent's possible hands"))
+                FlopOnFelt(cards: spot.board, texture: spot.texture)
+                SectionLabel(text: language.text("상대 레인지", "Opponent's range"))
                     .padding(.top, 8)
                 Text(language.text("\(spot.seat.rawValue) 오픈 · 상위 약 \(pctText(RFIChart.openPercent[spot.seat] ?? 0))%",
                                    "\(spot.seat.rawValue) opens · about \(pctText(RFIChart.openPercent[spot.seat] ?? 0))% of hands"))
@@ -2542,10 +2563,7 @@ private struct RangeAdvantageDrill: View {
         let spot = makeSpot()
         return DrillShell(title: "레인지 어드밴티지", progressText: progressText) {
             VStack(alignment: .leading, spacing: 10) {
-                SectionLabel(text: language.text("보드 · 플랍", "Shared cards · flop"))
-                CardRow(cards: spot.board)
-                Text(DrillTerms.board(spot.texture, in: language))
-                    .font(GT.semibold(12)).foregroundStyle(GT.onFeltSecondary)
+                FlopOnFelt(cards: spot.board, texture: spot.texture)
                 SectionLabel(text: language.text("행동", "Actions")).padding(.top, 8)
                 VStack(alignment: .leading, spacing: 5) {
                     Text(language.text("\(spot.openerSeat.rawValue) 3bb 오픈",
@@ -2812,11 +2830,8 @@ private struct EVLossDrill: View {
         let spot = makeSpot()
         return DrillShell(title: "EV 손실", progressText: progressText) {
             VStack(alignment: .leading, spacing: 6) {
-                SectionLabel(text: language.text("보드 · 리버", "Shared cards · river"))
-                CardRow(cards: spot.board)
-                SectionLabel(text: language.text("내 패", "Your hand"))
-                    .padding(.top, 10)
-                CardRow(cards: spot.hero)
+                FeltCardStack(regions: [(language.text("공용 카드 · 리버", "Shared cards · river"), spot.board),
+                                        FeltCardStack.own(spot.hero, in: language)])
                 // Above the chart: below it, the price stood under the answer sheet.
                 Text(language.text("팟 \(spot.pot)bb · 상대 벳 \(spot.bet)bb",
                                    "Pot \(spot.pot)bb · Opponent bets \(spot.bet)bb"))
@@ -2867,8 +2882,8 @@ private struct EVLossDrill: View {
     private func evRangeEvidence(_ spot: EVLossSpot) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             SectionLabel(text: reveal == nil
-                ? language.text("상대 레인지", "Opponent's possible hands")
-                : language.text("채점에 쓴 상대 레인지", "Range used to grade this"))
+                ? language.text("상대 레인지", "Opponent's range")
+                : language.text("채점에 쓴 상대 레인지", "Opponent's range used to grade this"))
             Text(language.text("\(spot.rangeLabel) · \(Int(spot.villainRange.comboCount))콤보",
                                "\(spot.rangeLabel(in: language)) · \(Int(spot.villainRange.comboCount)) combos"))
                 .font(GT.title(15)).foregroundStyle(GT.onFelt)
@@ -2909,10 +2924,7 @@ private struct ActionReadDrill: View {
         let spot = makeSpot()
         return DrillShell(title: "액션 리드", progressText: progressText) {
             VStack(alignment: .leading, spacing: 10) {
-                SectionLabel(text: language.text("보드 · 플랍", "Shared cards · flop"))
-                CardRow(cards: spot.board)
-                Text(DrillTerms.board(spot.texture, in: language))
-                    .font(GT.semibold(12)).foregroundStyle(GT.onFeltSecondary)
+                FlopOnFelt(cards: spot.board, texture: spot.texture)
                 SectionLabel(text: language.text("행동", "Action")).padding(.top, 8)
                 // One action per line, so both languages break at the same place.
                 Text(language.text("\(spot.villainSeat.plainName(in: language)): 먼저 오픈",
@@ -3039,8 +3051,7 @@ private struct DefendDrill: View {
     var body: some View {
         DrillShell(title: "디펜드 차트", progressText: progressText) {
             VStack(alignment: .leading, spacing: 10) {
-                SectionLabel(text: language.text("내 패", "Your hand"))
-                CardRow(cards: spot.hand)
+                FeltCardStack(regions: [FeltCardStack.own(spot.hand, in: language)])
                 SectionLabel(text: language.text("상황", "Situation")).padding(.top, 8)
                 LessonPairedText(
                     korean: ["상대: \(seatName)",

@@ -667,7 +667,7 @@ struct StoreRecoveryView: View {
             }
         }
         .alert(item: $fileFailure) { failure in
-            Alert(title: Text(language.text("기록 파일을 처리하지 못했어요", "The progress file could not be processed")), message: Text(failure.message(in: language)),
+            Alert(title: Text(ProgressFileFailure.title(in: language)), message: Text(failure.message(in: language)),
                   dismissButton: .default(Text(language.text("확인", "OK"))))
         }
         .onDisappear {

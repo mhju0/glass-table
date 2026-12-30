@@ -1456,9 +1456,9 @@ struct FreeTableView: View {
         let winners = Set(review.pots.flatMap(\.winners))
         if winners.count > 1 { return sharedPots(review, boardPlays: review.boardPlays) }
         // The seats already name each kind of hand. When they read the same, only this says why.
-        let decider = review.showdownDecider?.phrase(in: language)
+        let decider = review.showdownDecider
         if winners == [0], let hand = shownHand(0, review: review, table: table) {
-            if let decider { return language.text("\(KO.instrumental(decider)) 이겼어요", "Won on \(decider)") }
+            if let decider { return decider.headline(winner: nil, in: language) }
             let name = DrillTerms.handWithArticle(hand, in: language)
             return language.text("\(KO.instrumental(name)) 이겼어요", "Won with \(name)")
         }
@@ -1467,10 +1467,7 @@ struct FreeTableView: View {
                 let seated = review.holeCards.indices.filter { !review.holeCards[$0].isEmpty }
                 return FreeTableWords.foldWin(winner, seated: seated, language: language)
             }
-            if let decider {
-                return language.text("\(KO.subject(seatName(winner))) \(KO.instrumental(decider)) 이겼어요",
-                                     "\(seatName(winner)) wins on \(decider)")
-            }
+            if let decider { return decider.headline(winner: seatName(winner), in: language) }
             if review.showdownKindsMatch, let hand = shownHand(winner, review: review, table: table) {
                 let name = DrillTerms.handWithArticle(hand, in: language)
                 return language.text("\(KO.subject(seatName(winner))) \(KO.instrumental(name)) 이겼어요",

@@ -59,18 +59,21 @@ public extension LearningTrack.ID {
 }
 
 public extension Position {
-    /// Where the seat sits in the betting order, in everyday words, with the poker
-    /// term kept beside it so the learner meets the term already knowing what it means.
+    /// The name the table ring gives the seat, with the poker term beside it. One seat
+    /// has one name everywhere, so the learner can find it on the ring.
     func plainName(in language: LearningLanguage) -> String {
-        let words = switch self {
-        case .utg, .utg1: language.text("앞자리", "Early seat")
-        case .lj, .hj: language.text("중간 자리", "Middle seat")
-        case .co: language.text("뒷자리", "Late seat")
-        case .btn: language.text("마지막 차례", "Last to act")
-        case .sb: language.text("스몰 블라인드", "Small blind")
-        case .bb: language.text("빅 블라인드", "Big blind")
+        "\(seatName(in: language).replacingOccurrences(of: "\n", with: " ")) (\(rawValue))"
+    }
+
+    /// The same name where it stands inside a sentence, e.g. "the fourth seat (HJ)".
+    func nameInSentence(in language: LearningLanguage) -> String {
+        switch self {
+        case .co: language.text("딜러 앞 자리 (CO)", "the seat before the dealer (CO)")
+        case .btn: language.text("딜러 자리 (BTN)", "the dealer (BTN)")
+        default:
+            language.text(plainName(in: .korean),
+                          "the " + plainName(in: .english).prefix(1).lowercased() + plainName(in: .english).dropFirst())
         }
-        return "\(words) (\(rawValue))"
     }
 }
 

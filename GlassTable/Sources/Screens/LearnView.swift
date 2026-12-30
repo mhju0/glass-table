@@ -644,8 +644,8 @@ struct LearnView: View {
             language.text("혼자 풀기 최고 \($0)/8", "Best solo score \($0)/8")
         }
         return row(id: "pair-lesson", title: language.text("원 페어 비교하기", "Compare one-pair hands"),
-                   detail: language.text("카드를 바꿔 가며 더 높은 페어를 찾아요.",
-                                         "Find the higher pair on different deals."),
+                   detail: language.text("카드를 바꿔 가며 더 높은 페어를 찾아요",
+                                         "Find the higher pair on different deals"),
                    passed: (progress?.bestFirstRight ?? 0) >= PassMark.required(questions: 8),
                    best: score, mark: progress.map { $0.phase != .finished } == true ? .inProgress : nil,
                    practice: nil, open: onOpenPairLesson, buttonID: "learn-pair-lesson") {

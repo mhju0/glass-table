@@ -469,13 +469,14 @@ struct LessonEstimateChoices: View {
     }
 }
 
+/// The two cards on the felt, and under them on paper what "s" and "o" stand for.
 struct LessonHandNotation: View {
     @Environment(\.learningLanguage) private var language
     let cards: [Card]
     var body: some View {
         if cards.count == 2 {
+            FeltCardStack(regions: [FeltCardStack.own(cards, in: language)])
             VStack(alignment: .leading, spacing: 12) {
-                CardRow(cards: cards)
                 let pair = cards[0].rank == cards[1].rank
                 let suited = cards[0].suit == cards[1].suit
                 Text(pair ? language.text("같은 숫자 두 장이면 페어예요.", "Two matching ranks make a pair.")

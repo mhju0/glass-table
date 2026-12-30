@@ -282,21 +282,28 @@ final class BestFivePairTests: XCTestCase {
             let win = pair.winner == 0 ? pair.first : pair.second
             let ranks = Set(win.used.map { rankLabel($0.rank) })
             switch decider {
-            case let .kicker(rank), let .secondPair(rank), let .fullHousePair(rank), let .flushCard(rank):
+            case let .kicker(rank), let .flushCard(rank):
                 XCTAssertTrue(ranks.contains(rank), "\(decider) in \(ranks)")
+                // "Your higher Q", "your pair of 10s": the winner holds it, never the table alone.
+                XCTAssertTrue(win.hole.contains { rankLabel($0.rank) == rank }, "\(decider) in \(win.hole)")
+            case let .secondPair(rank), let .fullHousePair(rank):
+                XCTAssertTrue(ranks.contains(rank), "\(decider) in \(ranks)")
+                XCTAssertTrue(win.hole.contains { rankLabel($0.rank) == rank }, "\(decider) in \(win.hole)")
             }
         }
     }
 
-    func testDeciderPhrases() {
-        XCTAssertEqual(ShowdownDecider.kicker("Q").phrase(in: .korean), "Q 키커")
-        XCTAssertEqual(ShowdownDecider.kicker("Q").phrase(in: .english), "the Q kicker")
-        XCTAssertEqual(ShowdownDecider.secondPair("7").phrase(in: .korean), "두 번째 페어 7")
-        XCTAssertEqual(ShowdownDecider.secondPair("7").phrase(in: .english), "the second pair, 7s")
-        XCTAssertEqual(ShowdownDecider.fullHousePair("7").phrase(in: .korean), "풀하우스의 7 페어")
-        XCTAssertEqual(ShowdownDecider.fullHousePair("7").phrase(in: .english), "the full house's 7s")
-        XCTAssertEqual(ShowdownDecider.flushCard("K").phrase(in: .korean), "플러시의 K")
-        XCTAssertEqual(ShowdownDecider.flushCard("K").phrase(in: .english), "the flush's K")
+    func testDeciderHeadlines() {
+        func both(_ decider: ShowdownDecider, _ korean: String? = nil, _ english: String? = nil) -> [String] {
+            [decider.headline(winner: korean, in: .korean), decider.headline(winner: english, in: .english)]
+        }
+        XCTAssertEqual(both(.kicker("Q")), ["내 Q가 더 높아서 이겼어요", "Your higher Q won it"])
+        XCTAssertEqual(both(.flushCard("10")), ["내 10이 더 높아서 이겼어요", "Your higher 10 won it"])
+        XCTAssertEqual(both(.kicker("Q"), "마이클", "Mike"), ["마이클의 Q가 더 높아서 이겼어요", "Mike's higher Q won it"])
+        XCTAssertEqual(both(.secondPair("10")), ["더 높은 10 페어로 이겼어요", "Your pair of 10s won it"])
+        XCTAssertEqual(both(.secondPair("7"), "마이클", "Mike"), ["마이클이 더 높은 7 페어로 이겼어요", "Mike's pair of 7s won it"])
+        XCTAssertEqual(both(.fullHousePair("7")), ["더 높은 7 페어로 이겼어요", "Your pair of 7s won it"])
+        XCTAssertEqual(both(.fullHousePair("7"), "알렉스", "Alex"), ["알렉스가 더 높은 7 페어로 이겼어요", "Alex's pair of 7s won it"])
     }
 
     /// The seats read "One pair" and "One pair" here, so the headline has to name the pair.

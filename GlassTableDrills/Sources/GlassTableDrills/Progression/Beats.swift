@@ -343,7 +343,8 @@ public enum BeatScript {
         func chips(_ n: Int) -> String { t("\(n)칩", DrillTerms.count(n, " chips")) }
         return [
             Beat(t("콜 가격", "Price of the call"), value: chips(s.bet),
-                 detail: t("상대가 벳하기 전 팟은 \(s.pot)칩이에요.", "The pot was \(chips(s.pot)) before the bet.")),
+                 detail: t("상대가 \(s.bet)칩을 벳해서 콜하는 데도 \(s.bet)칩이 들어요. 벳 전 팟은 \(s.pot)칩이었어요.",
+                           "They bet \(s.bet), so calling costs \(s.bet) too. The pot was \(s.pot) before the bet.")),
             Beat(t("콜한 뒤 전체 팟", "Whole pot after you call"), value: chips(s.pot + s.bet * (2 + s.callers)),
                  detail: t("팟 \(s.pot) + 상대 벳 \(s.bet) + 내 콜 \(s.bet).",
                            "Pot \(s.pot) + their bet \(s.bet) + your call \(s.bet).")),

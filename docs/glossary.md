@@ -55,6 +55,9 @@ Its stable IDs are independent of the display language and are not persisted.
 | Raising over a raise, on a chart, an answer or a result | 3벳 | 3-bet |
 | The same action on the 1:1 table's button, or under the term | 다시 올리기 | Raise again |
 | The other player | 상대 | your opponent, then "they" |
+| What the other player can hold | 상대 레인지 | Opponent's range |
+| A seat, by the table ring's name with its code | 첫 자리 (UTG) … 딜러 앞 자리 (CO) · 딜러 (BTN) | First seat (UTG) … Before dealer (CO) · Dealer (BTN) |
+| The shared cards on a street | 공용 카드 · 플랍 | Shared cards · flop |
 | One big blind | 1bb는 빅 블라인드만큼의 칩이에요. | 1bb is one big blind's worth of chips. |
 | Learn tab | 배우기 (배우기로 돌아가기) | Learn (Back to Learn) |
 | The older skill lessons | 기술 연습 | Skill practice |
@@ -70,7 +73,7 @@ English uses US spelling and straight apostrophes.
 | `blinds` | 블라인드 | blinds, SB, small blind |
 | `big-blind` | bb · 빅 블라인드 단위 | bb, BB, big blind |
 | `dealer-button` | 딜러 버튼 | dealer button, D, BTN |
-| `position` | 포지션 | position; UTG / UTG+1 (early seats), LJ / lojack and HJ / hijack (middle seats), CO / cutoff; UTG1 and under-the-gun+1 aliases |
+| `position` | 포지션 | position; UTG / UTG+1, LJ / lojack, HJ / hijack, CO / cutoff; UTG1 and under-the-gun+1 aliases |
 | `hand` | 핸드 · 패 | hand |
 | `board` | 보드 · 공용 카드 | board, shared / community cards |
 | `suits` | 네 가지 무늬 | the four suits; 스페이드, 하트, 다이아몬드, 클럽 / spades, hearts, diamonds, clubs; singular forms too |

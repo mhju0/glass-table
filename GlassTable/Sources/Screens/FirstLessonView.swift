@@ -616,9 +616,9 @@ struct FirstLessonView: View {
                 HStack(spacing: GT.Space.section) { pairSignature }
                 VStack(alignment: .leading, spacing: GT.Space.related) { pairSignature }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.vertical, GT.Space.related)
-            .overlay(alignment: .bottom) { Rectangle().fill(GT.border).frame(height: 1) }
+            .padding(GT.Space.card)
+            .frame(maxWidth: .infinity)
+            .background { TableFeltSurface() }
             intro(language.text("같은 숫자 두 장이 페어예요", "Two matching ranks make a pair"),
                   language.text("페어가 있는 패는 아무것도 없는 패를 이겨요. 다음에는 두 패를 직접 비교해 봐요.",
                                 "A pair beats a hand with nothing. Next, compare two hands yourself."), identifier: "firstLesson.teachPair.heading")
@@ -634,7 +634,7 @@ struct FirstLessonView: View {
     private var pairSignature: some View {
         CardRow(cards: [Card(rank: 14, suit: 0), Card(rank: 14, suit: 1)])
         Text(language.text("페어", "A pair"))
-            .font(GT.semibold(24)).foregroundStyle(GT.ink)
+            .font(GT.semibold(24)).foregroundStyle(GT.onTable)
             .fixedSize(horizontal: false, vertical: true)
     }
 
@@ -661,7 +661,7 @@ struct FirstLessonView: View {
 
     private var potPage: some View {
         VStack(alignment: .leading, spacing: GT.Space.section) {
-            intro(language.text("포커는 팟을 가져가는 게임이에요", "Poker is about winning the pot"),
+            intro(language.text("목표는 팟을 가져가는 거예요", "The goal is to win the pot"),
                   language.text("매 판 가운데 모이는 칩을 팟이라고 해요. 팟을 가져가는 방법은 두 가지예요.",
                                 "The chips in the middle are called the pot. There are two ways to win it."))
             VStack(alignment: .leading, spacing: 16) {
@@ -710,15 +710,11 @@ struct FirstLessonView: View {
                                    "SB is the small blind; BB is the big blind."))
                     .font(GT.body(13)).foregroundStyle(GT.onFeltSecondary)
                     .fixedSize(horizontal: false, vertical: true)
-                VStack(spacing: 9) {
-                    SectionLabel(text: copy(.heroCards))
-                    CardRow(cards: HoldemBasics.hole)
-                }
-                .accessibilityElement(children: .contain)
+                FeltCardStack(regions: [FeltCardStack.own(HoldemBasics.hole, in: language)])
             }
             .frame(maxWidth: .infinity)
-            Text(language.text("내 카드 2장은 나만 봐요. 다른 사람도 각자 2장씩 받아요.",
-                               "Only you see your two cards. Everyone else gets two of their own."))
+            Text(language.text("모두 2장씩 받고, 자기 카드만 볼 수 있어요.",
+                               "Everyone gets two and sees only their own."))
                 .font(GT.body(GT.Typography.explanationSize)).foregroundStyle(GT.onFeltSecondary)
                 .lineSpacing(GT.Typography.bodyLineSpacing)
                 .fixedSize(horizontal: false, vertical: true)
@@ -870,22 +866,24 @@ struct FirstLessonView: View {
                                 "Your two cards and the five shared make seven. The other two don't count."))
             VStack(alignment: .center, spacing: 12) {
                 VStack(spacing: 9) {
-                    sevenCards(hole: HoldemBasics.hole, board: HoldemBasics.board, size: 54)
+                    sevenCards(hole: HoldemBasics.hole, board: HoldemBasics.board, size: 50)
                     if dynamicTypeSize.isAccessibilitySize {
                         // The fixed-width captions would break words at these sizes.
                         Text(language.text("앞의 2장이 내 카드예요.", "The first two are yours."))
-                            .font(GT.semibold(12)).foregroundStyle(GT.onFeltSecondary)
+                            .font(GT.semibold(12)).foregroundStyle(GT.onTableSecondary)
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityHidden(true)
                     } else {
-                        sevenCardCaptions(size: 54)
+                        sevenCardCaptions(size: 50)
                     }
                 }
                 Text(DrillTerms.hand(HoldemBasics.bestBrief, in: language))
-                    .font(GT.title(20)).foregroundStyle(GT.onFelt)
+                    .font(GT.title(20)).foregroundStyle(GT.onTable)
                     .accessibilityIdentifier("firstLesson.bestHand")
             }
+            .padding(.vertical, GT.Space.card)
             .frame(maxWidth: .infinity)
+            .background { TableFeltSurface() }
             VStack(alignment: .leading, spacing: 10) {
                 Text(language.text("테두리가 있는 5장만 이 패에 들어가요. 흐린 2장은 이번에 쓰지 않아요.",
                                    "Only the five outlined cards make this hand. The two faded cards don't play."))
@@ -1312,7 +1310,7 @@ struct FirstLessonView: View {
             Text(language.text("공용 카드", "Shared"))
                 .frame(maxWidth: .infinity, alignment: .center)
         }
-        .font(GT.semibold(12)).foregroundStyle(GT.onFeltSecondary)
+        .font(GT.semibold(12)).foregroundStyle(GT.onTableSecondary)
         .frame(width: 7 * cardWidth + 6 * 5 + 8)
         .accessibilityHidden(true)
     }

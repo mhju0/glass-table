@@ -518,7 +518,7 @@ struct NodeSessionView: View {
                     VStack(alignment: .leading, spacing: 10) {
                         LessonPairedText(
                             korean: ["앞 레슨을 먼저 해 봐도 좋아요.", "지금 레슨은 언제든 다시 열 수 있어요."],
-                            english: ["Try an earlier lesson first.", "You can come back here anytime."]
+                            english: ["You could try an earlier lesson first.", "You can come back here anytime."]
                         )
                         .font(GT.body(15)).foregroundStyle(GT.onFelt)
                         SummaryLink(title: language.text("‘\(learningNodeTitle(easier, language: language))’ 해 보기",

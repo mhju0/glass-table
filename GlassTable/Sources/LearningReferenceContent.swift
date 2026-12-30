@@ -48,8 +48,8 @@ enum GlossaryCatalog {
               "D 또는 BTN 표시예요. 핸드마다 한 자리씩 옮겨 가며 블라인드와 행동 순서의 기준이 돼요.",
               "The D or BTN marker. It moves each hand and sets the blinds and the action order.", aliases: ["D", "BTN", "button", "버튼"]),
         entry("position", "포지션", "Position",
-              "버튼을 기준으로 한 자리예요. 앱의 8인 테이블 연습에서 UTG는 앞자리, UTG+1은 그다음 앞자리예요. LJ(로우잭)와 HJ(하이잭)는 중간 자리, CO는 버튼 바로 앞자리, BTN은 버튼, SB·BB는 블라인드예요. 공용 카드가 나온 뒤에는 남은 사람 중 버튼 왼쪽부터 행동해요.",
-              "Your seat relative to the button. In the eight-seat drill, UTG is first, then UTG+1. LJ (lojack) and HJ (hijack) are in the middle, CO (cutoff) is before the button (BTN), and SB and BB are blinds. After the flop, play starts left of the button.", aliases: ["UTG", "UTG+1", "UTG1", "under-the-gun+1", "LJ", "lojack", "HJ", "CO", "cutoff", "hijack", "under the gun", "자리"]),
+              "딜러 버튼을 기준으로 한 자리예요. 앱의 8인 테이블에서 UTG는 첫 자리, UTG+1은 두 번째 자리, LJ(로우잭)는 세 번째 자리, HJ(하이잭)는 네 번째 자리예요. CO(컷오프)는 딜러 바로 앞 자리, BTN은 딜러, SB와 BB는 블라인드예요. 공용 카드가 나온 뒤에는 남은 사람 중 딜러 왼쪽부터 행동해요.",
+              "Your seat relative to the dealer button. With eight players, UTG is the first seat, UTG+1 the second, LJ (lojack) the third and HJ (hijack) the fourth. CO (cutoff) sits before the dealer, BTN is the dealer, and SB and BB are the blinds. After the flop, play starts left of the dealer.", aliases: ["UTG", "UTG+1", "UTG1", "under-the-gun+1", "LJ", "lojack", "HJ", "CO", "cutoff", "hijack", "under the gun", "자리"]),
         entry("hand", "핸드 · 패", "Hand",
               "핸드는 카드를 받고 승부가 날 때까지의 한 판, 패는 내가 가진 카드예요. 홀덤은 내 카드 두 장과 공용 카드 다섯 장 중 가장 좋은 다섯 장을 비교해요. 내 카드를 꼭 쓰지 않아도 돼요.",
               "One deal, or the cards you hold. Hold'em compares the best five from your two cards and the five shared cards. You can use both of your cards, one or neither."),
@@ -274,10 +274,14 @@ enum LearningGuideContent {
                           "Stages show what you've studied in the app, not a certified level. Progress is saved only on this device. If a save fails, save again or back up in Settings before closing the app.")
         ], termIDs: ["mastery", "grade-bands"]),
         LearningGuideTopic(id: "tables", title: ReferenceText("자유 플레이와 1:1 연습", "Free play and 1:1 practice"), paragraphs: [
-            ReferenceText("자유 플레이에서는 두 명에서 네 명까지 연습용 칩으로 치고, 끝난 핸드를 돌아볼 수 있어요. 컴퓨터의 규칙은 모두 공개돼 있어요. 내 선택은 모두 초보자 차트와 비교해 주지만 점수로 남기지는 않아요. 좋은 선택을 해도 한 핸드는 질 수 있어요.",
-                          "In free play, two to four players use practice chips, and you can review each hand. The computers' rules are published. Your choices are compared with the beginner chart, not scored. A good choice can still lose."),
-            ReferenceText("1:1 채점 연습에는 따로 정한 기준이 있어요. 프리플랍은 공개된 디펜드 차트로 보고, 그 뒤에는 이번 라운드가 끝나면 아무도 더 베팅하지 않는다고 가정해요(체크다운). 기댓값(EV)이 가장 높은 선택만 정답이에요. 공부한 결정 수에는 더하지만 정확도, 복습 일정, 기술 단계는 바꾸지 않아요. 모든 게임의 정답이나 GTO 해답은 아니에요.",
-                          "Graded 1:1 practice has its own model: the published defend chart before the flop, then no more betting after this round (checkdown). Only the best expected value (EV) is right. Choices count as studied but don't change accuracy, reviews or skill stages. It isn't a GTO solution or right for every game.")
+            ReferenceText("자유 플레이에서는 두 명에서 네 명까지 연습용 칩으로 쳐요. 컴퓨터의 규칙은 모두 공개돼 있고, 끝난 핸드는 돌아볼 수 있어요.",
+                          "In free play, two to four players use practice chips. The computers' rules are published, and you can review hands."),
+            ReferenceText("내 선택은 모두 초보자 차트와 비교해 주지만 점수로 남기지는 않아요. 좋은 선택을 해도 한 핸드는 질 수 있어요.",
+                          "Your choices are compared with the beginner chart, not scored. A good choice can still lose the hand."),
+            ReferenceText("1:1 채점 연습에는 따로 정한 기준이 있어요. 프리플랍은 공개된 디펜드 차트가 정답이에요. 그 뒤에는 이번 라운드가 끝나면 아무도 더 베팅하지 않는다고 가정하고(체크다운), 기댓값(EV)이 가장 높은 선택이 정답이에요.",
+                          "Graded 1:1 practice has its own rules. Preflop, the published defend chart is the answer. After that, the app assumes no bets after this round (checkdown), and the best expected value (EV) is right."),
+            ReferenceText("공부한 결정 수에는 더하지만 정확도, 복습 일정, 기술 단계는 바꾸지 않아요. 모든 게임의 정답이나 GTO 해답은 아니에요.",
+                          "Choices count as studied but don't change accuracy, reviews or skill stages. It isn't GTO or right for every game.")
         ], termIDs: ["defend-chart", "ev", "ev-loss", "checkdown", "gto"]),
     ]
 }

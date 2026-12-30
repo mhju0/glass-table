@@ -26,8 +26,13 @@ on the App Store since 2026-11-19; dated entries below describe the app as it wa
   one after another even with a few misses, and what skill practice adds.
 - Right and wrong answers are named the same way everywhere: "That's right" and "Not quite".
 - "Run it again" is called "보드 다시 깔아 보기" in Korean.
-- The Hold'em basics lesson, the worked examples and the course lessons lay their cards on the
-  learner's felt.
+- Cards lie on the learner's felt in more places: the first lessons, the worked examples, the
+  course lessons, the questions of skill practice and the "Why?" page of a hint.
+- A seat has one name everywhere, the one on the table ring, with its code beside it: "First
+  seat (UTG)" to "Dealer (BTN)". Charts, results and the glossary called the same seats early,
+  middle and late.
+- The shared cards have one label, with the street after it ("Shared cards · flop"), and what
+  an opponent can hold is always "Opponent's range".
 - The hand history and a quick game's review share one list. Hands worth another look are
   marked, and a hand's review opens before its list of actions.
 - Lesson and unit names are shorter, so each fits its row on one line in both languages.
@@ -41,6 +46,16 @@ on the App Store since 2026-11-19; dated entries below describe the app as it wa
   choice".
 
 ### Fixed (2026-12-29)
+- In Korean, some term chips started about 20 points too far to the right and dropped their
+  English name although there was room for it.
+- A player's two cards show the higher card first everywhere. A question could show them one
+  way and its worked example or its result the other.
+- A dozen titles and notes broke differently in the two languages on an iPhone 17, although
+  they matched on smaller iPhones.
+- The first step of the pot-odds example says that calling costs as much as the bet, and what
+  was in the pot before it.
+- The hint card's second button at the table reads "숨기기" in Korean. "접기" is also what
+  players say for folding a hand.
 - A saved answer reads the same as it did right after the question.
 - The worked example about seats never showed its answer. It does now.
 - The worked example about answering a raise called the calling hands green. The chart draws
@@ -85,7 +100,7 @@ on the App Store since 2026-11-19; dated entries below describe the app as it wa
 - A finished hand is told on the table. Each seat names its own hand beside its cards, the
   panel's header says how the hand ended and what it won or lost, and the two buttons share
   a row, so the panel no longer covers the learner's own cards (D85). Between two hands of
-  the same name the header says what settled it, such as "Won on the Q kicker". Kings over
+  the same name the header says what settled it, such as "Your higher Q won it". Kings over
   queens name the kings, and a pot split by the shared cards says so. When more than one
   player is paid, it claims only the learner's part, such as "Won the main pot", or names
   the others.

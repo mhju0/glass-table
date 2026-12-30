@@ -103,8 +103,8 @@ struct ConceptExplainView: View {
                 "AKs is 4 combos in one suit, AKo is 12 in two suits and KK is 6 combos. 99+ means 99, TT, JJ, QQ, KK and AA.")
         case .rfi:
             return language.text(
-                "여덟 명 테이블의 첫 자리는 뒤에 일곱 명이 남아서 좁게 오픈해요. 버튼은 뒤에 두 명만 남아서 더 넓게 오픈해요.",
-                "With eight players, the first seat has seven behind, so it opens few hands. The button has only two, so it opens more.")
+                "여덟 명 테이블의 첫 자리는 뒤에 일곱 명이 남아서 좁게 오픈해요. 딜러는 뒤에 두 명만 남아서 더 넓게 오픈해요.",
+                "With eight players, the first seat has seven behind and opens few hands. The dealer has two and opens more.")
         case .rangeRead:
             return language.text(
                 "상대가 AK를 들 수 있는데 공용 카드에 K가 한 장 있으면, AK는 16콤보가 아니라 4 × 3 = 12콤보만 남아요.",
@@ -127,8 +127,8 @@ struct ConceptExplainView: View {
                 "40% of the opponent's hands are a pair or better. If they always bet those and bet half of the rest, then after a bet 40 ÷ (40 + 30) is about 57% pair or better.")
         case .defend:
             return language.text(
-                "좁게 오픈하는 앞자리에는 더 좋은 카드로만 대응해요. 넓게 오픈하는 버튼에는 더 많은 카드로 대응해요.",
-                "Early seats open few hands, so continue only with strong ones. The button opens many, so continue with more.")
+                "좁게 오픈하는 첫 자리에는 더 좋은 카드로만 대응해요. 넓게 오픈하는 딜러에게는 더 많은 카드로 대응해요.",
+                "The first seat opens few hands, so play only strong ones. The dealer opens many, so play more.")
         case .mdf:
             return language.text(
                 "팟 10bb에 상대가 5bb를 걸면, 내 패의 10 ÷ (10 + 5) = 약 67%는 계속해야 해요.",

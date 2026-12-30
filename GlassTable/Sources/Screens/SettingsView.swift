@@ -550,7 +550,7 @@ private struct BackupRestoreView: View {
         }
         .fullScreenCover(item: $fileFailure) { failure in
             BackupDecisionPage(
-                title: language.text("기록 파일을 처리하지 못했어요", "Couldn't process the progress file"),
+                title: ProgressFileFailure.title(in: language),
                 detail: failure.message(in: language),
                 dismissTitle: language.text("확인", "OK"), onDismiss: { fileFailure = nil }
             )

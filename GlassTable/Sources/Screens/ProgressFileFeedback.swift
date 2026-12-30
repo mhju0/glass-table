@@ -41,6 +41,11 @@ struct ProgressSaveNotice: ViewModifier {
 }
 
 struct ProgressFileFailure: Identifiable {
+    /// Above every message: reading, saving, restoring and resetting can each fail.
+    static func title(in language: LearningLanguage) -> String {
+        language.text("작업을 마치지 못했어요", "That didn't work")
+    }
+
     let id = UUID()
     let message: String
     let englishMessage: String

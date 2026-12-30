@@ -61,13 +61,12 @@ struct ProgressSummaryView: View {
             .accessibilityIdentifier("progress-decisions")
         let mastered = overview.masteredSkills
         let strong = cell(value: overview.strongSkills,
-                          label: language.text("능숙 이상 기술",
-                                                overview.strongSkills == 1 ? "skill at Strong" : "skills at Strong"),
+                          label: language.text("능숙 이상 기술", "Strong or higher"),
                           detail: mastered > 0
                             ? language.text("\(overview.skillCount)개 중 · 숙달 \(mastered)개",
-                                            "of \(overview.skillCount) · \(mastered) Mastered")
+                                            "of \(overview.skillCount) skills · \(mastered) Mastered")
                             : language.text("\(overview.skillCount)개 중 · 다음은 숙달",
-                                            "of \(overview.skillCount) · next: Mastered"),
+                                            "of \(overview.skillCount) skills · next: Mastered"),
                           placeholder: language.text("아직 능숙 기술이 없어요", "No Strong skills yet"))
             .accessibilityIdentifier("progress-strong")
         let stacked = VStack(alignment: .leading, spacing: 0) {
@@ -223,7 +222,7 @@ struct ProgressSummaryView: View {
 
     private var startCard: some View {
         card(highlighted: true, kicker: nil,
-             title: language.text("첫 문제를 풀면 여기에 기록이 쌓여요.", "Your record starts with your first answer."),
+             title: language.text("첫 문제부터 기록돼요.", "Your first answer counts."),
              detail: language.text("공부한 결정과 능숙 단계에 오른 기술이 여기에 보여요.",
                                    "Decisions studied and Strong skills show here."),
              action: language.text("배우기 시작", "Start learning"),

@@ -134,8 +134,12 @@ final class GradedLearningFlowTests: XCTestCase {
         XCTAssertTrue(verdict.waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Your last choice · Before the flop"].exists)
         XCTAssertTrue(verdict.label.contains("Your choice: Call 3bb"), verdict.label)
-        XCTAssertTrue(verdict.label.contains("Chart · vs "), verdict.label)
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Opponent · ")).firstMatch.exists)
+        XCTAssertTrue(verdict.label.contains("The chart's choice: "), verdict.label)
+        // The felt names the opponent's style; the reason under the verdict names the seat that raised.
+        let opener = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Opponent · ")).firstMatch
+        XCTAssertTrue(opener.exists)
+        XCTAssertTrue(app.staticTexts["table-takeaway"].label.contains("): opens with about the top "),
+                      app.staticTexts["table-takeaway"].label)
     }
 
     func testFinishedHandOffersChangeOpponentById() {
@@ -156,7 +160,7 @@ final class GradedLearningFlowTests: XCTestCase {
         let chart = app.buttons["table-chart"]
         reach(chart, app: app)
         chart.tap()
-        let scope = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "does not advise decisions after the shared cards")).firstMatch
+        let scope = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "doesn't cover decisions after the shared cards")).firstMatch
         XCTAssertTrue(scope.waitForExistence(timeout: 5))
         app.buttons["Close"].waitForStableFrame()
         app.buttons["Close"].tap()
@@ -197,7 +201,7 @@ final class GradedLearningFlowTests: XCTestCase {
         app.buttons["table-fold"].tap()
         let takeaway = app.staticTexts["table-takeaway"]
         XCTAssertTrue(takeaway.waitForExistence(timeout: 5))
-        XCTAssertTrue(takeaway.label.contains("raises first with about"), takeaway.label)
+        XCTAssertTrue(takeaway.label.contains("): opens with about the top "), takeaway.label)
         XCTAssertTrue(takeaway.label.contains("is near the top"), takeaway.label)
     }
 

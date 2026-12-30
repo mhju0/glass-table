@@ -101,8 +101,8 @@ struct TableSetupView: View {
                     }
                     Button { showGuide = true } label: {
                         TapCardLabel(title: language.text("스타일 자세히 보기", "About the styles"),
-                                     detail: language.text("스타일은 실력이 아니라 참여하고 올리는 습관이에요.",
-                                                           "A style is how someone plays, not how good they are."))
+                                     detail: language.text("스타일은 실력이 아니라 플레이 습관이에요.",
+                                                           "A style is how they play, not how well."))
                     }
                     .buttonStyle(GTPress())
                     .accessibilityIdentifier("style-guide")

@@ -205,8 +205,8 @@ enum StartingHandUnitContent {
         }
         let seatOrder = worked && other == nil ? [TableCourseRow(
             Copy("프리플랍 순서", "Preflop order"),
-            Copy("앞자리 · UTG, UTG+1\n중간 · LJ, HJ\n뒷자리 · CO, BTN\n블라인드 · SB, BB",
-                 "Early · UTG, UTG+1\nMiddle · LJ, HJ\nLate · CO, BTN\nBlinds · SB, BB")
+            Copy("첫 자리, 두 번째 · UTG, UTG+1\n세 번째, 네 번째 · LJ, HJ\n딜러 앞, 딜러 · CO, BTN\n블라인드 · SB, BB",
+                 "First, second · UTG, UTG+1\nThird, fourth · LJ, HJ\nBefore dealer, dealer · CO, BTN\nBlinds · SB, BB")
         )] : []
         let rows = contextRows(learner: seat) + seatOrder + [TableCourseRow(
             Copy("차트 표시", "Chart key"), Copy("금색(+)은 오픈, 표시 없는 칸은 폴드", "Gold (+) = open, plain = fold")
@@ -325,7 +325,7 @@ enum StartingHandUnitContent {
     private static func contextRows(
         learner: Position, opener: Position? = nil, namesChart: Bool = true
     ) -> [TableCourseRow] {
-        let position = Copy(learner.plainName(in: .korean), learner == .btn ? "Button (BTN)" : learner.plainName(in: .english))
+        let position = Copy(learner.plainName(in: .korean), learner.plainName(in: .english))
         let action: Copy
         let format: Copy
         if let opener {

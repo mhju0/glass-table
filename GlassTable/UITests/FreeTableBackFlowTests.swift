@@ -57,7 +57,7 @@ final class FreeTableBackFlowTests: XCTestCase {
                                    evaluatedWith: bar)
         wait(for: [estimate], timeout: 10)
         XCTAssertTrue(bar.label.contains("To break even you need 40% of the pot"), bar.label)
-        XCTAssertTrue(bar.label.contains("Estimated from sampled deals, with no further betting."), bar.label)
+        XCTAssertTrue(bar.label.contains("Estimated from sampled deals with no more bets."), bar.label)
         XCTAssertFalse(show.exists)
         // The actions stay usable, and the suggested one is marked.
         for id in ["free-fold", "free-call", "free-raise"] { XCTAssertTrue(app.buttons[id].isHittable, id) }
@@ -85,7 +85,7 @@ final class FreeTableBackFlowTests: XCTestCase {
         XCTAssertTrue(win.label.contains("33%"), win.label)
         app.buttons["free-hint-details"].tap()
         XCTAssertTrue(app.staticTexts["free-hint-win-basis"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["free-hint-assumptions"].label.contains("with no further betting"))
+        XCTAssertTrue(app.staticTexts["free-hint-assumptions"].label.contains("with no more bets"))
         XCTAssertFalse(app.descendants(matching: .any)["free-hint-bar"].exists)
         XCTAssertEqual(why.label, "Hide")
         fold.waitForStableFrame()

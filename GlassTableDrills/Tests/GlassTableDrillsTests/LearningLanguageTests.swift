@@ -183,14 +183,22 @@ struct LearningLanguageTests {
     }
 }
 
-@Test func seatsReadInPlainWordsWithThePokerTermBesideThem() {
-    #expect(Position.utg1.plainName(in: .english) == "Early seat (UTG+1)")
-    #expect(Position.lj.plainName(in: .english) == "Middle seat (LJ)")
-    #expect(Position.hj.plainName(in: .korean) == "중간 자리 (HJ)")
-    #expect(Position.btn.plainName(in: .english) == "Last to act (BTN)")
-    for seat in Position.allCases {
-        #expect(seat.plainName(in: .english) != seat.rawValue)
-        #expect(seat.plainName(in: .korean).hasSuffix("(\(seat.rawValue))"))
+/// One seat has one name: the table ring's, wherever a text names the seat.
+@Test func seatsKeepTheirNameFromTheRingWithThePokerTermBesideIt() {
+    #expect(Position.utg1.plainName(in: .english) == "Second seat (UTG+1)")
+    #expect(Position.hj.plainName(in: .korean) == "네 번째 자리 (HJ)")
+    #expect(Position.btn.plainName(in: .english) == "Dealer (BTN)")
+    #expect(Position.hj.nameInSentence(in: .english) == "the fourth seat (HJ)")
+    #expect(Position.co.nameInSentence(in: .english) == "the seat before the dealer (CO)")
+    #expect(Position.btn.nameInSentence(in: .korean) == "딜러 자리 (BTN)")
+    #expect(Position.sb.nameInSentence(in: .korean) == "스몰 블라인드 (SB)")
+    for language in [LearningLanguage.korean, .english] {
+        #expect(Set(Position.allCases.map { $0.plainName(in: language) }).count == Position.allCases.count)
+        for seat in Position.allCases {
+            let ring = seat.seatName(in: language).replacingOccurrences(of: "\n", with: " ")
+            #expect(seat.plainName(in: language) == "\(ring) (\(seat.rawValue))")
+            #expect(seat.nameInSentence(in: language).hasSuffix("(\(seat.rawValue))"))
+        }
     }
 }
 
