@@ -89,6 +89,40 @@ final class GradedTableRecoveryFlowTests: XCTestCase {
         checkRetry(postflop: false, ax: true)
     }
 
+    /// Opened from Play the table is a page over Play's own, unlike in the tests above.
+    func testSaveNoticeStandsOverATableOpenedFromPlay() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-glassTable.language", "english"]
+        app.launchEnvironment = ["GT_TEST_STORE_ID": UUID().uuidString, "GT_TEST_FIRST_LESSON": "0",
+                                 "GT_DEMO_TAB": "play", "GT_TEST_TABLE_SAVE_FAILURE": "1"]
+        app.launch()
+        let graded = app.buttons["play-graded"]
+        XCTAssertTrue(graded.waitForExistence(timeout: 20))
+        graded.tap()
+        let opponent = app.buttons["opponent-tag"]
+        XCTAssertTrue(opponent.waitForExistence(timeout: 5))
+        for _ in 0..<6 where !opponent.isHittable { app.swipeUp() }
+        opponent.tap()
+        let fold = app.buttons["table-fold"]
+        XCTAssertTrue(fold.waitForExistence(timeout: 10))
+        fold.tap()
+
+        let retry = app.buttons.matching(identifier: "Retry save")
+        XCTAssertTrue(retry.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["table-continue"].isEnabled)
+        XCTAssertTrue(retry.firstMatch.isHittable, "The table says why it takes no action")
+        let picture = XCTAttachment(screenshot: app.screenshot())
+        picture.name = "en-large-graded-table-save-notice"
+        picture.lifetime = .keepAlways
+        add(picture)
+
+        app.buttons["Back to Play"].tap()
+        XCTAssertTrue(graded.waitForExistence(timeout: 5))
+        XCTAssertEqual(retry.count, 1, "Play shows the notice once")
+        retry.firstMatch.tap()
+        XCTAssertTrue(retry.firstMatch.waitForNonExistence(timeout: 5))
+    }
+
     func testHandEndingSaveFailureBlocksAdvanceUntilRetryThenNextHandCountsOnce() {
         let app = launch()
         app.buttons["table-fold"].tap()

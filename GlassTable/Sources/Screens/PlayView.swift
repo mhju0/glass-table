@@ -206,7 +206,6 @@ struct PlayView: View {
             }
         }
         .sheet(isPresented: $showStyles) { StyleGuideView { showStyles = false } }
-        .modifier(ProgressSaveNotice())
         .task(id: startsQuickGame) {
             guard startsQuickGame else { return }
             startsQuickGame = false

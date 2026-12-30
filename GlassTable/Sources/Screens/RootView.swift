@@ -301,18 +301,18 @@ struct RootView: View {
             NavigationStack {
                 PlayView(isInFront: tab == .play && tabsAreClear, startsQuickGame: $startsQuickGame,
                          onResumeReview: { openCourseReview($0) })
-                    .modifier(ProgressSaveNotice())
                     .toolbar(.hidden, for: .navigationBar)
             }
+            .modifier(ProgressSaveNotice())
             .modifier(TabBarScrimAtLargeText())
             .tabItem { Label(language.text("플레이", "Play"), systemImage: "suit.spade.fill") }
             .tag(Tab.play)
 
             NavigationStack {
                 SettingsView()
-                    .modifier(ProgressSaveNotice())
                     .toolbar(.hidden, for: .navigationBar)
             }
+            .modifier(ProgressSaveNotice())
             .modifier(TabBarScrimAtLargeText())
             .tabItem { Label(language.text("설정", "Settings"), systemImage: "gearshape.fill") }
             .tag(Tab.settings)

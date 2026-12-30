@@ -70,6 +70,8 @@ on the App Store since 2026-11-19; dated entries below describe the app as it wa
 - That question, the two that end or replace a game, and the messages about a file that could
   not be read or saved take the same number of lines in both languages. Replacing a game now
   says that the open hand is lost. It said that the hand ends.
+- When saving fails, the notice about it also shows over the 1:1 practice table. The table took
+  no more actions and did not say why, and the Play page showed the notice twice.
 - The how-to panel of a skill question gives one hint that fits the question on screen. It
   gave two that often said the same thing, and some spoke of a chart, a board or a second
   seat that was not there.
