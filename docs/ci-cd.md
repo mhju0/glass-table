@@ -119,6 +119,10 @@ simulator's system log:
   same run a lookup that takes 0.1 seconds took five, because the simulator stood still for ten
   seconds. A wait whose condition looks up many elements needs time for that: 40 seconds cost
   a passing test nothing.
+- So can a tap right after the app was opened again. In run 52743029990 the Home button acted
+  ten seconds late, so the app left the screen after the test had reopened it. `leaveAndReturn`
+  in the UI tests waits for each step. The recording's clock lagged there; the `SpringBoard`
+  lines of the archive gave the true order.
 
 When a CI job's gate step ran into its limit, the `-logs` artifact shows how far it got.
 Without a `simulator-boot.log` it hung before or in the build. If that file does not end in

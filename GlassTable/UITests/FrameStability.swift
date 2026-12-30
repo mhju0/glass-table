@@ -23,6 +23,25 @@ extension XCUIElement {
     }
 }
 
+extension XCUIApplication {
+    /// Leaves the app with the Home button, stays away for `pause` seconds and opens it again.
+    ///
+    /// Each step waits for the one before it. On a busy runner the simulator acted on the button
+    /// ten seconds late: the app was opened again first, then left the screen and took the next
+    /// tap with it (run 52743029990).
+    func leaveAndReturn(after pause: TimeInterval, file: StaticString = #filePath, line: UInt = #line) {
+        XCUIDevice.shared.press(.home)
+        let left = XCTNSPredicateExpectation(predicate: NSPredicate { [weak self] _, _ in
+            self?.state != .runningForeground
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [left], timeout: 30), .completed,
+                       "The app has left the screen", file: file, line: line)
+        RunLoop.current.run(until: Date().addingTimeInterval(pause))
+        activate()
+        XCTAssertTrue(wait(for: .runningForeground, timeout: 30), "The app is back", file: file, line: line)
+    }
+}
+
 extension XCUICoordinate {
     /// A press-drag-hold that moves content by `offset` without a fling, so the travel is
     /// the drag distance rather than whatever momentum the runner's timing produces.

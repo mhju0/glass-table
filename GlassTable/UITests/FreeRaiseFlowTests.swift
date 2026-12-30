@@ -136,13 +136,13 @@ final class FreeRaiseFlowTests: XCTestCase {
         let pot = app.descendants(matching: .any)["table-pot"].label
         XCTAssertFalse(hero.isEmpty)
         XCTAssertFalse(pot.isEmpty)
-        XCUIDevice.shared.press(.home)
-        RunLoop.current.run(until: Date().addingTimeInterval(0.6))
-        app.activate()
+        app.leaveAndReturn(after: 0.6)
         XCTAssertTrue(amount.waitForExistence(timeout: 10))
         RunLoop.current.run(until: Date().addingTimeInterval(0.6))
         XCTAssertEqual(amount.label, held)
         let heldValue = Int(held.split(separator: " ").last ?? "0") ?? 0
+        let back = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in plus.isHittable }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [back], timeout: 20), .completed)
         plus.tap()
         XCTAssertEqual(amount.label, "Raise to \(heldValue + 1)")
         app.buttons["free-raise-cancel"].tap()

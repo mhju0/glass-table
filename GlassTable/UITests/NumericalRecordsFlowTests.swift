@@ -41,8 +41,7 @@ final class NumericalRecordsFlowTests: XCTestCase {
             code == "ko" ? "5문제" : "5 answers")).firstMatch
         XCTAssertTrue(tomorrow.label.contains(code == "ko" ? "내일 복습" : "review tomorrow"), tomorrow.label)
 
-        XCUIDevice.shared.press(.home)
-        app.activate()
+        app.leaveAndReturn(after: 0)
         XCTAssertTrue(row.waitForExistence(timeout: 5), "Detailed records must stay expanded after scene refresh")
         XCTAssertFalse(row.label.contains(nowLabel), row.label)
         capture(app, name: "records-time-\(code)-\(appearance)")
