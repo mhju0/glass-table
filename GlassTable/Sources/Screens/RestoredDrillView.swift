@@ -451,7 +451,7 @@ private struct RestoredDrillContextView: View {
         case let .defendChart(opener, highlight):
             DefendGridView(opener: opener, highlight: highlight,
                            cards: concept == .defend
-                            ? DefendSpotGenerator.spot(baseSeed: seed, index: index, level: level).hand : [])
+                            ? DefendSpotGenerator.spot(baseSeed: seed, index: index, level: level).hand.highCardFirst : [])
         case let .actionList(lines, _):
             VStack(alignment: .leading, spacing: 5) {
                 ForEach(Array(lines.enumerated()), id: \.offset) { _, line in

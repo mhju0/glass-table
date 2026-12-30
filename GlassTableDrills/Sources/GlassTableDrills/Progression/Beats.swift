@@ -760,3 +760,20 @@ public enum BeatScript {
         abs(x) < 0.05 ? "0" : (x < 0 ? "−" : "+") + decimalText(abs(x))
     }
 }
+
+/// Two hole cards in reading order, higher card first, wherever a hand is drawn or named: a
+/// question, its worked example and its result show them in the same places. Spots, lessons and
+/// the table state keep the dealt order, which saved picks count on.
+extension Array where Element == Card {
+    public var highCardFirst: [Card] { sorted(by: BeatScript.byRank) }
+}
+
+extension Array where Element == String {
+    /// The same order for the table state's card names.
+    public var highCardFirst: [String] {
+        sorted { a, b in
+            guard let x = Card(a), let y = Card(b) else { return false }
+            return BeatScript.byRank(x, y)
+        }
+    }
+}

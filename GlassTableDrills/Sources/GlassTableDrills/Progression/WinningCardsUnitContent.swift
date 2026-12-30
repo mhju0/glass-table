@@ -193,7 +193,7 @@ enum WinningCardsUnitContent {
 
         private var rows: [TableCourseRow] {
             guard !dead.isEmpty else { return [] }
-            return [TableCourseRow(Copy("덱에서 이미 빠진 카드", "Cards already out of the deck"), cardList(dead))]
+            return [TableCourseRow(Copy("덱에서 이미 빠진 카드", "Cards already out of the deck"), cardList(dead.highCardFirst))]
         }
 
         func evidence(adding additions: [TableCourseRow] = [], river: Card? = nil) -> TableCourseEvidence {
@@ -379,7 +379,7 @@ enum WinningCardsUnitContent {
         let secondLabel = Copy("상대 패 B", "Opponent hand B")
 
         func possibleHand(_ label: Copy, _ cards: [Card], _ weight: Int) -> TableCourseRow {
-            let names = cards.map(\.display).joined(separator: " ")
+            let names = cards.highCardFirst.map(\.display).joined(separator: " ")
             return TableCourseRow(label, same("\(names) · \(weight) / \(allWeights)"))
         }
 

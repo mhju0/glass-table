@@ -25,7 +25,7 @@ struct SevenCardRow: View {
 
     var body: some View {
         HStack(spacing: 5) {
-            ForEach(Array((hole + board).enumerated()), id: \.offset) { index, card in
+            ForEach(Array((hole.highCardFirst + board).enumerated()), id: \.offset) { index, card in
                 cell(card, plays: used.contains(card), decides: deciding.contains(card), index: index)
             }
         }

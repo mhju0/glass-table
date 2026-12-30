@@ -93,7 +93,7 @@ enum CombinationUnitContent {
         let hands = [("99", "9c9d"), ("AKs", "AcKc"), ("AKo", "AcKd")]
         let rows = hands.map { notation, example in
             let count = range(notation).combos().count
-            let holding = cardSymbols(Card.parse(example)!)
+            let holding = cardSymbols(Card.parse(example)!.highCardFirst)
             return TableCourseRow(same(notation), Copy("콤보 \(count)개 · 예를 들어 \(holding)",
                                                        "\(count) combos · e.g. \(holding)"))
         }
@@ -142,7 +142,7 @@ enum CombinationUnitContent {
         let result = TableCourseEvidence(board: board, rows: rows + [
             TableCourseRow(Copy("처음 콤보", "Starting combos"), comboCount(all.count)),
             TableCourseRow(Copy("뺀 콤보", "Blocked combos"), comboCount(blocked.count)),
-            TableCourseRow(Copy("막힌 콤보 예시", "One blocked combo"), same(cardSymbols(blocked[0]))),
+            TableCourseRow(Copy("막힌 콤보 예시", "One blocked combo"), same(cardSymbols(blocked[0].highCardFirst))),
             TableCourseRow(Copy("남은 콤보", "Combos left"), comboCount(legal.count)),
         ])
         return countQuestion(

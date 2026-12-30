@@ -43,9 +43,9 @@ struct TableCourseEvidenceView: View {
     private var table: some View {
         VStack(alignment: .leading, spacing: GT.Space.related) {
             if !evidence.seats.isEmpty { diagram(evidence.seats) }
-            if !evidence.cards.isEmpty { cards(evidence.cards, title: language.text("내 카드", "Your cards")) }
+            if !evidence.cards.isEmpty { cards(evidence.cards.highCardFirst, title: language.text("내 카드", "Your cards")) }
             if !evidence.opponent.isEmpty {
-                cards(evidence.opponent, title: language.text("상대 카드", "Opponent's cards"))
+                cards(evidence.opponent.highCardFirst, title: language.text("상대 카드", "Opponent's cards"))
             }
             if !evidence.board.isEmpty {
                 cards(evidence.board, title: evidence.comparisonBoard.isEmpty

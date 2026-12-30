@@ -150,7 +150,7 @@ enum StartingHandUnitContent {
                                "Neither list has this two-card hand.")
         }
         let rows = zip(["A", "B"], possibleHands).map { name, list in
-            let holdings = list.map { $0.map(\.display).joined(separator: " ") }.joined(separator: "  ·  ")
+            let holdings = list.map { $0.highCardFirst.map(\.display).joined(separator: " ") }.joined(separator: "  ·  ")
             return TableCourseRow(Copy("목록 \(name)", "List \(name)"), Copy(holdings, holdings))
         }
         return TableCourseActivity(

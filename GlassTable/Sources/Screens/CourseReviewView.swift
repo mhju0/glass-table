@@ -463,9 +463,9 @@ struct CourseReviewView: View {
         VStack(alignment: .leading, spacing: GT.Space.compact) {
             cardLabel(title)
             HStack(spacing: GT.Space.compact) {
-                ForEach(cards.indices, id: \.self) { index in
-                    let card = cards[index]
-                    let choice = startIndex + index
+                // Hole cards read higher card first; a pick is saved by the card's own position.
+                ForEach(cards.count == 2 ? cards.highCardFirst : cards, id: \.self) { card in
+                    let choice = startIndex + (cards.firstIndex(of: card) ?? 0)
                     let selected = session.selectedCardIndices.contains(choice)
                     if activity.kind == .bestFive && !session.revealed {
                         Button {

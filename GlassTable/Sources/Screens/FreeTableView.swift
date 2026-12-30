@@ -2546,14 +2546,3 @@ struct FreeRaisePresentation {
         return max(0, Int(value.rounded()))
     }
 }
-
-extension Array where Element == String {
-    /// Hole cards in reading order, higher card first, as lessons and guides show them.
-    /// The table state keeps the dealt order.
-    var highCardFirst: [String] {
-        sorted { a, b in
-            guard let x = Card(a), let y = Card(b) else { return false }
-            return BeatScript.byRank(x, y)
-        }
-    }
-}

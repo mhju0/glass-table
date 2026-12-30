@@ -163,7 +163,7 @@ public enum ChipUnitContent {
         let beforeCall = prefix(hand, after: 7)
         let results = hand.review!
         let showdownRows = [0, 3].map { seat in
-            TableCourseRow(label(seat), cardLabels(results.holeCards[seat]))
+            TableCourseRow(label(seat), cardLabels(results.holeCards[seat].highCardFirst))
         }
         let winners = results.pots[0].winners
         let result = winners.count == 1

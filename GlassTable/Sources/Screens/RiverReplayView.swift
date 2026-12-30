@@ -37,7 +37,7 @@ struct RiverReplayView: View {
                     ForEach(Array(result.rows.enumerated()), id: \.offset) { _, hand in
                         VStack(alignment: .leading, spacing: GT.Space.compact) {
                             Text(hand.owner.title(in: language)).font(GT.semibold(13))
-                            cardRow(hand.hole, size: 40)
+                            cardRow(hand.hole.highCardFirst, size: 40)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                     }

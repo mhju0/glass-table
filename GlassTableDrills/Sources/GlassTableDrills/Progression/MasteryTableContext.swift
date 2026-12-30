@@ -266,7 +266,7 @@ extension MasteryCourseContent {
         guard let winner else { preconditionFailure("Authored showdown needs one outright winner") }
         let names = [Copy("나", "You"), same("A"), same("B")]
         let shownHands = zip(names.dropFirst(), players.dropFirst()).map { name, hand in
-            Row(name, same(cardNames(hand)))
+            Row(name, same(cardNames(hand.highCardFirst)))
         }
         let comparisons = zip(names, fives).map { name, five in Row(name, same(cardNames(five))) }
         return scenario(id, Copy("세 사람의 쇼다운", "Three hands at showdown"),

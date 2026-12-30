@@ -48,6 +48,12 @@ public struct UnitACardGroup: Equatable, Sendable {
         case .example: language.text("살펴볼 카드", "Example cards")
         }
     }
+
+    /// A player's two cards read higher card first; shared and example cards keep their places.
+    public var inReadingOrder: UnitACardGroup {
+        guard cards.count == 2, role == .mine || role == .opponent else { return self }
+        return UnitACardGroup(role: role, cards: cards.highCardFirst, highlighted: highlighted)
+    }
 }
 
 struct UnitACopy: Equatable, Sendable {

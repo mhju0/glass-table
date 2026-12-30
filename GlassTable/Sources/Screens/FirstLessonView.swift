@@ -1070,8 +1070,8 @@ struct FirstLessonView: View {
                     resultHand(title: copy(.villainCards), hand: pair.second, value: 1,
                                winner: spot.winner)
                 } else {
-                    handButton(title: copy(.heroCards), cards: spot.hero, answer: 0, spot: spot)
-                    handButton(title: copy(.villainCards), cards: spot.villain, answer: 1, spot: spot)
+                    handButton(title: copy(.heroCards), cards: spot.hero.highCardFirst, answer: 0, spot: spot)
+                    handButton(title: copy(.villainCards), cards: spot.villain.highCardFirst, answer: 1, spot: spot)
                 }
             }
             let rule = revealed ? [comparisonRuleText, comparisonSideFact].compactMap { $0 }.joined(separator: " ")
@@ -1188,7 +1188,7 @@ struct FirstLessonView: View {
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: GT.Space.compact))
             : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: GT.Space.compact))
         return VStack(alignment: .leading, spacing: GT.Space.compact) {
-            handLayout(label: handChoiceLabel(title), cards: hand.hole, highlighted: hand.comparisonCards)
+            handLayout(label: handChoiceLabel(title), cards: hand.hole.highCardFirst, highlighted: hand.comparisonCards)
             details {
                 Text(hand.name(in: language))
                     .font(GT.body(13)).foregroundStyle(GT.inkSecondary)

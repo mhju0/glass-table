@@ -1387,9 +1387,9 @@ private struct EquitySenseDrill: View {
             } else {
                 VStack(spacing: 11) {
                     HStack(alignment: .top, spacing: 12) {
-                        FeltCardRegion(title: language.text("내 카드", "Your cards"), cards: spot.hero)
+                        FeltCardRegion(title: language.text("내 카드", "Your cards"), cards: spot.hero.highCardFirst)
                             .accessibilityIdentifier("equity-hero-cards")
-                        FeltCardRegion(title: language.text("상대 카드", "Opponent's cards"), cards: spot.villain)
+                        FeltCardRegion(title: language.text("상대 카드", "Opponent's cards"), cards: spot.villain.highCardFirst)
                             .accessibilityIdentifier("equity-opponent-cards")
                     }
                     FeltRule()

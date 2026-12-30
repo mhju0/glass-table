@@ -237,9 +237,9 @@ struct PairLessonView: View {
                 .accessibilityIdentifier("pair-lesson-board")
             Rectangle().fill(GT.tableHairline).frame(height: 1).accessibilityHidden(true)
             hands {
-                cards(sideTitle(.learner), question.learner, marked: showsPairs, showsPairLabel: showsPairLabels)
+                cards(sideTitle(.learner), question.learner.highCardFirst, marked: showsPairs, showsPairLabel: showsPairLabels)
                     .accessibilityIdentifier("pair-lesson-learner-cards")
-                cards(sideTitle(.opponent), question.opponent, marked: showsPairs, showsPairLabel: showsPairLabels)
+                cards(sideTitle(.opponent), question.opponent.highCardFirst, marked: showsPairs, showsPairLabel: showsPairLabels)
                     .accessibilityIdentifier("pair-lesson-opponent-cards")
             }
         }

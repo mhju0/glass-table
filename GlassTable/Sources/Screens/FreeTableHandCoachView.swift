@@ -457,7 +457,7 @@ struct FreeTableHandCoachView: View {
             }
             ForEach(shown, id: \.self) { seat in
                 section(seatName(seat, in: language)) {
-                    cards(review.holeCards[seat], size: 54)
+                    cards(review.holeCards[seat].highCardFirst, size: 54)
                     if review.board.count == 5,
                        let all = Card.parse((review.holeCards[seat] + review.board).joined()) {
                         Text(DrillTerms.hand(bestHandOfAny(all), in: language)).font(GT.semibold(15))

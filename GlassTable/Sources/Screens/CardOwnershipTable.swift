@@ -92,7 +92,7 @@ struct CardOwnershipTable: View {
 
     private var seatCards: some View {
         HStack(spacing: Self.gap) {
-            ForEach(pick.mine, id: \.self) { card($0) }
+            ForEach(pick.mine.highCardFirst, id: \.self) { card($0) }
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(language.text("내 자리", "Your seat"))

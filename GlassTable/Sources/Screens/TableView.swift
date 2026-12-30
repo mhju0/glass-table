@@ -122,7 +122,7 @@ struct TableView: View {
                         .accessibilityIdentifier("table-chart-reading-guide")
                         DefendGridView(opener: hand.villainSeat,
                                        highlight: decisions.contains { $0.street == 0 } ? HandClass(hand.hero) : nil,
-                                       cards: decisions.contains { $0.street == 0 } ? hand.hero : [])
+                                       cards: decisions.contains { $0.street == 0 } ? hand.hero.highCardFirst : [])
                             .padding(.top, 8)
                     }
                     .gtContentEdge()
@@ -397,7 +397,7 @@ struct TableView: View {
             feltLabel(language.text("내 카드 · \(hand.heroSeat.plainName(in: language))",
                                     "Your cards · \(hand.heroSeat.plainName(in: language))"))
             if compact { Spacer(minLength: 0) }
-            tableCards(hand.hero, compact: compact)
+            tableCards(hand.hero.highCardFirst, compact: compact)
         }
         .frame(maxWidth: .infinity)
         .padding(.bottom, compact ? 20 : 26)

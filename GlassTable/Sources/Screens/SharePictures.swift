@@ -119,8 +119,8 @@ struct DailyHandCardView: View {
                 .font(GT.title(26)).foregroundStyle(GT.onTable)
                 .padding(.top, 4)
             HStack(alignment: .top, spacing: 0) {
-                region(language.text("내 카드", "Your cards"), spot.hero.sorted(by: BeatScript.byRank))
-                region(language.text("상대 카드", "Opponent's cards"), spot.villain.sorted(by: BeatScript.byRank))
+                region(language.text("내 카드", "Your cards"), spot.hero.highCardFirst)
+                region(language.text("상대 카드", "Opponent's cards"), spot.villain.highCardFirst)
             }
             .padding(.top, 20)
             region(language.text("공용 카드", "Shared cards"), spot.board).padding(.top, 16)

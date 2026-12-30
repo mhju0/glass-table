@@ -287,9 +287,9 @@ struct ThreeRegionCardTable: View {
 
     var body: some View {
         let opponentRegion = region(opponentTitle == "상대 카드" ? language.text("상대 카드", "Opponent's cards") : opponentTitle,
-                                    cards: opponent.sorted(by: BeatScript.byRank))
+                                    cards: opponent.highCardFirst)
         let heroRegion = region(heroTitle == "내 카드" ? language.text("내 카드", "Your cards") : heroTitle,
-                                cards: hero.sorted(by: BeatScript.byRank))
+                                cards: hero.highCardFirst)
         return VStack(spacing: 0) {
             if sharesRow {
                 HStack(alignment: .top, spacing: 12) { heroRegion; opponentRegion }

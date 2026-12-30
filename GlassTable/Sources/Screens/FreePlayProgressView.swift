@@ -62,7 +62,7 @@ struct FreePlayQuestSheet: View {
                             .font(GT.body(16))
                         FeltCardStack(regions: [
                             (title: language.text("공용 카드", "Shared cards"), cards: question.board),
-                            (title: language.text("내 카드", "Your cards"), cards: question.hole),
+                            (title: language.text("내 카드", "Your cards"), cards: question.hole.highCardFirst),
                         ])
                         VStack(spacing: GT.Space.compact) {
                             ForEach(question.choices, id: \.self) { choice in

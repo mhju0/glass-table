@@ -251,7 +251,7 @@ enum PossibleHandsUnitContent {
         if let compare {
             let other = Card.parse(compare)!
             rows = [TableCourseRow(Copy("비교할 플랍", "Other flop"), cardCopy(other))]
-            let straightExample = cardText(Card.parse("9cTd")!)
+            let straightExample = cardText(Card.parse("Td9c")!)
             let flushExample = cardText(Card.parse("AhKh")!)
             reason = Copy(
                 "위 플랍은 \(straightExample) 두 장이면 스트레이트, \(flushExample) 두 장이면 플러시예요. 아래 플랍에서는 두 장만으로는 어느 쪽도 완성할 수 없어요.",

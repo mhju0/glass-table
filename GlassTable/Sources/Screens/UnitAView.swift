@@ -223,7 +223,7 @@ struct UnitAView: View {
 
     private func table(_ groups: [UnitACardGroup], reserveBoard: Bool) -> some View {
         VStack(alignment: .leading, spacing: GT.Space.related) {
-            ForEach(Array(groups.enumerated()), id: \.element.role) { offset, group in
+            ForEach(Array(groups.map(\.inReadingOrder).enumerated()), id: \.element.role) { offset, group in
                 if offset > 0 {
                     Rectangle().fill(GT.tableHairline).frame(height: 1).accessibilityHidden(true)
                 }

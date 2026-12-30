@@ -54,9 +54,9 @@ final class UnitEContentTests: XCTestCase {
 
         let ranges = StartingHandUnitContent.activities(for: .e2)
         XCTAssertEqual(ranges.dropFirst().map(\.correctChoice), [1, 0, 1, 2])
-        let reversed = try XCTUnwrap(ranges.first { $0.id == "E2-03" })
-        XCTAssertEqual(reversed.evidence.rows[1].value.text(in: .english), "7♠ 6♠  ·  5♦ 6♦")
-        XCTAssertNil(reversed.evidence.chart)
+        let sameSuit = try XCTUnwrap(ranges.first { $0.id == "E2-03" })
+        XCTAssertEqual(sameSuit.evidence.rows[1].value.text(in: .english), "7♠ 6♠  ·  6♦ 5♦")
+        XCTAssertNil(sameSuit.evidence.chart)
         XCTAssertEqual(StartingHandUnitContent.reviewActivities(for: .e2).map(\.correctChoice), [0, 2, 1])
     }
 

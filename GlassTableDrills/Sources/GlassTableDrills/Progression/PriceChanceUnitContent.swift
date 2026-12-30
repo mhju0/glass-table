@@ -355,7 +355,7 @@ enum PriceChanceUnitContent {
     }
 
     private static func handRow(_ letter: String, _ cards: [Card], equity: Int) -> Row {
-        let text = "\(cardLabels(cards)) · \(percent(equity))"
+        let text = "\(cardLabels(cards.highCardFirst)) · \(percent(equity))"
         return Row(Copy("패 \(letter) · 평균 팟 몫", "Hand \(letter) · Average pot share"), Copy(text, text))
     }
 

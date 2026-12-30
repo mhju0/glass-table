@@ -354,7 +354,7 @@ struct PlayView: View {
             language.text("\($0)핸드 중 \(hand)번째", "Hand \(hand) of \($0)")
         } ?? language.text("\(hand)번째 핸드", "Hand \(hand)"))
         // Between hands the last hand's cards are no longer in play, so backs stand in.
-        let hole = table.street == .finished ? [] : table.learnerHole.compactMap(Card.init)
+        let hole = table.street == .finished ? [] : table.learnerHole.highCardFirst.compactMap(Card.init)
         let cards = hole.count == 2
             ? language.text("내 카드 ", "Your cards: ") + hole.map { $0.spoken(in: language) }.joined(separator: ", ")
             : nil

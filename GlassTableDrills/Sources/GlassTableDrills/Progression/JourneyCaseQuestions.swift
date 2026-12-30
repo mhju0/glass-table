@@ -71,9 +71,9 @@ extension JourneyCaseContent {
         if deal.open >= 7 && !id.hasPrefix("JR-") {
             return filterRange(id, deal)
         }
-        let possible = MasteryCourseContent.cardNames(deal.opponent)
-        let blockedByFlop = MasteryCourseContent.cardNames([deal.opponent[0], deal.flop[1]])
-        let blockedByHero = MasteryCourseContent.cardNames([deal.hero[0], deal.opponent[1]])
+        let possible = MasteryCourseContent.cardNames(deal.opponent.highCardFirst)
+        let blockedByFlop = MasteryCourseContent.cardNames([deal.opponent[0], deal.flop[1]].highCardFirst)
+        let blockedByHero = MasteryCourseContent.cardNames([deal.hero[0], deal.opponent[1]].highCardFirst)
         let options = arranged([same(possible), same(blockedByFlop), same(blockedByHero)], rotate: deal.open % 3)
         return MasteryCourseContent.scenario(id, Copy("상대 레인지에서 가능한 조합", "Which combo is possible?"),
             Copy("플랍에서 상대 패는 아직 몰라요. 아래 후보 중 보이는 카드와 겹치지 않는 조합은?",
@@ -97,7 +97,7 @@ extension JourneyCaseContent {
             preconditionFailure("This flop requires both a pair and a high-card candidate")
         }
         let blocked = [deal.flop[0], made[1]]
-        let candidates = [made, high, blocked].map { same(MasteryCourseContent.cardNames($0)) }
+        let candidates = [made, high, blocked].map { same(MasteryCourseContent.cardNames($0.highCardFirst)) }
         let options = arranged(candidates, rotate: deal.open % 3)
         return MasteryCourseContent.scenario(id, Copy("플랍에서 콜할 수 있는 패", "Hands that call the flop"),
             Copy("별도의 플랍 상황을 가정해요. 상대는 원 페어 이상일 때만 콜하는 규칙을 쓰고 방금 콜했어요. 이 보드에서 규칙과 보이는 카드에 모두 맞는 후보는?",

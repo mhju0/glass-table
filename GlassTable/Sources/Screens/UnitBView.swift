@@ -224,9 +224,9 @@ struct UnitBView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
             HStack(spacing: GT.Space.compact) {
-                ForEach(cards.indices, id: \.self) { index in
-                    let card = cards[index]
-                    let selectionIndex = index + startIndex
+                // Hole cards read higher card first; a pick is saved by the card's own position.
+                ForEach(cards.count == 2 ? cards.highCardFirst : cards, id: \.self) { card in
+                    let selectionIndex = startIndex + (cards.firstIndex(of: card) ?? 0)
                     let selected = progress.selectedCardIndices.contains(selectionIndex)
                     if canPick {
                         Button {
