@@ -173,6 +173,15 @@ final class LearnListTests: XCTestCase {
         app.openStudy()
         let row = app.buttons["lesson-u2-callFold"]
         reach(row, app: app)
+        if !takesEarlier {
+            // The optional challenge asks as well, and closing the question opens nothing.
+            let question = app.staticTexts[ko ? "앞 레슨부터 해 볼까요?" : "Try an earlier lesson?"]
+            app.buttons["lesson-u2-boss"].tap()
+            XCTAssertTrue(question.waitForExistence(timeout: 10), "The challenge asks first")
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)).tap()
+            XCTAssertTrue(question.waitForNonExistence(timeout: 10), "A tap beside the question closes it")
+            XCTAssertTrue(row.isHittable, "The list is back")
+        }
         row.tap()
         // Ten lessons stand before this one in the list, whatever steps they have.
         let note = NSPredicate(format: "label CONTAINS %@ AND label CONTAINS %@", ko ? "앞 레슨 10개" : "10 earlier lessons",

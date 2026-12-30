@@ -133,17 +133,6 @@ struct LearnView: View {
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
             refreshPairReviewDay()
         }
-        .confirmationDialog(language.text("앞 레슨부터 해 볼까요?", "Try an earlier lesson?"),
-                            isPresented: Binding(get: { early != nil }, set: { if !$0 { early = nil } }),
-                            titleVisibility: .visible, presenting: early) { node in
-            if let first = Curriculum.unfinishedGroundwork(for: node, in: model.state).first {
-                Button(language.text("앞 레슨부터 시작", "Start the earlier one")) { onOpenNode(first) }
-            }
-            Button(language.text("그래도 이 레슨 시작", "Start this one anyway")) { onOpenNode(node) }
-            Button(language.text("취소", "Cancel"), role: .cancel) {}
-        } message: { node in
-            Text(earlierLessonsNote(Curriculum.unfinishedGroundwork(for: node, in: model.state)))
-        }
     }
 
     // MARK: Top
@@ -659,13 +648,14 @@ struct LearnView: View {
         let steps = Curriculum.lessonSteps(for: node)
         let passedSteps = steps.filter { model.state.nodes[$0.id]?.cleared == true }.count
         let target = rowTarget(node, steps: steps)
-        return row(id: node.id, title: title, term: concept?.term(in: language), detail: detail,
-                   passed: model.state.nodes[node.id]?.cleared == true,
-                   best: bestLine(target), mark: mark(for: target), markedStep: target.level,
-                   steps: steps.count > 1 ? (passedSteps, steps.count) : nil, practice: concept,
-                   open: { open(target) }, buttonID: "lesson-\(node.id)") {
+        let lesson = row(id: node.id, title: title, term: concept?.term(in: language), detail: detail,
+                         passed: model.state.nodes[node.id]?.cleared == true,
+                         best: bestLine(target), mark: mark(for: target), markedStep: target.level,
+                         steps: steps.count > 1 ? (passedSteps, steps.count) : nil, practice: concept,
+                         open: { open(target) }, buttonID: "lesson-\(node.id)") {
             if let concept { SkillGlyph(concept: concept) } else { tile("crown.fill") }
         }
+        return asksFirst(target, on: lesson)
     }
 
     /// The step a lesson's row opens: the marked one, else the first not passed, else
@@ -701,7 +691,7 @@ struct LearnView: View {
                 ? language.text("선택 도전 · \(node.level.rawValue)단계", "Optional challenge · Step \(node.level.rawValue)")
                 : language.text("선택 도전", "Optional challenge")
             let best = bestLine(node)
-            Button { open(node) } label: {
+            let line = Button { open(node) } label: {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Image(systemName: passed ? "checkmark" : "crown.fill")
                         .font(.system(size: 12, weight: .semibold))
@@ -725,6 +715,7 @@ struct LearnView: View {
             .accessibilityAddTraits(.isButton)
             .accessibilityIdentifier("lesson-\(challenge.id)")
             .id(challenge.id)
+            asksFirst(node, on: line)
         }
     }
 
@@ -932,6 +923,23 @@ struct LearnView: View {
             early = node
         } else {
             onOpenNode(node)
+        }
+    }
+
+    /// The question `open(_:)` asks about `node`, on the row that opens it. It cannot sit on the
+    /// Learn page: this list is pushed over that page, so the dialog would never appear. And
+    /// iOS 26 points a dialog at the view that carries it.
+    private func asksFirst(_ node: CurriculumNode, on row: some View) -> some View {
+        row.confirmationDialog(language.text("앞 레슨부터 해 볼까요?", "Try an earlier lesson?"),
+                               isPresented: Binding(get: { early?.id == node.id }, set: { if !$0 { early = nil } }),
+                               titleVisibility: .visible, presenting: early?.id == node.id ? node : nil) { node in
+            if let first = Curriculum.unfinishedGroundwork(for: node, in: model.state).first {
+                Button(language.text("앞 레슨부터 시작", "Start the earlier one")) { onOpenNode(first) }
+            }
+            Button(language.text("그래도 이 레슨 시작", "Start this one anyway")) { onOpenNode(node) }
+            Button(language.text("취소", "Cancel"), role: .cancel) {}
+        } message: { node in
+            Text(earlierLessonsNote(Curriculum.unfinishedGroundwork(for: node, in: model.state)))
         }
     }
 
