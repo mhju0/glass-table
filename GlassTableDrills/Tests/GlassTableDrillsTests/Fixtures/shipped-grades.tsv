@@ -1,0 +1,240 @@
+showdown	1	0	1	-	0=off 1=spotOn 2=off
+showdown	1	0	2	-	0=spotOn 1=off 2=off
+showdown	1	1	3	-	0=spotOn 1=off 2=off
+showdown	1	2	4	-	0=off 1=spotOn 2=off
+showdown	1	5	5	-	0=off 1=spotOn 2=off
+showdown	1	8	6	-	0=off 1=spotOn 2=off
+showdown	2	0	1	-	0=off 1=spotOn 2=off
+showdown	2	0	2	-	0=spotOn 1=off 2=off
+showdown	2	1	3	-	0=off 1=spotOn 2=off
+showdown	2	2	4	-	0=spotOn 1=off 2=off
+showdown	2	5	5	-	0=off 1=spotOn 2=off
+showdown	2	8	6	-	0=spotOn 1=off 2=off
+showdown	3	0	1	-	0=spotOn 1=off 2=off
+showdown	3	0	2	-	0=off 1=spotOn 2=off
+showdown	3	1	3	-	0=off 1=off 2=spotOn
+showdown	3	2	4	-	0=off 1=off 2=spotOn
+showdown	3	5	5	-	0=off 1=off 2=spotOn
+showdown	3	8	6	-	0=off 1=off 2=spotOn
+position	1	0	1	-	0=off 6=off 7=spotOn
+position	1	0	2	-	0=spotOn 1=off 7=off
+position	1	1	3	-	0=off 3=off 4=spotOn 5=off 7=off
+position	1	2	4	-	0=off 2=off 3=spotOn 4=off 7=off
+position	1	5	5	-	0=spotOn 1=off 7=off
+position	1	8	6	-	0=spotOn 1=off 7=off
+position	2	0	1	-	0=off 3=off 4=spotOn 5=off 7=off
+position	2	0	2	-	0=off 6=off 7=spotOn
+position	2	1	3	-	0=spotOn 1=off 7=off
+position	2	2	4	-	0=off 2=off 3=spotOn 4=off 7=off
+position	2	5	5	-	0=off 1=spotOn 2=off 7=off
+position	2	8	6	-	0=off 3=off 4=spotOn 5=off 7=off
+position	3	0	1	-	0=spotOn 1=off 7=off
+position	3	0	2	-	0=spotOn 1=off 7=off
+position	3	1	3	-	0=off 2=off 3=spotOn 4=off 7=off
+position	3	2	4	-	0=spotOn 1=off 7=off
+position	3	5	5	-	0=off 1=off 2=spotOn 3=off 7=off
+position	3	8	6	-	0=off 1=spotOn 2=off 7=off
+potMath	1	0	1	-	0=off 35=off 36=spotOn 37=off 700=off
+potMath	1	0	2	-	0=off 28=off 29=spotOn 30=off 700=off
+potMath	1	1	3	-	0=off 35=off 36=spotOn 37=off 700=off
+potMath	1	2	4	-	0=off 18=off 19=spotOn 20=off 700=off
+potMath	1	5	5	-	0=off 35=off 36=spotOn 37=off 700=off
+potMath	1	8	6	-	0=off 18=off 19=spotOn 20=off 700=off
+potMath	2	0	1	-	0=off 30=off 31=spotOn 32=off 700=off
+potMath	2	0	2	-	0=off 27=off 28=spotOn 29=off 700=off
+potMath	2	1	3	-	0=off 52=off 53=spotOn 54=off 700=off
+potMath	2	2	4	-	0=off 36=off 37=spotOn 38=off 700=off
+potMath	2	5	5	-	0=off 79=off 80=spotOn 81=off 700=off
+potMath	2	8	6	-	0=off 24=off 25=spotOn 26=off 700=off
+potMath	3	0	1	-	0=off 62=off 63=spotOn 64=off 700=off
+potMath	3	0	2	-	0=off 122=off 123=spotOn 124=off 700=off
+potMath	3	1	3	-	0=off 106=off 107=spotOn 108=off 700=off
+potMath	3	2	4	-	0=off 104=off 105=spotOn 106=off 700=off
+potMath	3	5	5	-	0=off 79=off 80=spotOn 81=off 700=off
+potMath	3	8	6	-	0=off 106=off 107=spotOn 108=off 700=off
+outs	1	0	1	-	0=off 3=off 4=close 5=close 6=spotOn 7=close 8=close 9=off 52=off
+outs	1	0	2	-	0=off 1=close 2=close 3=spotOn 4=close 5=close 6=off 52=off
+outs	1	1	3	-	0=off 5=off 6=close 7=close 8=spotOn 9=close 10=close 11=off 52=off
+outs	1	2	4	-	0=close 1=close 2=spotOn 3=close 4=close 5=off 52=off
+outs	1	5	5	-	0=off 1=close 2=close 3=spotOn 4=close 5=close 6=off 52=off
+outs	1	8	6	-	0=off 1=close 2=close 3=spotOn 4=close 5=close 6=off 52=off
+outs	2	0	1	-	0=off 3=off 4=close 5=close 6=spotOn 7=close 8=close 9=off 52=off
+outs	2	0	2	-	0=off 4=off 5=close 6=close 7=spotOn 8=close 9=close 10=off 52=off
+outs	2	1	3	-	0=off 8=off 9=close 10=close 11=spotOn 12=close 13=close 14=off 52=off
+outs	2	2	4	-	0=off 2=off 3=close 4=close 5=spotOn 6=close 7=close 8=off 52=off
+outs	2	5	5	-	0=off 8=off 9=close 10=close 11=spotOn 12=close 13=close 14=off 52=off
+outs	2	8	6	-	0=off 1=close 2=close 3=spotOn 4=close 5=close 6=off 52=off
+outs	3	0	1	-	0=off 2=off 3=close 4=close 5=spotOn 6=close 7=close 8=off 52=off
+outs	3	0	2	-	0=off 10=off 11=close 12=close 13=spotOn 14=close 15=close 16=off 52=off
+outs	3	1	3	-	0=off 11=off 12=close 13=close 14=spotOn 15=close 16=close 17=off 52=off
+outs	3	2	4	-	0=off 4=off 5=close 6=close 7=spotOn 8=close 9=close 10=off 52=off
+outs	3	5	5	-	0=off 11=off 12=close 13=close 14=spotOn 15=close 16=close 17=off 52=off
+outs	3	8	6	-	0=off 11=off 12=close 13=close 14=spotOn 15=close 16=close 17=off 52=off
+combos	1	0	1	-	0=close 1=close 2=spotOn 3=close 4=close 5=off 300=off
+combos	1	0	2	-	0=off 1=close 2=close 3=spotOn 4=close 5=close 6=off 300=off
+combos	1	1	3	-	0=off 1=close 2=close 3=spotOn 4=close 5=close 6=off 300=off
+combos	1	2	4	-	0=off 9=off 10=close 11=close 12=spotOn 13=close 14=close 15=off 300=off
+combos	1	5	5	-	0=off 1=close 2=close 3=spotOn 4=close 5=close 6=off 300=off
+combos	1	8	6	-	0=close 1=close 2=spotOn 3=close 4=close 5=off 300=off
+combos	2	0	1	-	0=close 1=close 2=spotOn 3=close 4=close 5=off 300=off
+combos	2	0	2	-	0=off 9=off 10=close 11=close 12=spotOn 13=close 14=close 15=off 300=off
+combos	2	1	3	-	0=off 3=off 4=close 5=close 6=spotOn 7=close 8=close 9=off 300=off
+combos	2	2	4	-	0=off 1=close 2=close 3=spotOn 4=close 5=close 6=off 300=off
+combos	2	5	5	-	0=off 1=close 2=close 3=spotOn 4=close 5=close 6=off 300=off
+combos	2	8	6	-	0=off 9=off 10=close 11=close 12=spotOn 13=close 14=close 15=off 300=off
+combos	3	0	1	-	0=off 9=off 10=close 11=close 12=spotOn 13=close 14=close 15=off 300=off
+combos	3	0	2	-	0=off 6=off 7=close 8=close 9=spotOn 10=close 11=close 12=off 300=off
+combos	3	1	3	-	0=close 1=spotOn 2=close 3=close 4=off 300=off
+combos	3	2	4	-	0=off 6=off 7=close 8=close 9=spotOn 10=close 11=close 12=off 300=off
+combos	3	5	5	-	0=close 1=spotOn 2=close 3=close 4=off 300=off
+combos	3	8	6	-	0=off 9=off 10=close 11=close 12=spotOn 13=close 14=close 15=off 300=off
+potOdds	1	0	1	-	0=off 12=off 13=close 17=close 18=spotOn 22=spotOn 23=close 27=close 28=off 100=off
+potOdds	1	0	2	-	0=off 29=off 30=close 34=close 35=spotOn 40=spotOn 41=close 45=close 46=off 100=off
+potOdds	1	1	3	-	0=off 22=off 23=close 27=close 28=spotOn 32=spotOn 33=close 37=close 38=off 100=off
+potOdds	1	2	4	-	0=off 17=off 18=close 22=close 23=spotOn 27=spotOn 28=close 32=close 33=off 100=off
+potOdds	1	5	5	-	0=off 29=off 30=close 34=close 35=spotOn 40=spotOn 41=close 45=close 46=off 100=off
+potOdds	1	8	6	-	0=off 17=off 18=close 22=close 23=spotOn 27=spotOn 28=close 32=close 33=off 100=off
+potOdds	2	0	1	-	0=off 11=off 12=close 16=close 17=spotOn 21=spotOn 22=close 26=close 27=off 100=off
+potOdds	2	0	2	-	0=off 32=off 33=close 37=close 38=spotOn 42=spotOn 43=close 47=close 48=off 100=off
+potOdds	2	1	3	-	0=off 17=off 18=close 22=close 23=spotOn 27=spotOn 28=close 32=close 33=off 100=off
+potOdds	2	2	4	-	0=off 32=off 33=close 37=close 38=spotOn 42=spotOn 43=close 47=close 48=off 100=off
+potOdds	2	5	5	-	0=off 22=off 23=close 27=close 28=spotOn 32=spotOn 33=close 37=close 38=off 100=off
+potOdds	2	8	6	-	0=off 32=off 33=close 37=close 38=spotOn 42=spotOn 43=close 47=close 48=off 100=off
+potOdds	3	0	1	-	0=off 15=off 16=close 20=close 21=spotOn 25=spotOn 26=close 30=close 31=off 100=off
+potOdds	3	0	2	-	0=off 14=off 15=close 19=close 20=spotOn 24=spotOn 25=close 29=close 30=off 100=off
+potOdds	3	1	3	-	0=off 17=off 18=close 22=close 23=spotOn 27=spotOn 28=close 32=close 33=off 100=off
+potOdds	3	2	4	-	0=off 6=off 7=close 11=close 12=spotOn 16=spotOn 17=close 21=close 22=off 100=off
+potOdds	3	5	5	-	0=off 19=off 20=close 24=close 25=spotOn 29=spotOn 30=close 34=close 35=off 100=off
+potOdds	3	8	6	-	0=off 9=off 10=close 14=close 15=spotOn 19=spotOn 20=close 24=close 25=off 100=off
+callFold	1	0	1	-	yes=off no=spotOn
+callFold	1	0	2	-	yes=spotOn no=off
+callFold	1	1	3	-	yes=off no=spotOn
+callFold	1	2	4	-	yes=spotOn no=off
+callFold	1	5	5	-	yes=off no=spotOn
+callFold	1	8	6	-	yes=off no=spotOn
+callFold	2	0	1	-	yes=off no=spotOn
+callFold	2	0	2	-	yes=spotOn no=off
+callFold	2	1	3	-	yes=off no=spotOn
+callFold	2	2	4	-	yes=spotOn no=off
+callFold	2	5	5	-	yes=off no=spotOn
+callFold	2	8	6	-	yes=off no=spotOn
+callFold	3	0	1	-	yes=spotOn no=off
+callFold	3	0	2	-	yes=spotOn no=off
+callFold	3	1	3	-	yes=spotOn no=off
+callFold	3	2	4	-	yes=spotOn no=off
+callFold	3	5	5	-	yes=spotOn no=off
+callFold	3	8	6	-	yes=spotOn no=off
+rangeNotation	1	0	1	-	0=off 7=off 8=spotOn 9=off 700=off
+rangeNotation	1	0	2	-	0=off 11=off 12=spotOn 13=off 700=off
+rangeNotation	1	1	3	-	0=off 7=off 8=spotOn 9=off 700=off
+rangeNotation	1	2	4	-	0=off 11=off 12=spotOn 13=off 700=off
+rangeNotation	1	5	5	-	0=off 15=off 16=spotOn 17=off 700=off
+rangeNotation	1	8	6	-	0=off 15=off 16=spotOn 17=off 700=off
+rangeNotation	2	0	1	-	0=off 101=off 102=spotOn 103=off 700=off
+rangeNotation	2	0	2	-	0=off 143=off 144=spotOn 145=off 700=off
+rangeNotation	2	1	3	-	0=off 41=off 42=spotOn 43=off 700=off
+rangeNotation	2	2	4	-	0=off 37=off 38=spotOn 39=off 700=off
+rangeNotation	2	5	5	-	0=off 89=off 90=spotOn 91=off 700=off
+rangeNotation	2	8	6	-	0=off 53=off 54=spotOn 55=off 700=off
+rangeNotation	3	0	1	-	0=off 45=off 46=spotOn 47=off 700=off
+rangeNotation	3	0	2	-	0=off 69=off 70=spotOn 71=off 700=off
+rangeNotation	3	1	3	-	0=off 91=off 92=spotOn 93=off 700=off
+rangeNotation	3	2	4	-	0=off 107=off 108=spotOn 109=off 700=off
+rangeNotation	3	5	5	-	0=off 85=off 86=spotOn 87=off 700=off
+rangeNotation	3	8	6	-	0=off 75=off 76=spotOn 77=off 700=off
+rfi	1	0	1	-	yes=spotOn no=off 0=spotOn 1=off 6=off
+rfi	1	0	2	-	yes=off no=spotOn 0=off 4=off 5=spotOn 6=off
+rfi	1	1	3	-	yes=spotOn no=off 0=spotOn 1=off 6=off
+rfi	1	2	4	-	yes=off no=spotOn 0=off 1=off 2=spotOn 3=off 6=off
+rfi	1	5	5	-	yes=spotOn no=off 0=spotOn 1=off 6=off
+rfi	1	8	6	-	yes=off no=spotOn 0=off 4=off 5=spotOn 6=off
+rfi	2	0	1	-	yes=off no=spotOn 0=off 4=off 5=spotOn 6=off
+rfi	2	0	2	-	yes=spotOn no=off 0=off 1=spotOn 2=off 6=off
+rfi	2	1	3	-	yes=spotOn no=off 0=off 2=off 3=spotOn 4=off 6=off
+rfi	2	2	4	-	yes=spotOn no=off 0=spotOn 1=off 6=off
+rfi	2	5	5	-	yes=off no=spotOn 0=off 4=off 5=spotOn 6=off
+rfi	2	8	6	-	yes=spotOn no=off 0=off 1=spotOn 2=off 6=off
+rfi	3	0	1	-	yes=spotOn no=off 0=off 1=off 2=spotOn 3=off 6=off
+rfi	3	0	2	-	yes=spotOn no=off 0=off 3=off 4=spotOn 5=off 6=off
+rfi	3	1	3	-	yes=spotOn no=off 0=spotOn 1=off 6=off
+rfi	3	2	4	-	yes=off no=spotOn 0=off 5=off 6=spotOn
+rfi	3	5	5	-	yes=off no=spotOn 0=off 5=off 6=spotOn
+rfi	3	8	6	-	yes=spotOn no=off 0=off 4=off 5=spotOn 6=off
+rangeRead	1	0	1	-	3=off 7=off 8=close 11=close 12=spotOn 23=spotOn 24=close 36=close 37=off 80=off 3+all=off 7+all=off 8+all=close 20+all=close 21+all=spotOn 22+all=spotOn 23+all=close 35+all=close 36+all=off 80+all=off 3+0=off 10+0=off 11+0=close 15+0=close 16+0=spotOn 23+0=spotOn 24+0=close 36+0=close 37+0=off 80+0=off 3+2=off 7+2=off 8+2=close 17+2=close 18+2=spotOn 23+2=spotOn 24+2=close 36+2=close 37+2=off 80+2=off 3-6=off 7-6=off 8-6=close 15-6=close 16-6=off 80-6=off 3-15=off 80-15=off
+rangeRead	1	0	2	-	3=off 5=off 6=close 8=close 9=spotOn 17=spotOn 18=close 27=close 28=off 80=off 3+all=off 5+all=off 6+all=close 27+all=close 28+all=off 80+all=off 3+0=off 4+0=off 5+0=close 6+0=off 7+0=close 12+0=close 13+0=spotOn 17+0=spotOn 18+0=close 27+0=close 28+0=off 80+0=off 3+2=off 5+2=off 6+2=close 17+2=close 18+2=spotOn 19+2=close 27+2=close 28+2=off 80+2=off 3-6=off 6-6=off 7-6=close 8-6=off 80-6=off 3-15=off 80-15=off
+rangeRead	1	1	3	-	3=off 9=off 10=close 14=close 15=spotOn 30=spotOn 31=close 46=close 47=off 80=off 3+all=off 8+all=off 9+all=close 14+all=close 15+all=spotOn 29+all=spotOn 30+all=close 46+all=close 47+all=off 80+all=off 3+0=off 11+0=off 12+0=close 17+0=close 18+0=spotOn 30+0=spotOn 31+0=close 46+0=close 47+0=off 80+0=off 3+2=off 8+2=off 9+2=close 17+2=close 18+2=spotOn 30+2=spotOn 31+2=close 46+2=close 47+2=off 80+2=off 3-6=off 9-6=off 10-6=close 26-6=close 27-6=off 80-6=off 3-15=off 80-15=off
+rangeRead	1	2	4	-	3=off 6=off 7=close 10=close 11=spotOn 21=spotOn 22=close 33=close 34=off 80=off 3+all=off 6+all=off 7+all=close 33+all=close 34+all=off 80+all=off 3+0=off 7+0=off 8+0=close 9+0=off 10+0=off 11+0=close 14+0=close 15+0=spotOn 21+0=spotOn 22+0=close 33+0=close 34+0=off 80+0=off 3+2=off 6+2=off 7+2=close 18+2=close 19+2=spotOn 21+2=spotOn 22+2=close 33+2=close 34+2=off 80+2=off 3-6=off 7-6=off 8-6=close 13-6=close 14-6=off 80-6=off 3-15=off 80-15=off
+rangeRead	1	5	5	-	3=off 80=off 3+all=off 80+all=off 3+0=off 80+0=off 3+2=off 80+2=off 3-6=off 80-6=off 3-15=off 80-15=off
+rangeRead	1	8	6	-	3=off 15=off 16=close 24=close 25=spotOn 49=spotOn 50=close 77=close 78=off 80=off 3+all=off 15+all=off 16+all=close 25+all=close 26+all=spotOn 43+all=spotOn 44+all=close 77+all=close 78+all=off 80+all=off 3+0=off 15+0=off 16+0=close 23+0=close 24+0=spotOn 49+0=spotOn 50+0=close 77+0=close 78+0=off 80+0=off 3+2=off 15+2=off 16+2=close 24+2=close 25+2=spotOn 49+2=spotOn 50+2=close 77+2=close 78+2=off 80+2=off 3-6=off 16-6=off 17-6=close 24-6=close 25-6=spotOn 34-6=spotOn 35-6=close 56-6=close 57-6=off 80-6=off 3-15=off 15-15=off 16-15=close 28-15=close 29-15=off 80-15=off
+rangeRead	2	0	1	-	3=off 5=off 6=close 8=close 9=spotOn 17=spotOn 18=close 27=close 28=off 80=off 3+all=off 5+all=off 6+all=close 27+all=close 28+all=off 80+all=off 3+0=off 4+0=off 5+0=close 6+0=off 7+0=close 12+0=close 13+0=spotOn 17+0=spotOn 18+0=close 27+0=close 28+0=off 80+0=off 3+2=off 5+2=off 6+2=close 27+2=close 28+2=off 80+2=off 3-6=off 80-6=off 3-15=off 80-15=off
+rangeRead	2	0	2	-	3=off 80=off 3+all=off 80+all=off 3+0=off 80+0=off 3+2=off 80+2=off 3-6=off 80-6=off 3-15=off 80-15=off
+rangeRead	2	1	3	-	3=off 4=close 6=close 7=spotOn 13=spotOn 14=close 20=close 21=off 80=off 3+all=off 4+all=close 5+all=close 6+all=spotOn 10+all=spotOn 11+all=close 20+all=close 21+all=off 80+all=off 3+0=off 4+0=off 5+0=close 11+0=close 12+0=spotOn 13+0=spotOn 14+0=close 20+0=close 21+0=off 80+0=off 3+2=off 4+2=off 5+2=close 20+2=close 21+2=off 80+2=off 3-6=off 80-6=off 3-15=off 80-15=off
+rangeRead	2	2	4	-	3=off 14=off 15=close 21=close 22=spotOn 44=spotOn 45=close 69=close 70=off 80=off 3+all=off 14+all=off 15+all=close 22+all=close 23+all=spotOn 44+all=spotOn 45+all=close 69+all=close 70+all=off 80+all=off 3+0=off 14+0=off 15+0=close 21+0=close 22+0=spotOn 44+0=spotOn 45+0=close 69+0=close 70+0=off 80+0=off 3+2=off 13+2=off 14+2=close 21+2=close 22+2=spotOn 44+2=spotOn 45+2=close 69+2=close 70+2=off 80+2=off 3-6=off 14-6=off 15-6=close 22-6=close 23-6=spotOn 29-6=spotOn 30-6=close 48-6=close 49-6=off 80-6=off 3-15=off 14-15=off 15-15=close 20-15=close 21-15=off 80-15=off
+rangeRead	2	5	5	-	3=off 80=off 3+all=off 80+all=off 3+0=off 80+0=off 3+2=off 80+2=off 3-6=off 80-6=off 3-15=off 80-15=off
+rangeRead	2	8	6	-	3=off 5=off 6=close 8=close 9=spotOn 17=spotOn 18=close 27=close 28=off 80=off 3+all=off 5+all=off 6+all=close 27+all=close 28+all=off 80+all=off 3+0=off 4+0=off 5+0=close 6+0=off 7+0=close 12+0=close 13+0=spotOn 17+0=spotOn 18+0=close 27+0=close 28+0=off 80+0=off 3+2=off 5+2=off 6+2=close 17+2=close 18+2=spotOn 19+2=close 27+2=close 28+2=off 80+2=off 3-6=off 6-6=off 7-6=close 8-6=off 80-6=off 3-15=off 80-15=off
+rangeRead	3	0	1	-	3=off 30=off 31=close 40=close 41=spotOn 46=spotOn 47=close 72=close 73=off 80=off 3+all=off 30+all=off 31+all=close 45+all=close 46+all=off 47+all=off 48+all=close 71+all=close 72+all=off 80+all=off 3+0=off 30+0=off 31+0=close 40+0=close 41+0=spotOn 46+0=spotOn 47+0=close 72+0=close 73+0=off 80+0=off 3+2=off 30+2=off 31+2=close 40+2=close 41+2=spotOn 46+2=spotOn 47+2=close 72+2=close 73+2=off 80+2=off 3-6=off 20-6=off 21-6=close 30-6=close 31-6=spotOn 46-6=spotOn 47-6=close 72-6=close 73-6=off 80-6=off 3-15=off 15-15=off 16-15=close 22-15=close 23-15=spotOn 34-15=spotOn 35-15=close 57-15=close 58-15=off 80-15=off
+rangeRead	3	0	2	-	3=off 80=off 3+all=off 80+all=off 3+0=off 80+0=off 3+2=off 80+2=off 3-6=off 80-6=off 3-15=off 80-15=off
+rangeRead	3	1	3	-	3=off 80=off 3+all=off 80+all=off 3+0=off 80+0=off 3+2=off 80+2=off 3-6=off 80-6=off 3-15=off 80-15=off
+rangeRead	3	2	4	-	3=off 22=off 23=close 30=close 31=spotOn 34=spotOn 35=close 53=close 54=off 80=off 3+all=off 23+all=off 24+all=close 32+all=close 33+all=spotOn 34+all=spotOn 35+all=close 53+all=close 54+all=off 80+all=off 3+0=off 22+0=off 23+0=close 30+0=close 31+0=spotOn 34+0=spotOn 35+0=close 53+0=close 54+0=off 80+0=off 3+2=off 22+2=off 23+2=close 30+2=close 31+2=spotOn 34+2=spotOn 35+2=close 53+2=close 54+2=off 80+2=off 3-6=off 13-6=off 14-6=close 19-6=close 20-6=spotOn 35-6=spotOn 36-6=close 54-6=close 55-6=off 80-6=off 3-15=off 10-15=off 11-15=close 30-15=close 31-15=off 80-15=off
+rangeRead	3	5	5	-	3=off 80=off 3+all=off 80+all=off 3+0=off 80+0=off 3+2=off 80+2=off 3-6=off 80-6=off 3-15=off 80-15=off
+rangeRead	3	8	6	-	3=off 80=off 3+all=off 80+all=off 3+0=off 80+0=off 3+2=off 80+2=off 3-6=off 80-6=off 3-15=off 80-15=off
+defend	1	0	1	-	3벳=spotOn 콜=close 폴드=off
+defend	1	0	2	-	3벳=off 콜=close 폴드=spotOn
+defend	1	1	3	-	3벳=spotOn 콜=close 폴드=off
+defend	1	2	4	-	3벳=off 콜=close 폴드=spotOn
+defend	1	5	5	-	3벳=close 콜=spotOn 폴드=close
+defend	1	8	6	-	3벳=off 콜=close 폴드=spotOn
+defend	2	0	1	-	3벳=off 콜=close 폴드=spotOn
+defend	2	0	2	-	3벳=off 콜=close 폴드=spotOn
+defend	2	1	3	-	3벳=spotOn 콜=close 폴드=off
+defend	2	2	4	-	3벳=close 콜=spotOn 폴드=close
+defend	2	5	5	-	3벳=close 콜=spotOn 폴드=close
+defend	2	8	6	-	3벳=off 콜=close 폴드=spotOn
+defend	3	0	1	-	3벳=spotOn 콜=close 폴드=off
+defend	3	0	2	-	3벳=close 콜=spotOn 폴드=close
+defend	3	1	3	-	3벳=spotOn 콜=close 폴드=off
+defend	3	2	4	-	3벳=spotOn 콜=close 폴드=off
+defend	3	5	5	-	3벳=off 콜=close 폴드=spotOn
+defend	3	8	6	-	3벳=spotOn 콜=close 폴드=off
+equitySense	1	0	1	13.636363636	3~0=off 4~0=close 9~0=close 10~0=spotOn 17~0=spotOn 18~0=close 23~0=close 24~0=off
+equitySense	1	2	4	4.545454545	1~0=spotOn 8~0=spotOn 9~0=close 14~0=close 15~0=off
+equitySense	1	8	6	14.848484848	4~0=off 5~0=close 10~0=close 11~0=spotOn 18~0=spotOn 19~0=close 24~0=close 25~0=off
+equitySense	2	0	1	32.424242424	22~10=off 23~10=close 28~10=close 29~10=spotOn 36~10=spotOn 37~10=close 42~10=close 43~10=off
+equitySense	2	2	4	49.545454545	39~10=off 40~10=close 45~10=close 46~10=spotOn 53~10=spotOn 54~10=close 59~10=close 60~10=off
+equitySense	2	8	6	70.454545455	60~10=off 61~10=close 66~10=close 67~10=spotOn 74~10=spotOn 75~10=close 80~10=close 81~10=off
+equitySense	3	0	1	74.646464646	64~10=off 65~10=close 70~10=close 71~10=spotOn 78~10=spotOn 79~10=close 84~10=close 85~10=off
+equitySense	3	2	4	72.626262626	62~10=off 63~10=close 68~10=close 69~10=spotOn 76~10=spotOn 77~10=close 82~10=close 83~10=off
+equitySense	3	8	6	34.595959596	24~10=off 25~10=close 30~10=close 31~10=spotOn 38~10=spotOn 39~10=close 44~10=close 45~10=off
+evCall	1	0	1	12.940000000	11~0=off 12~0=close 13~0=spotOn 14~0=close 15~0=off
+evCall	1	2	4	7.200000000	5~0=off 6~0=close 7~0=spotOn 8~0=close 9~0=off
+evCall	1	8	6	-3.600000000	-6~0=off -5~0=close -4~0=spotOn -3~0=close -2~0=off
+evCall	2	0	1	9.200000000	7~10=off 8~10=close 9~10=spotOn 10~10=close 11~10=off
+evCall	2	2	4	9.280000000	7~10=off 8~10=close 9~10=spotOn 10~10=close 11~10=off
+evCall	2	8	6	4.960000000	3~10=off 4~10=close 5~10=spotOn 6~10=close 7~10=off
+evCall	3	0	1	5.500000000	3~10=off 4~10=close 5~10=spotOn 6~10=close 7~10=off
+evCall	3	2	4	1.160000000	-1~10=off 0~10=close 1~10=spotOn 2~10=close 3~10=off
+evCall	3	8	6	12.600000000	11~10=off 12~10=close 13~10=spotOn 14~10=close 15~10=off
+evLoss	1	0	1	-	yes=spotOn/0.000000000 no=off/8.120000000
+evLoss	1	2	4	-	yes=spotOn/0.000000000 no=off/6.077348066
+evLoss	1	8	6	-	yes=close/1.239263804 no=spotOn/0.000000000
+hitFrequency	1	0	1	67.613636364	55~0=off 56~0=close 62~0=close 63~0=spotOn 72~0=spotOn 73~0=close 79~0=close 80~0=off
+hitFrequency	1	2	4	47.572815534	35~0=off 36~0=close 42~0=close 43~0=spotOn 52~0=spotOn 53~0=close 59~0=close 60~0=off
+hitFrequency	1	8	6	52.475247525	40~0=off 41~0=close 47~0=close 48~0=spotOn 57~0=spotOn 58~0=close 64~0=close 65~0=off
+rangeAdvantage	1	0	1	62.693750000	52~0=off 53~0=close 58~0=close 59~0=spotOn 66~0=spotOn 67~0=close 72~0=close 73~0=off
+rangeAdvantage	1	2	4	60.268750000	50~0=off 51~0=close 56~0=close 57~0=spotOn 64~0=spotOn 65~0=close 70~0=close 71~0=off
+rangeAdvantage	1	8	6	76.712500000	66~0=off 67~0=close 72~0=close 73~0=spotOn 80~0=spotOn 81~0=close 86~0=close 87~0=off
+actionRead	1	0	1	82.608695652	70~0=off 71~0=close 77~0=close 78~0=spotOn 87~0=spotOn 88~0=close 94~0=close 95~0=off
+actionRead	1	2	4	48.076923077	36~0=off 37~0=close 43~0=close 44~0=spotOn 53~0=spotOn 54~0=close 60~0=close 61~0=off
+actionRead	1	8	6	40.000000000	27~0=off 28~0=close 34~0=close 35~0=spotOn 45~0=spotOn 46~0=close 52~0=close 53~0=off
+actionRead	2	0	1	82.608695652	70~10=off 71~10=close 77~10=close 78~10=spotOn 87~10=spotOn 88~10=close 94~10=close 95~10=off
+actionRead	2	2	4	48.076923077	36~10=off 37~10=close 43~10=close 44~10=spotOn 53~10=spotOn 54~10=close 60~10=close 61~10=off
+actionRead	2	8	6	40.000000000	27~10=off 28~10=close 34~10=close 35~10=spotOn 45~10=spotOn 46~10=close 52~10=close 53~10=off
+actionRead	3	0	1	82.608695652	70~10=off 71~10=close 77~10=close 78~10=spotOn 87~10=spotOn 88~10=close 94~10=close 95~10=off
+actionRead	3	2	4	48.076923077	36~10=off 37~10=close 43~10=close 44~10=spotOn 53~10=spotOn 54~10=close 60~10=close 61~10=off
+actionRead	3	8	6	40.000000000	27~10=off 28~10=close 34~10=close 35~10=spotOn 45~10=spotOn 46~10=close 52~10=close 53~10=off
+mdf	1	0	1	-	0=off 67=off 68=close 72=close 73=spotOn 77=spotOn 78=close 82=close 83=off 100=off
+mdf	1	0	2	-	0=off 32=off 33=close 37=close 38=spotOn 42=spotOn 43=close 47=close 48=off 100=off
+mdf	1	1	3	-	0=off 49=off 50=close 54=close 55=spotOn 59=spotOn 60=close 64=close 65=off 100=off
+mdf	1	2	4	-	0=off 59=off 60=close 64=close 65=spotOn 69=spotOn 70=close 74=close 75=off 100=off
+mdf	1	5	5	-	0=off 32=off 33=close 37=close 38=spotOn 42=spotOn 43=close 47=close 48=off 100=off
+mdf	1	8	6	-	0=off 59=off 60=close 64=close 65=spotOn 69=spotOn 70=close 74=close 75=off 100=off
