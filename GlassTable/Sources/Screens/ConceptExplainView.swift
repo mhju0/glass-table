@@ -72,10 +72,10 @@ struct ConceptExplainView: View {
         case .position:
             return language.text(
                 "공용 카드가 나오기 전에는 빅 블라인드가 마지막에 행동해요. 나온 뒤에는 딜러 왼쪽에서 아직 참여 중인 자리부터 행동해요.",
-                "Before shared cards, the big blind acts last. After them, the first active seat left of the dealer starts.")
+                "Before any shared cards, the big blind acts last. Once they appear, the first active seat to the left of the dealer starts.")
         case .combos:
             return language.text(
-                "AK는 A 네 장 × K 네 장 = 16콤보예요. 공용 카드에 A가 한 장 보이면 A가 세 장 남아서 3 × 4 = 12콤보예요.",
+                "AK는 A 네 장 × K 네 장 = 16콤보예요. 공용 카드에 A가 한 장 보이면 남은 A가 세 장이라 3 × 4 = 12콤보로 줄어들어요.",
                 "AK is 4 aces × 4 kings = 16 combos. If one ace is among the shared cards, three aces remain, so 3 × 4 = 12 combos.")
         case .potOdds:
             return language.text(
@@ -87,12 +87,12 @@ struct ConceptExplainView: View {
                 "With four of one suit, 13 − 4 = 9 cards of it are left for your flush. Drop any that give your opponent a better hand.")
         case .equitySense:
             return language.text(
-                "공용 카드 전에 AA와 KK가 끝까지 가면 AA가 약 82% 이겨요. 정확한 숫자보다 '80% 안팎'처럼 범위로 잡아요.",
-                "From preflop to the end, AA beats KK about 82% of the time. Think \"around 80%\", not an exact number.")
+                "공용 카드가 나오기 전에 AA와 KK가 끝까지 가면 AA가 약 82% 이겨요. 정확한 숫자보다 ‘80% 안팎’처럼 어림해 보세요.",
+                "From preflop to the end, AA beats KK about 82% of the time. Think “around 80%” rather than an exact number.")
         case .evCall:
             return language.text(
                 "이기면 9bb를 얻고 지면 3bb를 잃는 콜이에요. 이길 확률이 30%라면 평균은 0.3 × 9 − 0.7 × 3 = +0.6bb예요.",
-                "Your call wins 9bb or loses 3bb. If you win 30% of the time, the average is 0.3 × 9 − 0.7 × 3 = +0.6bb.")
+                "Your call wins 9bb or loses 3bb. If you win 30% of the time, the average result is 0.3 × 9 − 0.7 × 3 = +0.6bb.")
         case .callFold:
             return language.text(
                 "콜에 필요한 승률이 25%일 때, 이길 가능성이 35%면 콜하고 20%면 포기해요.",
@@ -103,15 +103,15 @@ struct ConceptExplainView: View {
                 "AKs is 4 combos in one suit, AKo is 12 in two suits and KK is 6 combos. 99+ means 99, TT, JJ, QQ, KK and AA.")
         case .rfi:
             return language.text(
-                "여덟 명 테이블의 첫 자리는 뒤에 일곱 명이 남아서 좁게 오픈해요. 딜러는 뒤에 두 명만 남아서 더 넓게 오픈해요.",
+                "여덟 명이 앉은 테이블에서 첫 자리는 뒤에 일곱 명이 남아서 좁게 오픈해요. 딜러는 뒤에 두 명만 남아서 더 넓게 오픈해요.",
                 "With eight players, the first seat has seven behind and opens few hands. The dealer has two and opens more.")
         case .rangeRead:
             return language.text(
-                "상대가 AK를 들 수 있는데 공용 카드에 K가 한 장 있으면, AK는 16콤보가 아니라 4 × 3 = 12콤보만 남아요.",
+                "상대가 AK를 들고 있을 수 있어요. 그런데 공용 카드에 K가 한 장 있으면, AK는 16콤보가 아니라 4 × 3 = 12콤보만 남아요.",
                 "Suppose the opponent can hold AK and one king is among the shared cards. AK is then 4 × 3 = 12 combos, not 16.")
         case .hitFrequency:
             return language.text(
-                "상대 레인지가 AK와 QJ뿐이고 플랍이 K♠ 7♦ 2♣라면, AK 12콤보는 페어를 만들었고 QJ 16콤보는 못 만들었어요. 12 ÷ 28 = 약 43%예요.",
+                "상대 레인지가 AK와 QJ뿐이고 플랍이 K♠ 7♦ 2♣라고 해 봐요. AK 12콤보는 페어를 만들었고, QJ 16콤보는 만들지 못했어요. 그래서 12 ÷ 28 = 약 43%예요.",
                 "Say the range is only AK and QJ and the flop is K♠ 7♦ 2♣. The 12 AK combos made a pair, the 16 QJ combos did not. 12 ÷ 28 is about 43%.")
         case .rangeAdvantage:
             return language.text(
@@ -119,16 +119,16 @@ struct ConceptExplainView: View {
                 "An ace-high board favors the first raiser, who holds more aces. So the average win rate tilts to one side of 50-50.")
         case .evLoss:
             return language.text(
-                "콜의 평균값이 −0.5bb이고 폴드가 0bb면 폴드가 가장 나은 선택이에요. 콜을 고르면 0.5bb를 놓친 거예요.",
+                "콜의 평균값이 −0.5bb이고 폴드가 0bb라면, 폴드가 가장 나은 선택이에요. 이때 콜을 고르면 0.5bb만큼을 놓친 셈이에요.",
                 "If calling averages −0.5bb and folding is 0bb, folding is the best choice. Choosing to call gives up 0.5bb.")
         case .actionRead:
             return language.text(
-                "상대 패의 40%가 페어 이상이에요. 페어 이상이면 항상 베팅하고 나머지는 절반만 베팅한다면, 베팅 뒤에는 40 ÷ (40 + 30) = 약 57%가 페어 이상이에요.",
-                "40% of the opponent's hands are a pair or better. If they always bet those and bet half of the rest, then after a bet 40 ÷ (40 + 30) is about 57% pair or better.")
+                "상대 패의 40%가 페어 이상이라고 해 봐요. 페어 이상이면 항상 벳하고 나머지는 절반만 벳한다면, 벳 뒤에는 40 ÷ (40 + 30) = 약 57%가 페어 이상이에요.",
+                "Say 40% of their hands are a pair or better. They bet all of those and half of the rest. After a bet, 40 ÷ (40 + 30) = about 57% are a pair or better.")
         case .defend:
             return language.text(
-                "좁게 오픈하는 첫 자리에는 더 좋은 카드로만 대응해요. 넓게 오픈하는 딜러에게는 더 많은 카드로 대응해요.",
-                "The first seat opens few hands, so play only strong ones. The dealer opens many, so play more.")
+                "좁게 오픈하는 첫 자리에는 더 좋은 카드로만 대응해요. 넓게 오픈하는 딜러에게는 더 많은 카드로 대응할 수 있어요.",
+                "The first seat opens few hands, so answer only with strong ones. The dealer opens many, so answer with more.")
         case .mdf:
             return language.text(
                 "팟 10bb에 상대가 5bb를 걸면, 내 패의 10 ÷ (10 + 5) = 약 67%는 계속해야 해요.",

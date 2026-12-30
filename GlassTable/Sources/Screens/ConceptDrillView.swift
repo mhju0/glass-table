@@ -712,7 +712,7 @@ private struct RevealSheet: View {
             }
             if saved, band == .off, let replayContext,
                model.record(for: replayContext.concept).consecutiveMisses >= 2 {
-                SecondaryCTAButton(title: language.text("예제를 함께 보고 다른 패로 다시 해봐요", "Try a worked example, then another hand")) {
+                SecondaryCTAButton(title: language.text("예제를 함께 보고 다른 패로 다시 해 봐요", "See an example, then try another hand")) {
                     workedExampleSeed = GuideExampleRotation.next("retry-" + replayContext.concept.rawValue)
                     showingWorkedExample = true
                 }
@@ -2308,7 +2308,7 @@ private struct RangeReadDrill: View {
         return VStack(alignment: .leading, spacing: 13) {
             HStack(alignment: .firstTextBaseline) {
                 Text(language.text("상대는 패의 몇 %로 \(actionVerb)했을까요?",
-                                   "What % of hands would they \(actionVerb)?"))
+                                   "What % do they \(actionVerb)?"))
                     .font(GT.title(GT.Typography.questionSize)).foregroundStyle(GT.ink)
                 Spacer(minLength: 8)
                 Text("\(pctText(width))%")

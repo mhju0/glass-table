@@ -389,7 +389,7 @@ final class FreeTableBackFlowTests: XCTestCase {
         let policy = app.buttons["free-table-policy-toggle"]
         reveal(policy, app: app, scroll: body)
         let text = language == "ko"
-            ? "컴퓨터는 각 베팅 라운드에 벳하거나 올리는 행동을 한 번만 해요. 그 뒤에는 콜하거나 체크해요. 사람의 벳 횟수를 제한하는 규칙은 아니에요."
+            ? "컴퓨터는 각 베팅 라운드에 벳하거나 올리는 행동을 한 번만 해요. 그 뒤에는 콜하거나 체크해요. 내가 벳하거나 올리는 횟수에는 제한이 없어요."
             : "Each computer bets or raises at most once per betting round. After that, it calls or checks. This does not limit your own raises."
         let end = app.staticTexts.matching(NSPredicate(format: "label == %@", text)).firstMatch
         expand(policy, showing: end)

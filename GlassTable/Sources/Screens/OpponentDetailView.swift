@@ -18,8 +18,8 @@ struct OpponentDetailView: View {
     private var plainHabits: String {
         let hands = Int((opponent.vpip / 10).rounded())
         let share = opponent.vpip > 0 ? opponent.pfr / opponent.vpip : 0
-        let raise = share >= 0.75 ? language.text("참여하면 대부분은 먼저 올려요.", "When they join, they mostly raise first.")
-            : share >= 0.4 ? language.text("참여하면 절반쯤은 먼저 올려요.", "When they join, they raise about half the time.")
+        let raise = share >= 0.75 ? language.text("참여하면 대부분은 따라가지 않고 먼저 올려요.", "When they join, they mostly raise first.")
+            : share >= 0.4 ? language.text("참여하면 절반쯤은 따라가지 않고 먼저 올려요.", "When they join, they raise about half the time.")
             : language.text("참여해도 대개 올리지 않고 따라가요.", "When they join, they mostly just call.")
         return language.text("10판 중 \(hands)판쯤 스스로 참여해요. ", "They join about \(hands) in 10 hands by choice. ") + raise
     }

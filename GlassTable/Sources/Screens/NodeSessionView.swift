@@ -1078,7 +1078,7 @@ struct FreePlayView: View {
                 Text(language.text("연습을 마쳤어요", "Practice complete"))
                     .font(GT.title(24)).foregroundStyle(GT.onFelt)
                 Text(topic).font(GT.title(20)).foregroundStyle(GT.onFelt)
-                Text(language.text("\(round.answers.count)문제를 풀었어요. 다른 카드로 한 번 더 해봐도 좋아요.",
+                Text(language.text("\(round.answers.count)문제를 모두 풀었어요. 다른 카드로 같은 연습을 한 번 더 해 봐도 좋아요.",
                                    "You finished \(round.answers.count) questions. Try the same idea with different cards."))
                     .font(GT.body(16)).foregroundStyle(GT.onFeltSecondary)
                     .fixedSize(horizontal: false, vertical: true)

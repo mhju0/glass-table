@@ -190,8 +190,8 @@ struct LearningLanguageTests {
     #expect(Position.btn.plainName(in: .english) == "Dealer (BTN)")
     #expect(Position.hj.nameInSentence(in: .english) == "the fourth seat (HJ)")
     #expect(Position.co.nameInSentence(in: .english) == "the seat before the dealer (CO)")
-    #expect(Position.btn.nameInSentence(in: .korean) == "딜러 자리 (BTN)")
-    #expect(Position.sb.nameInSentence(in: .korean) == "스몰 블라인드 (SB)")
+    #expect(Position.btn.nameInSentence(in: .korean) == "딜러 자리(BTN)")
+    #expect(Position.sb.nameInSentence(in: .korean) == "스몰 블라인드(SB)")
     for language in [LearningLanguage.korean, .english] {
         #expect(Set(Position.allCases.map { $0.plainName(in: language) }).count == Position.allCases.count)
         for seat in Position.allCases {

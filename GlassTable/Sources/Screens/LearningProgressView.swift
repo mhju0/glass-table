@@ -28,7 +28,7 @@ struct NextStepCopy {
         switch primary {
         case .resumeOpening:
             let explored = state.pendingFirstLesson?.exploredCount ?? 0
-            return .init(title: language.text("시작 안내 이어서 보기", "Continue the getting started guide"),
+            return .init(title: language.text("시작 안내 이어서 보기", "Continue getting started"),
                          detail: language.text("예시 \(explored)/5개를 봤어요. 저장한 카드에서 이어가요.",
                                                "\(explored)/5 examples done. Your cards are saved."),
                          action: language.text("이어서", "Continue"), id: "learn-resume-opening")
@@ -44,7 +44,7 @@ struct NextStepCopy {
             return .init(title: lesson.title(in: language), detail: lesson.unit.title(in: language),
                          action: language.text("이어서", "Continue"), id: "learn-resume-course-lesson")
         case .resumePairLesson:
-            return .init(title: language.text("원 페어 비교 이어서 풀기", "Continue comparing one-pair hands"),
+            return .init(title: language.text("원 페어 비교 이어서 풀기", "Continue comparing pairs"),
                          detail: language.text("하던 패에서 이어가요.", "Resume with your saved hand."),
                          action: language.text("이어서", "Continue"), id: "learn-resume-pair-lesson")
         case .resumePairFollowUp(let kind), .pairFollowUp(let kind):
@@ -71,7 +71,7 @@ struct NextStepCopy {
         case .courseComplete:
             return .init(title: language.text("플레이로 이동", "Go to Play"),
                          detail: language.text("추천 과정을 마쳤어요. 이제 테이블에서 써 봐요.",
-                                               "You finished the course. Use it at the table."),
+                                               "Course finished. Now use it at the table."),
                          action: language.text("플레이", "Play"), id: "learn-next-play")
         }
     }

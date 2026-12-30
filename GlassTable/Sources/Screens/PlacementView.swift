@@ -149,9 +149,9 @@ struct PlacementView: View {
 
     private var prompt: String {
         switch question {
-        case 0: language.text("두 패 모두 원 페어예요. 다른 조건이 같다면 어떤 페어가 더 높을까요?", "Both hands have one pair. With everything else equal, which pair ranks higher?")
-        case 1: language.text("세 사람이 처음에 1칩, 2칩, 2칩을 냈어요. 첫 사람이 1칩을 더 냈다면 팟은 몇 칩일까요?", "Three players put in 1, 2 and 2 chips. The first adds 1 more. How big is the pot?")
-        default: language.text("팟 10칩에 상대가 5칩을 걸었어요. 5칩을 콜하고 추가 베팅이 없다면, 최소 얼마나 자주 이겨야 손해가 아닐까요?", "The pot is 10 chips and an opponent bets 5. With no later betting, how often must you win to break even on a 5-chip call?")
+        case 0: language.text("두 패 모두 원 페어예요. 다른 조건이 같다면 어떤 페어가 더 높을까요?", "Both hands have one pair. All else equal, which pair is higher?")
+        case 1: language.text("세 사람이 처음에 1칩, 2칩, 2칩을 냈어요. 그다음 첫 사람이 1칩을 더 냈다면 팟은 모두 몇 칩일까요?", "Three players put in 1, 2 and 2 chips. The first adds 1 more. How big is the pot?")
+        default: language.text("팟 10칩에 상대가 5칩을 걸었어요. 5칩을 콜하고 추가 베팅이 없다면, 최소 얼마나 자주 이겨야 손해가 아닐까요?", "The pot is 10 chips. An opponent bets 5, the last bet. How often must a call win to break even?")
         }
     }
 

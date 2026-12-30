@@ -2397,19 +2397,19 @@ private struct FreeTablePolicyDetails: View {
             Text(language.text("게임 규칙 \(table.storedRulesVersion) · 상대 규칙 \(table.storedPolicyVersion)",
                                "Game rules \(table.storedRulesVersion) · Opponent rules \(table.storedPolicyVersion)"))
             if table.computerSeats.contains(where: { table.isStyleHidden(seat: $0.seat) }) {
-                Text(language.text("숨겨 둔 스타일은 테이블에서 그 자리를 누르면 여기에도 나타나요.",
-                                   "A hidden style appears here once you tap its seat at the table."))
+                Text(language.text("숨겨 둔 스타일은 그 자리를 누르면 여기에도 나타나요.",
+                                   "Tap a seat to show its hidden style here too."))
                     .foregroundStyle(GT.inkSecondary)
             }
             ForEach(table.computerSeats.filter { !table.isStyleHidden(seat: $0.seat) }, id: \.seat) { entry in
                 let style = entry.style
                 Text("\(FreeTableWords.seatName(entry.seat, language: language)): \(style.beginnerTitle(in: language))")
                     .font(GT.semibold(16))
-                Text(language.text("처음 참여하는 패: Chen 점수 상위 \(Int(style.vpip))%, 올리는 패: 상위 \(Int(style.pfr))%",
-                                   "Hands played: top \(Int(style.vpip))% by Chen score; hands raised: top \(Int(style.pfr))%"))
+                Text(language.text("참여하는 패: Chen 점수 상위 \(Int(style.vpip))% · 올리는 패: 상위 \(Int(style.pfr))%",
+                                   "Plays: top \(Int(style.vpip))% by Chen score · Raises: top \(Int(style.pfr))%"))
                 if style == .casual {
-                    Text(language.text("공용 카드가 나온 뒤에는 탑 페어 이상이면 팟의 절반을 걸어요. 아무것도 없을 때도 일곱 번에 한 번쯤은 같은 금액을 걸어요(블러프). 페어나 드로우가 있으면 콜하고, 아무것도 없으면 대부분 포기해요. 자기 카드와 공개된 정보, 테이블마다 정해 둔 무작위 값만 보고 골라요.",
-                                       "Once shared cards are out, it bets half the pot with top pair or better, and about one time in seven with nothing (a bluff). It calls with a pair or draw and mostly folds with nothing. It sees only its own cards, public information and a random number fixed per table."))
+                    Text(language.text("공용 카드가 나온 뒤에는 탑 페어 이상이면 팟의 절반을 걸어요. 아무것도 없을 때도 일곱 번에 한 번쯤은 같은 금액을 걸어요(블러프). 페어나 드로우가 있으면 콜하고, 아무것도 없으면 대부분 포기해요. 자기 카드와 공개된 정보, 테이블마다 하나씩 정해 둔 무작위 값만 보고 골라요.",
+                                       "From the flop on, it bets half the pot with top pair or better, and about one time in seven with nothing (a bluff). It calls with a pair or draw and mostly folds with nothing. It sees only its cards, public information and one random number per table."))
                 }
                 ForEach(style == .casual ? [] : MadeHand.allCases, id: \.self) { bucket in
                     let policy = style.postflop
@@ -2424,7 +2424,7 @@ private struct FreeTablePolicyDetails: View {
             }
             Text(language.text("공용 카드 전에는 Chen 점수가 높은 순서로 패를 골라요. 이후에는 공개된 족보별 행동 규칙을 따라, ‘\(Archetype.casual.beginnerTitle(in: language))’ 스타일이 아니면 최소 금액으로 벳하거나 올려요. 자기 카드와 공개된 정보만 보고 골라요. 최적 전략이라는 뜻은 아니에요.", "Preflop, computers pick hands by Chen score. Later they follow published hand-type rules and, unless \(Archetype.casual.beginnerTitle(in: language)), bet or raise the minimum. They see only their cards and public information. This isn't optimal play."))
             GlossaryChip(term: "시작 패 점수 (Chen)").accessibilityIdentifier("free-policy-chen-glossary")
-            Text(language.text("D는 딜러 버튼이에요. 세 명 이상이면 버튼 다음 두 사람이 1칩과 2칩을 먼저 내요. 두 명이면 버튼이 1칩을 먼저 내고 프리플랍에서 먼저 행동해요.",
+            Text(language.text("D는 딜러 버튼이에요. 세 명 이상이면 버튼 다음 두 사람이 차례로 1칩과 2칩을 먼저 내요. 두 명이면 버튼이 1칩을 먼저 내고 프리플랍에서 먼저 행동해요.",
                                "D is the dealer button. With three or more, the next two players post 1 and 2 chips. With two, the dealer posts 1 chip and acts first preflop."))
             if table.usesKnockouts {
                 Text(language.text("빅 블라인드는 칩이 남은 다음 자리로 이동해요. 탈락 직후에는 딜러 버튼이 같은 자리에 남을 수 있어요.",
@@ -2432,7 +2432,7 @@ private struct FreeTablePolicyDetails: View {
             } else {
                 Text(language.text("매 핸드 버튼이 이동해요.", "The button moves after each hand."))
             }
-            Text(language.text("컴퓨터는 각 베팅 라운드에 벳하거나 올리는 행동을 한 번만 해요. 그 뒤에는 콜하거나 체크해요. 사람의 벳 횟수를 제한하는 규칙은 아니에요.", "Each computer bets or raises at most once per betting round. After that, it calls or checks. This does not limit your own raises."))
+            Text(language.text("컴퓨터는 각 베팅 라운드에 벳하거나 올리는 행동을 한 번만 해요. 그 뒤에는 콜하거나 체크해요. 내가 벳하거나 올리는 횟수에는 제한이 없어요.", "Each computer bets or raises at most once per betting round. After that, it calls or checks. This does not limit your own raises."))
         }
         .font(GT.body(14)).foregroundStyle(GT.ink)
         .fixedSize(horizontal: false, vertical: true)
@@ -2442,7 +2442,7 @@ private struct FreeTablePolicyDetails: View {
         switch response {
         case .fold: language.text("폴드", "fold")
         case .call: language.text("콜", "call")
-        case .raise: language.text("최소 금액으로 올리기. 올릴 수 없으면 콜", "minimum raise; call if raising is not allowed")
+        case .raise: language.text("최소 금액으로 올리기. 올릴 수 없으면 콜", "minimum raise, or call if it can't raise")
         }
     }
 }

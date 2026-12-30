@@ -184,13 +184,13 @@ func lessonCueSentence(_ concept: Concept, language: LearningLanguage) -> String
         "각자 가장 좋은 5장을 만들고, 족보가 같으면 높은 카드부터 비교해 보세요.",
         "Make each player's best five cards. If the hand types match, compare high cards.")
     case .potMath: return language.text(
-        "시작 팟과 각 행동에서 들어온 칩을 한 번씩 더해 보세요.",
-        "Start with the pot, then add each contribution once.")
+        "시작 팟에 벳과 콜로 낸 칩을 모두 더해 보세요.",
+        "Add every bet and call to the starting pot.")
     case .position: return language.text(
         "버튼에서 시계 방향으로 자리를 세고, 누가 먼저 행동하는지 확인하세요.",
         "Count seats clockwise from the dealer button, then check who acts first.")
     case .combos: return language.text(
-        "두 장 조합을 센 뒤, 보이는 카드가 들어간 조합은 빼세요.",
+        "두 장 조합을 모두 센 뒤에, 이미 보이는 카드가 들어간 조합은 빼 보세요.",
         "Count two-card combos, then remove any that use a visible card.")
     case .potOdds: return language.text(
         "콜 금액을 콜 뒤 전체 팟으로 나눠 보세요.",
@@ -199,17 +199,17 @@ func lessonCueSentence(_ concept: Concept, language: LearningLanguage) -> String
         "내가 상대 패를 이기게 되는 카드만 세고, 이미 보인 카드는 빼세요.",
         "Count cards that beat the shown opponent hand, excluding visible cards.")
     case .equitySense: return language.text(
-        "남은 카드에서 이기거나 비기는 경우가 얼마나 될지 가늠하세요.",
+        "남은 카드가 나왔을 때 이기거나 비기는 경우가 얼마나 될지 가늠해 보세요.",
         "Estimate how often the remaining cards let you win or tie.")
     case .evCall: return language.text(
-        "이길 때 얻는 칩과 질 때 잃는 칩에 각각 확률을 곱해 보세요.",
+        "이길 때 얻는 칩과 질 때 잃는 칩에 각각 그 일이 일어날 확률을 곱해 보세요.",
         "Multiply the chips won and the chips lost by the chance of each.")
     case .callFold: return language.text(
         "콜에 필요한 승률을 내 승률과 비교하세요.",
         "Compare the needed win rate with yours.")
     case .rangeNotation: return language.text(
-        "같은 숫자, 같은 무늬, 다른 무늬를 먼저 구분해 보세요.",
-        "First tell pairs, suited and offsuit hands apart.")
+        "먼저 페어, 같은 무늬, 다른 무늬로 나눠 보세요.",
+        "First sort pairs, suited and offsuit hands.")
     case .rfi: return language.text(
         "내 자리 차트에서 내 패가 레인지 안인지 보세요.",
         "Is your hand in range on your seat's chart?")
@@ -220,10 +220,10 @@ func lessonCueSentence(_ concept: Concept, language: LearningLanguage) -> String
         "완성된 패, 드로우, 빗나간 패의 비중을 보세요.",
         "Compare made hands, draws and misses.")
     case .rangeAdvantage: return language.text(
-        "두 사람의 시작 패가 이 보드에서 얼마나 강해지는지 비교하세요.",
+        "이 보드에서 두 사람의 시작 패가 각각 얼마나 자주 강해지는지 비교해 보세요.",
         "Compare how often each player's starting hands become strong on this board.")
     case .evLoss: return language.text(
-        "두 선택의 기댓값을 비교하고, 더 좋은 선택과의 차이를 보세요.",
+        "두 선택의 기댓값을 먼저 비교하고, 더 좋은 선택과 얼마나 차이 나는지 보세요.",
         "Compare both expected values, then see the gap from the better one.")
     case .actionRead: return language.text(
         "이 크기로 벳할 법한 패가 무엇인지 좁혀 보세요.",

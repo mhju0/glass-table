@@ -51,8 +51,8 @@ on the App Store since 2026-11-19; dated entries below describe the app as it wa
   English name although there was room for it.
 - A player's two cards show the higher card first everywhere. A question could show them one
   way and its worked example or its result the other.
-- A dozen titles and notes broke differently in the two languages on an iPhone 17, although
-  they matched on smaller iPhones.
+- Some titles, notes and explanations broke differently in the two languages on an iPhone 17
+  and other wide iPhones, although they matched on smaller ones.
 - At the largest text size the label over a group of cards stays inside the felt. In English
   "Shared cards · river" ran across its edge.
 - A loss is written with the same minus sign everywhere, and an estimate that starts below
