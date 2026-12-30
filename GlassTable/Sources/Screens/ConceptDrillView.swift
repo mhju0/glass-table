@@ -499,7 +499,6 @@ struct DrillShell<Content: View, Sheet: View>: View {
                     ScrollView {
                         VStack(alignment: .leading, spacing: GT.Space.related) {
                             let revealFirst = foldsOnReveal && gradedBand != nil
-                            let _ = revealFirst
                             header
                             content()
                             // A new river can wrap the comparison onto another line.
@@ -559,7 +558,7 @@ struct DrillShell<Content: View, Sheet: View>: View {
                 }
             }
             stepLine
-            if let hintConcept { CompactLessonCue(concept: hintConcept, external: $showsHow) }
+            if showsHow, let hintConcept { LessonCuePanel(concept: hintConcept) }
         }
         .padding(.bottom, GT.shortScreen ? 0 : 12)
     }

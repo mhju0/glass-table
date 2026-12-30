@@ -332,7 +332,7 @@ struct GuidedHandView: View {
             return [(now, language.text("공용 카드 세 장(플랍)이 나왔어요. \(KO.topic(name)) 체크했어요. 팟은 \(pot)칩이에요.",
                                         "The flop: three shared cards. \(name) checked. The pot is \(pot).")),
                     (look, language.text("공용 카드의 A와 내 A가 만나 에이스 페어가 됐어요.",
-                                         "The A on the table and your A make a pair of aces.")),
+                                         "The shared A and your A make a pair of aces.")),
                     (think, language.text("아직 벳이 없어서 그냥 넘길(체크) 수 있어요. 좋은 패라면 먼저 걸어(벳) 팟을 키울 수도 있어요.",
                                           "Nothing to match, so you can pass (check) for free. Or bet first to grow the pot."))]
         case .turn:

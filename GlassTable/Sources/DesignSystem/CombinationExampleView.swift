@@ -14,7 +14,7 @@ struct CombinationExampleView: View {
             pair(examples[0])
             pair(examples[1])
             Text(language.text("둘 다 A 두 장(AA)이지만 무늬가 달라요. 카드 순서를 바꾼 것은 새 조합이 아니에요.",
-                               "Both are two aces (AA), but the suits differ. Swapping their order isn't a new combo."))
+                               "Both are AA, but the suits differ. Swapping the two cards isn't a new combo."))
                 .font(GT.body(16)).foregroundStyle(GT.inkSecondary)
                 .fixedSize(horizontal: false, vertical: true)
             DisclosureGroup(language.text("AA 콤보 6개 모두 보기", "See all six AA combos")) {

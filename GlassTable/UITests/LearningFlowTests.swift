@@ -462,7 +462,7 @@ final class LearningFlowTests: XCTestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 15))
         XCTAssertFalse(app.buttons["힌트"].exists, "The pill duplicated the row")
         row.tap()
-        let cue = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "각자의 카드와 공용 카드를 합쳐")).firstMatch
+        let cue = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "각자 가장 좋은 5장을 만들고")).firstMatch
         XCTAssertTrue(cue.waitForExistence(timeout: 5))
         XCTAssertFalse(app.descendants(matching: .any)["guided-hint"].firstMatch.exists)
         XCTAssertFalse(app.buttons["힌트 닫기"].exists, "The row itself is the only way to close it")

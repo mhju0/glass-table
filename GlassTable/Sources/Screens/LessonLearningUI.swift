@@ -121,119 +121,80 @@ private struct LessonAnswerMark: ViewModifier {
     }
 }
 
-struct CompactLessonCue: View {
+/// How to work out this question, under the task header while its how-to icon is on (F08).
+/// The longer method is on the skill's explanation page.
+struct LessonCuePanel: View {
     @Environment(\.learningLanguage) private var language
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let concept: Concept
-    /// When the header's how-to icon owns the toggle, the cue is only its panel (F08).
-    var external: Binding<Bool>? = nil
-    @State private var expandedLocal = false
-    private var expanded: Bool { external?.wrappedValue ?? expandedLocal }
+
     var body: some View {
-        if external == nil || expanded { panel }
-    }
-
-    private var panel: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            if external == nil { toggle }
-            if expanded {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(lessonCueSentence(concept, language: language))
-                        .font(GT.semibold(15)).foregroundStyle(GT.ink)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Text(ConceptIntroduction.make(concept, language: language).how)
-                        .font(GT.body(15)).foregroundStyle(GT.inkSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.top, external == nil ? 4 : GT.Space.card).padding(.bottom, GT.Space.card)
-            }
-        }
-        .foregroundStyle(GT.ink)
-        .padding(.horizontal, GT.Space.card).gtPanel()
-        .accessibilityIdentifier("contextual-hint-cue")
-    }
-
-    private var toggle: some View {
-        Group {
-            Button {
-                withAnimation(reduceMotion ? nil : GT.Motion.change) { expandedLocal.toggle() }
-            } label: {
-                HStack(spacing: 10) {
-                    Label(language.text("푸는 방법", "How to work it out"), systemImage: "lightbulb")
-                        .font(GT.semibold(14))
-                    Spacer(minLength: 0)
-                    Image(systemName: "chevron.down").font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(GT.inkSecondary)
-                        .rotationEffect(.degrees(expanded ? 180 : 0))
-                        .accessibilityHidden(true)
-                }
-                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(GTPress())
-            .accessibilityValue(expanded ? language.text("펼침", "Expanded") : language.text("접힘", "Collapsed"))
-        }
+        Text(lessonCueSentence(concept, language: language))
+            .font(GT.semibold(15)).foregroundStyle(GT.ink)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .gtInset(GT.Space.card, firstText: .semibold(15)).gtPanel()
+            .accessibilityIdentifier("contextual-hint-cue")
     }
 }
 
-/// The one-sentence way in, shown first when the help row opens.
+/// One hint for each skill. It has to fit every question of that skill, at every step, and
+/// what the screen shows before the answer.
 func lessonCueSentence(_ concept: Concept, language: LearningLanguage) -> String {
     switch concept {
     case .showdown: return language.text(
-        "각자 가장 좋은 5장을 만들고, 족보가 같으면 높은 카드부터 비교해 보세요.",
-        "Make each player's best five cards. If the hand types match, compare high cards.")
+        "각자 가장 좋은 5장을 만들고, 족보가 같으면 높은 숫자부터 비교해 보세요.",
+        "Make each player's best five cards. If the hand types match, higher ranks win.")
     case .potMath: return language.text(
-        "시작 팟에 벳과 콜로 낸 칩을 모두 더해 보세요.",
-        "Add every bet and call to the starting pot.")
+        "행동마다 새로 들어온 칩을 더해 보세요. 폴드한 사람이 낸 칩도 팟에 남아요.",
+        "Add the chips each action puts in. Chips from players who fold stay in the pot.")
     case .position: return language.text(
-        "버튼에서 시계 방향으로 자리를 세고, 누가 먼저 행동하는지 확인하세요.",
-        "Count seats clockwise from the dealer button, then check who acts first.")
+        "프리플랍은 빅 블라인드 다음 자리부터, 플랍부터는 딜러 다음 자리부터 시작해요.",
+        "Preflop starts after the big blind. From the flop on, it starts after the dealer.")
     case .combos: return language.text(
         "두 장 조합을 모두 센 뒤에, 이미 보이는 카드가 들어간 조합은 빼 보세요.",
         "Count two-card combos, then remove any that use a visible card.")
     case .potOdds: return language.text(
-        "콜 금액을 콜 뒤 전체 팟으로 나눠 보세요.",
+        "콜 금액을 콜한 뒤의 전체 팟으로 나눠 보세요.",
         "Divide your call by the pot after calling.")
     case .outs: return language.text(
-        "내가 상대 패를 이기게 되는 카드만 세고, 이미 보인 카드는 빼세요.",
-        "Count cards that beat the shown opponent hand, excluding visible cards.")
+        "나왔을 때 내가 상대를 이기는 카드만 세고, 이미 보이는 카드는 모두 빼 보세요.",
+        "Count only the cards that put you ahead, leaving out any you can already see.")
     case .equitySense: return language.text(
-        "남은 카드가 나왔을 때 이기거나 비기는 경우가 얼마나 될지 가늠해 보세요.",
-        "Estimate how often the remaining cards let you win or tie.")
+        "지금 누가 앞서는지 확인하고, 승부를 뒤집을 카드가 몇 장 남았는지 세어 보세요.",
+        "See who's ahead now, then count the cards left that would turn it around.")
     case .evCall: return language.text(
-        "이길 때 얻는 칩과 질 때 잃는 칩에 각각 그 일이 일어날 확률을 곱해 보세요.",
-        "Multiply the chips won and the chips lost by the chance of each.")
+        "이길 때 얻는 칩과 질 때 잃는 칩에 각각 확률을 곱하고, 그 차이를 구해 보세요.",
+        "Multiply what you'd win and what you'd lose by their chances, then subtract.")
     case .callFold: return language.text(
-        "콜에 필요한 승률을 내 승률과 비교하세요.",
-        "Compare the needed win rate with yours.")
+        "내 몫이 본전에 필요한 몫보다 크면 콜이에요.",
+        "Call if your pot share is above break-even.")
     case .rangeNotation: return language.text(
-        "먼저 페어, 같은 무늬, 다른 무늬로 나눠 보세요.",
-        "First sort pairs, suited and offsuit hands.")
+        "표기에 드는 패를 모두 적고 콤보 수를 더해 보세요. +는 그 위까지라는 뜻이에요.",
+        "List every hand it covers, then add up the combos. A + means “and up.”")
     case .rfi: return language.text(
-        "내 자리 차트에서 내 패가 레인지 안인지 보세요.",
-        "Is your hand in range on your seat's chart?")
+        "딜러에 가까운 자리일수록 더 많은 패로 먼저 올려요.",
+        "Seats closer to the dealer open more hands.")
     case .rangeRead: return language.text(
-        "가능한 시작 패에서 지금까지의 행동과 보드에 맞지 않는 조합을 빼세요.",
-        "Start with possible hands, then remove ones that do not fit the action or board.")
+        "상대의 자리와 스타일을 보고, 얼마나 많은 패로 이렇게 행동할지 가늠해 보세요.",
+        "Look at their seat and style, then judge how many hands they'd play this way.")
     case .hitFrequency: return language.text(
-        "완성된 패, 드로우, 빗나간 패의 비중을 보세요.",
-        "Compare made hands, draws and misses.")
+        "플랍 카드와 짝이 맞는 패와 처음부터 페어인 패가 얼마나 될지 가늠해 보세요.",
+        "Estimate how many hands match a flop card or were a pair to begin with.")
     case .rangeAdvantage: return language.text(
         "이 보드에서 두 사람의 시작 패가 각각 얼마나 자주 강해지는지 비교해 보세요.",
         "Compare how often each player's starting hands become strong on this board.")
     case .evLoss: return language.text(
-        "두 선택의 기댓값을 먼저 비교하고, 더 좋은 선택과 얼마나 차이 나는지 보세요.",
-        "Compare both expected values, then see the gap from the better one.")
+        "폴드의 기댓값은 0이에요. 콜의 기댓값이 그보다 높은지 낮은지 따져 보세요.",
+        "Folding is worth 0. Check whether calling is worth more or less on average.")
     case .actionRead: return language.text(
-        "이 크기로 벳할 법한 패가 무엇인지 좁혀 보세요.",
-        "Narrow down which hands bet this size.")
+        "이 상대가 이렇게 행동할 패를 떠올리고, 그중 페어 이상이 얼마나 될지 따져 보세요.",
+        "Picture the hands they'd play this way, then judge how many are a pair or better.")
     case .defend: return language.text(
-        "내 자리와 상대가 처음 올린 자리를 확인하고 차트에서 내 패를 찾으세요.",
-        "Check both seats, then find your hand on the defend chart.")
+        "상대가 적은 패로만 오픈하는 자리에 있을수록, 맞서는 내 패도 더 강해야 해요.",
+        "The fewer hands their seat opens, the stronger your hand should be.")
     case .mdf: return language.text(
-        "1 − 벳/(기존 팟 + 벳)으로 전체 방어 비율을 구하세요. 한 패의 콜 여부는 따로 판단해요.",
-        "1 − bet/(pot + bet) is the overall defend share. Judge each hand separately.")
+        "팟을 팟과 벳의 합으로 나눠 보세요.",
+        "Divide the pot by the pot plus the bet.")
     }
 }
 
