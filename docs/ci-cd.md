@@ -72,6 +72,9 @@ python3 tools/ui_shard_minutes.py /tmp/ui-run
 The shard step fails if any `XCTestCase` class in `GlassTable/UITests` is not assigned to a
 shard.
 
+Each shard starts its simulator before it builds. A new simulator is busy with itself for about
+three minutes, and most of that then passes during the build and not during the first tests.
+
 The account has five macOS runners, `ci.yml` needs four and the suite five. So on a branch:
 cancel a suite run that is still going, push, wait until the four CI jobs are running, then
 start the suite. A suite that is queued first takes all five and CI waits behind it.
@@ -103,6 +106,11 @@ simulator's system log:
   `com.apple.UIKit:EventDispatch`, which shows whether a tap was delivered, and whether it was
   cancelled. Write the full path: `log` alone is a different command in zsh. The lines carry
   UTC times, while `--start` and `--end` take the Mac's.
+- A tap that did nothing can be the simulator's fault. In the same archive, look at
+  `--predicate 'process == "backboardd" AND eventMessage CONTAINS "canceling paths"'`. A line
+  whose contact is still `touching` means that the simulator lost the end of the tap. The app got
+  a cancelled touch and rightly did nothing. That was one of 773 taps in run 52699093153, three
+  minutes after the simulator's start. Re-run that shard: `gh run rerun --job <job-id>`.
 
 When a CI job's gate step ran into its limit, the `-logs` artifact shows how far it got.
 Without a `simulator-boot.log` it hung before or in the build. If that file does not end in

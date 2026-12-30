@@ -1711,6 +1711,8 @@ suite now run only when screenshots are kept (`BilingualConsistencyB20Tests`).
 - The simulator starts after the build, not beside it. Side by side was tried on the same day
   (run 52390274996) and dropped: the build took five and a half minutes instead of about
   three, and 13 of the 65 tool tests failed, ten of them on their time limit.
+- The full suite starts its simulator before the build since 2026-12-30. In run 52699093153 the
+  simulator was still busy with its own start and lost the end of one tap in the first test.
 - `focused-ui` gains one *Run it again* flow, the main path of 1.2.
 - The nightly suite and the weekly engine gate no longer start on the full hour, when GitHub
   runs schedules latest. The suite had been 5.5 hours late in the median.

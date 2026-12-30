@@ -208,6 +208,11 @@ jobs:
             exit 1
           fi
           echo "Testing on $TEST_DEVICE ($TEST_RUNTIME) $test_simulator"
+          # For its first three minutes a new simulator prepares its wallpapers, and in that time
+          # one lost the end of a tap: the first test of a shard failed (run 52699093153). Started
+          # here, it does most of that while the tests build. A slow start fails nothing.
+          python3 -c 'import subprocess, sys; subprocess.run(sys.argv[1:], timeout=600, check=True)' \
+            xcrun simctl bootstatus "$test_simulator" -b || echo "::warning::The simulator started slowly."
           run() {  # $1 = name for log, observer and result bundle; then xcodebuild arguments
             name=$1; shift
             python3 tools/ci_ui_observer.py --simulator "$test_simulator" \
