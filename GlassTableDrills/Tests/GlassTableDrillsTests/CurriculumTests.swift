@@ -340,6 +340,12 @@ final class LearningTrackTests: XCTestCase {
         XCTAssertEqual(Curriculum.easierLesson(than: challenge)?.id, "u2-callFold")
         let combos = try XCTUnwrap(Curriculum.node(id: "u1-combos"))
         XCTAssertEqual(Curriculum.unfinishedGroundwork(for: combos, in: state).count, 10)
+        // A passed challenge skips the lessons of its track, so nothing asks for them again.
+        state.nodes["u2-boss"] = NodeRecord(cleared: true)
+        XCTAssertEqual(Curriculum.unfinishedGroundwork(for: combos, in: state).map(\.id),
+                       ["u1-position", "u3-rfi", "u8-defend", "u4-rangeRead", "u7-actionRead"])
+        XCTAssertEqual(Curriculum.unfinishedGroundwork(for: rfi, in: state).map(\.id),
+                       ["u1-position", "u1-showdown.2", "u1-position.2"])
         XCTAssertEqual(Curriculum.easierLesson(than: combos)?.id, "u2-callFold")
     }
 

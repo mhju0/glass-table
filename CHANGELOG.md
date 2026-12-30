@@ -66,7 +66,8 @@ on the App Store since 2026-11-19; dated entries below describe the app as it wa
 - Under Extra study, tapping a skill lesson ahead of the suggested order did nothing. The
   question it should ask was tied to the Learn page, which the list covers. It now appears at
   the row, names the lesson to start with and counts lessons. The old text counted their
-  steps, so ten earlier lessons would have read as 16.
+  steps, so ten earlier lessons would have read as 16. A "Go deeper" lesson no longer asks
+  for lessons that a passed challenge has skipped.
 - That question, the two that end or replace a game, and the messages about a file that could
   not be read or saved take the same number of lines in both languages. Replacing a game now
   says that the open hand is lost. It said that the hand ends.

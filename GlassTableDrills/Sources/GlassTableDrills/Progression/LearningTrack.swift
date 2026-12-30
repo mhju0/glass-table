@@ -222,7 +222,7 @@ public extension Curriculum {
             // lessons, at the challenge's step.
             let base = node.baseID == track.challenge?.id
                 ? track.lessons.compactMap { stepNode($0, at: node.level) } : trackLessons
-            return base.filter { $0 != node && state.nodes[$0.id]?.cleared != true }
+            return base.filter { $0 != node && isOwed($0, in: state) }
         }
         guard let index = steps.firstIndex(of: node) else { return [] }
         if case .boss = node.kind {
