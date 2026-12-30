@@ -112,6 +112,11 @@ simulator's system log:
   whose contact is still `touching` means that the simulator lost the end of the tap. The app got
   a cancelled touch and rightly did nothing. That was one of 773 taps in run 52699093153, three
   minutes after the simulator's start. Re-run that shard: `gh run rerun --job <job-id>`.
+- So can a wait that ran out although the element was there. `xcrun xcresulttool get
+  test-results activities --path X.xcresult --test-id 'Class/test()'` times every step. In that
+  same run a lookup that takes 0.1 seconds took five, because the simulator stood still for ten
+  seconds. A wait whose condition looks up many elements needs time for that: 40 seconds cost
+  a passing test nothing.
 
 When a CI job's gate step ran into its limit, the `-logs` artifact shows how far it got.
 Without a `simulator-boot.log` it hung before or in the build. If that file does not end in

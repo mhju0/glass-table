@@ -64,7 +64,9 @@ final class AccessibilityFlowTests: XCTestCase {
                 let glyphReady = glyph.isHittable && isOnscreen(menu.frame) && menu.frame.contains(glyphCenter)
                 return menuReady || glyphReady
             }, object: nil)
-            let readiness = XCTWaiter.wait(for: [ready], timeout: 10)
+            // One round of these lookups takes about two seconds, but on a stalled simulator a
+            // single lookup took five (run 52699093153). The wait ends once the menu is ready.
+            let readiness = XCTWaiter.wait(for: [ready], timeout: 40)
             if readiness != .completed { captureMenuFailure(app, code: code, category: category) }
             XCTAssertEqual(readiness, .completed, "The identified Menu and scoped ellipsis must become ready")
             XCTAssertEqual(menus.count, 1)
@@ -87,7 +89,7 @@ final class AccessibilityFlowTests: XCTestCase {
             let popup = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
                 endGame.exists && newGame.exists
             }, object: nil)
-            let opened = XCTWaiter.wait(for: [popup], timeout: 5)
+            let opened = XCTWaiter.wait(for: [popup], timeout: 20)
             if opened != .completed { captureMenuFailure(app, code: code, category: category) }
             XCTAssertEqual(opened, .completed, "Both expected game menu actions must appear")
             let popupCapture = XCTAttachment(screenshot: app.screenshot())
