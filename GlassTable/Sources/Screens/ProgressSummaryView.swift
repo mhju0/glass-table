@@ -97,7 +97,7 @@ struct ProgressSummaryView: View {
 
     private static func count(_ value: Int) -> some View {
         Text(value.formatted())
-            .font(GT.title(44).monospacedDigit()).foregroundStyle(GT.onFelt)
+            .font(GT.title(44)).foregroundStyle(GT.onFelt)
             .lineLimit(1).fixedSize()
     }
 
