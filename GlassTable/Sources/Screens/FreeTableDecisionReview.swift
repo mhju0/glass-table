@@ -71,7 +71,7 @@ struct FreeTableDecisionReview: View {
     var body: some View {
         let rows = FreeTableDecisionSnapshot.rows(table: table)
         VStack(alignment: .leading, spacing: 12) {
-            Text(language.text("핸드 돌아보기", "Hand review")).font(GT.title(18))
+            Text(language.text("내가 벳을 받은 순간", "When you faced a bet")).font(GT.title(18))
                 .accessibilityAddTraits(.isHeader)
             ForEach(rows) { row in
                 VStack(alignment: .leading, spacing: 6) {
@@ -80,13 +80,11 @@ struct FreeTableDecisionReview: View {
                     // Without an equity to fill it, the track would read as 0%.
                     if row.hasEquity { BreakEvenTrack(share: equity, threshold: row.breakEvenShare) }
                     let chance = Text(chanceText(row, equity: equity))
-                    let needed = Text(language.text("콜에 필요한 지분 ", "Call needs ")
+                    let needed = Text(language.text("콜에 필요한 몫 ", "Call needs ")
                                       + FreeTableWords.neededPercent(callCost: row.callCost, pot: row.potAfterCall,
                                                                      comparedTo: equity))
                     ViewThatFits(in: .horizontal) {
-                        HStack { chance; Spacer(); needed }
-                            .fixedSize(horizontal: true, vertical: false)
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                        HStack { chance.fixedSize(); Spacer(minLength: GT.Space.compact); needed.fixedSize() }
                         VStack(alignment: .leading, spacing: 4) { chance; needed }
                     }.font(GT.semibold(13)).monospacedDigit()
                         .fixedSize(horizontal: false, vertical: true)
@@ -117,12 +115,12 @@ struct FreeTableDecisionReview: View {
     }
     private func chanceText(_ row: FreeTableDecisionSnapshot, equity: Double?) -> String {
         if row.isMultiway {
-            return language.text("두 명일 때만 에퀴티를 계산해요", "Equity is calculated only heads-up")
+            return language.text("상대가 한 명일 때만 내 몫을 계산해요", "Only shown against one opponent")
         }
         guard row.villain != nil else {
             return language.text("확인된 상대 패 없음", "Opponent cards unknown")
         }
-        let label = language.text("공개된 패 기준 에퀴티", "With revealed cards, equity")
+        let label = language.text("공개된 패 기준 내 몫", "Your share vs. shown cards")
         guard let equity else { return label + " …" }
         return label + " \(WholePercent.comparedTexts(equity * 100, row.breakEvenShare * 100).0)%"
     }

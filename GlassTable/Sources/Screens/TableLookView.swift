@@ -36,8 +36,8 @@ struct TableLookView: View {
                     .font(GT.body(13)).foregroundStyle(GT.onFeltSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            .gtTabBarClearance()
         }
-        .gtTabBarClearance()
         .background(FeltBackground())
         .toolbar(.hidden, for: .tabBar)
         .gtChrome(leading: {
@@ -47,8 +47,7 @@ struct TableLookView: View {
     }
 
     private var preview: some View {
-        let shape = RoundedRectangle(cornerRadius: GT.Radius.panel, style: .continuous)
-        return HStack(spacing: 6) {
+        HStack(spacing: 6) {
             PlayingCardView(card: Card(rank: 2, suit: 0), size: 54, faceDown: true)
             PlayingCardView(card: Card(rank: 2, suit: 0), size: 54, faceDown: true)
             Spacer(minLength: 8)
@@ -57,8 +56,7 @@ struct TableLookView: View {
         }
         .padding(GT.Space.card)
         .frame(maxWidth: .infinity)
-        .background { shape.fill(current.gradient()) }
-        .overlay { shape.strokeBorder(current.railColor, lineWidth: 3) }
+        .background { TableFeltSurface() }
         .environment(\.tableFelt, current)
         .accessibilityHidden(true)
         .accessibilityIdentifier("table-look-preview")
@@ -70,7 +68,7 @@ struct TableLookView: View {
         let shape = RoundedRectangle(cornerRadius: GT.Radius.panel, style: .continuous)
         let requirement = felt.requirement(in: language)
         let state = selected ? language.text("지금 쓰는 펠트", "In use")
-            : open ? language.text("열려 있어요", "Open") : requirement
+            : open ? language.text("열려 있어요", "Unlocked") : requirement
         return Button {
             stored = felt.rawValue
         } label: {

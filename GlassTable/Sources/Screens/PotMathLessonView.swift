@@ -213,7 +213,7 @@ struct PotMathReplayView: View {
         case .call: return language.text("\(step.addedChips)칩 더 내요 · 콜", "Adds \(englishChips(step.addedChips)) to call")
         case let .raiseTo(total):
             return language.text("\(step.addedChips)칩 더 내요 · 총 \(total)칩으로 레이즈",
-                                 "Adds \(step.addedChips), raising to \(total) chips total")
+                                 "Adds \(step.addedChips), raising to \(total) total")
         case .fold: return language.text("폴드 · 이미 낸 칩은 남아요", "Folds · paid chips stay in the pot")
         }
     }
@@ -224,8 +224,8 @@ struct PotMathReplayView: View {
 
     private func actorName(_ actor: PotMathSpot.Actor) -> String {
         switch actor {
-        case .sb: return language.text("작은 블라인드", "Small blind")
-        case .bb: return language.text("큰 블라인드", "Big blind")
+        case .sb: return language.text("스몰 블라인드", "Small blind")
+        case .bb: return language.text("빅 블라인드", "Big blind")
         case .opener: return language.text("플레이어 A", "Player A")
         case .caller1: return language.text("플레이어 B", "Player B")
         case .caller2: return language.text("플레이어 C", "Player C")
@@ -251,21 +251,21 @@ struct PotMathIntroView: View {
                 }
 
                 introBlock(title: language.text("왜 배우나요?", "Why count?"),
-                           body: language.text("팟을 알아야 콜 가격과 벳 크기를 비교해요.",
+                           body: language.text("팟을 알아야 콜 가격과 벳 크기를 따질 수 있어요.",
                                                "The pot lets you judge calls and bets."))
-                introBlock(title: language.text("작은 블라인드와 큰 블라인드", "Small and big blinds"),
-                           body: language.text("딜러 왼쪽 첫 자리가 작은 블라인드, 그 다음이 큰 블라인드예요. 카드를 받기 전에 1칩과 2칩을 먼저 내요.",
-                                               "The small blind sits left of the dealer, the big blind next. They post 1 and 2 before the deal."))
-                introBlock(title: language.text("어떻게 푸나요?", "How do I count?"),
+                introBlock(title: language.text("스몰 블라인드와 빅 블라인드", "Small and big blinds"),
+                           body: language.text("카드를 받기 전에 딜러 왼쪽 첫 자리가 스몰 블라인드 1칩, 그다음 자리가 빅 블라인드 2칩을 내요.",
+                                               "Before the deal, the first seat left of the dealer posts 1 chip (small) and the next posts 2 (big)."))
+                introBlock(title: language.text("어떻게 푸나요?", "How do you count?"),
                            body: language.text("각 자리의 ‘낸 칩’을 한 번씩 더해요. ‘총 18칩으로 레이즈’는 전에 낸 칩까지 포함해요.",
-                                               "Add each seat's paid chips once. 'Raise to 18 total' includes chips paid before."))
+                                               "Add each seat's paid chips once. “Raise to 18 total” includes chips paid before."))
 
                 VStack(alignment: .leading, spacing: 6) {
                     Text(language.text("짧은 예", "A quick example"))
                         .font(GT.semibold(14))
                         .foregroundStyle(GT.inkSecondary)
-                    Text(language.text("블라인드 1 + 2, 콜 4 + 4\n합계 11칩",
-                                       "Blinds 1 + 2, calls 4 + 4\nTotal 11 chips"))
+                    Text(language.text("블라인드 1 + 2, 레이즈 4, 콜 4\n합계 11칩",
+                                       "Blinds 1 + 2, raise 4, call 4\nTotal 11 chips"))
                         .font(GT.title(19).monospacedDigit())
                         .foregroundStyle(GT.ink)
                 }

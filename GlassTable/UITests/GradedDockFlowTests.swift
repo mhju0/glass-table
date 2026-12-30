@@ -67,7 +67,7 @@ final class GradedDockFlowTests: XCTestCase {
         let verdict = app.descendants(matching: .any)["table-verdict"]
         XCTAssertTrue(verdict.waitForExistence(timeout: 10))
         XCTAssertTrue(verdict.label.contains("Your choice: Bet"))
-        XCTAssertTrue(verdict.label.contains("Model choice:"))
+        XCTAssertTrue(verdict.label.contains("Best on average:"))
     }
 
     func testAXKOSizingChoiceFullyReachable() { sizingReach("ko") }

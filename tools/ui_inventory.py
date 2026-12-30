@@ -7,7 +7,6 @@ import sys
 # Tests that skip themselves unless an environment switch is set. Any other skip fails the
 # inventory, so that no test drops out of the suite unnoticed.
 OPT_IN = {
-    'UXAuditCrawl': None,  # every method, GT_AUDIT_OUT
     'BilingualConsistencyB20Tests': {  # dark twins of light tests, GT_CAPTURE_EVIDENCE
         'testNormalDarkCaptureMatrixAndPairedRootHeadings', 'testAX5DarkCaptureMatrix',
         'testRemainingComparisonsB22Dark', 'testRemainingComparisonsB22DarkAX5'},
@@ -15,7 +14,7 @@ OPT_IN = {
 
 
 def is_opt_in(name, test):
-    return name in OPT_IN and (OPT_IN[name] is None or test in OPT_IN[name])
+    return test in OPT_IN.get(name, ())
 
 
 def inventory(folder):

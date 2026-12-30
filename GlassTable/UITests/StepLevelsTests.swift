@@ -47,10 +47,10 @@ final class StepLevelsTests: XCTestCase {
         XCTAssertFalse(app.descendants(matching: .any)["walkthrough-step-0"].exists)
         let line = app.staticTexts["drill-step-line"]
         XCTAssertTrue(line.exists)
-        XCTAssertEqual(line.label, ko ? "2단계 · 필요한 몫만 보여요" : "Step 2 · Only the price is shown")
+        XCTAssertEqual(line.label, ko ? "2단계 · 필요한 몫만 보여요" : "Step 2 · Only the share you need is shown")
         let numbers = app.staticTexts["callfold-lesson-numbers"]
         XCTAssertTrue(numbers.exists)
-        XCTAssertTrue(numbers.label.hasPrefix(ko ? "콜에 필요한 몫" : "The call needs"), numbers.label)
+        XCTAssertTrue(numbers.label.hasPrefix(ko ? "본전에 필요한 몫" : "Break-even share"), numbers.label)
         assertNoStepNames(app)
         attach(app, "\(language)-\(ax ? "AX5" : "large")-step2-callfold")
         let fold = app.buttons[ko ? "폴드" : "Fold"]

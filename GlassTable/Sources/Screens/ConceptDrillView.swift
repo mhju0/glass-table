@@ -327,6 +327,34 @@ struct DrillCompletion: Equatable {
     let note: String
     let noteIdentifier: String
     let buttonIdentifier: String
+    var share: DailyHandShare?
+}
+
+/// The closing line, with the way to send the question to a friend beside it.
+struct DrillCompletionNote: View {
+    let completion: DrillCompletion
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: GT.Space.related) {
+                note.frame(maxWidth: .infinity, alignment: .leading)
+                // Without the priority the row is halved and "Send to a friend" wraps beside free space.
+                share.layoutPriority(1)
+            }
+            VStack(alignment: .leading, spacing: GT.Space.compact) { note; share }
+        }
+    }
+
+    private var note: some View {
+        Text(completion.note)
+            .font(GT.semibold(15)).foregroundStyle(GT.ink)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityIdentifier(completion.noteIdentifier)
+    }
+
+    @ViewBuilder private var share: some View {
+        if let share = completion.share { DailyHandShareButton(share: share) }
+    }
 }
 
 private struct DrillCompletionKey: EnvironmentKey {
@@ -471,7 +499,6 @@ struct DrillShell<Content: View, Sheet: View>: View {
                     ScrollView {
                         VStack(alignment: .leading, spacing: GT.Space.related) {
                             let revealFirst = foldsOnReveal && gradedBand != nil
-                            let _ = revealFirst
                             header
                             content()
                             // A new river can wrap the comparison onto another line.
@@ -531,7 +558,7 @@ struct DrillShell<Content: View, Sheet: View>: View {
                 }
             }
             stepLine
-            if let hintConcept { CompactLessonCue(concept: hintConcept, external: $showsHow) }
+            if showsHow, let hintConcept { LessonCuePanel(concept: hintConcept) }
         }
         .padding(.bottom, GT.shortScreen ? 0 : 12)
     }
@@ -564,7 +591,7 @@ struct DrillShell<Content: View, Sheet: View>: View {
         if explainConcept != nil {
             Button { explaining = true } label: { ChromeGlyph(symbol: "info.circle") }
                 .buttonStyle(GTPress())
-                .accessibilityLabel(language.text("개념 설명", "Explain this skill"))
+                .accessibilityLabel(language.text("기술 설명", "Explain this skill"))
                 .accessibilityIdentifier("drill-explain")
         }
         if hintConcept != nil {
@@ -672,7 +699,7 @@ private struct RevealSheet: View {
                 // again here only repeats it.
                 if replayContext?.concept != .showdown {
                     Text(reveal?.why ?? language.text("답은 저장됐어요. 다음 문제로 이어가세요.",
-                                                      "Your answer was saved. Continue to the next question."))
+                                                      "Answer saved. Go to the next question."))
                         .font(GT.body(GT.Typography.explanationSize)).foregroundStyle(GT.ink)
                         .lineSpacing(GT.Typography.explanationLineSpacing)
                         .gtInset(GT.Space.card, firstText: .body(16))
@@ -684,25 +711,19 @@ private struct RevealSheet: View {
             }
             if saved, band == .off, let replayContext,
                model.record(for: replayContext.concept).consecutiveMisses >= 2 {
-                SecondaryCTAButton(title: language.text("예제를 함께 보고 다른 패로 다시 해봐요", "Try a worked example, then another hand")) {
+                SecondaryCTAButton(title: language.text("예제를 함께 보고 다른 패로 다시 해 봐요", "See an example, then try another hand")) {
                     workedExampleSeed = GuideExampleRotation.next("retry-" + replayContext.concept.rawValue)
                     showingWorkedExample = true
                 }
                 .accessibilityIdentifier("drill-worked-example")
             }
-            if let completion {
-                Text(completion.note)
-                    .font(GT.semibold(15)).foregroundStyle(GT.ink)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .accessibilityIdentifier(completion.noteIdentifier)
-            }
+            if let completion { DrillCompletionNote(completion: completion) }
             PrimaryCTAButton(title: completion?.buttonTitle ?? language.text("다음 문제", "Next question"),
                              action: onNext)
                 .disabled(!saved)
                 .accessibilityIdentifier(completion?.buttonIdentifier ?? "drill-completion-\(questionID)")
             if !saved {
-                SecondaryCTAButton(title: language.text("저장 다시 시도", "Retry saving")) {
+                SecondaryCTAButton(title: language.text("다시 저장", "Retry save")) {
                     model.retrySave()
                     if model.saveError == nil {
                         saved = onCommit(DrillOutcome(band: band, interval: interval,
@@ -755,7 +776,7 @@ private struct IntervalInput: View {
                 Text(language.text("추정", "Estimate"))
                     .font(GT.semibold(12)).foregroundStyle(GT.inkSecondary)
                 Spacer()
-                Text(describe?(point) ?? "\(fmt(point))\(unit)")
+                Text(describe?(point) ?? "\(decimalText(point))\(unit)")
                     .font(GT.title(20).monospacedDigit()).foregroundStyle(GT.ink)
                     .multilineTextAlignment(.trailing)
                     .accessibilityIdentifier("estimate-value")
@@ -773,30 +794,33 @@ private struct IntervalInput: View {
                 Text(language.text("90% 구간", "90% range"))
                     .font(GT.semibold(12)).foregroundStyle(GT.inkSecondary)
                 Spacer()
-                Text("\(fmt(max(range.lowerBound, point - halfWidth)))–\(fmt(min(range.upperBound, point + halfWidth)))\(unit)")
+                Text(bounds)
                     .font(GT.semibold(14).monospacedDigit()).foregroundStyle(GT.inkSecondary)
             }
             HStack(spacing: 10) {
                 Slider(value: $halfWidth,
                        in: step...(range.upperBound - range.lowerBound) / 2,
                        step: step).tint(GT.inkMuted)
-                AdjustmentButtons(label: language.text("구간 너비", "Range width"),
+                AdjustmentButtons(label: language.text("구간 너비", "Interval width"),
                                   decrement: { halfWidth = max(step, halfWidth - step) },
                                   increment: {
                                       halfWidth = min((range.upperBound - range.lowerBound) / 2,
                                                       halfWidth + step)
                                   })
             }
-            Text(language.text("정답이 들어갈 범위를 잡아요. 10번 중 약 9번 포함된다고 생각하는 구간이에요.",
-                               "Pick a range you expect to contain the answer 9 times in 10."))
-                .font(GT.body(10.5)).foregroundStyle(GT.inkMuted)
+            Text(language.text("10번 중 9번쯤은 정답이 들어갈 것 같은 범위를 잡아요.",
+                               "Pick a range you expect to hold the answer 9 times in 10."))
+                .font(GT.body(12)).foregroundStyle(GT.inkMuted)
                 .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
 
-    private func fmt(_ x: Double) -> String {
-        abs(x - x.rounded()) < 0.05 ? "\(Int(x.rounded()))" : String(format: "%.1f", x)
+    /// "40–60%", or "−1 to 1bb" where a minus sign would run into the dash.
+    private var bounds: String {
+        let low = max(range.lowerBound, point - halfWidth)
+        let ends = [low, min(range.upperBound, point + halfWidth)].map(decimalText)
+        return ends.joined(separator: low < 0 ? language.text(" ~ ", " to ") : "–") + unit
     }
 }
 
@@ -874,18 +898,16 @@ private struct ShowdownDrill: View {
                 opponent: spot.villain, board: spot.board, hero: spot.hero,
                 opponentTitle: reveal?.winner == 1 ? language.text("상대 카드 · 승", "Opponent · won")
                                                     : language.text("상대 카드", "Opponent's cards"),
-                heroTitle: reveal?.winner == 0 ? language.text("내 카드 · 승", "My cards · won")
-                                            : language.text("내 카드", "My cards"),
+                heroTitle: reveal?.winner == 0 ? language.text("내 카드 · 승", "Your cards · won")
+                                            : language.text("내 카드", "Your cards"),
                 highlight: winningFive, sideBySide: true)
                 if reveal != nil {
                     Text(language.text("각자 7장 중 가장 좋은 다섯 장으로 비교해요. 내 카드는 0장, 1장, 2장 모두 가능해요.",
-                                       "Compare each player's best five of seven. Your hand can use neither, one or both of your cards."))
+                                       "Compare each player's best five of seven. You can use 0, 1 or 2 of your cards."))
                         .font(GT.body(16)).foregroundStyle(GT.onFeltSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("showdown-best-five-rule")
                     BestFiveComparison(pair: BestFivePair(spot))
-                        .gtInset(GT.Space.card, firstText: .semibold(13))
-                        .gtCard(radius: GT.Radius.panel)
                 }
             }
         } sheet: {
@@ -897,11 +919,11 @@ private struct ShowdownDrill: View {
                 }
             } else {
                 VStack(alignment: .leading, spacing: 10) {
-                    Text(language.text("가장 좋은 다섯 장으로 누가 이길까요?", "Who wins with their best five cards?"))
+                    Text(language.text("가장 좋은 다섯 장으로 누가 이길까요?", "Whose best five cards win?"))
                         .font(GT.title(GT.Typography.questionSize)).foregroundStyle(GT.ink)
                     ForEach(Array(["내가 이김", "상대가 이김", "무승부"].enumerated()), id: \.offset) { i, label in
                         GTChoiceButton(title: language == .korean ? label
-                            : ["I win", "Opponent wins", "Tie"][i]) {
+                            : ["You win", "Opponent wins", "Tie"][i]) {
                             reveal = gradeShowdown(answer: i, spot: spot, language: language)
                         }
                     }
@@ -980,7 +1002,7 @@ private struct PotMathDrill: View {
         switch spot.question {
         case .potNow: return language.text("지금 팟은 몇 칩인가요?", "How many chips are in the pot now?")
         case let .fractionOfPot(f):
-            return language.text("현재 팟의 \(Int((f * 100).rounded()))%는 몇 칩인가요?",
+            return language.text("지금 팟의 \(Int((f * 100).rounded()))%는 몇 칩인가요?",
                                  "How many chips is \(Int((f * 100).rounded()))% of the pot now?")
         }
     }
@@ -1000,7 +1022,7 @@ private struct PotMathDrill: View {
                                 .foregroundStyle(GT.ink)
                                 .fixedSize(horizontal: false, vertical: true)
                             if case .fractionOfPot = spot.question {
-                                Text(language.text("가장 가까운 한 칩으로 반올림해요.",
+                                Text(language.text("1칩 단위로 반올림해요.",
                                                    "Round to the nearest chip."))
                                     .font(GT.body(14))
                                     .foregroundStyle(GT.inkSecondary)
@@ -1044,8 +1066,8 @@ private struct PotMathDrill: View {
             Button(language.text("합계 보기", "Show totals")) { _ = help?.mark() }
             Button(language.text("직접 세기", "Keep counting"), role: .cancel) {}
         } message: {
-            Text(language.text("각 사람이 지금까지 낸 칩을 보여줘요. 현재 팟을 함께 확인할 수 있어요.",
-                               "Show each player's contributions so you can check the current pot."))
+            Text(language.text("각자 지금까지 낸 칩을 보여 줘요. 지금 팟도 함께 확인할 수 있어요.",
+                               "This shows what each player has put in, so you can check the pot."))
         }
         .sheet(isPresented: $showingHelp) {
             NavigationStack {
@@ -1120,7 +1142,7 @@ private struct PotMathTypedEntry: View {
             Label(reachedLastAction
                   ? language.text("이제 칩 수를 입력할 수 있어요.", "Now type the number of chips.")
                   : language.text("마지막 행동까지 넘기면 답을 입력할 수 있어요.",
-                                  "Follow the actions to the end, then type your answer."),
+                                  "Step to the last action, then type your answer."),
                   systemImage: reachedLastAction ? "lock.open" : "lock")
                 .font(GT.body(14))
                 .foregroundStyle(reachedLastAction ? GT.ink : GT.inkSecondary)
@@ -1149,7 +1171,7 @@ private struct PotMathChoicesView: View {
             Label(reachedLastAction
                   ? language.text("이제 답을 고를 수 있어요.", "Now choose an answer.")
                   : language.text("마지막 행동까지 넘기면 답을 고를 수 있어요.",
-                                  "Follow the actions to the end, then choose an answer."),
+                                  "Step to the last action, then choose."),
                   systemImage: reachedLastAction ? "lock.open" : "lock")
                 .font(GT.body(14))
                 .foregroundStyle(reachedLastAction ? GT.ink : GT.inkSecondary)
@@ -1205,7 +1227,7 @@ private struct PotMathRevealSheet: View {
             if !collapsed {
                 if reveal.band != .spotOn {
                     Text(language.text("각 자리가 실제로 더 낸 칩만 한 번씩 세어요.",
-                                       "Count only the chips each seat actually added, once."))
+                                       "Count each seat's added chips only once."))
                         .font(GT.body(GT.Typography.explanationSize))
                         .foregroundStyle(GT.inkSecondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -1216,12 +1238,9 @@ private struct PotMathRevealSheet: View {
                         .font(GT.body(15).monospacedDigit())
                         .foregroundStyle(GT.ink)
                         .lineSpacing(GT.Typography.explanationLineSpacing)
-                        .padding(.top, 8)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                .font(GT.semibold(15))
-                .foregroundStyle(GT.ink)
-                .gtInset(GT.Space.card, firstText: .semibold(15))
+                .gtDisclosure(inPanel: true)
                 .gtExplanation(band: reveal.band)
                 if let term { GlossaryChip(term: term) }
             }
@@ -1229,7 +1248,7 @@ private struct PotMathRevealSheet: View {
                 .disabled(!saved)
                 .accessibilityIdentifier("drill-completion-\(questionID)")
             if !saved {
-                SecondaryCTAButton(title: language.text("저장 다시 시도", "Retry saving")) {
+                SecondaryCTAButton(title: language.text("다시 저장", "Retry save")) {
                     model.retrySave()
                     if model.saveError == nil {
                         saved = onCommit(DrillOutcome(band: reveal.band, interval: nil,
@@ -1268,7 +1287,7 @@ private struct PositionDrill: View {
         DrillShell(title: "포지션", progressText: progressText) {
             VStack(alignment: .leading, spacing: 10) {
                 SectionLabel(text: reveal == nil
-                    ? language.text("8명 테이블 · 딜러 버튼부터 시계 방향", "8-player table · clockwise from the button")
+                    ? language.text("8명 테이블 · 숫자는 자리 번호예요", "8-player table · each number is a seat")
                     : language.text("8명 테이블 · 행동 순서", "8-player table · action order"))
                 seatDiagram
             }
@@ -1292,47 +1311,25 @@ private struct PositionDrill: View {
         .onChange(of: index) { _, _ in typedCount = "" }
     }
 
-    private var isPreflop: Bool {
-        if case let .behind(_, preflop) = spot.question { return preflop }
-        return false
-    }
-
-    @ViewBuilder private var seatDiagram: some View {
+    private var seatDiagram: some View {
         // With only some players still in, the loop's "all eight seats" caption would be
         // wrong, so the order is left to the reveal's sentence.
-        LessonSeatLoop(markers: Dictionary(uniqueKeysWithValues: Position.allCases.compactMap { position in
-            marker(position).map { (position, $0) }
-        }), showsOrder: reveal != nil && !countsStillIn, postflop: !isPreflop)
-    }
-
-    /// A/B identify the same seats before and after the answer at every text size.
-    private func marker(_ p: Position) -> String? {
-        switch spot.question {
-        case let .behind(mine, _): return p == mine ? language.text("나", "You") : nil
-        case let .behindInHand(mine, stillIn):
-            return p == mine ? language.text("나", "You") : (stillIn.contains(p) ? language.text("참여", "In") : nil)
-        case let .whichIsLater(a, b):
-            return p == a ? "A" : (p == b ? "B" : nil)
-        }
-    }
-
-    private var countsStillIn: Bool {
-        if case .behindInHand = spot.question { return true }
-        return false
+        LessonSeatLoop(markers: spot.marks.mapValues { $0.label(in: language) },
+                       showsOrder: reveal != nil && !spot.marks.values.contains(.stillIn), postflop: !spot.isPreflop)
     }
 
     private var questionText: String {
         switch spot.question {
         case let .behind(p, preflop):
             return language.text(
-                "내 자리: \(LessonSeatIdentity.label(p, language: language)). \(preflop ? "프리플랍" : "플랍 이후")에 내 뒤에 몇 명이 남았나요?",
-                "Your seat: \(LessonSeatIdentity.label(p, language: language)). How many players act after you \(preflop ? "before the flop" : "after the flop")?")
+                "내 자리: \(LessonSeatIdentity.label(p, language: language))\n\(preflop ? "프리플랍" : "플랍 이후")에 내 뒤에 몇 명이 남았나요?",
+                "Your seat: \(LessonSeatIdentity.label(p, language: language))\nHow many act after you \(preflop ? "preflop" : "on the flop")?")
         case let .behindInHand(p, stillIn):
             return language.text(
-                "내 자리: \(LessonSeatIdentity.label(p, language: language)). 플랍 이후 \(stillIn.count)명이 더 남았어요(참여 표시). 그중 내 뒤에 행동하는 사람은 몇 명인가요?",
-                "Your seat: \(LessonSeatIdentity.label(p, language: language)). After the flop, \(stillIn.count) other \(stillIn.count == 1 ? "player is" : "players are") still in (marked In). How many of them act after you?")
+                "내 자리: \(LessonSeatIdentity.label(p, language: language))\n플랍 이후 \(stillIn.count)명이 더 남았어요(참여 표시). 그중 내 뒤에 행동하는 사람은 몇 명인가요?",
+                "Your seat: \(LessonSeatIdentity.label(p, language: language))\nAfter the flop, \(stillIn.count) \(stillIn.count == 1 ? "other is" : "others are") still in (marked In). How many act after you?")
         case let .whichIsLater(a, b):
-            return language.text("플랍 이후, A와 B 중 어느 자리가 더 늦게 행동하나요?", "After the flop, which seat acts later: A or B?")
+            return language.text("플랍 이후 어느 자리가 더 늦게 행동하나요?", "Which seat acts later after the flop?")
                 + "\n" + LessonSeatIdentity.label(a, marker: "A", language: language)
                 + "\n" + LessonSeatIdentity.label(b, marker: "B", language: language)
         }
@@ -1358,7 +1355,9 @@ private struct PositionDrill: View {
         case let .whichIsLater(a, b):
             HStack(spacing: 10) {
                 ForEach(Array([a, b].enumerated()), id: \.offset) { i, p in
-                    GTChoiceButton(title: LessonSeatIdentity.label(p, marker: ["A", "B"][i], language: language), minHeight: 54) {
+                    let marker = ["A", "B"][i]
+                    GTChoiceButton(title: "\(marker) · \(p.rawValue)",
+                                   caption: LessonSeatIdentity.name(p, language: language), minHeight: 56) {
                         reveal = gradePosition(answer: i, spot: spot, language: language)
                     }
                     .accessibilityIdentifier("position-choice-\(i)")
@@ -1390,9 +1389,9 @@ private struct EquitySenseDrill: View {
             } else {
                 VStack(spacing: 11) {
                     HStack(alignment: .top, spacing: 12) {
-                        FeltCardRegion(title: language.text("내 카드", "My cards"), cards: spot.hero)
+                        FeltCardRegion(title: language.text("내 카드", "Your cards"), cards: spot.hero.highCardFirst)
                             .accessibilityIdentifier("equity-hero-cards")
-                        FeltCardRegion(title: language.text("상대 카드", "Opponent's cards"), cards: spot.villain)
+                        FeltCardRegion(title: language.text("상대 카드", "Opponent's cards"), cards: spot.villain.highCardFirst)
                             .accessibilityIdentifier("equity-opponent-cards")
                     }
                     FeltRule()
@@ -1415,11 +1414,11 @@ private struct EquitySenseDrill: View {
                 }
             } else {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text(language.text("끝까지 가면 이긴 몫과 무승부에서 나눈 몫을 합쳐 몇 %일까요?",
-                                       "At showdown, what percentage is your wins plus your share of ties?"))
+                    Text(language.text("끝까지 가면 팟을 평균 몇 % 가져올까요?",
+                                       "What is your average pot share?"))
                         .font(GT.title(GT.Typography.questionSize)).foregroundStyle(GT.ink)
-                    Text(language.text("이기면 100%, 둘이 비기면 50%, 지면 0%로 계산해요.",
-                                       "A win is 100%, a two-player tie 50%, a loss 0%."))
+                    Text(language.text("이기면 100%, 둘이 비기면 50%, 지면 0%로 쳐요.",
+                                       "A win is 100%, a two-way tie 50%, a loss 0%."))
                         .font(GT.body(14)).foregroundStyle(GT.inkSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                     if simple {
@@ -1484,11 +1483,11 @@ private struct EVCallDrill: View {
                                        "Your chance to win \(pctText(spot.equityPct))%"))
                         .font(GT.body(13)).foregroundStyle(GT.onFeltSecondary)
                     if simple {
-                        Text(language.text("bb는 빅 블라인드 한 개만큼의 칩이에요.", "bb is the chip amount of one big blind."))
+                        Text(language.text("1bb는 빅 블라인드만큼의 칩이에요.", "1bb is one big blind's worth of chips."))
                             .font(GT.body(12)).foregroundStyle(GT.onFeltSecondary)
                     }
                 }
-                Text(language.text("콜하면 \(spot.pot + spot.bet)bb를 걸고 \(spot.bet)bb를 잃을 수 있어요.",
+                Text(language.text("콜하면 \(spot.pot + spot.bet)bb를 따거나 \(spot.bet)bb를 잃을 수 있어요.",
                                    "Calling can win \(spot.pot + spot.bet)bb or cost \(spot.bet)bb."))
                     .font(GT.body(12)).foregroundStyle(GT.onFeltSecondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -1507,13 +1506,15 @@ private struct EVCallDrill: View {
             } else {
                 VStack(alignment: .leading, spacing: 12) {
                     Text(simple && level < .sharp
-                        ? language.text("이 콜을 여러 번 하면 평균 몇 bb를 얻거나 잃을까요? 가장 가까운 값을 골라요. (EV)",
-                                        "Over many tries, how many bb does this call win or lose on average? Pick the closest value. (its EV)")
+                        ? language.text("이 콜을 여러 번 하면 한 번에 평균 몇 bb를 얻거나 잃을까요? (EV)",
+                                        "How many bb does a call like this win or lose on average? (EV)")
                         : language.text("이 콜의 EV는 몇 bb인가요?",
                                         "What is this call's EV in bb?"))
                         .font(GT.title(GT.Typography.questionSize)).foregroundStyle(GT.ink)
                         .fixedSize(horizontal: false, vertical: true)
                     if simple && level < .sharp {
+                        Text(language.text("가장 가까운 값을 골라요.", "Pick the closest value."))
+                            .font(GT.body(14)).foregroundStyle(GT.inkSecondary)
                         LessonEstimateChoices(values: choices, suffix: "bb") { value in
                             point = value
 
@@ -1590,28 +1591,27 @@ private struct CountDrill: View {
                 VStack(alignment: .leading, spacing: 12) {
                     Text(kind == .outs
                         ? language.text("내가 이기는 리버 카드는 몇 장인가요?",
-                                        "How many river cards make you win?")
+                                        "How many river cards win for you?")
                         : simple
-                        ? language.text("상대가 이 패를 들 수 있는 두 장 조합(콤보)은 몇 가지인가요?",
-                                        "How many exact two-card hands (combos) can they hold?")
-                        : language.text("상대가 들 수 있는 이 핸드 콤보는 몇 개인가요?",
+                        ? language.text("상대가 들 수 있는 이 패의 두 장 조합(콤보)은 모두 몇 가지인가요?",
+                                        "How many exact two-card combos of this hand can they hold?")
+                        : language.text("상대가 들 수 있는 콤보는 몇 개인가요?",
                                         "How many combos can they hold?"))
                         .font(GT.title(GT.Typography.questionSize)).foregroundStyle(GT.ink)
                         .fixedSize(horizontal: false, vertical: true)
                     // The third step types the count (owner default 2).
+                    let unit = kind == .outs ? language.text("장", " cards") : language.text("콤보", " combos")
                     if simple && !level.typesExactAnswer(kind == .outs ? .outs : .combos) {
-                        LessonCountChoices(values: BeginnerQuestionChoices.integers(
+                        let choices = BeginnerQuestionChoices.integers(
                             answer: kind == .outs ? makeOutsSpot().outCount : makeComboSpot().count,
                             bounds: kind == .outs ? 0...46 : 0...1326, seed: seed &+ UInt64(index),
-                            level: kind == .outs ? level : .learn),
-                            suffix: kind == .outs ? language.text("장", " cards") : language.text("개", " ways")) { value in
+                            level: kind == .outs ? level : .learn)
+                        // Four in a row have no room for "cards"; the question names the unit.
+                        LessonCountChoices(values: choices, suffix: choices.count > 3 ? "" : unit, spokenUnit: unit) { value in
                             countEntry = String(value); submit()
                         }
                     } else {
-                    CountEntryView(entry: $countEntry,
-                                   suffix: kind == .outs ? language.text("장", " cards")
-                                                         : language.text("개", " ways"),
-                                   onSubmit: submit)
+                    CountEntryView(entry: $countEntry, suffix: unit, onSubmit: submit)
                     }
                 }
             }
@@ -1653,10 +1653,9 @@ private struct CountDrill: View {
 
     private func comboContent(_ spot: BlockerSpot) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            SectionLabel(text: language.text("상대 핸드 클래스", "Opponent hand type"))
+            SectionLabel(text: language.text("상대 패 종류", "Opponent hand type"))
             Text(spot.className).font(GT.title(26)).foregroundStyle(GT.onFelt)
-            SectionLabel(text: language.text("보이는 카드", "Visible cards"))
-            CardRow(cards: spot.removed)
+            FeltCardStack(regions: [(language.text("보이는 카드", "Visible cards"), spot.removed)])
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -1687,7 +1686,7 @@ private struct PercentDrill: View {
                     .foregroundStyle(GT.onFeltSecondary)
                 if spot.callers > 0 {
                     Text(language.text("다른 한 명이 먼저 \(spot.bet)\(unit) 콜했어요",
-                                       "Another player has already called \(spot.bet)\(unit)"))
+                                       "Another player called \(spot.bet)\(unit) first"))
                         .font(GT.title(18)).foregroundStyle(GT.onFeltSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("potodds-earlier-call")
@@ -1703,10 +1702,10 @@ private struct PercentDrill: View {
                 // drill's job. MDF's bar needs no caption at all.
                 if !isMDF {
                     Text(simple
-                        ? language.text("콜 \(spot.bet)칩은 아직 내지 않아서 점선이에요",
-                                        "The \(spot.bet)-chip call is dashed because you have not paid it yet.")
-                        : language.text("콜 \(spot.bet)bb는 아직 내지 않은 돈이라 점선이에요",
-                                        "The \(spot.bet)bb call is dashed because you have not paid it yet."))
+                        ? language.text("콜 \(spot.bet)칩은 아직 내지 않아서 점선이에요.",
+                                        "Dashed: the \(spot.bet)-chip call you haven't paid yet.")
+                        : language.text("콜 \(spot.bet)bb는 아직 내지 않아서 점선이에요.",
+                                        "Dashed: the \(spot.bet)bb call you haven't paid yet."))
                         .font(GT.body(14)).foregroundStyle(GT.onFeltSecondary)
                 }
             }
@@ -1721,12 +1720,12 @@ private struct PercentDrill: View {
             } else {
                 VStack(alignment: .leading, spacing: 12) {
                     Text(isMDF
-                        ? language.text("이 벳에 최소 몇 %를 지켜야 하나요?",
-                                        "What minimum share do you defend?")
+                        ? language.text("이 벳에 최소 몇 %는 방어해야 하나요?",
+                                        "What's the minimum % to defend?")
                         : simple
-                        ? language.text("이 콜이 손해가 아니려면 얼마나 자주 이겨야 할까요?",
-                                        "How often must you win for this call to break even?")
-                        : language.text("콜하려면 최소 몇 %의 에퀴티가 필요한가요?",
+                        ? language.text("이 콜로 손해를 보지 않으려면 적어도 얼마나 자주 이겨야 할까요?",
+                                        "How often do you have to win for this call to break even?")
+                        : language.text("콜에 필요한 최소 에퀴티는 몇 %인가요?",
                                         "What equity does this call need?"))
                         .font(GT.title(GT.Typography.questionSize)).foregroundStyle(GT.ink)
                         .fixedSize(horizontal: false, vertical: true)
@@ -1813,7 +1812,7 @@ private struct CallFoldDrill: View {
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityIdentifier("callfold-lesson-numbers")
                     }
-                    Text(language.text("콜인가요, 폴드인가요?", "Call or fold?"))
+                    Text(language.text("콜할까요, 폴드할까요?", "Call or fold?"))
                         .font(GT.title(GT.Typography.questionSize)).foregroundStyle(GT.ink)
                     HStack(spacing: 10) {
                         // Equal weight on both, so the layout carries no bias toward
@@ -1860,15 +1859,14 @@ private struct RangeNotationDrill: View {
                 Text(spot.notation)
                     .font(GT.title(30).monospaced()).foregroundStyle(GT.onFelt)
                     .fixedSize(horizontal: false, vertical: true)
-                Text(language.text("페어 6 · 수티드 4 · 오프수트 12",
+                Text(language.text("페어 6 · 같은 무늬 4 · 다른 무늬 12",
                                    "Pair 6 · same suit 4 · different suits 12"))
                     .font(GT.semibold(12)).foregroundStyle(GT.onFeltMuted)
                 if reveal != nil {
-                    SectionLabel(text: language.text("표에서 보면", "On the chart"))
+                    SectionLabel(text: language.text("표에서 보면", "On the grid"))
                         .padding(.top, 6)
                         .revealEvidenceStart()
                     RangeGridView(range: spot.range)
-                        .frame(maxWidth: 320)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -1882,21 +1880,24 @@ private struct RangeNotationDrill: View {
             } else {
                 VStack(alignment: .leading, spacing: 12) {
                     Text(simple
-                        ? language.text("이 표기에 들어가는 두 장 조합(콤보)은 모두 몇 가지인가요?",
-                                        "How many exact two-card hands (combos) does this shorthand cover?")
+                        ? language.text("이 표기에 들어가는 두 장짜리 조합(콤보)은 모두 몇 가지인가요?",
+                                        "How many two-card combos does this shorthand cover in all?")
                         : language.text("이 레인지는 몇 콤보인가요?",
                                         "How many combos is this range?"))
                         .font(GT.title(GT.Typography.questionSize)).foregroundStyle(GT.ink)
                         .fixedSize(horizontal: false, vertical: true)
+                    let unit = language.text("콤보", " combos")
                     if simple && !level.typesExactAnswer(.rangeNotation) {
+                        // Later steps reach three digits, which leave no room for "combos";
+                        // the question names the unit.
                         LessonCountChoices(values: BeginnerQuestionChoices.integers(answer: spot.comboCount,
-                            bounds: 0...1326, seed: seed &+ UInt64(index)), suffix: language.text("개", " combos")) { choice in
+                            bounds: 0...1326, seed: seed &+ UInt64(index)),
+                                           suffix: level > .learn ? "" : unit, spokenUnit: unit) { choice in
                             countEntry = String(choice)
                             reveal = gradeRangeNotation(estimate: choice, spot: spot, language: language)
                         }
                     } else {
-                    CountEntryView(entry: $countEntry, suffix: language.text("개", " combinations"),
-                                   onSubmit: {
+                    CountEntryView(entry: $countEntry, suffix: unit, onSubmit: {
                         guard let value = Int(countEntry) else { return }
                         reveal = gradeRangeNotation(estimate: value, spot: spot, language: language)
                     }, maximumDigits: 4, maximumValue: 1326)
@@ -1931,9 +1932,8 @@ private struct RFIDrill: View {
     var body: some View {
         DrillShell(title: "RFI 차트", progressText: progressText) {
             VStack(alignment: .leading, spacing: 10) {
-                SectionLabel(text: language.text("내 핸드", "Your hand"))
                 if simple { LessonHandNotation(cards: spot.hand) }
-                else { CardRow(cards: spot.hand) }
+                else { FeltCardStack(regions: [FeltCardStack.own(spot.hand, in: language)]) }
                 if !asksFirstSeat {
                     SectionLabel(text: language.text("내 자리", "Your seat"))
                         .padding(.top, 8)
@@ -1948,13 +1948,13 @@ private struct RFIDrill: View {
                     // hand, or the widest when none does.
                     chart.padding(.top, 10).revealEvidenceStart()
                 }
-                if let reveal {
+                if reveal != nil {
                     if simple {
-                        groupLine(opens: reveal.correctOpens)
+                        groupLine
                             .padding(.top, 10)
                             .revealEvidenceStart()
                         DisclosureGroup(language.text("전체 차트 보기", "See the full chart")) { chart }
-                            .foregroundStyle(GT.onFelt)
+                            .gtDisclosure()
                             .accessibilityIdentifier("rfi-chart-detail")
                     } else {
                         chart.padding(.top, 10).revealEvidenceStart()
@@ -1962,6 +1962,19 @@ private struct RFIDrill: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            .onAppear {
+                #if DEBUG
+                // GT_DEMO_REVEAL=1 answers 오픈, =0 answers 폴드; at the third step it is the
+                // number of the seat chosen.
+                if let v = ProcessInfo.processInfo.environment["GT_DEMO_REVEAL"].flatMap(Int.init) {
+                    if asksFirstSeat {
+                        firstSeatReveal = gradeRFIFirstSeat(answer: v, spot: spot, language: language)
+                    } else {
+                        reveal = gradeRFI(userOpens: v == 1, spot: spot, language: language)
+                    }
+                }
+                #endif
+            }
         } sheet: {
             if let firstSeatReveal {
                 RevealSheet(band: firstSeatReveal.band,
@@ -1979,14 +1992,14 @@ private struct RFIDrill: View {
                 firstSeatQuestion
             } else {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text(language.text("내 자리: \(LessonSeatIdentity.label(spot.seat, language: language)). 이 패로 먼저 올릴까요?",
-                                       "Your seat: \(LessonSeatIdentity.label(spot.seat, language: language)). Raise first with this hand?"))
+                    Text(language.text("내 자리: \(LessonSeatIdentity.label(spot.seat, language: language))\n이 패로 먼저 올릴까요?",
+                                       "Your seat: \(LessonSeatIdentity.label(spot.seat, language: language))\nRaise first with this hand?"))
                         .fixedSize(horizontal: false, vertical: true)
                         .font(GT.title(GT.Typography.questionSize)).foregroundStyle(GT.ink)
                     HStack(spacing: 10) {
-                        ForEach([("폴드", false), ("오픈", true)], id: \.0) { label, opens in
-                            GTChoiceButton(title: language == .korean ? label
-                                : (opens ? "Raise" : "Fold"), minHeight: 56) {
+                        ForEach([false, true], id: \.self) { opens in
+                            GTChoiceButton(title: opens ? language.text("오픈", "Open")
+                                                        : language.text("폴드", "Fold"), minHeight: 56) {
                                 reveal = gradeRFI(userOpens: opens, spot: spot, language: language)
                             }
                         }
@@ -1998,8 +2011,8 @@ private struct RFIDrill: View {
 
     private var firstSeatQuestion: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(language.text("이 패는 어느 자리부터 먼저 올리나요?",
-                               "From which seat does the chart first raise with this hand?"))
+            Text(language.text("이 패는 어느 자리부터 오픈하나요?",
+                               "Which seat is the first to open this?"))
                 .fixedSize(horizontal: false, vertical: true)
                 .font(GT.title(GT.Typography.questionSize)).foregroundStyle(GT.ink)
             // Two by two, stacked at accessibility sizes so every seat name fits.
@@ -2015,64 +2028,39 @@ private struct RFIDrill: View {
     private var firstSeatChoices: some View {
         ForEach(RFIFirstSeat.choices(answer: RFIFirstSeat.answer(for: spot.hand),
                                      seed: seed &+ UInt64(index)), id: \.self) { choice in
-            GTChoiceButton(title: firstSeatLabel(choice), minHeight: 56) {
+            let seat = RFIFirstSeat.answers.indices.contains(choice) ? RFIFirstSeat.answers[choice] : nil
+            GTChoiceButton(title: RFIFirstSeat.label(choice, in: language),
+                           caption: seat.map { LessonSeatIdentity.name($0, language: language) }, minHeight: 56) {
                 firstSeatReveal = gradeRFIFirstSeat(answer: choice, spot: spot, language: language)
             }
             .accessibilityIdentifier("rfi-first-seat-\(choice)")
         }
     }
 
-    private func firstSeatLabel(_ choice: Int) -> String {
-        guard RFIFirstSeat.answers.indices.contains(choice), let seat = RFIFirstSeat.answers[choice] else {
-            return RFIFirstSeat.label(choice, in: language)
-        }
-        return LessonSeatIdentity.label(seat, language: language)
-    }
-
     @ViewBuilder
     private var chart: some View {
         SectionLabel(text: language.text("\(spot.seat.rawValue) 오픈 레인지",
-                                          "\(spot.seat.rawValue) first-raise hands"))
+                                          "\(spot.seat.rawValue) opening range"))
         RangeGridView(range: RFIChart.range(for: spot.seat),
                       highlight: spot.handClass)
-            .frame(maxWidth: 320)
-        Text(language.text("8핸드 차트는 공개된 9맥스·6맥스 사이를 보간한 값이에요.",
-                           "The 8-player practice chart sits between published 9- and 6-player ranges."))
-            .font(GT.body(10.5)).foregroundStyle(GT.onFeltMuted)
+        Text(language.text("8인 차트는 공개된 9인·6인 레인지 사이를 추정해 만든 값이에요.",
+                           "Estimated for 8 players from published 9- and 6-player ranges."))
+            .font(GT.body(12)).foregroundStyle(GT.onFeltMuted)
             .padding(.top, 2)
     }
 
-    /// The chart as three groups, then what it says for this seat. Both come from the
+    /// Which seats open the hand, then what the learner's own seat does. Both come from the
     /// same published chart the answer was graded against.
-    private func groupLine(opens: Bool) -> some View {
+    private var groupLine: some View {
         let group = RFIChart.group(of: spot.hand)
-        let seat = spot.seat.plainName(in: language)
-        let name: String
-        let detail: String
-        switch group {
-        case .always:
-            name = language.text("항상 들어가는 패", "Always play")
-            detail = language.text("차트는 어느 자리에서든 이 패로 먼저 올려요.",
-                                   "The chart raises first with this hand from every seat.")
-        case .late:
-            name = language.text("뒷자리에서 들어가는 패", "Play late")
-            detail = opens
-                ? language.text("차트는 일부 자리에서만 이 패로 올려요. \(seat)에서는 올려요.",
-                                "The chart raises first with this hand from some seats only. From \(seat) it raises.")
-                : language.text("차트는 일부 자리에서만 이 패로 올려요. \(seat)에서는 접어요.",
-                                "The chart raises first with this hand from some seats only. From \(seat) it folds.")
-        case .fold:
-            name = language.text("접는 패", "Fold")
-            detail = language.text("차트는 어느 자리에서도 이 패로 먼저 올리지 않아요.",
-                                   "The chart does not raise first with this hand from any seat.")
-        }
+        let words = spot.openingWords(in: language)
         return VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 8) {
-                Circle().fill(group == .always ? GT.mint : (group == .late ? GT.cta : GT.onFeltMuted))
+                Circle().fill(group == .always ? GT.mint : (group == .bySeat ? GT.cta : GT.onFeltMuted))
                     .frame(width: 10, height: 10).accessibilityHidden(true)
-                Text(name).font(GT.semibold(15)).foregroundStyle(GT.onFelt)
+                Text(words.title).font(GT.semibold(15)).foregroundStyle(GT.onFelt)
             }
-            Text(detail).font(GT.body(13)).foregroundStyle(GT.onFeltSecondary)
+            Text(words.detail).font(GT.body(13)).foregroundStyle(GT.onFeltSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .accessibilityElement(children: .combine)
@@ -2150,7 +2138,7 @@ private struct RangeReadDrill: View {
                 actionList
                 if !asksInWords {
                 SectionLabel(text: reveal == nil
-                    ? language.text("내가 보는 범위", "My possible hands")
+                    ? language.text("내 예상 레인지", "Your estimate")
                     : language.text("정답 · 선택한 답 비교", "Answer · your estimate"))
                     .padding(.top, 4)
                     .revealEvidenceStart()
@@ -2158,6 +2146,8 @@ private struct RangeReadDrill: View {
                 // a two-channel grid readable sat under the answer sheet and was never
                 // seen — found by looking at the sweep rather than by reasoning.
                 if reveal != nil { legend }
+                // Smaller than the other charts, which fill the page: the learner watches
+                // it while moving the slider, and the comparison has to fit above the answer.
                 RangeGridView(range: reveal?.truth ?? estimate.range,
                               outline: reveal?.guess)
                     .frame(maxWidth: 250)
@@ -2214,7 +2204,7 @@ private struct RangeReadDrill: View {
 
     private var beginnerRanges: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(language.text("이 행동에 맞는 패 범위는 어느 쪽일까요?", "Which range fits these actions?"))
+            Text(language.text("이 행동에 맞는 레인지는 어느 쪽일까요?", "Which range fits these actions?"))
                 .font(GT.title(GT.Typography.questionSize)).foregroundStyle(GT.ink)
                 .fixedSize(horizontal: false, vertical: true)
             let candidates = RangeReadChoices.estimates(spot: spot, seed: seed &+ UInt64(index), level: level)
@@ -2231,7 +2221,7 @@ private struct RangeReadDrill: View {
                 }.accessibilityIdentifier("range-estimate-choice-\(option)")
             }
             if isCall {
-                Text(language.text("레이즈할 가장 강한 패를 뺀 콜 범위예요.", "These calling ranges exclude the strongest raising hands."))
+                Text(language.text("레이즈할 가장 강한 패를 뺀 콜 레인지예요.", "Calling ranges. The strongest hands raise."))
                     .font(GT.body(14)).foregroundStyle(GT.inkSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -2284,7 +2274,7 @@ private struct RangeReadDrill: View {
         HStack(spacing: 14) {
             key(filled: true, ringed: true, language.text("맞음", "Both"))
             key(filled: true, ringed: false, language.text("놓침", "Missed"))
-            key(filled: false, ringed: true, language.text("넘침", "Extra"))
+            key(filled: false, ringed: true, language.text("더 고름", "Extra"))
         }
         .padding(.top, 2)
     }
@@ -2316,8 +2306,8 @@ private struct RangeReadDrill: View {
         let saturated = Set(RangeTendency.allCases.filter { $0.isSaturated(in: plain) })
         return VStack(alignment: .leading, spacing: 13) {
             HStack(alignment: .firstTextBaseline) {
-                Text(language.text("상대는 몇 %로 \(actionVerb)했을까요?",
-                                   "What % would they \(actionVerb)?"))
+                Text(language.text("상대는 패의 몇 %로 \(actionVerb)했을까요?",
+                                   "What % of hands \(actionVerb) here?"))
                     .font(GT.title(GT.Typography.questionSize)).foregroundStyle(GT.ink)
                 Spacer(minLength: 8)
                 Text("\(pctText(width))%")
@@ -2325,10 +2315,10 @@ private struct RangeReadDrill: View {
                     .contentTransition(.numericText())
             }
             Slider(value: $width, in: 3...80, step: 1).tint(GT.cta)
-                .accessibilityLabel(language.text("범위 넓이", "Range width"))
+                .accessibilityLabel(language.text("레인지 넓이", "Range width"))
                 .accessibilityValue(language.text("전체의 \(pctText(width))퍼센트",
                                                    "\(pctText(width)) percent of hands"))
-            AdjustmentButtons(label: language.text("범위 넓이", "Range width"),
+            AdjustmentButtons(label: language.text("레인지 넓이", "Range width"),
                               decrement: { width = max(3, width - 1) },
                               increment: { width = min(80, width + 1) })
             if isCall { raisedTopControl }
@@ -2337,9 +2327,9 @@ private struct RangeReadDrill: View {
                                              "Which hands are more common? (optional)"), onDark: false)
             chips(saturated)
             if !saturated.isEmpty {
-                Text(language.text("\u{2261} 표시는 이 넓이에 이미 전부 들어 있어서 모양이 바뀌지 않는다는 뜻이에요.",
-                                   "The ≡ mark means that group is already fully included at this width."))
-                    .font(GT.body(10)).foregroundStyle(GT.inkMuted)
+                Text(language.text("\u{2261} 표시가 있는 패는 지금 고른 넓이에 이미 다 들어 있어요.",
+                                   "The \u{2261} mark means every such hand is already included."))
+                    .font(GT.body(12)).foregroundStyle(GT.inkMuted)
                     .fixedSize(horizontal: false, vertical: true)
             }
             PrimaryCTAButton(title: language.text("확인", "Check answer")) {
@@ -2349,7 +2339,7 @@ private struct RangeReadDrill: View {
     }
 
     private var actionVerb: String {
-        if case .opened = spot.action { return language.text("오픈", "raise first") }
+        if case .opened = spot.action { return language.text("오픈", "open") }
         return language.text("콜", "call")
     }
 
@@ -2358,14 +2348,14 @@ private struct RangeReadDrill: View {
     private var raisedTopControl: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline) {
-                Text(language.text("레이즈했을 강한 핸드 빼기", "Take off hands they'd raise"))
+                Text(language.text("레이즈했을 강한 패 빼기", "Remove hands they'd raise"))
                     .font(GT.semibold(15)).foregroundStyle(GT.ink)
                 Spacer(minLength: 8)
                 Text(language.text("상위 \(pctText(excludedTop))%", "Top \(pctText(excludedTop))%"))
                     .font(GT.title(17).monospacedDigit()).foregroundStyle(GT.ink)
                     .contentTransition(.numericText())
             }
-            Text(language.text("가장 강한 핸드는 보통 콜하지 않고 레이즈해요. 위에서부터 몇 %를 뺄지 정해요.",
+            Text(language.text("가장 강한 패는 보통 콜하지 않고 레이즈해요. 위에서부터 몇 %를 뺄지 정해요.",
                                "The strongest hands usually raise instead of calling. Choose how much to take off the top."))
                 .font(GT.body(12)).foregroundStyle(GT.inkSecondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -2383,8 +2373,7 @@ private struct RangeReadDrill: View {
         .accessibilityIdentifier("range-read-excluded-top")
     }
 
-    /// Two rows of two, because four chips across a mini would each be ~78pt and the
-    /// longest label is 오프수트 브로드웨이.
+    /// Two rows of two, because four chips across a mini would each be ~78pt.
     private func chips(_ saturated: Set<RangeTendency>) -> some View {
         let all = RangeTendency.allCases
         return VStack(spacing: 8) {
@@ -2398,14 +2387,6 @@ private struct RangeReadDrill: View {
         }
     }
 
-    /// Chip labels are shortened from the prose names — 오프수트 브로드웨이 does not
-    /// fit a half-width chip, and 수티드 already carries the suited half of broadway.
-    /// `tendencyWord` stays long, because the reveal sentence has room.
-    private func chipLabel(_ t: RangeTendency) -> String {
-        t == .offsuitBroadway ? language.text("브로드웨이", "Broadway")
-            : DrillTerms.tendency(t, in: language)
-    }
-
     /// `saturated`: a category entirely inside the cut has nothing left to prefer, so
     /// the chip genuinely does nothing at this width. Say so rather than letting it
     /// read as a dead control. Passed in because the whole row shares one cut.
@@ -2415,7 +2396,7 @@ private struct RangeReadDrill: View {
             if on { tendencies.remove(t) } else { tendencies.insert(t) }
         } label: {
             HStack(spacing: 4) {
-                Text(chipLabel(t))
+                Text(DrillTerms.tendency(t, in: language))
                     .font(on ? GT.title(13) : GT.semibold(13))
                     .foregroundStyle(on ? GT.onCTA : GT.ink)
                     .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
@@ -2442,6 +2423,19 @@ private struct RangeReadDrill: View {
 
 // MARK: - 히트 프리퀀시
 
+/// The flop a board question is about, and in words what kind of flop it is.
+private struct FlopOnFelt: View {
+    @Environment(\.learningLanguage) private var language
+    let cards: [Card]
+    let texture: BoardTexture
+
+    var body: some View {
+        FeltCardStack(regions: [(language.text("공용 카드 · 플랍", "Shared cards · flop"), cards)])
+        Text(DrillTerms.board(texture, in: language))
+            .font(GT.semibold(12)).foregroundStyle(GT.onFeltSecondary)
+    }
+}
+
 /// The first postflop drill: not "what should I do" — that needs S2's EV-loss grading —
 /// but "what is even out there", which is the question every postflop decision starts
 /// from and the one beginners skip.
@@ -2461,22 +2455,19 @@ private struct HitFrequencyDrill: View {
     var body: some View {
         DrillShell(title: "히트 프리퀀시", progressText: progressText) {
             VStack(alignment: .leading, spacing: 10) {
-                SectionLabel(text: language.text("보드 · 플랍", "Shared cards · flop"))
-                CardRow(cards: spot.board)
-                Text(DrillTerms.board(spot.texture, in: language))
-                    .font(GT.semibold(12)).foregroundStyle(GT.onFeltSecondary)
-                SectionLabel(text: language.text("상대 레인지", "Opponent's possible hands"))
+                FlopOnFelt(cards: spot.board, texture: spot.texture)
+                SectionLabel(text: language.text("상대 레인지", "Opponent's range"))
                     .padding(.top, 8)
                 Text(language.text("\(spot.seat.rawValue) 오픈 · 상위 약 \(pctText(RFIChart.openPercent[spot.seat] ?? 0))%",
-                                   "\(spot.seat.rawValue) raised first · about \(pctText(RFIChart.openPercent[spot.seat] ?? 0))% of hands"))
+                                   "\(spot.seat.rawValue) opens · about \(pctText(RFIChart.openPercent[spot.seat] ?? 0))% of hands"))
                     .font(GT.title(17)).foregroundStyle(GT.onFelt)
                 if reveal != nil {
                     BucketBarView(label: language.text("\(spot.seat.rawValue) 오픈 레인지",
-                                                       "\(spot.seat.rawValue) first-raise hands"),
+                                                       "\(spot.seat.rawValue) opening range"),
                                   distribution: spot.distribution)
                         .padding(.top, 6)
                         .revealEvidenceStart()
-                    RangeGridView(range: spot.range).frame(maxWidth: 230).padding(.top, 4)
+                    RangeGridView(range: spot.range).padding(.top, 4)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -2507,8 +2498,8 @@ private struct HitFrequencyDrill: View {
                 }
             } else {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text(language.text("이 레인지의 몇 %가 페어 이상을 만들었을까요?",
-                                       "What share made a pair or better?"))
+                    Text(language.text("이 레인지에 있는 패 중에서 몇 %가 페어 이상을 만들었을까요?",
+                                       "What % of the hands in this range made a pair or better?"))
                         .font(GT.title(GT.Typography.questionSize)).foregroundStyle(GT.ink)
                         .fixedSize(horizontal: false, vertical: true)
                     if simple {
@@ -2574,14 +2565,11 @@ private struct RangeAdvantageDrill: View {
         let spot = makeSpot()
         return DrillShell(title: "레인지 어드밴티지", progressText: progressText) {
             VStack(alignment: .leading, spacing: 10) {
-                SectionLabel(text: language.text("보드 · 플랍", "Shared cards · flop"))
-                CardRow(cards: spot.board)
-                Text(DrillTerms.board(spot.texture, in: language))
-                    .font(GT.semibold(12)).foregroundStyle(GT.onFeltSecondary)
-                SectionLabel(text: language.text("액션", "Actions")).padding(.top, 8)
+                FlopOnFelt(cards: spot.board, texture: spot.texture)
+                SectionLabel(text: language.text("행동", "Actions")).padding(.top, 8)
                 VStack(alignment: .leading, spacing: 5) {
-                    Text(language.text("\(spot.openerSeat.rawValue) 오픈 3bb",
-                                       "\(spot.openerSeat.rawValue) raises first to 3bb"))
+                    Text(language.text("\(spot.openerSeat.rawValue) 3bb 오픈",
+                                       "\(spot.openerSeat.rawValue) opens to 3bb"))
                     Text(language.text("\(spot.callerSeat.rawValue) 콜 · \(spot.caller.beginnerTitle(in: .korean))",
                                        "\(spot.callerSeat.rawValue) calls · \(spot.caller.beginnerTitle(in: language))"))
                 }
@@ -2592,10 +2580,10 @@ private struct RangeAdvantageDrill: View {
                 if reveal != nil, let buckets {
                     VStack(alignment: .leading, spacing: 18) {
                         BucketBarView(label: language.text("\(spot.openerSeat.rawValue) 오픈",
-                                                           "\(spot.openerSeat.rawValue) first raise"),
+                                                           "\(spot.openerSeat.rawValue) opens"),
                                       distribution: buckets.opener, showsHeadline: false)
                         BucketBarView(label: language.text("\(spot.callerSeat.rawValue) 콜",
-                                                           "\(spot.callerSeat.rawValue) call"),
+                                                           "\(spot.callerSeat.rawValue) calls"),
                                       distribution: buckets.caller, showsHeadline: false)
                     }
                     .padding(.top, 8)
@@ -2633,7 +2621,7 @@ private struct RangeAdvantageDrill: View {
             if let reveal {
                 RevealSheet(band: reveal.band,
                             interval: reveal.intervalAnswer,
-                            correctTitle: language.text("오프너 팟 지분", "Raiser's pot share"),
+                            correctTitle: language.text("먼저 올린 쪽의 몫", "Raiser's pot share"),
                             submittedInput: .interval(point: reveal.estimate.point,
                                                       lo: reveal.estimate.lo,
                                                       hi: reveal.estimate.hi)) {
@@ -2646,7 +2634,7 @@ private struct RangeAdvantageDrill: View {
                 }
             } else {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text(language.text("쇼다운에서 먼저 올린 쪽의 예상 팟 지분은 몇 %일까요?",
+                    Text(language.text("쇼다운까지 가면 먼저 올린 쪽은 팟을 평균 몇 % 정도 가져갈까요?",
                                        "What share of the pot does the raiser expect at showdown?"))
                         .font(GT.title(GT.Typography.questionSize)).foregroundStyle(GT.ink)
                         .fixedSize(horizontal: false, vertical: true)
@@ -2699,6 +2687,8 @@ private struct EVLossRevealSheet: View {
     @State private var saved = false
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.revealCollapsed) private var collapsed
+    /// Wide enough for "Your answer", the longer of the two languages' row names.
+    @ScaledMetric(relativeTo: .body) private var tagWidth: CGFloat = 66
     let reveal: EVLossReveal
     let submittedInput: DrillSubmittedInput
     let onNext: () -> Void
@@ -2743,7 +2733,7 @@ private struct EVLossRevealSheet: View {
                 .disabled(!saved)
                 .accessibilityIdentifier("drill-completion-\(questionID)")
             if !saved {
-                SecondaryCTAButton(title: language.text("저장 다시 시도", "Retry saving")) {
+                SecondaryCTAButton(title: language.text("다시 저장", "Retry save")) {
                     model.retrySave()
                     if model.saveError == nil {
                         saved = onCommit(DrillOutcome(band: reveal.band, interval: nil,
@@ -2768,7 +2758,7 @@ private struct EVLossRevealSheet: View {
             evRow(tag: language.text("최선", "Best"), option: reveal.grade.best,
                   calls: bestCalls, ink: GTBand.spotOnInk)
             Divider().overlay(GT.border)
-            evRow(tag: language.text("선택한 답", "Your choice"), option: reveal.grade.chosen,
+            evRow(tag: language.text("선택한 답", "Your answer"), option: reveal.grade.chosen,
                   calls: chosenCalls, ink: reveal.shownBand.ink)
             HStack {
                 Text(language.text("최선 대비 손실", "Value lost versus best"))
@@ -2791,8 +2781,8 @@ private struct EVLossRevealSheet: View {
         let chosen = bbText(reveal.grade.chosen.ev)
         let chosenTerm = reveal.grade.chosen.ev < 0 ? "(\(chosen))" : chosen
         return language.text(
-            "최선 EV \(best)bb − 내 선택 EV \(chosenTerm)bb = 손실 \(bbText(reveal.grade.loss))bb",
-            "Best value \(best)bb − your value \(chosenTerm)bb = \(bbText(reveal.grade.loss))bb lost")
+            "최선 EV \(best)bb − 내 EV \(chosenTerm)bb = 손실 \(bbText(reveal.grade.loss))bb",
+            "Best EV \(best)bb − your EV \(chosenTerm)bb = \(bbText(reveal.grade.loss))bb lost")
     }
 
     private func evRow(tag: String, option: DecisionOption, calls: Bool, ink: Color) -> some View {
@@ -2809,7 +2799,7 @@ private struct EVLossRevealSheet: View {
             } else {
                 HStack(spacing: 8) {
                     Text(tag).font(GT.semibold(11)).foregroundStyle(GT.inkMuted)
-                        .frame(width: 46, alignment: .leading)
+                        .frame(width: tagWidth, alignment: .leading)
                     Text(action(calls)).font(GT.semibold(13)).foregroundStyle(GT.ink)
                     Spacer(minLength: 6)
                     Text("\(bbText(option.ev))bb")
@@ -2842,20 +2832,18 @@ private struct EVLossDrill: View {
         let spot = makeSpot()
         return DrillShell(title: "EV 손실", progressText: progressText) {
             VStack(alignment: .leading, spacing: 6) {
-                SectionLabel(text: language.text("보드 · 리버", "Shared cards · river"))
-                CardRow(cards: spot.board)
-                SectionLabel(text: language.text("내 핸드", "Your hand"))
-                    .padding(.top, 10)
-                CardRow(cards: spot.hero)
+                FeltCardStack(regions: [(language.text("공용 카드 · 리버", "Shared cards · river"), spot.board),
+                                        FeltCardStack.own(spot.hero, in: language)])
+                // Above the chart: below it, the price stood under the answer sheet.
+                Text(language.text("팟 \(spot.pot)bb · 상대 벳 \(spot.bet)bb",
+                                   "Pot \(spot.pot)bb · Opponent bets \(spot.bet)bb"))
+                    .font(GT.title(15)).foregroundStyle(GT.onFelt).padding(.top, 10)
                 // The range is stated, never guessed (spec §3.1). Printing it as the
                 // premise is the difference between this and 콜/폴드, where the
                 // villain's two cards are face up. It stays in place after the answer,
                 // so the question does not rearrange under the reveal.
                 evRangeEvidence(spot)
                     .padding(.top, 10)
-                Text(language.text("팟 \(spot.pot)bb · 상대 벳 \(spot.bet)bb",
-                                   "Pot \(spot.pot)bb · Opponent bets \(spot.bet)bb"))
-                    .font(GT.title(15)).foregroundStyle(GT.onFelt).padding(.top, 12)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         } sheet: {
@@ -2867,7 +2855,7 @@ private struct EVLossDrill: View {
                 }
             } else {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text(language.text("콜인가요, 폴드인가요?", "Call or fold?"))
+                    Text(language.text("콜할까요, 폴드할까요?", "Call or fold?"))
                         .font(GT.title(GT.Typography.questionSize)).foregroundStyle(GT.ink)
                     HStack(spacing: 10) {
                         ForEach([("폴드", false), ("콜", true)], id: \.0) { label, calls in
@@ -2896,19 +2884,18 @@ private struct EVLossDrill: View {
     private func evRangeEvidence(_ spot: EVLossSpot) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             SectionLabel(text: reveal == nil
-                ? language.text("상대 레인지", "Opponent's possible hands")
-                : language.text("채점에 사용한 상대 레인지", "Hands used to grade this"))
+                ? language.text("상대 레인지", "Opponent's range")
+                : language.text("채점에 쓴 상대 레인지", "Opponent's range used to grade this"))
             Text(language.text("\(spot.rangeLabel) · \(Int(spot.villainRange.comboCount))콤보",
-                               "\(spot.rangeLabel(in: language)) · \(Int(spot.villainRange.comboCount)) combinations"))
+                               "\(spot.rangeLabel(in: language)) · \(Int(spot.villainRange.comboCount)) combos"))
                 .font(GT.title(15)).foregroundStyle(GT.onFelt)
-            Text(language.text("리버에서 어떻게 좁혔는지는 아직 안 따져요",
-                               "River narrowing is not counted yet"))
+            Text(language.text("상대의 리버 행동은 아직 따지지 않았어요",
+                               "Their river action isn't counted yet"))
                 .font(GT.body(11)).foregroundStyle(GT.onFeltMuted)
             // Drawn, not just named. A stated range the user cannot see is still a
             // number handed down — showing the 169 cells the equity came from is the
             // whole transparency claim (spec §3.1).
             RangeGridView(range: spot.villainRange)
-                .frame(height: 230)
                 .padding(.top, 8)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -2939,13 +2926,12 @@ private struct ActionReadDrill: View {
         let spot = makeSpot()
         return DrillShell(title: "액션 리드", progressText: progressText) {
             VStack(alignment: .leading, spacing: 10) {
-                SectionLabel(text: language.text("보드 · 플랍", "Shared cards · flop"))
-                CardRow(cards: spot.board)
-                Text(DrillTerms.board(spot.texture, in: language))
-                    .font(GT.semibold(12)).foregroundStyle(GT.onFeltSecondary)
+                FlopOnFelt(cards: spot.board, texture: spot.texture)
                 SectionLabel(text: language.text("행동", "Action")).padding(.top, 8)
-                Text(language.text("\(spot.villainSeat.plainName(in: language)) 먼저 올림 → \(spot.actionLine)",
-                                   "\(spot.villainSeat.plainName(in: language)) raises first → \(spot.actionLine(in: language))"))
+                // One action per line, so both languages break at the same place.
+                Text(language.text("\(spot.villainSeat.plainName(in: language)): 먼저 오픈",
+                                   "\(spot.villainSeat.plainName(in: language)): opens first")
+                     + "\n" + spot.actionLine(in: language))
                     .font(GT.title(17)).foregroundStyle(GT.onFelt)
                 Text(level == .sharp ? spot.gradingAssumption(in: language)
                      : "\(spot.villain.beginnerTitle(in: language)) · \(spot.villain.beginnerDescription(in: language))")
@@ -2963,13 +2949,12 @@ private struct ActionReadDrill: View {
                 // asked in words first and sees it with the answer.
                 if !simple || reveal != nil {
                     RangeGridView(range: spot.range)
-                        .frame(height: 230)
                         .padding(.top, 6)
                 }
                 if reveal != nil {
                     // The payload: the same range before and after the action. The
                     // number is graded, but the shape change is the lesson.
-                    BucketBarView(label: language.text("오픈 레인지 전체", "All first-raise hands"),
+                    BucketBarView(label: language.text("오픈 레인지 전체", "The full opening range"),
                                   distribution: spot.full)
                         .padding(.top, 6)
                         .revealEvidenceStart()
@@ -3009,14 +2994,19 @@ private struct ActionReadDrill: View {
                 VStack(alignment: .leading, spacing: 12) {
                     Text(simple
                         ? (spot.action == .bet
-                            ? language.text("벳은 무엇을 말해 줄까요? 벳한 뒤 상대가 페어 이상을 들고 있을 때는 얼마나 될까요?",
-                                            "What does a bet tell you? After betting, how often do they have a pair or better?")
-                            : language.text("체크는 무엇을 말해 줄까요? 체크한 뒤 상대가 페어 이상을 들고 있을 때는 얼마나 될까요?",
-                                            "What does a check tell you? After checking, how often do they have a pair or better?"))
-                        : language.text("\(KO.subject(spot.action.rawValue)) 남긴 레인지의 몇 %가 페어 이상일까요?",
-                                        "What share left has a pair or better?"))
+                            ? language.text("벳은 무엇을 말해 줄까요? 벳한 상대는 페어 이상을 얼마나 자주 들고 있을까요?",
+                                            "What does a bet tell you? How often do they have a pair or better?")
+                            : language.text("체크는 무엇을 말해 줄까요? 체크한 상대는 페어 이상을 얼마나 자주 들고 있을까요?",
+                                            "What does a check tell you? How often do they have a pair or better?"))
+                        : language.text("\(spot.action.rawValue)한 뒤 상대가 든 패 중 몇 %가 페어 이상일까요?",
+                                        "After the \(spot.action == .bet ? "bet" : "check"), what % of their hands are a pair or better?"))
                         .font(GT.title(GT.Typography.questionSize)).foregroundStyle(GT.ink)
                         .fixedSize(horizontal: false, vertical: true)
+                    if let note = spot.pairedBoardNote(in: language) {
+                        Text(note)
+                            .font(GT.body(14)).foregroundStyle(GT.inkSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                     // Steps of ten keep every answer within the on-target band of some
                     // choice, so the words never cost a learner the grade.
                     if simple {
@@ -3068,8 +3058,7 @@ private struct DefendDrill: View {
     var body: some View {
         DrillShell(title: "디펜드 차트", progressText: progressText) {
             VStack(alignment: .leading, spacing: 10) {
-                SectionLabel(text: language.text("내 핸드", "Your hand"))
-                CardRow(cards: spot.hand)
+                FeltCardStack(regions: [FeltCardStack.own(spot.hand, in: language)])
                 SectionLabel(text: language.text("상황", "Situation")).padding(.top, 8)
                 LessonPairedText(
                     korean: ["상대: \(seatName)",
@@ -3080,8 +3069,8 @@ private struct DefendDrill: View {
                     .fixedSize(horizontal: false, vertical: true)
                 // The third step leaves the opener's width to the learner (D53).
                 if level < .sharp {
-                    Text(language.text("상위 약 \(pctText(RFIChart.openPercent[spot.opener] ?? 0))%를 여는 자리예요",
-                                       "This seat starts with about \(pctText(RFIChart.openPercent[spot.opener] ?? 0))% of hands, strongest first."))
+                    Text(language.text("상위 약 \(pctText(RFIChart.openPercent[spot.opener] ?? 0))%를 오픈하는 자리예요.",
+                                       "This seat opens with about the top \(pctText(RFIChart.openPercent[spot.opener] ?? 0))%."))
                         .font(GT.body(11)).foregroundStyle(GT.onFeltMuted)
                         .accessibilityIdentifier("defend-opening-width")
                 }
@@ -3096,7 +3085,7 @@ private struct DefendDrill: View {
                         else if help?.mark() == true { chartPractice.chartVisible = true }
                     }.buttonStyle(GTOutlinedAction()).accessibilityIdentifier("defend-practice-chart-toggle")
                     if chartPractice.chartVisible, guidedChart || help?.isUsed == true {
-                        DefendGridView(opener: spot.opener, highlight: nil).frame(maxWidth: 320)
+                        DefendGridView(opener: spot.opener, highlight: nil)
                     }
                 }
                 if reveal != nil {
@@ -3104,7 +3093,6 @@ private struct DefendDrill: View {
                     // question. The shell scrolls its start to the top, and the graded
                     // sheet folds down if the chart runs under it.
                     DefendGridView(opener: spot.opener, highlight: spot.handClass, folded: simple)
-                        .frame(maxWidth: 320)
                         .padding(.top, 10)
                         .revealEvidenceStart()
                 }
@@ -3132,13 +3120,15 @@ private struct DefendDrill: View {
                 }
             } else {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text(language.text("이 핸드로 어떻게 맞서나요?", "What would you do with this hand?"))
+                    Text(language.text("이 패로 어떻게 맞설까요?", "What would you do with this hand?"))
                         .font(GT.title(GT.Typography.questionSize)).foregroundStyle(GT.ink)
                     let choices = textSize.isAccessibilitySize
                         ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
                     choices {
                         ForEach(DefendAction.allCases.reversed(), id: \.self) { a in
-                            GTChoiceButton(title: defendAction(a), minHeight: 56) {
+                            GTChoiceButton(title: DrillTerms.action(a, in: language),
+                                           caption: a == .threeBet ? language.text("다시 올리기", "Raise again") : nil,
+                                           minHeight: 56) {
                                 reveal = gradeDefend(chosen: a, spot: spot, language: language)
                             }
                         }
@@ -3154,11 +3144,11 @@ private struct DefendDrill: View {
 
     private var chartInvitation: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(language.text("몇 번 잘 맞췄어요. 원하면 차트를 접고 한 번 생각해 보세요. 언제든 다시 펼칠 수 있어요.",
-                               "You’ve matched several choices. If you like, hide the chart and try one from memory. You can reopen it anytime."))
+            Text(language.text("몇 번 잘 맞혔어요. 원하면 차트를 접고 한 번 생각해 보세요. 언제든 다시 펼칠 수 있어요.",
+                               "You got a few right. If you like, hide the chart and try one. Reopen it anytime."))
                 .font(GT.body(15)).foregroundStyle(GT.ink)
                 .fixedSize(horizontal: false, vertical: true)
-            SecondaryCTAButton(title: language.text("차트 접고 해보기", "Try with the chart folded")) {
+            SecondaryCTAButton(title: language.text("차트 접고 해보기", "Try with the chart hidden")) {
                 chartPractice.chartVisible = false
                 chartPractice.invitationDismissed = true
             }.accessibilityIdentifier("defend-chart-try-folded")
@@ -3167,17 +3157,9 @@ private struct DefendDrill: View {
             }
             .buttonStyle(GTOutlinedAction())
             .accessibilityIdentifier("defend-chart-keep-open")
-        }.padding(14).gtPanel()
+        }.gtInset(GT.Space.card, firstText: .body(15)).gtPanel()
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("defend-chart-invitation")
-    }
-
-    private func defendAction(_ action: DefendAction) -> String {
-        switch action {
-        case .fold: return language.text("폴드", "Fold")
-        case .call: return language.text("콜", "Call")
-        case .threeBet: return language.text("3벳 · 다시 올리기", "3-bet · Raise again")
-        }
     }
 }
 
@@ -3199,14 +3181,6 @@ private struct DefendRevealSheet: View {
 
     private var matched: Bool { reveal.chosen == reveal.correct }
 
-    private func action(_ value: DefendAction) -> String {
-        switch value {
-        case .fold: return language.text("폴드", "Fold")
-        case .call: return language.text("콜", "Call")
-        case .threeBet: return language.text("3벳", "Re-raise")
-        }
-    }
-
     private var localizedWhy: String {
         guard let replayContext else { return reveal.whyText }
         return ConceptReveal(concept: replayContext.concept, seed: replayContext.seed,
@@ -3215,8 +3189,8 @@ private struct DefendRevealSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            VerdictRow(band: reveal.band, mine: action(reveal.chosen),
-                       correct: action(reveal.correct),
+            VerdictRow(band: reveal.band, mine: DrillTerms.action(reveal.chosen, in: language),
+                       correct: DrillTerms.action(reveal.correct, in: language),
                        title: matched ? language.text("차트와 일치해요", "Matches the chart")
                                       : language.text("차트와 달라요", "Different from the chart"),
                        mineTitle: language.text("선택한 답", "Your answer"),
@@ -3235,7 +3209,7 @@ private struct DefendRevealSheet: View {
                 .disabled(!saved)
                 .accessibilityIdentifier("drill-completion-\(questionID)")
             if !saved {
-                SecondaryCTAButton(title: language.text("저장 다시 시도", "Retry saving")) {
+                SecondaryCTAButton(title: language.text("다시 저장", "Retry save")) {
                     model.retrySave()
                     if model.saveError == nil {
                         saved = onCommit(DrillOutcome(band: reveal.band, interval: nil,

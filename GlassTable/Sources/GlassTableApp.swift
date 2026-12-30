@@ -27,7 +27,6 @@ struct GlassTableApp: App {
     var body: some Scene {
         WindowGroup {
             RootView()
-                .disclosureGroupStyle(GTDisclosureStyle())
         }
     }
 }

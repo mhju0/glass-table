@@ -44,6 +44,8 @@ struct LessonCountChoices: View {
     @Environment(\.dynamicTypeSize) private var textSize
     let values: [Int]
     var suffix = ""
+    /// The unit VoiceOver reads with each number where the row has no room to print it.
+    var spokenUnit: String? = nil
     /// Set once answered: the row stays where it is and marks the pick and the answer.
     var picked: Int? = nil
     var correct: Int? = nil
@@ -59,6 +61,7 @@ struct LessonCountChoices: View {
                 let verdict = LessonAnswer.mark(value, picked: picked, correct: correct)
                 GTChoiceButton(title: DrillTerms.count(value, suffix), minHeight: 52, verdict: verdict) { choose(value) }
                     .lessonAnswerMark(verdict, answered: picked != nil)
+                    .accessibilityLabel(DrillTerms.count(value, spokenUnit ?? suffix))
                     .accessibilityIdentifier("lesson-choice-\(value)")
             }
         }
@@ -87,7 +90,7 @@ struct LessonAnswerVerdict<Detail: View>: View {
             Image(systemName: band.glyph).font(GT.title(18))
                 .foregroundStyle(band.ink).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
-                Text(correct ? language.text("맞아요", "That's right") : language.text("아쉬워요", "Not quite"))
+                Text(correct ? language.text("맞았어요", "That's right") : language.text("아쉬워요", "Not quite"))
                     .font(GT.title(18)).foregroundStyle(band.ink)
                     .accessibilityIdentifier("lesson-answer-verdict")
                 detail().foregroundStyle(GT.ink)
@@ -118,126 +121,90 @@ private struct LessonAnswerMark: ViewModifier {
     }
 }
 
-struct CompactLessonCue: View {
+/// How to work out this question, under the task header while its how-to icon is on (F08).
+/// The longer method is on the skill's explanation page.
+struct LessonCuePanel: View {
     @Environment(\.learningLanguage) private var language
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let concept: Concept
-    /// When the header's how-to icon owns the toggle, the cue is only its panel (F08).
-    var external: Binding<Bool>? = nil
-    @State private var expandedLocal = false
-    private var expanded: Bool { external?.wrappedValue ?? expandedLocal }
+
     var body: some View {
-        if external == nil || expanded { panel }
-    }
-
-    private var panel: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            if external == nil { toggle }
-            if expanded {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(lessonCueSentence(concept, language: language))
-                        .font(GT.semibold(15)).foregroundStyle(GT.ink)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Text(ConceptIntroduction.make(concept, language: language).how)
-                        .font(GT.body(15)).foregroundStyle(GT.inkSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.top, external == nil ? 4 : GT.Space.card).padding(.bottom, GT.Space.card)
-            }
-        }
-        .foregroundStyle(GT.ink)
-        .padding(.horizontal, GT.Space.card).gtPanel()
-        .accessibilityIdentifier("contextual-hint-cue")
-    }
-
-    private var toggle: some View {
-        Group {
-            Button {
-                withAnimation(reduceMotion ? nil : GT.Motion.change) { expandedLocal.toggle() }
-            } label: {
-                HStack(spacing: 10) {
-                    Label(language.text("푸는 방법", "How to work it out"), systemImage: "lightbulb")
-                        .font(GT.semibold(14))
-                    Spacer(minLength: 0)
-                    Image(systemName: "chevron.down").font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(GT.inkSecondary)
-                        .rotationEffect(.degrees(expanded ? 180 : 0))
-                        .accessibilityHidden(true)
-                }
-                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(GTPress())
-            .accessibilityValue(expanded ? language.text("펼침", "Expanded") : language.text("접힘", "Collapsed"))
-        }
+        Text(lessonCueSentence(concept, language: language))
+            .font(GT.semibold(15)).foregroundStyle(GT.ink)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .gtInset(GT.Space.card, firstText: .semibold(15)).gtPanel()
+            .accessibilityIdentifier("contextual-hint-cue")
     }
 }
 
-/// The one-sentence way in, shown first when the help row opens.
+/// One hint for each skill. It has to fit every question of that skill, at every step, and
+/// what the screen shows before the answer.
 func lessonCueSentence(_ concept: Concept, language: LearningLanguage) -> String {
     switch concept {
     case .showdown: return language.text(
-        "가장 높은 5장 조합을 만들고, 같으면 높은 카드부터 비교해 보세요.",
-        "Make each player's best five-card hand. If tied, compare the highest cards first.")
+        "각자 가장 좋은 5장을 만들고, 족보가 같으면 높은 숫자부터 비교해 보세요.",
+        "Make each player's best five cards. If the hand types match, higher ranks win.")
     case .potMath: return language.text(
-        "시작 팟과 각 행동에서 들어온 칩을 한 번씩 더해 보세요.",
-        "Start with the pot, then add each contribution once.")
+        "행동마다 새로 들어온 칩을 더해 보세요. 폴드한 사람이 낸 칩도 팟에 남아요.",
+        "Add the chips each action puts in. Chips from players who fold stay in the pot.")
     case .position: return language.text(
-        "버튼에서 시계 방향으로 좌석을 세고, 누가 먼저 행동하는지 확인하세요.",
-        "Count seats clockwise from the dealer button, then check who acts first.")
+        "프리플랍은 빅 블라인드 다음 자리부터, 플랍부터는 딜러 다음 자리부터 행동해요.",
+        "Preflop, action starts after the big blind. From the flop on, after the dealer.")
     case .combos: return language.text(
-        "두 장 조합에서 이미 보인 카드가 들어간 조합을 빼세요.",
-        "Count two-card pairs, then remove pairs containing a visible card.")
+        "두 장 조합을 모두 센 뒤에, 이미 보이는 카드가 들어간 조합은 빼 보세요.",
+        "Count two-card combos, then remove any that use a visible card.")
     case .potOdds: return language.text(
-        "콜 금액을 콜 뒤 전체 팟으로 나눠 보세요.",
-        "Divide the call amount by the full pot after your call.")
+        "콜 금액을 콜한 뒤의 전체 팟으로 나눠 보세요.",
+        "Divide your call by the pot after calling.")
     case .outs: return language.text(
-        "상대 패를 이기게 하는 카드만 세고, 이미 보인 카드는 빼세요.",
-        "Count cards that beat the shown opponent hand, excluding visible cards.")
+        "나왔을 때 내가 상대를 이기는 카드만 세고, 이미 보이는 카드는 모두 빼 보세요.",
+        "Count only the cards that put you ahead, leaving out any you can already see.")
     case .equitySense: return language.text(
-        "남은 카드에서 이기거나 비기는 경우가 얼마나 될지 가늠하세요.",
-        "Estimate how often the remaining cards let you win or tie.")
+        "지금 누가 앞서는지 확인하고, 승부를 뒤집을 카드가 몇 장 남았는지 세어 보세요.",
+        "See who's ahead now, then count the cards left that would turn it around.")
     case .evCall: return language.text(
-        "이길 때 얻는 돈과 질 때 내는 돈을 각각 확률만큼 반영하세요.",
-        "Weight the money won and the call lost by their chances.")
+        "이길 때 얻는 칩과 질 때 잃는 칩에 각각 확률을 곱하고, 그 차이를 구해 보세요.",
+        "Multiply what you'd win and what you'd lose by their chances, then subtract.")
     case .callFold: return language.text(
-        "콜에 필요한 승률을 내 승률과 비교하세요.",
-        "Compare the win chance your call needs with your own win chance.")
+        "내 몫이 본전에 필요한 몫보다 크면 콜이에요.",
+        "Call if your pot share is above break-even.")
     case .rangeNotation: return language.text(
-        "같은 숫자, 같은 무늬, 다른 무늬를 먼저 구분해 보세요.",
-        "First separate pairs, same-suit hands, and different-suit hands.")
+        "표기에 드는 패를 모두 적고 콤보 수를 더해 보세요. +는 그 위까지라는 뜻이에요.",
+        "List every hand it covers, then add up the combos. A + means “and up.”")
     case .rfi: return language.text(
-        "내 자리의 표에서 손패 칸이 열기 범위에 있는지 보세요.",
-        "Find your hand on the chart for your seat and see whether it is in range.")
+        "딜러에 가까운 자리일수록 더 많은 패로 먼저 올려요.",
+        "Seats closer to the dealer open more hands.")
     case .rangeRead: return language.text(
-        "시작 손패에서 지금까지의 행동과 보드에 맞지 않는 조합을 빼세요.",
-        "Start with possible hands, then remove ones that do not fit the action or board.")
+        "상대의 자리와 스타일을 보고, 얼마나 많은 패로 이렇게 행동할지 가늠해 보세요.",
+        "Look at their seat and style, then judge how many hands they'd play this way.")
     case .hitFrequency: return language.text(
-        "맞은 손패, 드로, 놓친 손패로 나눠 비중을 보세요.",
-        "Separate made hands, draws, and misses, then compare their shares.")
+        "플랍 카드와 짝이 맞는 패와 처음부터 페어인 패가 얼마나 될지 가늠해 보세요.",
+        "Estimate how many hands match a flop card or were a pair to begin with.")
     case .rangeAdvantage: return language.text(
-        "두 사람의 시작 손패가 이 보드에서 얼마나 강해지는지 비교하세요.",
+        "이 보드에서 두 사람의 시작 패가 각각 얼마나 자주 강해지는지 비교해 보세요.",
         "Compare how often each player's starting hands become strong on this board.")
     case .evLoss: return language.text(
-        "두 선택의 예상 가치를 비교하고, 더 좋은 선택과의 차이를 보세요.",
-        "Compare the two choices' expected value, then find the gap from the better one.")
+        "폴드의 기댓값은 0이에요. 콜의 기댓값이 그보다 높은지 낮은지 따져 보세요.",
+        "Folding is worth 0. Check whether calling is worth more or less on average.")
     case .actionRead: return language.text(
-        "이 크기로 벳할 법한 손패가 무엇인지 좁혀 보세요.",
-        "Narrow down which hands would likely choose this bet size.")
+        "이 상대가 이렇게 행동할 패를 떠올리고, 그중 페어 이상이 얼마나 될지 따져 보세요.",
+        "Picture the hands they'd play this way, then judge how many are a pair or better.")
     case .defend: return language.text(
-        "내 자리와 상대가 처음 올린 자리를 확인하고 표에서 손패를 찾으세요.",
-        "Check both seats, then find your hand on the defend chart.")
+        "상대 자리에서 오픈하는 패가 적을수록, 맞서는 내 패도 더 강해야 해요.",
+        "The fewer hands their seat opens, the stronger your hand should be.")
     case .mdf: return language.text(
-        "1 − 벳/(기존 팟 + 벳)으로 전체 방어 비율을 구하세요. 한 손패의 콜 여부는 따로 판단해요.",
-        "Use 1 − bet/(pot + bet) for the overall defend share. One hand's call is a separate decision.")
+        "팟을 팟과 벳의 합으로 나눠 보세요.",
+        "Divide the pot by the pot plus the bet.")
     }
 }
 
 enum LessonSeatIdentity {
+    static func name(_ position: Position, language: LearningLanguage) -> String {
+        position.seatName(in: language).replacingOccurrences(of: "\n", with: " ")
+    }
+
     static func label(_ position: Position, marker: String? = nil, language: LearningLanguage) -> String {
-        let name = position.seatName(in: language).replacingOccurrences(of: "\n", with: " ")
-        return [marker, position.rawValue, name].compactMap { $0 }.joined(separator: " · ")
+        [marker, position.rawValue, name(position, language: language)].compactMap { $0 }.joined(separator: " · ")
     }
 
     static func answerLabels(spot: PositionSpot, input: SavedDrillInput,
@@ -319,7 +286,7 @@ struct LessonSeatLoop: View {
             }.font(GT.semibold(17))
             Text(position.seatName(in: language)).font(GT.semibold(12))
                 .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-            Text(position.rawValue).font(GT.body(10))
+            Text(position.rawValue).font(GT.body(11))
         }
         .frame(maxWidth: .infinity).frame(minHeight: 80)
         .foregroundStyle(active == position ? GT.actionInk : (markers[position] == nil ? GT.ink : GT.supportInk))
@@ -354,10 +321,14 @@ struct LessonChartPrimer: View {
             LessonPairedText(korean: ["위와 왼쪽: A부터 2까지", "대각선: 같은 숫자 두 장", "오른쪽 위: 같은 무늬", "왼쪽 아래: 다른 무늬"],
                             english: ["Top and left: A down to 2", "Diagonal: two matching ranks", "Above right: the same suit", "Below left: different suits"])
                 .font(GT.body(15)).foregroundStyle(GT.ink)
-            Text(language.text("한 칸은 두 장 패의 종류예요. 색은 이 연습 차트의 포함 또는 행동을 뜻하며 승률이 아니에요.",
-                               "Each cell is a two-card hand type. Color shows this practice chart’s inclusion or action, not winning chance."))
+            Text(language.text("한 칸은 시작 패 한 종류예요. 색은 그 패를 어떻게 플레이하는지 보여 줘요. 이길 확률은 아니에요.",
+                               "Each cell is one starting hand. The color shows how this chart plays it, not your chance to win."))
                 .font(GT.body(14)).foregroundStyle(GT.inkSecondary)
-        }.padding(14).gtPanel().accessibilityIdentifier("lesson-chart-primer")
+        }
+        .gtInset(GT.Space.card, firstText: .body(15))
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .gtPanel()
+        .accessibilityIdentifier("lesson-chart-primer")
     }
 }
 
@@ -377,10 +348,10 @@ struct DefendChartPrimer: View {
     var body: some View {
         DisclosureGroup(isExpanded: $expanded) {
             VStack(alignment: .leading, spacing: 10) {
-                Text(language.text("bb는 빅 블라인드 한 개만큼의 칩이에요. 3bb는 그 세 배예요.",
-                                   "bb is the chip amount of one big blind. 3bb is three times that amount."))
-                Text(language.text("콜은 상대가 낸 만큼 맞추기, 폴드는 이번 패 내려놓기예요. 다시 올리기는 이미 올린 상대보다 더 올리는 행동이며 3벳이라고도 해요.",
-                                   "Call matches the raise; fold leaves this hand. Raise again increases an existing raise, also called a 3-bet."))
+                Text(language.text("1bb는 빅 블라인드만큼, 3bb는 그 세 배예요.",
+                                   "1bb is one big blind. 3bb is three times that."))
+                Text(language.text("올린 금액만큼 맞춰 내면 콜, 패를 내려놓으면 폴드예요. 상대가 올린 뒤에 다시 올리면 3벳이에요.",
+                                   "Call: match the raise. Fold: give up your hand. Raising over a raise is called a 3-bet."))
                 LessonPairedText(
                     korean: ["내 두 장 숫자가 만나는 칸을 찾으세요.",
                              "대각선은 같은 숫자 두 장(페어)이에요.",
@@ -392,12 +363,12 @@ struct DefendChartPrimer: View {
                               "Read the action names beside the colors."])
             }
             .font(GT.body(15)).foregroundStyle(GT.inkSecondary)
-            .fixedSize(horizontal: false, vertical: true).padding(.top, 8)
+            .fixedSize(horizontal: false, vertical: true)
         } label: {
-            Text(language.text("차트로 맞서기", "Using the chart against a raise"))
-                .font(GT.semibold(15)).frame(minHeight: 44)
+            Text(language.text("차트로 레이즈에 대응하기", "Using the chart against a raise"))
         }
-        .foregroundStyle(GT.ink).padding(.horizontal, 14).gtPanel()
+        .gtDisclosure(inPanel: true)
+        .gtPanel()
         .accessibilityIdentifier("defend-chart-primer")
     }
 }
@@ -442,7 +413,7 @@ struct LessonEstimateChoices: View {
             ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
         layout {
             ForEach(values, id: \.self) { value in
-                let text = value == value.rounded() ? String(Int(value)) : String(format: "%.1f", value)
+                let text = decimalText(value)
                 GTChoiceButton(title: text + suffix, minHeight: 52) { choose(value) }
                     .accessibilityIdentifier("lesson-estimate-choice-\(text)")
             }
@@ -459,16 +430,17 @@ struct LessonEstimateChoices: View {
     }
 }
 
+/// The two cards on the felt, and under them on paper what "s" and "o" stand for.
 struct LessonHandNotation: View {
     @Environment(\.learningLanguage) private var language
     let cards: [Card]
     var body: some View {
         if cards.count == 2 {
+            FeltCardStack(regions: [FeltCardStack.own(cards, in: language)])
             VStack(alignment: .leading, spacing: 12) {
-                CardRow(cards: cards)
                 let pair = cards[0].rank == cards[1].rank
                 let suited = cards[0].suit == cards[1].suit
-                Text(pair ? language.text("같은 숫자 두 장: 페어예요.", "Two matching ranks make a pair.")
+                Text(pair ? language.text("같은 숫자 두 장이면 페어예요.", "Two matching ranks make a pair.")
                           : suited ? language.text("두 장의 무늬가 같아요.", "The two cards share a suit.")
                                    : language.text("두 장의 무늬가 달라요.", "The suits are different."))
                     .font(GT.title(18)).foregroundStyle(GT.ink)
@@ -478,7 +450,8 @@ struct LessonHandNotation: View {
                         .font(GT.body(15)).foregroundStyle(GT.inkSecondary)
                 }
             }
-            .padding(14)
+            .padding(GT.Space.card)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .background(GT.diagramHoney, in: RoundedRectangle(cornerRadius: GT.Radius.panel))
             .overlay(RoundedRectangle(cornerRadius: GT.Radius.panel)
                 .strokeBorder(GT.actionEdge, lineWidth: 1))

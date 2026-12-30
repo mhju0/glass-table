@@ -225,9 +225,10 @@ enum GT {
             return .body
         }
 
-        /// Hangul reaches higher than Latin capitals in Pretendard. Measure the
-        /// matching script's ink, then scale with the text's Dynamic Type role.
-        func inkLeading(in language: LearningLanguage) -> CGFloat {
+        /// The space a line keeps above its ink. Hangul reaches higher than Latin
+        /// capitals in Pretendard, so this takes the middle of the two: a panel keeps its
+        /// size when the language changes, and neither script looks off its edge.
+        var inkLeading: CGFloat {
             let name: String
             switch self {
             case .title: name = GT.boldText ? "Pretendard-ExtraBold" : "Pretendard-Bold"
@@ -235,15 +236,17 @@ enum GT {
             case .body: name = GT.boldText ? "Pretendard-SemiBold" : "Pretendard-Regular"
             }
             let font = UIFont(name: name, size: size) ?? UIFont.systemFont(ofSize: size)
-            let character: UniChar = language == .korean ? 0xAC00 : 0x0048
-            var glyph = CGGlyph()
-            var characters = character
+            var characters: [UniChar] = [0xAC00, 0x0048] // 가, H
+            var glyphs = [CGGlyph](repeating: 0, count: 2)
             let ctFont = CTFontCreateWithName(name as CFString, size, nil)
-            guard CTFontGetGlyphsForCharacters(ctFont, &characters, &glyph, 1) else {
+            guard CTFontGetGlyphsForCharacters(ctFont, &characters, &glyphs, 2) else {
                 return max(0, font.ascender - font.capHeight)
             }
-            let bounds = CTFontGetBoundingRectsForGlyphs(ctFont, .default, &glyph, nil, 1)
-            return max(0, font.ascender - bounds.maxY)
+            let tops = glyphs.map { glyph in
+                var glyph = glyph
+                return CTFontGetBoundingRectsForGlyphs(ctFont, .default, &glyph, nil, 1).maxY
+            }
+            return max(0, font.ascender - (tops[0] + tops[1]) / 2)
         }
     }
 

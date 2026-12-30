@@ -90,7 +90,7 @@ final class RangeNotationDrillTests: XCTestCase {
         let why = gradeRangeNotation(estimate: 18, spot: spot).whyText
         XCTAssertTrue(why.contains("AA 6"), why)
         XCTAssertTrue(why.contains("AKo 12"), why)
-        XCTAssertTrue(why.contains("= 18"), why)
+        XCTAssertTrue(why.contains("모두 18콤보예요"), why)
     }
 }
 
@@ -145,7 +145,34 @@ final class RFIDrillTests: XCTestCase {
         let spot = RFISpot(hand: Card.parse("7h6h")!, seat: .utg)
         guard !spot.opens else { return XCTFail("76s should not open from UTG") }
         let why = gradeRFI(userOpens: false, spot: spot).whyText
-        XCTAssertTrue(why.contains("부터 열어요"), why)
+        XCTAssertTrue(why.contains("부터 오픈해요"), why)
+    }
+
+    /// The result names the first seat that opens the hand, says "only" when no other seat does
+    /// (the small blind folds some hands that the button opens), and ends with the learner's seat.
+    func testTheResultNamesTheSeatsThatOpenTheHand() throws {
+        for hand in HandClass.all {
+            let cards = try RFISpot.cards(of: hand)
+            let openers = RFIChart.seats.filter { RFIChart.opens(cards, from: $0) }
+            for seat in RFIChart.seats {
+                let spot = RFISpot(hand: cards, seat: seat)
+                let ko = spot.openingWords(in: .korean), en = spot.openingWords(in: .english)
+                let text = "\(hand) \(seat.rawValue)\n\(ko.detail)\n\(en.detail)"
+                guard !openers.isEmpty, openers.count < RFIChart.seats.count else {
+                    XCTAssertEqual(en.title, openers.isEmpty ? "Always fold" : "Always open", text)
+                    XCTAssertEqual(ko.title, openers.isEmpty ? "항상 폴드하는 패" : "항상 오픈하는 패", text)
+                    continue
+                }
+                let only = openers.count == 1
+                let first = openers[0].nameInSentence(in: .english)
+                XCTAssertTrue(en.detail.hasPrefix(only ? "Only \(first) opens it.\n"
+                    : "T\(first.dropFirst()) is the first to open it.\n"), text)
+                XCTAssertTrue(ko.detail.hasPrefix(openers[0].nameInSentence(in: .korean)
+                    + (only ? "만 오픈해요.\n" : "부터 오픈해요.\n")), text)
+                XCTAssertTrue(en.detail.hasSuffix("(\(seat.rawValue)), \(spot.opens ? "open" : "fold")."), text)
+                XCTAssertTrue(ko.detail.hasSuffix("(\(seat.rawValue))에서는 \(spot.opens ? "오픈" : "폴드")해요."), text)
+            }
+        }
     }
 
     func testBeatScriptsRunOnAnyGeneratedSpot() {
@@ -161,6 +188,14 @@ final class RFIDrillTests: XCTestCase {
             XCTAssertFalse(notation.isEmpty)
             XCTAssertTrue(notation.last!.value?.contains("콤보") == true)
         }
+    }
+}
+
+extension RFISpot {
+    /// Two cards of a hand class: hearts, and a spade when the suits differ.
+    static func cards(of hand: HandClass) throws -> [Card] {
+        let ranks = HandClass.rankChars
+        return try XCTUnwrap(Card.parse("\(ranks[hand.high - 2])h\(ranks[hand.low - 2])\(hand.suited ? "h" : "s")"))
     }
 }
 

@@ -10,8 +10,10 @@ struct UnitAView: View {
     @Environment(\.dynamicTypeSize) private var textSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AccessibilityFocusState(for: .voiceOver) private var focus: Focus?
+    @Environment(RatingMoment.self) private var ratingMoment: RatingMoment?
     @State private var openingEpoch: UUID?
-    /// On-screen tapping for a card-pick question. Saved progress keeps only the first check.
+    /// Set only when the unit ends in this visit; reopening a finished unit knows no day.
+    @State private var finishedAt: Date?
     let onReview: (CourseReviewScope) -> Void
 
     private enum Focus: Hashable { case heading, feedback }
@@ -58,9 +60,13 @@ struct UnitAView: View {
                 if hasFeedback { proxy.scrollTo(ScrollTarget.feedback, anchor: .top) }
                 focus = hasFeedback ? .feedback : .heading
             }
-            .onChange(of: position) { _, _ in
+            .onChange(of: position) { _, position in
                 proxy.scrollTo(ScrollTarget.start, anchor: .top)
                 focus = .heading
+                if position.phase == .finished {
+                    finishedAt = Date()
+                    ratingMoment?.reached()
+                }
             }
             .onChange(of: progress.revealed) { _, revealed in
                 if revealed {
@@ -92,7 +98,7 @@ struct UnitAView: View {
         let total = progress.stepCount
         let label = switch progress.phase {
         case .lesson: progress.lesson.title(in: language)
-        case .retry: language.text("틀린 문제 다시 풀기", "Try the missed question again")
+        case .retry: language.text("틀린 문제 다시 풀기", "Retry missed questions")
         case .results, .finished: language.text("한 판 따라가기", "Follow a hand")
         }
         return VStack(alignment: .leading, spacing: GT.Space.compact) {
@@ -216,19 +222,15 @@ struct UnitAView: View {
     }
 
     private func table(_ groups: [UnitACardGroup], reserveBoard: Bool) -> some View {
-        let shape = RoundedRectangle(cornerRadius: GT.Radius.panel)
-        return VStack(alignment: .leading, spacing: GT.Space.related) {
-            ForEach(Array(groups.enumerated()), id: \.element.role) { offset, group in
+        VStack(alignment: .leading, spacing: GT.Space.related) {
+            ForEach(Array(groups.map(\.inReadingOrder).enumerated()), id: \.element.role) { offset, group in
                 if offset > 0 {
                     Rectangle().fill(GT.tableHairline).frame(height: 1).accessibilityHidden(true)
                 }
                 cardGroup(group, reserveBoard: reserveBoard && group.role == .shared)
             }
         }
-        .padding(GT.Space.related)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(GT.tableFeltDeep, in: shape)
-        .overlay(shape.strokeBorder(GT.tableHairline, lineWidth: 1))
+        .gtFeltPanel()
     }
 
     private func cardGroup(_ group: UnitACardGroup, reserveBoard: Bool) -> some View {
@@ -303,8 +305,8 @@ struct UnitAView: View {
         let shape = RoundedRectangle(cornerRadius: GT.Radius.panel)
         let missed = correct == false
         let title = switch correct {
-        case .some(true): language.text("맞았어요", "Correct")
-        case .some(false): language.text("다시 살펴봐요", "Take another look")
+        case .some(true): language.text("맞았어요", "That's right")
+        case .some(false): language.text("아쉬워요", "Not quite")
         case .none: language.text("핸드 종료", "This hand has ended")
         }
         let ink = missed ? GT.retryInk : GT.supportInk
@@ -335,23 +337,24 @@ struct UnitAView: View {
         let finished = progress.phase == .finished
         let lastLesson = progress.lesson == .endings
         VStack(alignment: .leading, spacing: GT.Space.related) {
-            heading(finished ? language.text("첫 단원을 마쳤어요", "Unit complete")
-                    : lastLesson ? language.text("복습 결과", "Checkpoint results")
+            heading(finished ? language.text("단원을 마쳤어요", "Unit complete")
+                    : lastLesson ? language.text("복습 결과", "Review results")
                     : language.text("레슨 결과", "Lesson results"))
                 .accessibilityIdentifier("unit-a-title")
             CompletionHeader(outcome: PassMark.passes(right: progress.firstRight, questions: progress.questionCount)
                              ? LearnPathLesson.unitA(progress.lesson).outcome(in: language) : "")
-            scoreCard(lastLesson ? language.text("복습 첫 답변", "Checkpoint first answers")
+            scoreCard(lastLesson ? language.text("복습 첫 답변", "Review first answers")
                       : language.text("첫 답변", "First answers"),
                       language.text("\(progress.questionCount)개 중 \(progress.firstRight)개 정답",
                                     "\(progress.firstRight) of \(progress.questionCount) correct"),
                       id: "unit-a-first-score")
             if progress.retryCount > 0 {
-                scoreCard(language.text("다시 풀기", "Corrections"),
+                scoreCard(language.text("다시 풀기", "Retries"),
                           language.text("\(progress.retryCount)개 중 \(progress.retryRight)개 정답",
                                         "\(progress.retryRight) of \(progress.retryCount) correct"),
                           id: "unit-a-retry-score")
             }
+            if finished { MilestoneShareSection(milestone: .unitFinished(.unitA), date: finishedAt) }
             if lastLesson {
                 reviewButton(.unitA, unit: true)
             } else if let skill = CourseReviewSkill(rawValue: progress.lesson.rawValue) {
@@ -374,7 +377,7 @@ struct UnitAView: View {
 
     private func earlierResults(_ results: [UnitALessonResult]) -> some View {
         VStack(alignment: .leading, spacing: GT.Space.related) {
-            Text(language.text("앞 레슨 결과", "Earlier lessons"))
+            Text(language.text("앞 레슨 결과", "Earlier lesson results"))
                 .font(GT.title(19)).foregroundStyle(GT.ink)
                 .accessibilityAddTraits(.isHeader)
             ForEach(results, id: \.lesson) { result in
@@ -392,7 +395,7 @@ struct UnitAView: View {
                                 .font(GT.body(14).monospacedDigit()).foregroundStyle(GT.inkSecondary)
                             if result.retryCount > 0 {
                                 Text(language.text("다시 풀기 \(result.retryRight)/\(result.retryCount)",
-                                                   "Corrections \(result.retryRight)/\(result.retryCount)"))
+                                                   "Retries \(result.retryRight)/\(result.retryCount)"))
                                     .font(GT.body(14).monospacedDigit()).foregroundStyle(GT.inkSecondary)
                             }
                         }

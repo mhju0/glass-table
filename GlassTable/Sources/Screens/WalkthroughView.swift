@@ -43,33 +43,45 @@ struct WalkthroughView: View {
         _positionTeachingStep = State(initialValue: concept == .position && initialIndex == 0 ? 0 : nil)
     }
 
+    /// Who sits where and who acts when, before the position example asks its question.
     private var orientation: [Beat] {
-            var beats = [Beat(language.text("여덟 자리를 살펴봐요", "Explore eight seats"),
-                              detail: language.text("6번이 딜러예요. 그 왼쪽이 작은 블라인드, 다음이 큰 블라인드예요.", "Seat 6 is the dealer. Next are the small blind and big blind.")),
-                         Beat(language.text("차례 전에 칩을 내요", "Post before taking turns"),
-                              detail: language.text("작은 블라인드는 1칩, 큰 블라인드는 2칩을 먼저 내요. 미리 내는 것과 차례에 행동하는 것은 달라요.", "The small blind posts 1 chip and the big blind 2. Posting is different from taking a turn."))]
-            for position in Position.preflopOrder {
-                let number = position.seatNumber
-                beats.append(Beat(language.text("플랍 전 · 자리 \(number)", "Before flop · Seat \(number)"),
-                                  detail: language.text("큰 블라인드 다음인 1번부터 시계 방향으로 행동해요. 이번은 \(number)번 차례예요.", "Start at seat 1 after the big blind and move clockwise. Seat \(number) acts now.")))
+        let t = language.text
+        func step(_ caption: String, _ detail: String, preflop: Bool = true, _ seat: Position?) -> Beat {
+            Beat(caption, detail: detail, focus: .seats(preflop: preflop, marks: [:], active: seat))
+        }
+        var steps = [
+            step(t("여덟 자리를 살펴봐요", "Meet the eight seats"),
+                 t("6번이 딜러예요. 그 왼쪽이 스몰 블라인드, 그다음이 빅 블라인드예요.",
+                   "Seat 6 is the dealer. To its left sit the small blind, then the big blind."), .btn),
+            step(t("두 자리가 먼저 칩을 내요", "Two seats pay first"),
+                 t("스몰 블라인드는 1칩, 빅 블라인드는 2칩을 먼저 내요. 아직 차례는 아니에요.",
+                   "The small blind posts 1 chip, the big blind posts 2. It is not their turn yet."), nil),
+        ]
+        let onward = t("시계 방향으로 한 자리씩 이어져요.", "Turns move clockwise, one seat at a time.")
+        for seat in Position.preflopOrder {
+            let detail = switch seat {
+            case .utg: t("빅 블라인드 다음인 1번이 먼저예요.", "Seat 1, after the big blind, starts.")
+            case .sb, .bb: t("블라인드 두 자리는 플랍 전에 마지막이에요.", "The two blinds act last before the flop.")
+            default: onward
             }
-            for position in Position.postflopOrder {
-                let number = position.seatNumber
-                beats.append(Beat(language.text("플랍 이후 · 자리 \(number)", "After flop · Seat \(number)"),
-                                  detail: language.text("딜러 왼쪽부터 참여 중인 자리가 행동해요. 모두 참여 중이면 7번부터 시작해요. 지금은 \(number)번 차례예요. 폴드한 자리는 건너뛰어요.", "Begin left of the dealer among active seats. With all eight active, start at seat 7. Seat \(number) acts now. Skip folded seats.")))
+            steps.append(step(t("플랍 전 · \(seat.seatNumber)번 차례", "Before the flop · Seat \(seat.seatNumber)"), detail, seat))
+        }
+        for seat in Position.postflopOrder {
+            let detail = switch seat {
+            case .sb: t("플랍부터는 딜러 왼쪽인 7번이 먼저예요. 폴드한 자리는 건너뛰어요.",
+                        "From the flop on, seat 7, left of the dealer, starts. Folded seats are skipped.")
+            case .btn: t("딜러는 플랍 이후 언제나 마지막에 행동해요.", "After the flop, the dealer always acts last.")
+            default: onward
             }
-            return beats
+            steps.append(step(t("플랍 이후 · \(seat.seatNumber)번 차례", "After the flop · Seat \(seat.seatNumber)"), detail,
+                              preflop: false, seat))
+        }
+        return steps
     }
+
     private var beat: Beat {
         if let positionTeachingStep { return orientation[positionTeachingStep] }
-        let original = beats[min(index, beats.count - 1)]
-        guard concept == .position else { return original }
-        func plain(_ text: String) -> String {
-            Position.allCases.sorted { $0.rawValue.count > $1.rawValue.count }.reduce(text) { text, position in
-                text.replacingOccurrences(of: position.rawValue, with: language.text("자리 \(position.seatNumber)", "Seat \(position.seatNumber)"))
-            }
-        }
-        return Beat(plain(original.caption), value: original.value.map(plain), detail: original.detail.map(plain), focus: original.focus)
+        return beats[min(index, beats.count - 1)]
     }
     private var isLast: Bool { positionTeachingStep == nil && index >= beats.count - 1 }
 
@@ -92,10 +104,14 @@ struct WalkthroughView: View {
                 // The pot example's steps are cards already; its caption card would only
                 // repeat the last step's title, so it shows just the instruction.
                 if concept != .potMath || isCovered {
-                    VStack(alignment: .leading, spacing: GT.Space.related) { sheet }
-                        .gtInset(GT.Space.card, firstText: sheetFirstText)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .gtCard(radius: GT.Radius.panel)
+                    if onlyChenRules {
+                        chenRuleCard.gtDisclosure(inPanel: true).gtCard(radius: GT.Radius.panel)
+                    } else {
+                        sheet
+                            .gtInset(GT.Space.card, firstText: sheetFirstText)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .gtCard(radius: GT.Radius.panel)
+                    }
                 }
             }.padding(.horizontal, 18).padding(.bottom, 24)
         }
@@ -110,6 +126,7 @@ struct WalkthroughView: View {
             #if DEBUG
             if let n = ProcessInfo.processInfo.environment["GT_DEMO_BEAT"].flatMap(Int.init) {
                 index = min(max(0, n), beats.count - 1)
+                positionTeachingStep = nil
             }
             #endif
         }
@@ -140,8 +157,8 @@ struct WalkthroughView: View {
             VStack(alignment: .leading, spacing: 12) {
                 if let picked {
                     LessonAnswerVerdict(correct: picked == correct) {
-                        Text(picked == correct ? language.text("계산을 이어갈 수 있어요.", "You followed the contributions.")
-                                               : language.text("기여액을 다시 더해 봐요.", "Add the contributions again."))
+                        Text(picked == correct ? language.text("낸 칩을 정확히 셌어요.", "You tracked every chip.")
+                                               : language.text("낸 칩을 다시 더해 봐요.", "Add up the chips again."))
                             .font(GT.body(16)).fixedSize(horizontal: false, vertical: true)
                             .accessibilityIdentifier("walkthrough-pot-feedback")
                     }
@@ -219,7 +236,8 @@ struct WalkthroughView: View {
                     .accessibilityIdentifier("walkthrough-purpose")
             }
         }
-        .padding(.horizontal, 18).padding(.top, 4)
+        // The text of the cards below starts at the same edge.
+        .padding(.horizontal, GT.Space.card).padding(.top, 4)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityLabel)
         .accessibilityIdentifier("walkthrough-step-\(index)")
@@ -228,9 +246,7 @@ struct WalkthroughView: View {
     private var content: some View {
         VStack(alignment: .leading, spacing: GT.Space.related) {
             if concept == .combos, index == 0 { CombinationExampleView() }
-            if concept == .position {
-                LessonSeatLoop(active: positionActiveSeat, showsOrder: true, postflop: (positionTeachingStep ?? -1) >= 10)
-            } else if concept == .potMath {
+            if concept == .potMath {
                 VStack(alignment: .leading, spacing: 12) {
                     LessonPairedText(korean: ["블라인드는 차례 전에 내는 칩이에요.", "딜러 왼쪽 두 자리가 1칩과 2칩을 내요."],
                                     english: ["Blinds are chips posted before turns.", "Two seats left of the dealer post 1 and 2."])
@@ -247,7 +263,7 @@ struct WalkthroughView: View {
                                 if step == Self.practiceIndex(in: beats), !practiceRevealed { Text(language.text("합계는?", "Total?" )).font(GT.title(22)) }
                                 else { Text(value).font(GT.title(22)) }
                             }
-                        }.foregroundStyle(GT.ink).padding(14).frame(maxWidth: .infinity, alignment: .leading).gtCard()
+                        }.foregroundStyle(GT.ink).gtInset(GT.Space.card, firstText: .semibold(15)).frame(maxWidth: .infinity, alignment: .leading).gtCard()
                             .overlay {
                                 if step == index {
                                     RoundedRectangle(cornerRadius: GT.Radius.panel, style: .continuous)
@@ -260,24 +276,25 @@ struct WalkthroughView: View {
                 if let hand = rows.first?.1 { LessonHandNotation(cards: hand) }
                 if index == 2 {
                     LessonPairedText(korean: ["높은 숫자, 같은 무늬, 숫자 간격을 봐요.", "선택할 때는 이 자리의 차트를 사용해요."],
-                                    english: ["Look at high ranks, shared suit and gaps.", "Use this seat’s chart for the decision."])
+                                    english: ["Look at high ranks, shared suit and gaps.", "Use this seat's chart for the decision."])
                         .font(GT.body(16)).foregroundStyle(GT.ink)
                 }
             } else { beatContent }
         }
     }
 
-    private var positionActiveSeat: Position? {
-        guard let step = positionTeachingStep else { return nil }
-        if (2...9).contains(step) { return Position.preflopOrder[step - 2] }
-        return (10...17).contains(step) ? Position.postflopOrder[step - 10] : nil
+    /// While the result is covered the table stays as the step before left it, so the lit seat
+    /// cannot give the answer away.
+    private func litSeat(_ active: Position?) -> Position? {
+        guard isCovered, index > 0, case let .seats(_, _, before) = beats[index - 1].focus else { return active }
+        return before
     }
 
     @ViewBuilder
     private var beatContent: some View {
         switch beat.focus {
         case .none:
-            // A concept with no cards — EV, pot odds, position — otherwise left the
+            // A concept with no cards — EV, pot odds — otherwise left the
             // whole content area empty, which reads as a broken screen rather than a
             // text beat. The payload moves up onto the felt so the beat has a subject;
             // the sheet keeps the label, the reasoning and the button.
@@ -299,38 +316,37 @@ struct WalkthroughView: View {
             VStack(spacing: 0) {
                 ForEach(Array(rows.enumerated()), id: \.offset) { offset, row in
                     VStack(spacing: 9) {
-                        SectionLabel(text: row.0)
+                        Text(row.0)
+                            .font(GT.semibold(13)).tracking(0.3)
+                            .foregroundStyle(GT.onTableSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
                         cardRow(row.1)
                     }
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 11)
-                    if offset < rows.count - 1 {
-                        Rectangle().fill(GT.hairlineFelt).frame(height: 1)
-                            .padding(.horizontal, 10)
-                    }
+                    if offset < rows.count - 1 { FeltRule() }
                 }
             }
             .frame(maxWidth: .infinity)
+            .background { TableFeltSurface() }
         case let .rangeGrid(range, highlight):
             VStack(alignment: .leading, spacing: 14) {
             LessonChartPrimer()
             RangeGridView(range: range, highlight: highlight)
-                .frame(maxWidth: 330)
-                .frame(maxWidth: .infinity, alignment: .leading)
             }
         case let .actionList(lines, lit):
             // Centred rather than pinned to the top: the action history is only a few
             // short lines, and a small box top-left under an empty felt reads as a
             // screen that failed to load.
             VStack(alignment: .leading, spacing: 9) {
-                SectionLabel(text: language.text("액션", "Actions"))
+                SectionLabel(text: language.text("행동", "Actions"))
                 ForEach(Array(lines.enumerated()), id: \.offset) { i, line in
                     HStack(spacing: 9) {
                         Circle()
                             .fill(i == lit ? GT.mint : GT.onFelt.opacity(0.35))
                             .frame(width: i == lit ? 7 : 4, height: i == lit ? 7 : 4)
                         Text(line)
-                            .font(i == lit ? GT.title(19) : GT.semibold(17))
+                            .font(i == lit ? GT.title(17) : GT.semibold(17))
                             .foregroundStyle(i == lit ? GT.onFelt : GT.onFeltSecondary)
                     }
                 }
@@ -352,9 +368,11 @@ struct WalkthroughView: View {
             VStack(alignment: .leading, spacing: 14) {
             LessonChartPrimer()
             DefendGridView(opener: opener, highlight: highlight)
-                .frame(maxWidth: 330)
-                .frame(maxWidth: .infinity, alignment: .leading)
             }
+        case let .seats(preflop, marks, active):
+            // With folded seats the "all eight seats" order would be wrong.
+            LessonSeatLoop(active: litSeat(active), markers: marks.mapValues { $0.label(in: language) },
+                           showsOrder: !marks.values.contains(.stillIn), postflop: !preflop)
         case let .grid(cards):
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 50), spacing: 9)],
                       alignment: .leading, spacing: 8) {
@@ -362,7 +380,7 @@ struct WalkthroughView: View {
                     cardView(card, size: PlayingCardView.canonicalSize)
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .gtFeltPanel()
         }
     }
 
@@ -429,9 +447,7 @@ struct WalkthroughView: View {
 
     private var sheet: some View {
         VStack(alignment: .leading, spacing: 8) {
-            if concept == .rfi, simple, index == 2 {
-                chenRuleCard
-            } else if let value = beat.value, beat.focus != .none {
+            if let value = beat.value, beat.focus != .none {
                 Text(beat.caption)
                     .font(GT.semibold(13)).tracking(0.3)
                     .foregroundStyle(GT.inkMuted)
@@ -453,19 +469,22 @@ struct WalkthroughView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             if isCovered {
-                Text(language.text(concept == .potMath ? "앞의 기여액을 더한 뒤 아래에서 합계를 골라요." : "먼저 스스로 계산해 본 뒤 눌러서 확인해요.",
-                                   concept == .potMath ? "Add the contributions, then choose the total below." : "Work it out first, then tap to check."))
+                Text(language.text(concept == .potMath ? "위의 칩을 모두 더해 아래에서 답을 골라요." : "먼저 스스로 계산해 본 뒤 눌러서 확인해요.",
+                                   concept == .potMath ? "Add the chips above, then pick the total." : "Work it out first, then tap to check."))
                     .font(GT.body(GT.Typography.explanationSize)).foregroundStyle(GT.inkSecondary)
                     .fixedSize(horizontal: false, vertical: true)
-            } else if concept != .potMath, !(concept == .rfi && simple && index == 2), let detail = beat.detail {
+            } else if concept != .potMath, let detail = beat.detail {
                 Text(detail).font(GT.body(GT.Typography.explanationSize)).foregroundStyle(GT.inkSecondary)
                     .lineSpacing(GT.Typography.explanationLineSpacing)
                     .fixedSize(horizontal: false, vertical: true)
-                if concept == .rfi, index == 2 { chenRuleCard }
+                if concept == .rfi, index == 2 { chenRuleCard.gtDisclosure() }
             }
 
         }
     }
+
+    /// A beginner's score step explains the score in its page, so its card holds only the rules.
+    private var onlyChenRules: Bool { concept == .rfi && simple && index == 2 }
 
     /// How the starting-hand score is built, open until the learner closes it. The last line
     /// works the rules through for the hand on the table.
@@ -486,10 +505,9 @@ struct WalkthroughView: View {
             }
             .font(GT.body(15)).foregroundStyle(GT.inkSecondary)
             .fixedSize(horizontal: false, vertical: true)
-            .padding(.top, 4)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("chen-rule-card")
-        }.foregroundStyle(GT.ink)
+        }
     }
 
     /// Covers the step's value until the learner taps it. The caption above it says
@@ -526,67 +544,67 @@ enum Walkthrough {
         -> (beats: [Beat], rows: [(String, [Card])]) {
         let opponent = language.text("상대 카드", "Opponent's cards")
         let shared = language.text("공용 카드", "Shared cards")
-        let mine = language.text("내 카드", "My cards")
+        let mine = language.text("내 카드", "Your cards")
         let flop = language.text("플랍", "flop")
         let turn = language.text("턴", "turn")
         let river = language.text("리버", "river")
         switch concept {
         case .showdown:
-            let s = ShowdownSpotGenerator.spot(baseSeed: seed, index: index)
+            let s = ShowdownSpotGenerator.spot(baseSeed: seed, index: index, level: level)
             return (BeatScript.showdown(s, language: language),
-                    [(opponent, s.villain), (shared, s.board), (mine, s.hero)])
+                    [(opponent, s.villain.highCardFirst), (shared, s.board), (mine, s.hero.highCardFirst)])
         case .outs:
-            let s = OutsSpotGenerator.spot(baseSeed: seed, index: index)
+            let s = OutsSpotGenerator.spot(baseSeed: seed, index: index, level: level)
             return (BeatScript.outs(s, language: language),
-                    [(opponent, s.villain), ("\(shared) · \(turn)", s.board), (mine, s.hero)])
+                    [(opponent, s.villain.highCardFirst), ("\(shared) · \(turn)", s.board), (mine, s.hero.highCardFirst)])
         case .equitySense:
-            let s = EquitySenseSpotGenerator.spot(baseSeed: seed, index: index)
+            let s = EquitySenseSpotGenerator.spot(baseSeed: seed, index: index, level: level)
             return (BeatScript.equitySense(s, language: language),
-                    [(opponent, s.villain),
+                    [(opponent, s.villain.highCardFirst),
                      ("\(shared) · \(s.board.count == 3 ? flop : turn)", s.board),
-                     (mine, s.hero)])
+                     (mine, s.hero.highCardFirst)])
         case .callFold:
-            let s = CallFoldSpotGenerator.spot(baseSeed: seed, index: index)
+            let s = CallFoldSpotGenerator.spot(baseSeed: seed, index: index, level: level)
             return (BeatScript.callFold(s, language: language),
-                    [(opponent, s.villain), ("\(shared) · \(turn)", s.board), (mine, s.hero)])
+                    [(opponent, s.villain.highCardFirst), ("\(shared) · \(turn)", s.board), (mine, s.hero.highCardFirst)])
         case .combos:
-            let s = BlockerSpotGenerator.spot(baseSeed: seed, index: index)
+            let s = BlockerSpotGenerator.spot(baseSeed: seed, index: index, level: level)
             return (BeatScript.combos(s, language: language), [(language.text("보이는 카드", "Visible cards"), s.removed)])
         case .potMath:
-            return (BeatScript.potMath(PotMathSpotGenerator.spot(baseSeed: seed, index: index), language: language), [])
+            return (BeatScript.potMath(PotMathSpotGenerator.spot(baseSeed: seed, index: index, level: level), language: language), [])
         case .position:
             return (BeatScript.position(PositionSpotGenerator.spot(baseSeed: seed, index: index, level: level), language: language), [])
         case .potOdds:
-            return (BeatScript.potOdds(BetSpotGenerator.spot(baseSeed: seed, index: index), language: language), [])
+            return (BeatScript.potOdds(BetSpotGenerator.spot(baseSeed: seed, index: index, level: level), language: language), [])
         case .mdf:
-            return (BeatScript.mdf(BetSpotGenerator.spot(baseSeed: seed, index: index), language: language), [])
+            return (BeatScript.mdf(BetSpotGenerator.spot(baseSeed: seed, index: index, level: level), language: language), [])
         case .evCall:
-            return (BeatScript.evCall(EVCallSpotGenerator.spot(baseSeed: seed, index: index), language: language), [])
+            return (BeatScript.evCall(EVCallSpotGenerator.spot(baseSeed: seed, index: index, level: level), language: language), [])
         case .rangeNotation:
             return (BeatScript.rangeNotation(
-                RangeNotationSpotGenerator.spot(baseSeed: seed, index: index), language: language), [])
+                RangeNotationSpotGenerator.spot(baseSeed: seed, index: index, level: level), language: language), [])
         case .rfi:
             let s = RFISpotGenerator.spot(baseSeed: seed, index: index, level: level)
-            return (BeatScript.rfi(s, language: language), [(mine, s.hand)])
+            return (BeatScript.rfi(s, language: language), [(mine, s.hand.highCardFirst)])
         case .rangeRead:
             // No card rows on purpose: seeing no cards *is* the drill.
             return (BeatScript.rangeRead(
                 RangeReadSpotGenerator.spot(baseSeed: seed, index: index, level: level), language: language), [])
         case .hitFrequency:
-            let s = HitFrequencySpotGenerator.spot(baseSeed: seed, index: index)
+            let s = HitFrequencySpotGenerator.spot(baseSeed: seed, index: index, level: level)
             return (BeatScript.hitFrequency(s, language: language), [("\(shared) · \(flop)", s.board)])
         case .rangeAdvantage:
-            let s = RangeAdvantageSpotGenerator.spot(baseSeed: seed, index: index)
+            let s = RangeAdvantageSpotGenerator.spot(baseSeed: seed, index: index, level: level)
             return (BeatScript.rangeAdvantage(s, language: language), [("\(shared) · \(flop)", s.board)])
         case .evLoss:
-            let s = EVLossSpotGenerator.spot(baseSeed: seed, index: index)
-            return (BeatScript.evLoss(s, language: language), [("\(shared) · \(river)", s.board), (mine, s.hero)])
+            let s = EVLossSpotGenerator.spot(baseSeed: seed, index: index, level: level)
+            return (BeatScript.evLoss(s, language: language), [("\(shared) · \(river)", s.board), (mine, s.hero.highCardFirst)])
         case .actionRead:
             let s = ActionReadSpotGenerator.spot(baseSeed: seed, index: index, level: level)
             return (BeatScript.actionRead(s, language: language), [("\(shared) · \(flop)", s.board)])
         case .defend:
             let s = DefendSpotGenerator.spot(baseSeed: seed, index: index, level: level)
-            return (BeatScript.defend(s, language: language), [(mine, s.hand)])
+            return (BeatScript.defend(s, language: language), [(mine, s.hand.highCardFirst)])
         }
     }
 }

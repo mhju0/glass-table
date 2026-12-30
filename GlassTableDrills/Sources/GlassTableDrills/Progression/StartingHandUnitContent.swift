@@ -116,18 +116,18 @@ enum StartingHandUnitContent {
         let category = hand.isPair ? 0 : hand.suited ? 1 : 2
         let choices = [Copy("페어", "Pair"), Copy("수티드", "Suited"), Copy("오프수트", "Offsuit")]
         let reasons = [
-            Copy("두 카드의 숫자나 글자가 같으면 페어예요. 무늬는 달라요.",
-                 "Matching ranks make a pair. The two suits are different."),
-            Copy("숫자나 글자가 다르고 무늬가 같으면 수티드이에요.",
-                 "Different ranks with matching suits make a suited hand."),
-            Copy("숫자나 글자도 다르고 무늬도 다르면 오프수트이에요.",
-                 "Different ranks and different suits make an offsuit hand."),
+            Copy("두 카드의 숫자나 글자가 같으면 페어예요. 이때 두 카드의 무늬는 달라요.",
+                 "Two cards of the same rank make a pair. Their suits are always different."),
+            Copy("숫자나 글자가 다르고 무늬가 같으면 수티드예요.",
+                 "Different ranks in one suit are suited."),
+            Copy("숫자나 글자도, 무늬도 다르면 오프수트예요.",
+                 "Different ranks in two suits are offsuit."),
         ]
         return TableCourseActivity(
             id: id, title: Copy("내 카드 두 장", "Your two cards"),
-            prompt: worked ? reasons[category] : Copy("이 두 카드는 어떤 종류일까요?", "How would you sort these two cards?"),
+            prompt: worked ? reasons[category] : Copy("이 두 카드는 어떤 종류일까요?", "What type of hand is this?"),
             evidence: .init(cards: cards), choices: worked ? [] : choices,
-            correctChoice: worked ? nil : category, explanation: reasons[category]
+            correctChoice: worked ? nil : category, explanation: worked ? nil : reasons[category]
         )
     }
 
@@ -140,29 +140,25 @@ enum StartingHandUnitContent {
         let listName = match == 0 ? "A" : "B"
         let explanation: Copy
         if worked {
-            explanation = Copy("레인지는 상대가 가질 수 있는 핸드의 목록이에요. 이 두 카드가 목록 A에 있어요.",
+            explanation = Copy("레인지는 상대가 가질 수 있는 패의 목록이에요. 이 두 카드가 목록 A에 있어요.",
                                "A range is a list of hands someone could have. These two cards appear in List A.")
         } else if match != nil {
             explanation = Copy("두 카드의 숫자와 무늬를 하나씩 비교해 보세요. 목록 \(listName)에 같은 두 카드가 있어요.",
                                "Compare the rank and suit of each card. List \(listName) has both cards as one hand.")
         } else {
-            explanation = Copy("두 목록 어디에도 이 두 카드가 한 핸드로 들어 있지 않아요.",
-                               "Neither list contains both of these cards as one hand.")
+            explanation = Copy("두 목록 어디에도 이 두 카드로 된 패가 없어요.",
+                               "Neither list has this two-card hand.")
         }
         let rows = zip(["A", "B"], possibleHands).map { name, list in
-            let holdings = list.map { hand in
-                hand.map { card in
-                    HandClass.rankChars[card.rank - 2] + ["♣", "♦", "♥", "♠"][card.suit]
-                }.joined(separator: " ")
-            }.joined(separator: "  ·  ")
+            let holdings = list.map { $0.highCardFirst.map(\.display).joined(separator: " ") }.joined(separator: "  ·  ")
             return TableCourseRow(Copy("목록 \(name)", "List \(name)"), Copy(holdings, holdings))
         }
         return TableCourseActivity(
-            id: id, title: Copy("가능한 핸드 목록", "Lists of possible hands"),
-            prompt: worked ? explanation : Copy("이 핸드가 들어가는 목록을 골라보세요.", "Which list includes this hand?"),
+            id: id, title: Copy("가능한 패 목록", "Lists of possible hands"),
+            prompt: worked ? explanation : Copy("이 패가 들어가는 목록을 골라 보세요.", "Which list includes this hand?"),
             evidence: .init(cards: cards, rows: rows),
             choices: worked ? [] : [Copy("목록 A", "List A"), Copy("목록 B", "List B"), Copy("둘 다 아님", "Neither")],
-            correctChoice: worked ? nil : (match ?? 2), explanation: explanation
+            correctChoice: worked ? nil : (match ?? 2), explanation: worked ? nil : explanation
         )
     }
 
@@ -174,23 +170,23 @@ enum StartingHandUnitContent {
         let name = hand.description
         let explanation: Copy
         if hand.isPair {
-            explanation = Copy("가로와 세로에서 같은 숫자나 글자를 찾아요. 대각선에 있는 \(name)이 맞아요.",
+            explanation = Copy("가로와 세로에서 같은 숫자나 글자를 찾아요. 대각선에 있는 \(KO.subject(name)) 맞아요.",
                                "Use the same rank for the row and column. \(name) sits on the diagonal.")
         } else if hand.suited {
-            explanation = Copy("무늬가 같으면 표의 대각선 위쪽을 봐요. 수티드 칸인 \(name)은 s로 끝나요.",
+            explanation = Copy("무늬가 같으면 표의 대각선 위쪽을 봐요. 수티드 칸인 \(KO.topic(name)) s로 끝나요.",
                                "Matching suits go above the diagonal. The suited cell \(name) ends in s.")
         } else {
-            explanation = Copy("무늬가 다르면 표의 대각선 아래쪽을 봐요. 오프수트 칸인 \(name)은 o로 끝나요.",
+            explanation = Copy("무늬가 다르면 표의 대각선 아래쪽을 봐요. 오프수트 칸인 \(KO.topic(name)) o로 끝나요.",
                                "Different suits go below the diagonal. The offsuit cell \(name) ends in o.")
         }
-        let title = Copy("시작 핸드 표", "Starting-hand grid")
+        let title = Copy("시작 패 표", "Starting-hand grid")
         let before = TableCourseEvidence(cards: cards, chart: chart(title, highlight: worked ? hand : nil))
         let after = TableCourseEvidence(cards: cards, chart: chart(title, highlight: hand))
         return TableCourseActivity(
             id: id, title: Copy("표에서 한 칸 찾기", "Find one cell"),
             prompt: worked ? explanation : Copy("이 두 카드는 표의 어느 칸에 들어갈까요?", "Which cell matches these two cards?"),
             evidence: before, choices: worked ? [] : labels.map { Copy($0, $0) },
-            correctChoice: worked ? nil : labels.firstIndex(of: name), explanation: explanation,
+            correctChoice: worked ? nil : labels.firstIndex(of: name), explanation: worked ? nil : explanation,
             revealedEvidence: worked ? nil : after
         )
     }
@@ -209,11 +205,11 @@ enum StartingHandUnitContent {
         }
         let seatOrder = worked && other == nil ? [TableCourseRow(
             Copy("프리플랍 순서", "Preflop order"),
-            Copy("앞자리 · UTG, UTG+1\n중간 · LJ, HJ\n뒷자리 · CO, BTN\n블라인드 · SB, BB",
-                 "Early · UTG, UTG+1\nMiddle · LJ, HJ\nLate · CO, BTN\nBlinds · SB, BB")
+            Copy("첫 자리, 두 번째 · UTG, UTG+1\n세 번째, 네 번째 · LJ, HJ\n딜러 앞, 딜러 · CO, BTN\n블라인드 · SB, BB",
+                 "First, second · UTG, UTG+1\nThird, fourth · LJ, HJ\nBefore dealer, dealer · CO, BTN\nBlinds · SB, BB")
         )] : []
         let rows = contextRows(learner: seat) + seatOrder + [TableCourseRow(
-            Copy("차트 표시", "Chart key"), Copy("금색(+)은 오픈, 표시 없는 칸은 폴드", "Gold (+) means open. Plain tiles mean fold.")
+            Copy("차트 표시", "Chart key"), Copy("금색(+)은 오픈, 표시 없는 칸은 폴드", "Gold (+) = open, plain = fold")
         )]
         var revealRows = rows
         if let comparison {
@@ -222,18 +218,18 @@ enum StartingHandUnitContent {
         let explanation: Copy
         if worked, other != nil {
             explanation = Copy("뒤쪽 자리에서는 내 뒤에 행동할 사람이 줄어요. 같은 카드라도 자리마다 차트가 달라요. \(result.text(in: .korean))",
-                               "From a later seat, fewer players act after you. With the same cards, use each seat’s own chart. \(result.text(in: .english))")
+                               "Later seats have fewer players behind them. Same cards, but each seat has its own chart. \(result.text(in: .english))")
         } else if worked {
             let lesson = shouldOpen
                 ? Copy("\(hand.description) 칸은 금색이라 오픈해요.", "\(hand.description) is gold. Open with a raise.")
                 : Copy("\(hand.description) 칸에는 표시가 없어 폴드해요.", "\(hand.description) is plain. Fold this hand.")
             explanation = Copy("블라인드만 낸 상태예요.\n\(lesson.text(in: .korean))",
-                               "The blinds are forced bets.\n\(lesson.text(in: .english))")
+                               "Only the blinds are posted.\n\(lesson.text(in: .english))")
         } else {
             explanation = result
         }
         let prompt = worked ? explanation
-            : Copy("이 자리에서 오픈 차트를 따라 어떻게 할까요?", "What does the opening chart say to do from this seat?")
+            : Copy("이 자리에서 오픈 차트를 따라 어떻게 할까요?", "From this seat, what does the chart say?")
         return TableCourseActivity(
             id: id, title: Copy("먼저 들어갈 차례", "First to enter"),
             prompt: prompt,
@@ -250,9 +246,9 @@ enum StartingHandUnitContent {
         let name = hand.description
         let position = seat.rawValue
         return opens
-            ? Copy("\(position) 차트에서 \(name) 칸은 금색이에요. 먼저 레이즈해요.",
+            ? Copy("\(KO.topic(name)) \(position) 차트에서 금색이에요. 레이즈해요.",
                    "\(name) is gold on the \(position) chart. Raise first.")
-            : Copy("\(position) 차트에서 \(name) 칸에 색이 없어요. 폴드해요.",
+            : Copy("\(KO.topic(name)) \(position) 차트에 색이 없어요. 폴드해요.",
                    "\(name) is uncolored on the \(position) chart. Fold.")
     }
 
@@ -267,7 +263,7 @@ enum StartingHandUnitContent {
         let title = Copy("\(opener.rawValue) 오픈 대응 차트", "Response chart vs. \(opener.rawValue)")
         let rows = contextRows(learner: learner, opener: opener) + [TableCourseRow(
             Copy("차트 표시", "Chart key"),
-            Copy("금색(+)은 3벳, 초록색(●)은 콜, 표시 없는 칸은 폴드", "Gold (+) means raise again. Green (●) means call. Plain tiles mean fold.")
+            Copy("금색(+)은 3벳, 초록색(●)은 콜, 표시 없는 칸은 폴드", "Gold (+) = 3-bet, green (●) = call, plain = fold")
         )]
         let name = hand.description
         let correctChoice: Int
@@ -288,20 +284,20 @@ enum StartingHandUnitContent {
         }
         let prompt = worked
             ? Copy("플랍 이후에는 내가 나중에 행동해요.\n\(explanation.text(in: .korean))",
-                   "You act after the opener on the flop.\n\(explanation.text(in: .english))")
-            : Copy("먼저 레이즈한 자리의 대응 차트를 읽어보세요. 어떻게 할까요?",
+                   "You act after the opener from the flop on.\n\(explanation.text(in: .english))")
+            : Copy("먼저 레이즈한 자리에 맞는 대응 차트를 읽어 보세요. 어떻게 할까요?",
                    "Read the response chart for the opener's seat. What should you do?")
         return TableCourseActivity(
-            id: id, title: Copy("레이즈를 마주했어요", "Facing a raise"),
+            id: id, title: Copy("앞에서 레이즈가 나왔어요", "Facing a raise"),
             prompt: prompt,
             evidence: .init(cards: cards, rows: rows,
                             chart: chart(title, active: raiseRange, secondary: callRange, highlight: worked ? hand : nil,
-                                         activeLabel: Copy("3벳", "Raise again"), secondaryLabel: Copy("콜", "Call"))),
-            choices: worked ? [] : [Copy("폴드", "Fold"), Copy("콜", "Call"), Copy("3벳", "Raise again")],
+                                         activeLabel: Copy("3벳", "3-bet"), secondaryLabel: Copy("콜", "Call"))),
+            choices: worked ? [] : [Copy("폴드", "Fold"), Copy("콜", "Call"), Copy("다시 올리기(3벳)", "Raise again (3-bet)")],
             correctChoice: worked ? nil : correctChoice, explanation: worked ? nil : explanation,
             revealedEvidence: worked ? nil : .init(cards: cards, rows: rows,
                                                     chart: chart(title, active: raiseRange, secondary: callRange, highlight: hand,
-                                                                 activeLabel: Copy("3벳", "Raise again"), secondaryLabel: Copy("콜", "Call")))
+                                                                 activeLabel: Copy("3벳", "3-bet"), secondaryLabel: Copy("콜", "Call")))
         )
     }
 
@@ -319,7 +315,7 @@ enum StartingHandUnitContent {
         return TableCourseActivity(
             id: id, title: Copy("어느 차트를 볼까요?", "Which chart fits?"),
             prompt: worked ? explanation : Copy("내 차례가 오기까지의 행동을 보고 차트를 골라보세요.",
-                                                "Look at what happened before your turn and choose a chart."),
+                                                "See what came before you and pick a chart."),
             evidence: .init(cards: cards, rows: contextRows(learner: learner, opener: opener, namesChart: worked)),
             choices: worked ? [] : [opening, response],
             correctChoice: worked ? nil : (opener == nil ? 0 : 1), explanation: worked ? nil : explanation
@@ -329,7 +325,7 @@ enum StartingHandUnitContent {
     private static func contextRows(
         learner: Position, opener: Position? = nil, namesChart: Bool = true
     ) -> [TableCourseRow] {
-        let position = Copy(learner.plainName(in: .korean), learner == .btn ? "Button (BTN)" : learner.plainName(in: .english))
+        let position = Copy(learner.plainName(in: .korean), learner.plainName(in: .english))
         let action: Copy
         let format: Copy
         if let opener {
@@ -338,7 +334,7 @@ enum StartingHandUnitContent {
                           "\(raiser) opened to 3 bb.\nEveryone else before you folded.")
             format = namesChart
                 ? Copy("8인 · 100 bb · 플랍 이후 내가 나중에 행동해요. 먼저 올린 자리의 레인지로 대응 차트를 골라요.",
-                       "8-seat table · 100 bb · You act later after the flop. Use the response chart for the opener’s range.")
+                       "8-seat table · 100 bb · You act later after the flop. Use the response chart for the opener's range.")
                 : Copy("8인 · 100 bb · 플랍 이후 내가 나중에 행동해요.",
                        "8-seat table · 100 bb · You act later after the flop.")
         } else {

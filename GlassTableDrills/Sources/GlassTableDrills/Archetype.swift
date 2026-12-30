@@ -52,17 +52,6 @@ public enum Archetype: String, CaseIterable, Sendable {
         }
     }
 
-    public var blurb: String {
-        switch self {
-        case .nit: return "좋은 패만 아주 좁게 플레이해요"
-        case .tag: return "좁게 들어오지만 들어오면 공격적이에요"
-        case .lag: return "넓게 들어오고 공격적이에요"
-        case .station: return "아주 넓게 들어오지만 거의 레이즈하지 않아요"
-        case .maniac: return "넓게 들어오고 대부분 레이즈해요"
-        case .casual: return "여러 패로 들어오고 가끔 블러프해요"
-        }
-    }
-
     /// The gap is the discriminator: tiny for TAG and LAG, enormous for the Station.
     /// Everything the archetype *is* falls out of it.
     public var passiveGap: Double { vpip - pfr }

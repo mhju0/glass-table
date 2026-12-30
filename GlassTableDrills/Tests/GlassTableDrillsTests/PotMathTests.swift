@@ -260,15 +260,15 @@ final class PotMathTests: XCTestCase {
                                          .call(actor: .caller1, amount: 5)],
                                question: .fractionOfPot(0.5))
         let why = gradePotMath(answer: 7, spot: spot).whyText
-        XCTAssertTrue(why.contains("13 × 50% = 6.5칩 → 7칩"), why)
-        XCTAssertFalse(why.contains("13 × 50% = 7칩"), why)
+        XCTAssertTrue(why.contains("13의 50% = 6.5 → 7칩"), why)
+        XCTAssertFalse(why.contains("13의 50% = 7칩"), why)
     }
 
     func testFractionRevealPreservesWholeChipMagnitudes() {
         let cases: [(pot: Int, expected: String)] = [
-            (20, "20 × 100% = 20칩 → 20칩"),
-            (100, "100 × 100% = 100칩 → 100칩"),
-            (0, "0 × 100% = 0칩 → 0칩"),
+            (20, "20의 100% = 20칩"),
+            (100, "100의 100% = 100칩"),
+            (0, "0의 100% = 0칩"),
         ]
         for item in cases {
             let actions: [PotMathSpot.Action] = item.pot == 0

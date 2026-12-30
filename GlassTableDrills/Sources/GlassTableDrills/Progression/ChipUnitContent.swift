@@ -28,11 +28,11 @@ public enum ChipUnitContent {
             return [
                 TableCourseActivity(id: "D2-example", title: t("낸 칩을 한 번씩 더해요", "Add each payment once"),
                                     prompt: t("B가 낸 스몰 블라인드 1개와 A, C, D가 각각 낸 6개를 더하면 팟은 19개예요. C의 6개에는 빅 블라인드 2개가 이미 들어 있어요.",
-                                              "B paid a 1-chip small blind and A, C, and D each paid 6, so the pot is 19. C’s 6 already includes the 2-chip big blind."),
+                                              "B paid a 1-chip small blind and A, C, and D each paid 6, so the pot is 19. C's 6 already includes the 2-chip big blind."),
                                     evidence: evidence(example, through: .preflop, showPot: true)),
                 TableCourseActivity(id: "D2-example-flop", title: t("플랍에서 더한 칩", "What the flop adds"),
                                     prompt: t("플랍에 D와 A가 4개씩 냈어요. 프리플랍 팟 19개에 4개씩 더하면 27개예요. C가 전에 낸 6개는 19개에 이미 들어 있어요.",
-                                              "D and A each paid 4 on the flop. Add both payments to the preflop pot: 19 + 4 + 4 = 27. The 19 already includes the 6 C paid before folding."),
+                                              "D and A each paid 4 on the flop. Add both to the preflop pot: 19 + 4 + 4 = 27. The 6 chips C paid earlier are already in the 19."),
                                     evidence: evidence(example, through: .flop, showPot: true)),
                 pot("D2-01", hand: play([])),
                 pot("D2-02", hand: playedPot(8, flopBet: 4, turnBet: 6), after: 5),
@@ -53,8 +53,8 @@ public enum ChipUnitContent {
             let example = playedPot(6, flopBet: 4, turnBet: 6)
             return [
                 TableCourseActivity(id: "D4-example", title: t("폴드해도 팟의 칩은 그대로예요",
-                                                               "A fold leaves paid chips in the pot"),
-                                    prompt: t("B는 스몰 블라인드 1개를 낸 뒤 폴드했어요. B는 이 핸드에서 더 이상 플레이할 수 없지만 1개는 팟에 남아요.",
+                                                               "Folded chips stay in the pot"),
+                                    prompt: t("B는 스몰 블라인드 1개를 내고 폴드했어요. 이 핸드에서는 빠졌지만 1개는 팟에 남아요.",
                                               "B folded after paying the 1-chip small blind. B is out of the hand and the chip stays in the pot."),
                                     evidence: evidence(prefix(example, after: 3))),
                 folded("D4-01", hand: play([.raise(to: 6), .fold]), seat: 1),
@@ -65,9 +65,9 @@ public enum ChipUnitContent {
             let example = raisedSpot(open: 4, facing: 10)
             return [
                 TableCourseActivity(id: "D5-example", title: t("맞추려면 몇 개 더 내야 할까요?",
-                                                               "Find how many more chips match the wager"),
-                                    prompt: t("D가 이번 라운드에 낸 칩은 4개예요. 맞춰야 할 금액은 10개이니 콜하려면 10 − 4 = 6개를 더 내요.",
-                                              "D has paid 4 this round. The wager to match is 10, so calling costs 10 − 4 = 6 more."),
+                                                               "How many more to match?"),
+                                    prompt: t("D가 이번 라운드에 낸 칩은 4개예요. 10개를 맞춰야 하니 콜하려면 10 − 4 = 6개를 더 내요.",
+                                              "D has paid 4 this round. The wager is 10, so calling costs 10 − 4 = 6 more."),
                                     evidence: evidence(example)),
                 call("D5-01", hand: raisedSpot(open: 4, facing: 8)),
                 call("D5-02", hand: raisedSpot(open: 6, facing: 13)),
@@ -126,12 +126,12 @@ public enum ChipUnitContent {
         let stages: [(PracticeStreet, TableCourseText, TableCourseText)] = [
             (.preflop, t("프리플랍", "Preflop"),
              t("B는 스몰 블라인드를 낸 뒤 폴드했어요. C의 이번 라운드 합계에는 빅 블라인드가 들어 있어요.",
-               "B folded after posting the small blind. C’s amount for the round includes the big blind.")),
+               "B folded after posting the small blind. C's amount for the round includes the big blind.")),
             (.flop, t("플랍", "Flop"),
              t("D가 벳하고 A가 콜했어요. C는 폴드했고 프리플랍에 낸 칩은 팟에 남아요.",
                "D bet and A called. C folded and the chips C paid before the flop stay in the pot.")),
             (.turn, t("턴", "Turn"),
-             t("D가 벳하자 A가 레이즈했어요. D가 다시 레이즈하고 A가 콜해서 둘 다 13개씩 냈어요.",
+             t("D가 벳하자 A가 레이즈했어요. D가 다시 레이즈하고 A가 콜해서 턴에 둘 다 13개씩 냈어요.",
                "D bet, A raised, and D raised again. A called, so each paid 13 on the turn.")),
             (.river, t("리버", "River"),
              t("D와 A가 모두 체크했어요. 리버에서 팟에 더 들어간 칩은 없어요.",
@@ -144,7 +144,7 @@ public enum ChipUnitContent {
         let flop = prefix(hand, after: 9)
         return [
             TableCourseActivity(id: "D6-example", title: t("라운드가 바뀌어도 팟은 이어져요",
-                                                           "The pot carries over between rounds"),
+                                                           "The pot carries over"),
                                 prompt: t("프리플랍에 A와 B가 2개씩, 플랍에 4개씩 냈어요. 두 라운드의 칩을 합치면 팟은 12개예요.",
                                           "A and B each put in 2 before the flop, then 4 on the flop. Across both rounds the pot is 12."),
                                 evidence: evidence(example, through: .flop, showPot: true))
@@ -163,20 +163,20 @@ public enum ChipUnitContent {
         let beforeCall = prefix(hand, after: 7)
         let results = hand.review!
         let showdownRows = [0, 3].map { seat in
-            TableCourseRow(label(seat), cardLabels(results.holeCards[seat]))
+            TableCourseRow(label(seat), cardLabels(results.holeCards[seat].highCardFirst))
         }
         let winners = results.pots[0].winners
         let result = winners.count == 1
             ? t("\(letters[winners[0]])의 베스트 5가 더 강해서 팟을 가져가요.",
-                "\(letters[winners[0]]) has the stronger best five and wins the pot.")
+                "\(letters[winners[0]])'s best five is stronger and wins the pot.")
             : t("두 사람의 베스트 5가 같아서 팟을 나눠 가져가요.",
                 "Their best fives tie, so they split the pot.")
         return [
             TableCourseActivity(id: "D-table-01", title: t("연습 테이블 · 플랍", "Practice table · flop"),
-                                prompt: t("플랍에서 누가 먼저 액션하나요?", "Who acts first on the flop?"),
+                                prompt: t("플랍에서 누가 먼저 행동하나요?", "Who acts first on the flop?"),
                                 evidence: evidence(flopStart),
                                 choices: [label(0), label(2), label(3)], correctChoice: 1,
-                                explanation: t("버튼은 A예요. 버튼 왼쪽의 B는 폴드했으니 그다음인 C가 먼저 액션해요.",
+                                explanation: t("버튼은 A예요. 버튼 왼쪽의 B는 폴드했으니 그다음인 C가 먼저 행동해요.",
                                                "A has the button. B, immediately to its left, has folded, so C is first to act.")),
             call("D-table-02", hand: beforeCall, title: t("연습 테이블 · 콜", "Practice table · call")),
             TableCourseActivity(id: "D-table-03", title: t("연습 테이블 · 쇼다운", "Practice table · showdown"),
@@ -184,8 +184,8 @@ public enum ChipUnitContent {
                                           "A and D both checked the river. What decides who wins the pot at showdown?"),
                                 evidence: evidence(hand),
                                 choices: [t("남은 칩이 더 많은 사람", "Who has more chips behind"),
-                                          t("마지막에 액션한 사람", "Who acted last"),
-                                          t("남은 사람들의 베스트 5", "The remaining players’ best five cards")],
+                                          t("마지막에 행동한 사람", "Who acted last"),
+                                          t("남은 사람들의 베스트 5", "The remaining players' best five cards")],
                                 correctChoice: 2, explanation: result,
                                 revealedEvidence: evidence(hand, rows: showdownRows, showPot: true))
         ]
@@ -197,13 +197,13 @@ public enum ChipUnitContent {
         let name = letters[seat]
         return numeric(id, title: t("스택에 남은 칩", "Find the chips behind"),
                        prompt: beforePayout
-                       ? t("팟을 가져가기 직전, \(name)에게 남은 칩은 몇 개인가요?",
-                           "Before the pot is awarded, how many chips does \(name) have behind?")
+                       ? t("팟을 받기 전, \(name)에게 남은 칩은 몇 개인가요?",
+                           "Before payout, how many chips does \(name) have?")
                        : t("\(name)에게 아직 남은 칩은 몇 개인가요?", "How many chips does \(name) still have behind?"),
                        evidence: evidence(hand, showPot: !beforePayout), answer: count,
                        distractors: [hand.seats[seat].committed, hand.startingStack],
                        explanation: t("\(name)의 스택에는 아직 낼 수 있는 칩 \(count)개가 있어요. 이미 낸 칩은 팟에 들어갔어요.",
-                                      "\(name) has \(DrillTerms.count(count, " chips")) available to play. Their earlier payments are in the pot."))
+                                      "\(name) has \(DrillTerms.count(count, " chips")) left to play. The chips already paid are in the pot."))
     }
 
     private static func stackAndPot(_ id: String, hand: PracticeTableState, seat: Int) -> TableCourseActivity {
@@ -214,13 +214,13 @@ public enum ChipUnitContent {
             t("스택 \(behind) · 팟 \(pot)", "Stack \(behind) · pot \(pot)")
         }
         return TableCourseActivity(id: id, title: t("스택과 팟", "Stack and pot"),
-            prompt: t("\(name)에게 남은 칩과 지금 팟에 있는 칩은 각각 몇 개인가요?",
+            prompt: t("\(name)에게 남은 칩은 몇 개이고, 지금까지 팟에 모인 칩은 몇 개인가요?",
                       "How many chips does \(name) have behind, and how many are in the pot?"),
             evidence: evidence(hand),
             choices: [amounts(stack, paid), amounts(stack, hand.pot), amounts(hand.startingStack, hand.pot)],
             correctChoice: 1,
             explanation: t("\(name)는 \(paid)개를 내서 \(stack)개가 남았어요. 두 사람이 낸 칩을 더하면 팟은 \(hand.pot)개예요.",
-                           "\(name) paid \(paid) and has \(stack) left. Both players’ payments total \(hand.pot)."))
+                           "\(name) paid \(paid) and has \(stack) left. Both players' payments total \(hand.pot)."))
     }
 
     private static func pot(_ id: String, hand: PracticeTableState, after actions: Int? = nil) -> TableCourseActivity {
@@ -231,8 +231,8 @@ public enum ChipUnitContent {
                        prompt: t("지금 팟에는 칩이 몇 개 있나요?", "How many chips are in the pot now?"),
                        evidence: evidence(spot), answer: spot.pot,
                        distractors: [payments.max() ?? 0, spot.pot + 2],
-                       explanation: t("\(equation)이에요. 각자 낸 칩의 합계를 한 번씩만 더해요.",
-                                      "\(equation). Add each player’s total payment once."),
+                       explanation: t("\(equation)\n낸 칩을 한 번씩만 더해요.",
+                                      "\(equation)\nCount each payment once."),
                        revealedEvidence: evidence(spot, showPot: true))
     }
 
@@ -248,10 +248,10 @@ public enum ChipUnitContent {
         let amount = target - paid
         return numeric(id, title: t("레이즈로 더 낼 칩", "Find what a raise adds"),
                        prompt: t("\(actor)가 \(target)개로 레이즈하려면 칩을 몇 개 더 내야 할까요?",
-                                 "How many more chips must \(actor) add to raise to \(target)?"),
+                                 "How many chips must \(actor) add to raise to \(target)?"),
                        evidence: evidence(hand), answer: amount, distractors: [target, target - facing],
-                       explanation: t("\(actor)가 이번 라운드에 \(paid)개를 냈으니 \(target) − \(paid) = \(amount)개를 더 내요.",
-                                      "\(actor) has paid \(paid) this round. Add \(target) − \(paid) = \(amount) more."))
+                       explanation: t("\(actor)가 이번 라운드에 낸 칩은 \(paid)개예요. \(target) − \(paid) = \(amount)개를 더 내면 돼요.",
+                                      "\(actor) has paid \(paid) so far this round. To reach \(target), \(actor) adds \(target) − \(paid) = \(amount) more."))
     }
 
     private static func folded(_ id: String, hand: PracticeTableState, after actions: Int? = nil,
@@ -259,16 +259,16 @@ public enum ChipUnitContent {
         let spot = actions.map { prefix(hand, after: $0) } ?? hand
         let count = spot.seats[seat].committed
         let name = letters[seat]
-        return numeric(id, title: t("폴드 뒤에 남는 칩", "Track a folded player’s chips"),
+        return numeric(id, title: t("폴드 뒤에 남는 칩", "Chips left after a fold"),
                        prompt: t("\(name)가 낸 칩 중 몇 개가 팟에 남아 있나요?",
-                                 "How many chips paid by \(name) are still in the pot?"),
+                                 "How many of \(name)'s chips stay in the pot?"),
                        evidence: evidence(spot, through: street), answer: count, distractors: [0, spot.seats[seat].stack],
-                       explanation: t("\(name)가 이미 낸 \(count)개는 팟에 남아요. 폴드해도 이미 낸 칩은 돌려받지 않아요.",
+                       explanation: t("\(name)가 이미 낸 \(count)개는 팟에 남아요. 폴드해도 이미 낸 칩은 돌려받지 못해요.",
                                       "The \(DrillTerms.count(count, " chips")) \(name) already paid \(count == 1 ? "stays" : "stay") in the pot when they fold."))
     }
 
     private static func call(_ id: String, hand: PracticeTableState,
-                             title: TableCourseText = t("콜할 때 더 낼 칩", "Find the call amount")) -> TableCourseActivity {
+                             title: TableCourseText = t("콜에 필요한 칩", "Find the call amount")) -> TableCourseActivity {
         let current = hand.currentSeat!
         let actor = letters[current]
         let alreadyPaid = hand.seats[current].streetCommitted
@@ -278,7 +278,7 @@ public enum ChipUnitContent {
                        prompt: t("\(actor)가 콜하려면 칩을 몇 개 더 내야 할까요?", "How many more chips must \(actor) add to call?"),
                        evidence: evidence(hand), answer: amount,
                        distractors: alreadyPaid == 0 ? [hand.pot, amount + 2] : [wager, 0],
-                       explanation: t("이번 라운드에 \(alreadyPaid)개를 냈어요. \(wager) − \(alreadyPaid) = \(amount)개를 더 내면 돼요.",
+                       explanation: t("이번 라운드에 이미 \(alreadyPaid)개를 냈어요. \(wager) − \(alreadyPaid) = \(amount)개를 더 내면 돼요.",
                                       "They have paid \(alreadyPaid) this round. Calling costs \(wager) − \(alreadyPaid) = \(amount) more."))
     }
 
@@ -337,7 +337,7 @@ public enum ChipUnitContent {
             let total = frame.committed[seat]
             let detail = frame.street == .preflop
                 ? t("낸 칩 \(total)개", "Paid \(total)")
-                : t("이번 라운드 \(round)개 · 전체 \(total)개", "\(round) this round · \(total) total")
+                : t("이번 라운드 \(round)\n전체 \(total)", "\(round) this round\n\(total) total")
             return TableCourseSeat(label(seat), detail: detail, chips: frame.stacks[seat],
                                    folded: frame.folded[seat])
         }

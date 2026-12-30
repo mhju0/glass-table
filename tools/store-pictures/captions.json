@@ -1,0 +1,16 @@
+[
+  {"screen": "first-lesson-example", "name": "start",
+   "ko": ["족보를 몰라도", "괜찮아요"], "en": ["No need to know", "the hand rankings"]},
+  {"screen": "play-hand", "name": "play",
+   "ko": ["컴퓨터 상대와", "바로 한 판 쳐요"], "en": ["Play a hand against", "computer opponents"]},
+  {"screen": "drill-outs-reveal", "name": "lesson",
+   "ko": ["답하면 왜 그런지", "바로 알려 줘요"], "en": ["Answer first,", "then see why"]},
+  {"screen": "learn-course", "name": "learn",
+   "ko": ["족보부터 확률까지", "짧은 레슨 97개"], "en": ["Hand ranks to odds", "in 97 short lessons"]},
+  {"screen": "play-rerun-flop", "name": "run-it-again",
+   "ko": ["보드를 다시 깔면", "몇 번이나 이길까요?"], "en": ["Run the board again", "and count your wins"]},
+  {"screen": "play-game-review", "name": "review",
+   "ko": ["한 번 더 볼 만한", "핸드를 표시해 줘요"], "en": ["Hands worth another", "look are marked"]},
+  {"screen": "daily-hand", "name": "daily-hand",
+   "ko": ["하루에 한 판,", "모두 같은 핸드예요"], "en": ["A new hand a day,", "same for everyone"]}
+]

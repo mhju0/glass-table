@@ -1236,6 +1236,14 @@ list (`tools/ci_flaky_allowlist.py`): every listed test must exist and every lis
 must be open with the `flaky-test` label, or the run fails. A fixed flake leaves the list
 when its issue is closed.
 
+**Exception since 2026-12-30, awaiting the owner's word.** A failed test also gets its one
+retry if the simulator's own log shows that it lost the end of a tap while the test ran
+(`tools/ci_lost_touch.py`). In the last two complete runs before it, three of the ten shards
+failed by one lost tap each, and a new run takes about 107 minutes. The fault is the
+simulator's: the app got a canceled touch and rightly did nothing. The run names the test and
+the time in a warning. No other failure is excused, and an unreadable log excuses nothing. To
+take the exception back, remove the call from `ui-tests.yml`.
+
 ### D64 · Learn leads with a swipe deck of the current unit
 **Status: ACTIVE — owner approved mockups E3 and E4 on 2026-11-29.** Amends D51 and D52:
 their marked row stays, but it is no longer Learn's filled action.
@@ -1568,7 +1576,7 @@ counts a skipped job as a success: without it, a failed half would not block a m
 the owner's test on TestFlight.** Builds the *Run It 1000 Times* mode that
 `product-brief.md` planned against outcome bias.
 
-After a showdown, "다시 돌려 보기" deals the missing shared cards again while every revealed
+After a showdown, "보드 다시 깔아 보기" deals the missing shared cards again while every revealed
 hand stays where it is. The learner picks the street to start from; the page opens on the
 last street where they chose with cards still to come.
 
@@ -1611,6 +1619,7 @@ the learner's own cards at the moment they mattered most. Below the accessibilit
 - When the winner and the closest rival hold hands of the same name, the seats alone cannot
   say why one won, so the header names what settled it: "Q 키커로 이겼어요", "두 번째 페어
   7로 이겼어요", "플러시의 K로 이겼어요" (all five cards make a flush, so it has no kicker).
+  Reworded on 2026-12-29 (D89, "Wording").
   A computer's higher pair over a lower one names the pair, because both seats read "원
   페어". Between different kinds of hand the header names only the computer that won. A
   headline too long for its line gives way to the plain result. When the seats read the same
@@ -1664,8 +1673,8 @@ pale panel or none. Cream cards on a cream page had weak edges in Light, and the
 learner earned was visible only at the practice table. They now share one surface with the
 table: the chosen felt, its rail and one stitched line. Card regions keep their size and
 spacing. Charts, text panels and the app background stay off the felt. The Hold'em basics
-lesson and the concept walkthroughs keep their paper background; this release did not change
-them. D77's contrast test covers the new places because they use the same label colours.
+lesson and the concept walkthroughs followed in D89. D77's contrast test covers the new
+places because they use the same label colours.
 
 On an iPhone SE a call-or-fold or outs question puts both hands in one row above the shared
 cards. Stacked in three rows, the learner's cards or the price sat under the answer panel.
@@ -1710,6 +1719,8 @@ suite now run only when screenshots are kept (`BilingualConsistencyB20Tests`).
 - The simulator starts after the build, not beside it. Side by side was tried on the same day
   (run 52390274996) and dropped: the build took five and a half minutes instead of about
   three, and 13 of the 65 tool tests failed, ten of them on their time limit.
+- The full suite starts its simulator before the build since 2026-12-30. In run 52699093153 the
+  simulator was still busy with its own start and lost the end of one tap in the first test.
 - `focused-ui` gains one *Run it again* flow, the main path of 1.2.
 - The nightly suite and the weekly engine gate no longer start on the full hour, when GitHub
   runs schedules latest. The suite had been 5.5 hours late in the median.
@@ -1734,3 +1745,65 @@ Extends D87. Nothing is checked less: the same 975 package tests and 73 tool tes
   beside them. Some of them measure fractions of a second and have failed on a busy machine.
 - In CI the Release smoke step got five more minutes: its build took up to 14 of the 35 it
   had, which left too little room for a second simulator start.
+
+### D89 · Easier to start, to share, and to read in either language
+
+**Status: ACTIVE · 2026-12-29, the owner asked for a more mainstream app and for Korean and
+English screens that match; awaiting the owner's test.** Extends D55, D78, D79 and D86,
+renames D84's page and amends the engagement record of 2026-09-26.
+
+**Starting.** The first-run guide ends with two ways on: follow one hand, or play a quick
+game first. Someone who came to play no longer has to find the Play tab. Learn still offers
+the hand they skipped.
+
+**Sharing.** Finishing a unit of the path shows a picture of the path: 14 cards, ace to ace,
+turned over as units are finished. The daily hand can be sent to a friend as a question. The
+picture never shows the answer, chips won, a score or accuracy.
+
+- A share now carries the plain App Store address. The 2026-09-26 record allowed no link at
+  all, to keep out tracking. This one has no parameter and names no person, so the reason
+  for that rule is kept.
+- It is a picture, not a puzzle file. The format for Lab puzzles stays open
+  (`open-questions.md` #16).
+
+**Asking for a rating.** Before this, only the older skill lessons could reach the request,
+so almost nobody was ever asked. A finished unit, or a second quick game played to its end,
+now makes it due, and the next quiet home screen asks. It never comes at launch, or over a
+lesson, a hand or a result, and at most once for each app version. The due moment is not
+saved. Settings has a link to write a review and one to share the app. iOS does not show
+the request in TestFlight builds.
+
+**Looking back.** The rest card after 20 hands (D79) opens the hands of that visit that are
+worth another look. The hand history and a quick game's review use the same rows,
+review first and actions after it. "Worth another look" repeats the chart and price checks
+the hand review already makes; nothing new is graded.
+
+**Cards.** The first lessons, the concept walkthroughs, the course lessons, the skill-practice
+questions and the hint's "Why?" page lay their cards on the learner's felt too. Notes, charts
+and the small cards inside a row of text stay on paper. A player's two cards are drawn and named
+higher card first (`highCardFirst`), so a question, its example and its result agree. Lessons and
+saved games keep the dealt order, because saved picks count card positions.
+
+**Wording.** `glossary.md` lists one wording for each idea. The larger changes:
+
+- The English app shows no Korean. The Korean app keeps the English name beside a term,
+  because players say it at a table.
+- 몫 replaces 지분 for a share of the pot, 본전 replaces 손익분기, and 패 (cards) is kept
+  apart from 핸드 (a deal). D84's page is "보드 다시 깔아 보기".
+- Right and wrong answers are named the same way everywhere.
+- A seat has the table ring's name with its code beside it, "첫 자리 (UTG)" to "딜러 (BTN)".
+  "앞자리", "중간 자리" and "뒷자리" named the same seats a second way.
+- The result header of D85 names the winner's own card and not the term: "내 Q가 더 높아서
+  이겼어요", "토마스가 더 높은 10 페어로 이겼어요". The card that settles two hands of the same
+  name is always one the winner holds, and this reads without knowing the word 키커.
+- The study guide and 56 glossary entries were rewritten. The guide still described the
+  course as it was before the path.
+
+**Two languages, one layout.** Switching the language must not move anything (DESIGN.md).
+Every lesson text was read again in both languages and fitted to the same number of lines.
+The line-parity tests measure over 3,600 lesson, name and skill-practice texts, with the
+panel under a course question, in the app's own font on a 375pt and a 402pt iPhone, so a
+later edit that breaks a pair fails the package tests. Measuring texts alone was not
+enough: reading the place of every element on each screen in both languages found 61
+screens where a heading, a label beside a value or a settings row still moved.
+`tools/line-parity` compares captured screens the same way.

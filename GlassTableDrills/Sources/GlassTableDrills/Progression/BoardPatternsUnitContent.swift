@@ -158,15 +158,15 @@ enum BoardPatternsUnitContent {
             ? Copy("공용 카드와 겹치는 콤보를 빼고, 페어 이상이 된 패의 비율을 구해 봐요.",
                    "Remove combos blocked by the board, then find the share with a pair or better.")
             : Copy("공용 카드와 겹치는 콤보를 빼면, 페어 이상이 된 패는 레인지의 몇 퍼센트일까요? 정수로 반올림하세요.",
-                   "After removing board blockers, what percentage of the range has a pair or better? Round to the nearest whole percent.")
+                   "Without the blocked combos, what percent of the range has a pair or better? Round it.")
         return activity(
-            id, Copy("페어 이상이 된 비율", "Share with a made hand"), prompt,
+            id, Copy("페어 이상이 된 비율", "Share with a pair or better"), prompt,
             board: board, rows: [TableCourseRow(rangeLabel, range.label)],
             resultRows: [TableCourseRow(Copy("페어 이상 ÷ 전체", "Pair or better ÷ total"), division(profile.made, profile.total))],
             distributions: [profile.distribution(Copy("남은 레인지", "Remaining range"))],
             answer: percentAnswer(profile.made, outOf: profile.total, decoys: decoys, answerAt: answerAt),
-            explanation: Copy("드로우가 있어도 페어가 있으면 페어 이상에 넣어요. 50%로 적힌 핸드는 가능한 콤보마다 0.5씩 세어요.",
-                              "A pair plus a draw still counts as a made hand. Each legal combo listed at 50% counts as half a combo.")
+            explanation: Copy("드로우가 있어도 페어면 페어 이상에 넣어요. 50%인 패는 콤보마다 0.5씩 세어요.",
+                              "A pair with a draw counts as a pair or better. At 50%, a combo counts as 0.5.")
         )
     }
 
@@ -187,7 +187,7 @@ enum BoardPatternsUnitContent {
                           "Which range has a larger share of unpaired hands one card away from a straight or flush?")
         } else {
             prompt = Copy("페어 이상도, 한 장으로 완성되는 스트레이트나 플러시 드로우도 없는 패의 비율은 어느 쪽이 더 높을까요?",
-                          "Which range has a larger share of hands with neither a pair or better nor a one-card straight or flush draw?")
+                          "Which range has the larger share of hands with no pair and no one-card straight or flush draw?")
         }
         return activity(
             id, Copy("드로우와 빗나간 패", "Draws and misses"), prompt,
@@ -196,7 +196,7 @@ enum BoardPatternsUnitContent {
             distributions: [a.distribution(rangeA), b.distribution(rangeB)],
             answer: worked ? nil : ([rangeA, rangeB, equal], higher(a[bucket] * b.total, b[bucket] * a.total)),
             explanation: Copy("각 레인지에서 해당 패의 가중치 합을 그 레인지 전체의 가중치 합으로 나누어요. 페어가 있는 드로우는 페어 이상에 들어가요.",
-                              "Divide the weight of the target hands by the total weight of their own range. A hand with both a pair and a draw goes in the made-hand group.")
+                              "In each range, divide the weight of matching hands by the total. A pair with a draw counts as a pair or better.")
         )
     }
 
@@ -240,14 +240,14 @@ enum BoardPatternsUnitContent {
         let outcomes = [a.distribution(boardA), b.distribution(boardB)]
         let bestBoard = higher(a.twicePotShare * b.total, b.twicePotShare * a.total)
         let prompt = worked
-            ? Copy("같은 두 레인지를 리버까지 나온 보드 두 개에서 맞붙여 봐요.", "Take the same two ranges to showdown on two completed boards.")
-            : Copy("쇼다운에서 레인지 A의 평균 팟 몫이 더 큰 보드는 어느 쪽일까요?",
+            ? Copy("같은 두 레인지를 서로 다른 보드 두 개에서 리버까지 맞붙여 봐요.", "Take the same two ranges to showdown on two completed boards.")
+            : Copy("쇼다운까지 갔을 때 레인지 A의 평균 팟 몫이 더 큰 보드는 어느 쪽일까요?",
                    "On which board does Range A have the larger average share of the pot at showdown?")
         let setup = TableCourseRow(Copy("쇼다운 가정", "Showdown model"),
-                                  Copy("겹치는 카드가 없는 콤보끼리 비교해요. 두 콤보의 가중치를 곱하고, 무승부는 팟을 반씩 나눠요.",
-                                       "Pair hands with no shared cards.\nMultiply the two combo weights.\nCount half the pot for ties."))
+                                  Copy("겹치는 카드가 없는 콤보끼리 비교해요.\n두 콤보의 가중치를 곱해요.\n무승부는 팟을 반씩 나눠요.",
+                                       "Match up hands with no shared cards.\nMultiply the two combo weights.\nCount half the pot for ties."))
         return activity(
-            id, Copy("보드에 따른 레인지 어드밴티지", "Range advantage across boards"), prompt,
+            id, Copy("보드에 따른 레인지 어드밴티지", "Range advantage by board"), prompt,
             board: board, rows: rangeRows(first, second) + [setup], comparisonBoard: other,
             resultRows: [TableCourseRow(Copy("보드 A에서 팟 몫", "Pot share on Board A"), same(a.shareText)),
                          TableCourseRow(Copy("보드 B에서 팟 몫", "Pot share on Board B"), same(b.shareText))],
@@ -280,7 +280,7 @@ enum BoardPatternsUnitContent {
 
     private static let sizePolicy = Copy(
         "투 페어 이상은 팟만큼, 원 페어와 페어 없는 드로우는 팟의 절반만큼 베팅해요. 빗나간 패는 체크해요.",
-        "Bet the pot with two pair or better. Bet half the pot with exactly one pair or an unpaired draw. Check the misses."
+        "Bet the pot with two pair or better, and half with one pair or an unpaired draw. Check the misses."
     )
 
     private static func sizingShare(
@@ -294,17 +294,17 @@ enum BoardPatternsUnitContent {
                     focusedAction]
         let prompt = decoys.isEmpty
             ? Copy("정해진 규칙으로 각 콤보의 행동을 정하고, 행동별 비율을 구해 봐요.",
-                   "Use the written rule to assign an action to each combo, then find how often each action occurs.")
+                   "Give each combo an action by the rule, then work out how often each action happens.")
             : Copy("이 규칙을 쓸 때, 표시된 행동을 하는 패는 레인지의 몇 퍼센트일까요? 정수로 반올림하세요.",
-                   "Under this rule, what percentage of the range takes the action shown? Round to the nearest whole percent.")
+                   "By this rule, what percent of the range takes the action shown? Round to a whole percent.")
         return activity(
             id, Copy("베팅 크기 규칙 적용", "Apply a bet-size rule"), prompt,
             board: board, rows: rows,
             resultRows: [TableCourseRow(Copy("이 행동 ÷ 전체", "This action ÷ total"), division(weight, profile.total))],
             distributions: [bands(Copy("행동별 비율", "Action shares"), Size.allCases.map { ($0.label, $0.weight(in: profile)) })],
             answer: percentAnswer(weight, outOf: profile.total, decoys: decoys, answerAt: answerAt),
-            explanation: Copy("표시된 행동에 해당하는 패의 가중치를 더해 전체 가중치로 나누어요. 여기서 베팅 크기는 연습 규칙이 정해요.",
-                              "Add the weights of the hands assigned to the action, then divide by the full range weight. The sizes come from the practice rule.")
+            explanation: Copy("표시된 행동에 해당하는 패의 가중치를 더해 전체 가중치로 나누어요. 여기서는 베팅 크기를 연습 규칙으로 미리 정해 두었어요.",
+                              "Add the weights of the hands that take the action, then divide by the total weight. The practice rule sets the bet sizes.")
         )
     }
 
@@ -322,7 +322,7 @@ enum BoardPatternsUnitContent {
             TableCourseRow(Copy("관찰한 행동", "Observed action"), Size.halfPot.label),
             TableCourseRow(policyA, sizePolicy),
             TableCourseRow(policyB, Copy("다른 패는 규칙 A대로 해요. 페어 없는 드로우는 콤보마다 25% 확률로 팟의 절반을 베팅하고 나머지는 체크해요.",
-                                         "Keep Rule A for other hands. With each unpaired draw, bet half the pot 25% of the time and check the rest.")),
+                                         "Use Rule A for other hands. Bet half the pot with an unpaired draw 25% of the time, or else check.")),
         ]
         // After this bet, the remaining mass is one-pair holdings and the fraction of draws
         // assigned to the bet. A quarter of a half-combo is one eighth of a combo.
@@ -330,10 +330,10 @@ enum BoardPatternsUnitContent {
         let bTotal = 4 * pairs + draws
         let index = draws > 4 * pairs ? 0 : draws > pairs ? 1 : 2
         let prompt = worked
-            ? Copy("같은 크기로 베팅했어도, 상대가 따르는 규칙에 따라 베팅한 패가 달라질 수 있어요.",
-                   "The same bet size can come from a different mix of hands when the opponent’s rule changes.")
-            : Copy("이 베팅을 한 패 중 페어 없는 드로우가 절반을 넘는 경우는 어느 쪽일까요?",
-                   "After this bet, under which rule do unpaired draws make up more than half the betting range?")
+            ? Copy("벳 크기가 같아도 상대가 따르는 규칙에 따라 패 구성이 달라질 수 있어요.",
+                   "The same bet size can come from different hands, depending on the opponent's rule.")
+            : Copy("이 벳에서 페어 없는 드로우가 절반을 넘는 건 어느 규칙일까요?",
+                   "Under which rule are unpaired draws more than half of the hands that make this bet?")
         return activity(
             id, Copy("같은 베팅, 다른 해석", "Same bet, different read"), prompt,
             board: board, rows: rows,
@@ -351,7 +351,7 @@ enum BoardPatternsUnitContent {
                 Copy("어느 규칙도 아니에요", "Under neither rule"),
             ], index),
             explanation: Copy("베팅한 패끼리만 비교해요. 규칙 B에서는 드로우 가중치의 4분의 1만 남아요. 실제 상대를 읽을 때는 어떤 규칙을 따르는지도 추측해야 해요.",
-                              "Compare only the hands that take this size. Rule B gives those draws a quarter of their original weight. At a real table, the opponent’s rule is itself an assumption.")
+                              "Compare only the hands that bet. Rule B keeps a quarter of the draw weight. With a real opponent, the rule itself is a guess.")
         )
     }
 

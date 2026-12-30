@@ -67,12 +67,12 @@ final class ExpandedCourseFlowTests: XCTestCase {
         XCTAssertFalse(elective.exists)
         XCTAssertTrue(landing.buttons["learn-table-milestone"].exists, "Guided practice stays outside electives")
         let browse = landing.buttons["learn-elective-lessons"]
-        landing.reveal(browse, "Browse elective lessons")
+        landing.reveal(browse, "Browse optional lessons")
         browse.tap()
         XCTAssertTrue(elective.exists)
         XCTAssertFalse(landing.buttons["learn-table-turns"].exists, "Finished path units leave the list")
         attach(landing, "core-recommendation-en-light")
-        landing.reveal(browse, "Hide elective lessons")
+        landing.reveal(browse, "Hide optional lessons")
         browse.tap()
         XCTAssertFalse(elective.exists)
         landing.buttons["study-back"].tap()
@@ -92,7 +92,7 @@ final class ExpandedCourseFlowTests: XCTestCase {
         XCTAssertTrue(close.waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["coach-example"].exists)
         XCTAssertTrue(app.staticTexts["Pot 3 · Call 2"].exists)
-        XCTAssertFalse(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "Break-even equity")).firstMatch.exists)
+        XCTAssertFalse(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "break-even share")).firstMatch.exists)
         attach(app, "capstone-coach-en-light")
         close.tap()
         XCTAssertTrue(element("results", app).waitForExistence(timeout: 10))
@@ -288,7 +288,7 @@ final class ExpandedCourseFlowTests: XCTestCase {
         tap("weak-review", app)
         XCTAssertTrue(app.staticTexts["course-review-scope"].waitForExistence(timeout: 10))
         XCTAssertEqual(app.staticTexts["course-review-scope"].label, "Review missed topics on new hands")
-        XCTAssertEqual(app.staticTexts["course-review-coverage"].label, "Hands practised 0/2")
+        XCTAssertEqual(app.staticTexts["course-review-coverage"].label, "Hands practiced 0/2")
         XCTAssertEqual(app.staticTexts["course-review-step"].label, "Question 1 of 2")
         XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(
             format: "identifier BEGINSWITH %@", "course-review-activity-JR-range-"

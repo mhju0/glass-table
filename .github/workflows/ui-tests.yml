@@ -1,8 +1,8 @@
 # The full UI flow suite, too slow for every push (D62). Runs nightly on `main` and by
 # hand; a TestFlight tag needs a passing run on its commit (release.yml checks).
 # Test classes are split across five shards by measured minutes; a new class runs
-# without a workflow edit. UXAuditCrawl skips itself without GT_AUDIT_OUT. A pull
-# request that changes this file runs it too, so a workflow edit is proven before it merges.
+# without a workflow edit. A pull request that changes this file runs it too, so a workflow
+# edit is proven before it merges.
 name: UI tests
 on:
   schedule:
@@ -26,8 +26,9 @@ concurrency:
 
 jobs:
   # A failed test is retried only if .github/flaky-tests.txt lists it with an open
-  # flaky-test issue (D63). Checked once, before any macOS runner starts: a listed test that
-  # no longer exists, or an issue that is closed or unlabelled, fails the run.
+  # flaky-test issue (D63), or if the simulator lost a touch during it. The list is checked
+  # once, before any macOS runner starts: a listed test that no longer exists, or an issue
+  # that is closed or unlabelled, fails the run.
   flaky-allowlist:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -157,7 +158,6 @@ jobs:
               'DeviceFeedbackBoundsTests': 0.9,
               'RatingNoticeFlowTests': 0.8,
               'ReleaseSmokeTests': 0.8,
-              'UXAuditCrawl': 0.0,
           }
           classes, declared = {}, 0
           for path in sorted(pathlib.Path('GlassTable/UITests').glob('*.swift')):
@@ -209,6 +209,11 @@ jobs:
             exit 1
           fi
           echo "Testing on $TEST_DEVICE ($TEST_RUNTIME) $test_simulator"
+          # For its first three minutes a new simulator prepares its wallpapers, and in that time
+          # one lost the end of a tap: the first test of a shard failed (run 52699093153). Started
+          # here, it does most of that while the tests build. A slow start fails nothing.
+          python3 -c 'import subprocess, sys; subprocess.run(sys.argv[1:], timeout=600, check=True)' \
+            xcrun simctl bootstatus "$test_simulator" -b || echo "::warning::The simulator started slowly."
           run() {  # $1 = name for log, observer and result bundle; then xcodebuild arguments
             name=$1; shift
             python3 tools/ci_ui_observer.py --simulator "$test_simulator" \
@@ -228,7 +233,8 @@ jobs:
           fi
           # One retry per failed test, not of the whole shard (D57): xcodebuild's own
           # -retry-tests-on-failure re-ran every class in the shard (run 41166542595).
-          # Only tests on the flaky-test allowlist are retried (D63).
+          # Only tests on the flaky-test allowlist are retried (D63), and those in which the
+          # simulator lost a touch: that says nothing about the app.
           failed=$(sed -nE "s/^Test Case '-\[GlassTableUITests\.([A-Za-z0-9_]+) ([A-Za-z0-9_]+)\]' failed .*/\1\/\2/p" ui-tests.log | sort -u)
           grep -E "error: -\[|^Test Case .* failed \(" ui-tests.log | sed 's/^/::warning::First attempt: /' || true
           if [ -z "$failed" ]; then
@@ -238,8 +244,12 @@ jobs:
           fi
           not_retried=$(printf '%s\n' $failed | python3 tools/ci_flaky_allowlist.py split)
           if [ -n "$not_retried" ]; then
+            not_retried=$(printf '%s\n' $not_retried |
+              python3 tools/ci_lost_touch.py --log ui-tests.log --simulator "$test_simulator")
+          fi
+          if [ -n "$not_retried" ]; then
             tail -200 ui-tests.log || true
-            printf '%s\n' $not_retried | sed 's/^/::error::Failed; not retried because .github\/flaky-tests.txt does not list it with an open flaky-test issue: /'
+            printf '%s\n' $not_retried | sed 's/^/::error::Failed; not retried, because no touch was lost and .github\/flaky-tests.txt does not list it with an open flaky-test issue: /'
             exit "$status"
           fi
           status=0
@@ -258,6 +268,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: ui-tests-shard-${{ strategy.job-index }}
+          retention-days: 14
           path: |
             ui-tests.log
             ui-tests.xcresult
@@ -268,7 +279,41 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: ui-observer-shard-${{ strategy.job-index }}
+          retention-days: 14
           path: |
             ui-tests-observer
             ui-tests-retry-observer
             ui-observer-tests.log
+
+  # The shards and CI open the app on iOS 26 only, but it runs on iOS 17 and later. macos-15 is
+  # the one image that has an older system and an Xcode that builds the app.
+  ios-18:
+    needs: flaky-allowlist
+    if: needs.flaky-allowlist.outputs.skip != 'true'
+    runs-on: macos-15
+    timeout-minutes: 95
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: ./.github/actions/prepare
+        with:
+          xcode-version: "26.3"
+      - name: Run the focused UI flows
+        timeout-minutes: 80
+        env:
+          TEST_DEVICE: iPhone 16
+          TEST_RUNTIME: com.apple.CoreSimulator.SimRuntime.iOS-18-6
+        run: scripts/check.sh --part focused-ui
+      - name: Keep the logs
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: ios-18-logs
+          retention-days: 14
+          path: "*.log"
+      - name: Keep the result bundle
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: ios-18-result
+          retention-days: 14
+          path: "*.xcresult"

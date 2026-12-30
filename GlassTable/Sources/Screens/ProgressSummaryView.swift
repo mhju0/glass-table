@@ -15,6 +15,8 @@ struct ProgressSummaryView: View {
     @State private var showsWholeJournal = false
 
     private static let visibleSkills = 6
+    /// Room for the longest stage word, "Getting familiar", beside a skill name on one line.
+    private static let stageWidth: CGFloat = 94
     private static let visibleJournal = 3
     private var stacks: Bool { textSize.isAccessibilitySize }
 
@@ -22,7 +24,7 @@ struct ProgressSummaryView: View {
         VStack(alignment: .leading, spacing: 0) {
             if overview.hasSkillPractice {
                 SectionLabel(text: language.text("기술 연습", "Skill practice"), onDark: true)
-                if hasReview || overview.isReturning { nextAction }
+                if hasReview || overview.isReturning { nextAction.padding(.top, GT.Space.compact) }
                 hero
                 weekLine
                 if !hasReview && !overview.isReturning { refreshCard }
@@ -35,7 +37,7 @@ struct ProgressSummaryView: View {
                 journal
             } else if overview.hasHistory {
                 Text(language.text("푼 레슨과 복습 문제는 기록에서 볼 수 있어요. 기술 연습을 시작하면 여기에 연습한 날과 기술 단계가 보여요.",
-                                   "Your lesson and review answers are in Progress. Play a skill round to see your practice days and skill stages here."))
+                                   "Your lesson and review answers are in Records. Play a skill round to see your practice days and skill stages here."))
                     .font(GT.body(16)).foregroundStyle(GT.onFeltSecondary)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("activity-course-only")
@@ -47,46 +49,43 @@ struct ProgressSummaryView: View {
 
     // MARK: Two numbers that only grow
 
+    /// Two equal columns, or one count above the other where the longer one needs more than
+    /// half the width. Only the counts decide, so both languages are laid out alike.
     private var hero: some View {
+        let widest = max(overview.decisionsStudied, overview.strongSkills)
         let decisions = cell(value: overview.decisionsStudied,
                              label: language.text("공부한 결정",
                                                    overview.decisionsStudied == 1 ? "decision studied" : "decisions studied"),
-                             detail: language.text("지금까지 모두", "in all, since you started"),
-                             placeholder: language.text("다음 답부터 세어요", "Counting starts with your next answer"))
+                             detail: language.text("지금까지 모두", "since you started"),
+                             placeholder: language.text("다음 답부터 세어요", "Counting starts now"))
             .accessibilityIdentifier("progress-decisions")
         let mastered = overview.masteredSkills
         let strong = cell(value: overview.strongSkills,
-                          label: language.text("능숙 이상 기술",
-                                                overview.strongSkills == 1 ? "skill at Strong" : "skills at Strong"),
+                          label: language.text("능숙 이상 기술", "Strong or higher"),
                           detail: mastered > 0
                             ? language.text("\(overview.skillCount)개 중 · 숙달 \(mastered)개",
-                                            "of \(overview.skillCount) · \(mastered) Mastered")
+                                            "of \(overview.skillCount) skills · \(mastered) Mastered")
                             : language.text("\(overview.skillCount)개 중 · 다음은 숙달",
-                                            "of \(overview.skillCount) · next: Mastered"),
-                          placeholder: language.text("첫 능숙 단계가 다음이에요", "Your first Strong skill is next"))
+                                            "of \(overview.skillCount) skills · next: Mastered"),
+                          placeholder: language.text("아직 능숙 기술이 없어요", "No Strong skills yet"))
             .accessibilityIdentifier("progress-strong")
+        let stacked = VStack(alignment: .leading, spacing: 0) {
+            decisions
+            Rectangle().fill(GT.border).frame(height: 1)
+            strong
+        }
         return Group {
             if stacks {
-                VStack(alignment: .leading, spacing: 0) {
-                    decisions
-                    Rectangle().fill(GT.border).frame(height: 1)
-                    strong
-                }
+                stacked
             } else {
-                // Side by side only when the whole number fits; otherwise the second
-                // count moves below. A number is never split or shrunk.
                 ViewThatFits(in: .horizontal) {
-                    HStack(alignment: .center, spacing: 14) {
-                        decisions.fixedSize(horizontal: true, vertical: false)
+                    HStack(alignment: .top, spacing: 14) {
+                        decisions.modifier(RoomForCount(value: widest))
                         Rectangle().fill(GT.border).frame(width: 1).padding(.vertical, 10)
-                        strong.fixedSize(horizontal: true, vertical: false)
+                        strong.modifier(RoomForCount(value: widest))
                     }
                     .fixedSize(horizontal: false, vertical: true)
-                    VStack(alignment: .leading, spacing: 0) {
-                        decisions
-                        Rectangle().fill(GT.border).frame(height: 1)
-                        strong
-                    }
+                    stacked
                 }
             }
         }
@@ -96,36 +95,36 @@ struct ProgressSummaryView: View {
         .padding(.top, 12)
     }
 
+    private static func count(_ value: Int) -> some View {
+        Text(value.formatted())
+            .font(GT.title(44)).foregroundStyle(GT.onFelt)
+            .lineLimit(1).fixedSize()
+    }
+
+    /// A column that asks for the width of the longer count and nothing more. Its words wrap
+    /// in the width it is given.
+    private struct RoomForCount: ViewModifier {
+        let value: Int
+
+        func body(content: Content) -> some View {
+            ZStack(alignment: .topLeading) {
+                ProgressSummaryView.count(value).frame(height: 0).hidden()
+                content.frame(minWidth: 0, idealWidth: 0, maxWidth: .infinity, alignment: .leading)
+            }
+        }
+    }
+
     /// A count, or before the first one a line about what comes next: never a bare 0.
     private func cell(value: Int, label: String, detail: String, placeholder: String) -> some View {
         Group {
             if value > 0 {
-                let count = Text(value.formatted())
-                    .font(GT.title(44).monospacedDigit()).foregroundStyle(GT.onFelt)
-                let description = VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: 0) {
+                    Self.count(value)
                     Text(label).font(GT.semibold(14)).foregroundStyle(GT.onFelt)
                     Text(detail).font(GT.body(12)).foregroundStyle(GT.onFeltSecondary)
+                        .padding(.top, 2)
                 }
                 .fixedSize(horizontal: false, vertical: true)
-                Group {
-                    if stacks {
-                        VStack(alignment: .leading, spacing: 4) {
-                            count.lineLimit(1).fixedSize()
-                            description
-                        }
-                    } else {
-                        ViewThatFits(in: .horizontal) {
-                            HStack(alignment: .center, spacing: 10) {
-                                count.lineLimit(1).fixedSize()
-                                description.fixedSize()
-                            }
-                            VStack(alignment: .leading, spacing: 4) {
-                                count.lineLimit(1).fixedSize()
-                                description
-                            }
-                        }
-                    }
-                }
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("\(value.formatted()) \(label), \(detail)")
             } else {
@@ -202,7 +201,7 @@ struct ProgressSummaryView: View {
         let due = overview.due.count
         if reviewOpen || due > 0 {
             card(highlighted: true, kicker: nil,
-                 title: language.text("다시 오셨네요. 기록은 그대로예요.", "Welcome back. Your progress is kept."),
+                 title: language.text("다시 오셨네요. 기록은 그대로예요.", "Welcome back. It's all here."),
                  detail: reviewOpen
                     ? language.text("멈춘 복습부터 이어서 풀어요.", "Pick up the review where you stopped.")
                     : language.text("기술 \(due)개를 가볍게 다시 볼 수 있어요.",
@@ -213,7 +212,7 @@ struct ProgressSummaryView: View {
                 .accessibilityIdentifier("progress-welcome-back")
         } else {
             card(highlighted: true, kicker: nil,
-                 title: language.text("다시 오셨네요. 기록은 그대로예요.", "Welcome back. Your progress is kept."),
+                 title: language.text("다시 오셨네요. 기록은 그대로예요.", "Welcome back. It's all here."),
                  detail: language.text("멈춘 곳부터 이어가요.", "Pick up where you left off."),
                  action: language.text("이어서 배우기", "Continue learning"),
                  actionID: "records-continue", perform: onContinue)
@@ -223,9 +222,9 @@ struct ProgressSummaryView: View {
 
     private var startCard: some View {
         card(highlighted: true, kicker: nil,
-             title: language.text("첫 문제를 풀면 여기에 기록이 쌓여요.", "Your progress starts with your first question."),
+             title: language.text("첫 문제부터 기록돼요.", "Your first answer counts."),
              detail: language.text("공부한 결정과 능숙 단계에 오른 기술이 여기에 보여요.",
-                                   "Decisions studied and skills at Strong collect here."),
+                                   "Decisions studied and Strong skills show here."),
              action: language.text("배우기 시작", "Start learning"),
              actionID: "records-continue", perform: onContinue)
             .accessibilityIdentifier("progress-start")
@@ -331,7 +330,7 @@ struct ProgressSummaryView: View {
                     .fixedSize(horizontal: false, vertical: true)
                 StageBar(filled: skill.stage, of: skill.stageCount)
             }
-            .frame(width: stacks ? nil : 112)
+            .frame(width: stacks ? nil : Self.stageWidth)
             .frame(maxWidth: stacks ? .infinity : nil)
         }
         .padding(.vertical, 8)
@@ -349,14 +348,14 @@ struct ProgressSummaryView: View {
         let entries = overview.journal
         let shown = showsWholeJournal ? entries : Array(entries.prefix(Self.visibleJournal))
         let aside = overview.nextDecisionMilestone.map { next in
-            language.text("결정 \(next.formatted())개까지 \((next - overview.decisionsStudied).formatted())개",
+            language.text("결정 \(next.formatted())개까지 \((next - overview.decisionsStudied).formatted())개 남음",
                           "\(next.formatted()) decisions: \((next - overview.decisionsStudied).formatted()) to go")
         }
         return VStack(alignment: .leading, spacing: 0) {
             sectionHeader(language.text("학습 일지", "Journal"), aside: aside)
             if entries.isEmpty {
                 Text(language.text("첫 능숙 단계, 통과한 트랙 도전, 결정 100개 같은 순간이 날짜와 함께 남아요.",
-                                   "Your first Strong skill, passed track challenges and decision milestones are kept here with their dates."))
+                                   "Your first Strong skill, passed challenges and decision milestones, with dates."))
                     .font(GT.body(13)).foregroundStyle(GT.onFeltSecondary)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.vertical, 6)
@@ -412,7 +411,7 @@ struct ProgressSummaryView: View {
         case let .firstStrong(concept):
             (language.text("첫 능숙", "First Strong"), skillName(concept))
         case let .mastered(concept):
-            (language.text("숙달 단계", "Mastered in app"), skillName(concept))
+            (language.text("숙달 단계", "Mastered"), skillName(concept))
         case let .trackPassed(id):
             (language.text("트랙 도전 통과", "Track challenge passed"), id.title(in: language))
         case let .decisions(count):

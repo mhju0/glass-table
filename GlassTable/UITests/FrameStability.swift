@@ -1,6 +1,10 @@
 // Copyright (c) 2026 Michael Ju (github.com/mhju0)
 import XCTest
 
+/// The smallest side a control may have: 44 points. A frame comes back as the difference of two
+/// screen positions, so an exact 44 can read 43.999….
+let smallestTapTarget: CGFloat = 43.99
+
 extension XCUIElement {
     /// Waits until the frame reads the same on two polls in a row, so a measurement or
     /// tap never lands while a scroll is still decelerating.
@@ -16,6 +20,25 @@ extension XCUIElement {
             stableReads = same ? stableReads + 1 : 0
             last = now
         }
+    }
+}
+
+extension XCUIApplication {
+    /// Leaves the app with the Home button, stays away for `pause` seconds and opens it again.
+    ///
+    /// Each step waits for the one before it. On a busy runner the simulator acted on the button
+    /// ten seconds late: the app was opened again first, then left the screen and took the next
+    /// tap with it (run 52743029990).
+    func leaveAndReturn(after pause: TimeInterval, file: StaticString = #filePath, line: UInt = #line) {
+        XCUIDevice.shared.press(.home)
+        let left = XCTNSPredicateExpectation(predicate: NSPredicate { [weak self] _, _ in
+            self?.state != .runningForeground
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [left], timeout: 30), .completed,
+                       "The app has left the screen", file: file, line: line)
+        RunLoop.current.run(until: Date().addingTimeInterval(pause))
+        activate()
+        XCTAssertTrue(wait(for: .runningForeground, timeout: 30), "The app is back", file: file, line: line)
     }
 }
 

@@ -10,7 +10,7 @@ final class ActionReadTests: XCTestCase {
         let board = try XCTUnwrap(Card.parse("As7h2c"))
         let nit = ActionReadSpot(villainSeat: .co, villain: .nit, board: board, action: .check)
         let tag = ActionReadSpot(villainSeat: .co, villain: .tag, board: board, action: .check)
-        XCTAssertEqual(nit.actionLine, tag.actionLine)
+        XCTAssertEqual(nit.actionLine(in: .korean), tag.actionLine(in: .korean))
         XCTAssertGreaterThan(abs(nit.pairOrBetterPct - tag.pairOrBetterPct), 20)
         for language in [LearningLanguage.korean, .english] {
             XCTAssertNotEqual(nit.gradingAssumption(in: language), tag.gradingAssumption(in: language))
@@ -73,24 +73,36 @@ final class ActionReadTests: XCTestCase {
         for i in 0..<20 {
             let s = ActionReadSpotGenerator.spot(baseSeed: 0xFACE, index: i)
             let r = gradeActionRead(estimate: Estimate(point: 50, lo: 40, hi: 60), spot: s)
-            XCTAssertTrue(r.whyText.contains(s.actedBucketList), r.whyText)
+            XCTAssertTrue(r.whyText.contains(s.leftBucketList(in: .korean, after: s.acted)), r.whyText)
             XCTAssertTrue(r.whyText.contains(pctText(s.pairOrBetterPct)), r.whyText)
             XCTAssertTrue(r.whyText.contains(pctText(s.full.pairOrBetter * 100)), r.whyText)
         }
     }
 
-    /// The narrowing direction claim must agree with the numbers it prints.
+    /// "Stronger" and "weaker" need both measures: pairs, and top pair or better. A bet without the
+    /// weak pairs leaves fewer pairs and more strong hands, so it is neither.
     func testTheDirectionSentenceIsTrue() {
-        for i in 0..<30 {
+        var seen: [String: Int] = [:]
+        for i in 0..<300 {
             let s = ActionReadSpotGenerator.spot(baseSeed: 0xD1, index: i)
-            let r = gradeActionRead(estimate: Estimate(point: 50, lo: 40, hi: 60), spot: s)
-            let fullPct = s.full.pairOrBetter * 100
-            if s.pairOrBetterPct > fullPct + 1 {
-                XCTAssertTrue(r.whyText.contains("강한 쪽으로"), r.whyText)
-            } else if s.pairOrBetterPct < fullPct - 1 {
-                XCTAssertTrue(r.whyText.contains("약한 쪽으로"), r.whyText)
+            let why = gradeActionRead(estimate: Estimate(point: 50, lo: 40, hi: 60), spot: s).whyText
+            func strong(_ d: RangeOnBoard) -> Double { (d.share(.topPair) + d.share(.strong)) * 100 }
+            let acted = s.acted.distribution
+            let pairs = s.pairOrBetterPct - s.full.pairOrBetter * 100, top = strong(acted) - strong(s.full)
+            if why.contains("강한 쪽으로") {
+                XCTAssertTrue(pairs > 0 && top > 0, why); seen["stronger", default: 0] += 1
+            } else if why.contains("약한 쪽으로") {
+                XCTAssertTrue(pairs < 0 && top < 0, why); seen["weaker", default: 0] += 1
+            } else if why.contains("거의 바꾸지") {
+                XCTAssertTrue(abs(pairs) <= 1 && abs(top) <= 1, why); seen["unchanged", default: 0] += 1
+            } else {
+                XCTAssertTrue(why.contains("탑 페어 이상은"), why); seen["both numbers", default: 0] += 1
+                XCTAssertFalse(pairs > 1 && top > 1, why)
+                XCTAssertFalse(pairs < -1 && top < -1, why)
             }
         }
+        XCTAssertGreaterThan(seen["stronger", default: 0], 20, "\(seen)")
+        XCTAssertGreaterThan(seen["both numbers", default: 0], 20, "\(seen)")
     }
 
     // Wiring.

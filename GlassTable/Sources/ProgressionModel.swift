@@ -4,7 +4,7 @@ import Observation
 import GlassTableEngine
 import GlassTableDrills
 
-enum ProgressCommandError: Error, Equatable { case staleImport }
+enum ProgressCommandError: Error, Equatable { case staleImport, unsavedProgress }
 
 /// The app's single window onto the progression core.
 ///
@@ -1082,17 +1082,12 @@ final class ProgressionModel {
         }
     }
 
-    /// A finished session counts as an attempt and may set a new best score. Only
-    /// reaching the pass mark clears the node, and a clear is never taken back.
+    /// A finished session counts as an attempt and may set a new best score or pass the node.
     private static func recordNodeResult(_ state: inout ProgressState, node: CurriculumNode,
                                          right: Int, questions: Int, now: Date) {
         var record = state.nodes[node.id] ?? NodeRecord()
         record.attempts += 1
-        record.recordScore(LessonScore(right: right, questions: questions))
-        if PassMark.passes(right: right, questions: questions) {
-            record.cleared = true
-            if record.clearedAt == nil { record.clearedAt = now }
-        }
+        record.recordResult(LessonScore(right: right, questions: questions), at: now)
         state.nodes[node.id] = record
     }
 
@@ -1292,9 +1287,9 @@ final class ProgressionModel {
     }
 
     func importPrepared(_ prepared: PreparedProgressImport) throws {
-        guard prepared.expectedEpoch == epoch,
-              prepared.expectedRevision == state.revision,
-              saveError == nil, pendingState == nil else {
+        // Replacing now would drop the answers that wait for "Retry save".
+        guard saveError == nil, pendingState == nil else { throw ProgressCommandError.unsavedProgress }
+        guard prepared.expectedEpoch == epoch, prepared.expectedRevision == state.revision else {
             throw ProgressCommandError.staleImport
         }
         try replace(with: prepared.state)

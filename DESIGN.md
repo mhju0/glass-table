@@ -277,6 +277,8 @@ same in Korean and English; switching language must not change its layout.
 - At the default text size on a compact 375pt iPhone, each heading, paragraph,
   note, button and label wraps to the same number of lines in both languages.
   When they differ, rewrite toward the shorter version rather than padding.
+  The line-parity tests hold lesson texts to this at 375pt, and on a 402pt iPhone 17
+  they let six texts through that no wording fits at both widths.
 - A wrapped block's last line fills at least half its width. Rewrite or trim
   copy instead of leaving one word or syllable, such as 요., on its own line.
 - Blocks that share a line count end at similar widths (within 25% of the width).
@@ -285,18 +287,27 @@ same in Korean and English; switching language must not change its layout.
   iOS would otherwise break between a digit, latin letter, % or ) and the
   Hangul after it ("100 / 핸드", "9% / 를"); `Text(String)` inserts an invisible
   word joiner there (`KO.wordJoined`), keeping VoiceOver text unchanged.
+- Panels, charts and buttons keep one shape whatever the words are. A panel fills its
+  page and never hugs its text. A fold-out row names its style where it stands
+  (`gtDisclosure(inPanel:)`), because a style set above the root view does not reach
+  covers and sheets.
+- No text is smaller than 11pt, except card faces, range-grid cells and small symbols.
 - Larger Dynamic Type sizes reflow naturally. There, the rules are no in-word
   breaks and no clipped text; matching line counts is not required
   (owner confirmed 2026-09-24; fitting every size would shorten default copy).
 - Fit copy by measuring the rendered text, not by counting characters. The
-  prototype's `audit-lines.cjs` shows the method; for native, the Vision OCR
-  audit in `tools/line-parity/` is the check.
+  prototype's `audit-lines.cjs` shows the method. For native, `LessonLineParityTests`,
+  `SkillPracticeLineParityTests` and `FreeTableLineParityTests` measure the lesson texts, the
+  lesson names, skill practice and the practice table's hint and review, and
+  `tools/line-parity/` compares captured screens.
 
 ### One felt, and a hand told on the table, 2026-12-28
 
 Every set of cards lies on the felt the learner picked, with the same rail and stitched
-line as the practice table (`TableFeltSurface`, D86). Text, charts and settings stay on
-paper. Do not add a second felt, a second border or a shadow to a card region.
+line as the practice table (`TableFeltSurface`, D86, D89). Text, charts and settings stay on
+paper. Do not add a second felt, a second border or a shadow to a card region. A picture made
+to be shared uses the default green and fixed text sizes (`ShareTable`), so it looks the same
+from every phone.
 
 When a practice hand ends, the table tells it: each seat names its own hand beside its
 cards, and the panel below keeps to the chips, two links and one row of buttons (D85).

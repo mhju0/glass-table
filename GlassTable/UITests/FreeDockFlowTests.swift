@@ -25,7 +25,7 @@ final class FreeDockFlowTests: XCTestCase {
         let raise = app.buttons["free-raise"]
         XCTAssertEqual(fold.label, "Fold, Give up")
         XCTAssertEqual(call.label, "Call, Match the bet, 2")
-        XCTAssertEqual(raise.label, "Raise, Increase")
+        XCTAssertEqual(raise.label, "Raise, Bet more")
         XCTAssertEqual(fold.frame.height, 87, accuracy: 0.5)
         XCTAssertEqual(call.frame.height, 87, accuracy: 0.5)
         XCTAssertEqual(raise.frame.height, 87, accuracy: 0.5)
@@ -90,7 +90,7 @@ final class FreeDockFlowTests: XCTestCase {
         let watching = dock.frame
         let pot = app.descendants(matching: .any)["table-pot"]
         let potWhileWatching = pot.frame.midY
-        XCTAssertGreaterThanOrEqual(skip.frame.height, 44)
+        XCTAssertGreaterThanOrEqual(skip.frame.height, smallestTapTarget)
         XCTAssertLessThanOrEqual(skip.frame.maxY, app.buttons["free-fold"].frame.minY + 0.5)
         app.buttons["motion-start"].tap()
         let next = app.buttons["free-next-hand"]

@@ -101,7 +101,7 @@ final class CardOwnershipPickTests: XCTestCase {
             let pick = try XCTUnwrap(activity.pick)
             let right = try XCTUnwrap(activity.rightIndex)
             let label = activity.options(in: .english)[right]
-            XCTAssertEqual(label, pick.target == .privateCards ? "My cards" : "Shared cards", activity.id)
+            XCTAssertEqual(label, pick.target == .privateCards ? "Your cards" : "Shared cards", activity.id)
             XCTAssertEqual(pick.mine, activity.cards.first { $0.role == .mine }?.cards)
             XCTAssertEqual(pick.shared, activity.cards.first { $0.role == .shared }?.cards)
             XCTAssertEqual(activity.pickChoice(correct: true), right)
@@ -119,7 +119,7 @@ final class CardOwnershipPickTests: XCTestCase {
             let pick = try XCTUnwrap(activity.pick, activity.id)
             let right = try XCTUnwrap(activity.correctChoice)
             XCTAssertEqual(activity.choices(in: .english)[right],
-                           pick.target == .privateCards ? "My cards" : "Shared cards")
+                           pick.target == .privateCards ? "Your cards" : "Shared cards")
             XCTAssertEqual(pick.mine, activity.learner)
             XCTAssertEqual(pick.shared, activity.board)
             XCTAssertEqual(activity.pickChoice(correct: true), right)

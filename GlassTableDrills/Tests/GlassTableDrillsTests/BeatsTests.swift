@@ -122,8 +122,8 @@ final class BeatsTests: XCTestCase {
                                 board: Card.parse("2c7d9hJc4s")!)
         let beats = BeatScript.showdown(spot)
         XCTAssertEqual(beats.map(\.caption), ["카드를 모두 공개했어요", "내 패", "상대 패", "내가 이겨요"])
-        XCTAssertEqual(beats[1].value, "K 원 페어")
-        XCTAssertEqual(beats[2].value, "Q 원 페어")
+        XCTAssertEqual(beats[1].value, "K 페어")
+        XCTAssertEqual(beats[2].value, "Q 페어")
 
         let english = BeatScript.showdown(spot, language: .english)
         XCTAssertEqual(english.map(\.caption), ["All cards are face up", "Your hand", "Opponent's hand", "You win"])
@@ -161,8 +161,7 @@ final class BeatsTests: XCTestCase {
         let beats = BeatScript.position(PositionSpot(question: .behind(.hj, preflop: true)))
         let all = text(beats)
         XCTAssertEqual(beats[2].value, "4명")
-        XCTAssertTrue(all.contains("CO"))
-        XCTAssertTrue(all.contains("BTN"))
+        XCTAssertTrue(all.contains("5 · 6 · 7 · 8번 자리"), all)
     }
 
     func testLastSeatScriptDoesNotClaimSeatsBehind() {

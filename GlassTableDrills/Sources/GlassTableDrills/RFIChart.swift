@@ -38,10 +38,17 @@ public enum RFIChart {
         range(for: seat).contains(hand)
     }
 
-    /// The narrowest seat that would open this hand — "이 핸드는 CO부터 열어요".
+    /// The narrowest seat that would open this hand — "이 패는 CO부터 오픈해요".
     /// Nil when no seat opens it at all.
     public static func earliestSeatOpening(_ hand: [Card]) -> Position? {
         seats.first { opens(hand, from: $0) }
+    }
+
+    /// The one seat that opens this hand, if no other does: the small blind folds the last few
+    /// hands that the button opens.
+    public static func onlySeatOpening(_ hand: [Card]) -> Position? {
+        let openers = seats.filter { opens(hand, from: $0) }
+        return openers.count == 1 ? openers[0] : nil
     }
 
     /// The Chen score of the weakest hand a seat opens: the seat's edge, where the
@@ -54,8 +61,8 @@ public enum RFIChart {
     /// from some seats only, or opened from none.
     public static func group(of hand: [Card]) -> OpeningGroup {
         if seats.allSatisfy({ opens(hand, from: $0) }) { return .always }
-        return earliestSeatOpening(hand) == nil ? .fold : .late
+        return earliestSeatOpening(hand) == nil ? .fold : .bySeat
     }
 }
 
-public enum OpeningGroup: Sendable { case always, late, fold }
+public enum OpeningGroup: Sendable { case always, bySeat, fold }

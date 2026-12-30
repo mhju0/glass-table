@@ -26,7 +26,7 @@ struct RiverReplayView: View {
         let result = outcome(selection)
         VStack(alignment: .leading, spacing: GT.Space.related) {
             Text(language.text("두 사람의 패와 공용 카드 처음 네 장은 그대로예요.",
-                               "Both players keep their cards and the first four board cards stay the same."))
+                               "Same hands, same first four cards."))
                 .font(GT.body(15)).foregroundStyle(GT.inkSecondary)
 
             VStack(alignment: .leading, spacing: GT.Space.related) {
@@ -37,13 +37,13 @@ struct RiverReplayView: View {
                     ForEach(Array(result.rows.enumerated()), id: \.offset) { _, hand in
                         VStack(alignment: .leading, spacing: GT.Space.compact) {
                             Text(hand.owner.title(in: language)).font(GT.semibold(13))
-                            cardRow(hand.hole, size: 40)
+                            cardRow(hand.hole.highCardFirst, size: 40)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
                 VStack(alignment: .leading, spacing: GT.Space.compact) {
-                    Text(language.text("공용 카드", "Board")).font(GT.semibold(13))
+                    Text(language.text("공용 카드", "Shared cards")).font(GT.semibold(13))
                     cardRow(result.first.board, size: 43, marksRiver: true)
                 }
             }

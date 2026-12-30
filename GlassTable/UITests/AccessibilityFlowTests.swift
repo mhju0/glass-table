@@ -64,7 +64,9 @@ final class AccessibilityFlowTests: XCTestCase {
                 let glyphReady = glyph.isHittable && isOnscreen(menu.frame) && menu.frame.contains(glyphCenter)
                 return menuReady || glyphReady
             }, object: nil)
-            let readiness = XCTWaiter.wait(for: [ready], timeout: 10)
+            // One round of these lookups takes about two seconds, but on a stalled simulator a
+            // single lookup took five (run 52699093153). The wait ends once the menu is ready.
+            let readiness = XCTWaiter.wait(for: [ready], timeout: 40)
             if readiness != .completed { captureMenuFailure(app, code: code, category: category) }
             XCTAssertEqual(readiness, .completed, "The identified Menu and scoped ellipsis must become ready")
             XCTAssertEqual(menus.count, 1)
@@ -87,7 +89,7 @@ final class AccessibilityFlowTests: XCTestCase {
             let popup = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
                 endGame.exists && newGame.exists
             }, object: nil)
-            let opened = XCTWaiter.wait(for: [popup], timeout: 5)
+            let opened = XCTWaiter.wait(for: [popup], timeout: 20)
             if opened != .completed { captureMenuFailure(app, code: code, category: category) }
             XCTAssertEqual(opened, .completed, "Both expected game menu actions must appear")
             let popupCapture = XCTAttachment(screenshot: app.screenshot())
@@ -288,7 +290,7 @@ final class AccessibilityFlowTests: XCTestCase {
             "GT_DEMO_NODE": "u2-equitySense",
         ])
 
-        XCTAssertTrue(app.staticTexts["끝까지 가면 이긴 몫과 무승부에서 나눈 몫을 합쳐 몇 %일까요?"]
+        XCTAssertTrue(app.staticTexts["끝까지 가면 팟을 평균 몇 % 가져올까요?"]
             .waitForExistence(timeout: 15))
         XCTAssertTrue(app.staticTexts["상대 카드"].exists)
 
@@ -343,7 +345,7 @@ final class AccessibilityFlowTests: XCTestCase {
         let row = app.buttons["푸는 방법"]
         XCTAssertTrue(scrollUntilHittable(row, in: app))
         row.tap()
-        let sentence = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "가장 높은 5장 조합을 만들고")).firstMatch
+        let sentence = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "각자 가장 좋은 5장을 만들고")).firstMatch
         XCTAssertTrue(sentence.waitForExistence(timeout: 5))
         XCTAssertFalse(app.otherElements["guided-hint"].exists, "Help never covers the task as a sheet")
         row.tap()
@@ -455,7 +457,7 @@ final class AccessibilityFlowTests: XCTestCase {
         )).firstMatch
         XCTAssertTrue(scrollUntilHittable(summary, in: app),
                       "The exact opponent range used for grading must be readable at AX XXXL.")
-        let disclaimer = app.staticTexts["리버에서 어떻게 좁혔는지는 아직 안 따져요"]
+        let disclaimer = app.staticTexts["상대의 리버 행동은 아직 따지지 않았어요"]
         XCTAssertTrue(scrollUntilHittable(disclaimer, in: app))
         let gridRow = app.descendants(matching: .any).matching(NSPredicate(
             format: "label BEGINSWITH %@ AND label CONTAINS %@", "A 행.", "AKs"
@@ -519,19 +521,19 @@ final class AccessibilityFlowTests: XCTestCase {
             "GT_DEMO_TABLE_POLICY": "1",
         ])
 
-        XCTAssertTrue(app.staticTexts["선별형 전략과 레인지"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.staticTexts["이 상대의 플레이 규칙"].waitForExistence(timeout: 15))
         let rangeSummary = app.descendants(matching: .any)["table-policy-range-summary"]
         XCTAssertTrue(rangeSummary.waitForExistence(timeout: 5))
         XCTAssertTrue(rangeSummary.label.contains("내 3벳에 상대가 폴드했다면 폴드 직전의 레인지를 유지해요"))
         let limits = app.staticTexts.matching(NSPredicate(
-            format: "label BEGINSWITH %@", "벳은 남은 스택보다"
+            format: "label BEGINSWITH %@", "남은 스택보다 크게"
         )).firstMatch
         XCTAssertTrue(scrollForwardUntilMaterializedAndHittable(limits, in: app))
         let preflop = app.staticTexts.matching(NSPredicate(
             format: "label BEGINSWITH %@", "프리플랍은 이 표와 별개예요"
         )).firstMatch
         XCTAssertTrue(scrollForwardUntilMaterializedAndHittable(preflop, in: app))
-        XCTAssertTrue(preflop.label.contains("상대가 폴드하면 폴드 레인지를 따로 추정하지 않아요"))
+        XCTAssertTrue(preflop.label.contains("폴드했을 때는 패를 따로 추정하지 않아요"))
         let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         attachment.name = "table-policy-caveats-ax5"
         attachment.lifetime = .keepAlways

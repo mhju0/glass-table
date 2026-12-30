@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Michael Ju (github.com/mhju0)
 import SwiftUI
+import StoreKit
 import GlassTableDrills
 
 /// Learn holds Progress as a pushed page (owner, 2026-12-02, structure S2).
@@ -19,8 +20,12 @@ struct RootView: View {
     @State private var practiceConcept: Concept?
     @State private var showPlacement = false
     @State private var journey = BeginnerJourney()
+    @State private var ratingMoment = RatingMoment()
     @State private var pendingOpeningFinishEpoch: UUID?
     @State private var pendingOpeningFinishResumed = false
+    /// The guide's last page asked for a quick game: Play starts it once it is on screen.
+    @State private var playsAfterOpening = false
+    @State private var startsQuickGame = false
     @State private var homeIndicatorInset: CGFloat = 0
     /// Decided once per process, so the GRAC notice opens a cold launch only (D59).
     @State private var showRatingNotice = KoreanRating.showsLaunchNotice()
@@ -55,7 +60,10 @@ struct RootView: View {
         .onChange(of: model.saveError) { previous, current in
             if previous != nil, current == nil { routeSavedOpeningFinish() }
         }
-        .onChange(of: model.epoch) { _, _ in pendingOpeningFinishEpoch = nil }
+        .onChange(of: model.epoch) { _, _ in
+            pendingOpeningFinishEpoch = nil
+            playsAfterOpening = false
+        }
         .overlay {
             if showRatingNotice { RatingLaunchNotice().transition(.opacity) }
         }
@@ -68,6 +76,7 @@ struct RootView: View {
         }
         .preferredColorScheme(model.isShowingBrandWelcome ? .dark : appearance.colorScheme)
         .environment(model)
+        .environment(ratingMoment)
         .environment(languageSettings)
         .environment(\.learningLanguage, language)
         .environment(\.locale, Locale(identifier: language.rawValue))
@@ -126,6 +135,7 @@ struct RootView: View {
             } else if model.shouldPresentFirstLesson {
                 FirstLessonView(context: .firstRun,
                                 onFinish: { finishOpening() },
+                                onPlay: { finishOpening(plays: true) },
                                 onSkip: {
                                     if model.state.openingDismissed != true { _ = model.dismissFirstLesson(expectedEpoch: model.epoch) }
                                 })
@@ -136,11 +146,15 @@ struct RootView: View {
     }
 
 
-    private func finishOpening(resumed: Bool = false) {
+    private func finishOpening(resumed: Bool = false, plays: Bool = false) {
         pendingOpeningFinishEpoch = model.epoch
         pendingOpeningFinishResumed = resumed
+        playsAfterOpening = plays
         if model.completeFirstLesson(expectedEpoch: model.epoch) { routeSavedOpeningFinish() }
-        else if model.saveError == nil { pendingOpeningFinishEpoch = nil }
+        else if model.saveError == nil {
+            pendingOpeningFinishEpoch = nil
+            playsAfterOpening = false
+        }
     }
 
     private func routeSavedOpeningFinish() {
@@ -149,6 +163,10 @@ struct RootView: View {
               model.state.firstLessonCompleted == true,
               model.state.pendingFirstLesson == nil else { return }
         pendingOpeningFinishEpoch = nil
+        if playsAfterOpening {
+            if pendingOpeningFinishResumed { journey.close(then: .play) } else { openPlay() }
+            return
+        }
         let next: BeginnerJourney.Step?
         if model.openingContinuesToUnitA, model.state.unitA != nil {
             next = .unitA
@@ -188,7 +206,21 @@ struct RootView: View {
     }
 
     private func afterDismiss() {
-        if journey.didDismiss() == .play { tab = .play }
+        if journey.didDismiss() == .play { openPlay() }
+    }
+
+    private func openPlay() {
+        tab = .play
+        if playsAfterOpening {
+            playsAfterOpening = false
+            startsQuickGame = true
+        }
+    }
+
+    /// Nothing lies over the tabs and nothing is about to open.
+    private var tabsAreClear: Bool {
+        journey.presented == nil && journey.queued == nil && !showFreePlay && !showReview
+            && practiceConcept == nil && !showPlacement && !showRatingNotice
     }
 
     private func openCourseReview(_ scope: CourseReviewScope?) {
@@ -258,15 +290,17 @@ struct RootView: View {
                           onOpenSkillReview: { showReview = true },
                           onOpenPlay: { tab = .play },
                           onReturnToLearn: { learnRoute = [] })
+                    .modifier(AsksForRating(atRest: tab == .learn && learnRoute.isEmpty && tabsAreClear))
+                    .modifier(ProgressSaveNotice())
                     .toolbar(.hidden, for: .navigationBar)
             }
-            .modifier(ProgressSaveNotice())
             .modifier(TabBarScrimAtLargeText())
             .tabItem { Label(language.text("배우기", "Learn"), systemImage: "point.topleft.down.to.point.bottomright.curvepath") }
             .tag(Tab.learn)
 
             NavigationStack {
-                PlayView(onResumeReview: { openCourseReview($0) })
+                PlayView(isInFront: tab == .play && tabsAreClear, startsQuickGame: $startsQuickGame,
+                         onResumeReview: { openCourseReview($0) })
                     .modifier(ProgressSaveNotice())
                     .toolbar(.hidden, for: .navigationBar)
             }
@@ -286,7 +320,8 @@ struct RootView: View {
         // Activities take the whole screen and leave only through their Close control;
         // each session saves its place, so closing never loses an answer.
         .fullScreenCover(isPresented: showing { $0 == .opening }, onDismiss: afterDismiss) {
-            FirstLessonView(context: .resume, onFinish: { finishOpening(resumed: true) }, onSkip: {
+            FirstLessonView(context: .resume, onFinish: { finishOpening(resumed: true) },
+                            onPlay: { finishOpening(resumed: true, plays: true) }, onSkip: {
                 if model.state.openingDismissed == true || model.dismissFirstLesson(expectedEpoch: model.epoch) { journey.close(ifShowing: .opening) }
             })
         }
@@ -409,25 +444,28 @@ struct RootView: View {
             //   GT_DEMO_NODE=<node id>   opens that node's session
             //   GT_DEMO_FREEPLAY=1 · GT_DEMO_SETTINGS=1
             let env = ProcessInfo.processInfo.environment
+            var route: [LearnRoute] = []
             switch env["GT_DEMO_TAB"] {
             case "path", "today", "learn": tab = .learn
-            case "progress": tab = .learn; learnRoute = [.progress]
-            case "study": tab = .learn; learnRoute = [.study]
-            case "lesson-results": tab = .learn; learnRoute = [.progress, .lessonResults]
-            case "records", "activity": tab = .learn; learnRoute = [.progress]
+            case "progress": tab = .learn; route = [.progress]
+            case "study": tab = .learn; route = [.study]
+            case "lesson-results": tab = .learn; route = [.progress, .lessonResults]
+            case "records", "activity": tab = .learn; route = [.progress]
             case "table", "play": tab = .play
             case "settings": tab = .settings
             default: break
             }
-            if env["GT_DEMO_LEARN_ELECTIVES"] == "1" { tab = .learn; learnRoute = [.study] }
+            if env["GT_DEMO_LEARN_ELECTIVES"] == "1" { tab = .learn; route = [.study] }
             // GT_DEMO_DAILY_DONE=1 marks today's hand solved; GT_DEMO_DAILY=1 opens it.
             if env["GT_DEMO_DAILY_DONE"] == "1", env["GT_TEST_STORE_ID"] != nil {
                 tab = .learn
                 model.completeDailyHand(day: model.courseReviewDay, expectedEpoch: model.epoch)
             }
-            if env["GT_DEMO_DAILY"] == "1" { tab = .learn; learnRoute = [.daily(model.courseReviewDay)] }
+            if env["GT_DEMO_DAILY"] == "1" { tab = .learn; route = [.daily(model.courseReviewDay)] }
             if env["GT_DEMO_TABLE"] != nil { tab = .play }
-            if env["GT_DEMO_REPLAY"] != nil { tab = .learn; learnRoute = [.progress] }
+            if env["GT_DEMO_REPLAY"] != nil { tab = .learn; route = [.progress] }
+            // On iOS 17 a page pushed while Learn is still appearing stays blank.
+            if !route.isEmpty { Task { learnRoute = route } }
             if let id = env["GT_DEMO_NODE"], let node = Curriculum.node(id: id) { journey.present(.lesson(node)) }
             if env["GT_TEST_STORE_ID"].flatMap(UUID.init(uuidString:)) != nil,
                let start = env["GT_DEMO_UNIT_A"],
@@ -502,6 +540,24 @@ struct RootView: View {
     }
 }
 
+/// Asks for a rating one beat after the learner is back on a home screen. Opening anything
+/// within that beat keeps the request for the next return. Apple shows the sheet at most
+/// three times a year, and never in a TestFlight build.
+struct AsksForRating: ViewModifier {
+    @Environment(\.requestReview) private var requestReview
+    @Environment(RatingMoment.self) private var moment: RatingMoment?
+    let atRest: Bool
+
+    func body(content: Content) -> some View {
+        content.task(id: atRest && moment?.isDue == true) {
+            guard atRest, moment?.isDue == true else { return }
+            try? await Task.sleep(for: .seconds(1))
+            guard !Task.isCancelled, moment?.take() == true else { return }
+            requestReview()
+        }
+    }
+}
+
 private struct GuidedHandOffer: Identifiable {
     let lessonAfter: CurriculumNode?
     var id: String { lessonAfter?.id ?? "" }
@@ -517,11 +573,13 @@ private struct GuidedHandInvitationView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                Text(language.text("기초를 한 판에 연결해 볼까요?", "Try the basics in a hand"))
-                    .font(GT.title(24)).accessibilityIdentifier("guided-hand-invitation")
+                Text(language.text("배운 걸 한 판에서 써 볼까요?", "Try the basics in a hand"))
+                    .font(GT.title(24)).foregroundStyle(GT.ink)
+                    .accessibilityIdentifier("guided-hand-invitation")
                 Text(language.text("선택 사항이에요. 블라인드부터 카드 공개까지 함께 따라가거나 레슨을 계속할 수 있어요.",
-                                   "Optional: follow a hand from blinds to showdown together, or continue your lessons."))
-                    .font(GT.body(17)).fixedSize(horizontal: false, vertical: true)
+                                   "Optional: play one hand from blinds to showdown, or go on with your lessons."))
+                    .font(GT.body(17)).foregroundStyle(GT.inkSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
                 if textSize.isAccessibilitySize { actions }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -550,7 +608,7 @@ private struct GuidedHandInvitationView: View {
     }
     private var actions: some View {
         VStack(spacing: 12) {
-            PrimaryCTAButton(title: language.text("함께 한 판", "A hand together"), action: onHand)
+            PrimaryCTAButton(title: language.text("함께 한 판 해 보기", "Play a hand together"), action: onHand)
                 .accessibilityIdentifier("guided-hand-invitation-start")
             GTChoiceButton(title: continuesLessons ? language.text("레슨 계속하기", "Continue lessons")
                                                     : language.text("지금은 닫기", "Close for now"),
@@ -574,7 +632,7 @@ struct StoreRecoveryView: View {
     var body: some View {
       ScrollView {
         VStack(alignment: .leading, spacing: 14) {
-            Text(language.text("기록을 열 수 없어요", "Your progress could not be opened")).font(GT.title(20)).foregroundStyle(GT.onFelt)
+            Text(language.text("기록을 열 수 없어요", "Couldn't open your progress")).font(GT.title(20)).foregroundStyle(GT.onFelt)
             Text(language.text("저장된 파일을 읽을 수 없거나 더 새로운 앱 버전이 필요해요. 파일은 그대로 두었어요. 백업이 있으면 불러오고, 없으면 원본 파일을 보관한 뒤 새로 시작할 수 있어요.", "The file could not be read, or it needs a newer app. Your original file is unchanged. Import a backup, or keep a copy of the original before starting again."))
                 .font(GT.body(13)).foregroundStyle(GT.onFeltSecondary)
                 .lineSpacing(GT.Typography.explanationLineSpacing)
@@ -584,7 +642,7 @@ struct StoreRecoveryView: View {
             }
             .disabled(isReadingImport)
             if let source = model.recoveryFileURL {
-                ShareLink(item: source) {
+                ShareButton(file: source) {
                     Label(language.text("원본 파일 내보내기", "Export original file"), systemImage: "square.and.arrow.up")
                         .gtOutlinedLabel(fills: true)
                 }
@@ -612,7 +670,7 @@ struct StoreRecoveryView: View {
             }
         }
         .alert(item: $fileFailure) { failure in
-            Alert(title: Text(language.text("기록 파일을 처리하지 못했어요", "The progress file could not be processed")), message: Text(failure.message(in: language)),
+            Alert(title: Text(ProgressFileFailure.title(in: language)), message: Text(failure.message(in: language)),
                   dismissButton: .default(Text(language.text("확인", "OK"))))
         }
         .onDisappear {
@@ -650,8 +708,8 @@ struct StoreRecoveryView: View {
 
 /// At accessibility sizes, large text that stops behind the floating glass tab bar mixes
 /// with the tab names (F22). The bar itself is the system's and ignores a background, so
-/// the tab's content gets an opaque felt strip where the bar sits. The scroll end is
-/// already inset above the bar, so nothing becomes unreachable.
+/// the tab's content gets an opaque felt strip where the bar sits. A page's last row
+/// already ends above the bar, so nothing becomes unreachable.
 private struct TabBarScrimAtLargeText: ViewModifier {
     @Environment(\.dynamicTypeSize) private var textSize
 

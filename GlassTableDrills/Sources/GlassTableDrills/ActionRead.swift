@@ -34,10 +34,6 @@ public struct ActionReadSpot: Equatable {
     public var pairOrBetterPct: Double { acted.distribution.pairOrBetter * 100 }
 
     /// "플랍에서 팟의 75%를 벳" / "플랍에서 체크".
-    public var actionLine: String {
-        actionLine(in: .korean)
-    }
-
     public func actionLine(in language: LearningLanguage) -> String {
         switch action {
         case .bet: return language.text("플랍에서 팟의 \(pctText(policy.betFraction * 100))%를 벳",
@@ -48,26 +44,70 @@ public struct ActionReadSpot: Equatable {
 
     /// The model is a premise of the exercise, not something one action identifies.
     public func gradingAssumption(in language: LearningLanguage) -> String {
-        language.text("이 문제는 \(villain.beginnerTitle(in: language)) 상대의 규칙을 가정해요.",
-                      "This exercise assumes the \(villain.beginnerTitle(in: language)) opponent model.")
+        language.text("상대 스타일 · \(villain.beginnerTitle(in: language))",
+                      "Opponent style · \(villain.beginnerTitle(in: language))")
     }
 
     public func policyAssumption(in language: LearningLanguage) -> String {
-        language.text("이 상대의 규칙 · \(action.rawValue)하는 패: \(actedBucketList(in: language))",
-                      "Model rule · hands that \(action == .bet ? "bet" : "check"): \(actedBucketList(in: language, inSentence: true)).")
+        language.text("\(action.rawValue)하는 패: \(actedBucketList(in: language))",
+                      "\(action == .bet ? "Bets" : "Checks") with: \(actedBucketList(in: language, inSentence: true))")
     }
 
-    /// The policy row for this action, in bucket order — what the reveal and the
+    /// The kinds of hand that are really left after the action. On some boards the rule names a kind
+    /// that no hand in the range has made: on a paired board every pair in the hand is two pair.
+    public func leftBucketList(in language: LearningLanguage, after acted: ActionRange, inSentence: Bool = false) -> String {
+        guard !leavesEveryKind(acted) else { return actedBucketList(in: language, inSentence: inSentence) }
+        let list = MadeHand.allCases.filter { acted.distribution.share($0) > 0 }
+            .map { DrillTerms.madeHandInSentence($0, in: language) }
+            .joined(separator: ", ")
+        return inSentence ? list : list.prefix(1).uppercased() + list.dropFirst()
+    }
+
+    fileprivate func leavesEveryKind(_ acted: ActionRange) -> Bool {
+        MadeHand.allCases.allSatisfy { acted.distribution.share($0) > 0 }
+    }
+
+    /// Everyone shares a pair that lies on the board, so it is not one of theirs.
+    public func pairedBoardNote(in language: LearningLanguage) -> String? {
+        texture.isPaired ? language.text("보드에 깔린 페어는 세지 않아요.", "The board's own pair doesn't count.") : nil
+    }
+
+    /// True when the action rules nothing out, so naming all five groups would say nothing.
+    var actsWithEverything: Bool { policy.buckets(after: action).count == MadeHand.allCases.count }
+
+    /// The policy row for this action, in bucket order: what the reveal and the
     /// walkthrough print so the number is checkable against the rule that made it.
-    public var actedBucketList: String {
-        actedBucketList(in: .korean)
-    }
-
-    /// `inSentence` lowercases the English groups for use after a colon in prose.
+    /// `inSentence` keeps the first English group lower case too, for use in prose.
     public func actedBucketList(in language: LearningLanguage, inSentence: Bool = false) -> String {
-        MadeHand.allCases.filter { policy.buckets(after: action).contains($0) }
-            .map { inSentence ? DrillTerms.madeHandInSentence($0, in: language) : DrillTerms.madeHand($0, in: language) }
-            .joined(separator: " · ")
+        let list = actsWithEverything ? language.text("모든 종류의 패", "every kind of hand")
+            : MadeHand.allCases.filter { policy.buckets(after: action).contains($0) }
+            .map { DrillTerms.madeHandInSentence($0, in: language) }
+            .joined(separator: ", ")
+        return inSentence ? list : list.prefix(1).uppercased() + list.dropFirst()
+    }
+}
+
+/// What an action did to a range, in the whole percents the bars print. Pairs and strong hands can
+/// move in opposite directions: a player who bets without weak pairs leaves fewer pairs and more
+/// strong hands. Then no single word is true, and both numbers are shown instead.
+struct ActionShift {
+    enum Verdict { case stronger, weaker, unchanged, mixed }
+    let pairs: (before: Int, after: Int)
+    let strong: (before: Int, after: Int)
+    let verdict: Verdict
+
+    init(from full: RangeOnBoard, to acted: RangeOnBoard) {
+        func strongShare(_ d: RangeOnBoard) -> Double { d.share(.topPair) + d.share(.strong) }
+        func whole(_ d: RangeOnBoard, _ kinds: [MadeHand]) -> Int { kinds.reduce(0) { $0 + (d.wholeShares[$1] ?? 0) } }
+        let pairKinds: [MadeHand] = [.weakPair, .topPair, .strong], strongKinds: [MadeHand] = [.topPair, .strong]
+        pairs = (whole(full, pairKinds), whole(acted, pairKinds))
+        strong = (whole(full, strongKinds), whole(acted, strongKinds))
+        let barely = pairs.before == pairs.after && strong.before == strong.after
+            || abs(acted.pairOrBetter - full.pairOrBetter) <= 0.01 && abs(strongShare(acted) - strongShare(full)) <= 0.01
+        verdict = barely ? .unchanged
+            : pairs.after > pairs.before && strong.after > strong.before ? .stronger
+            : pairs.after < pairs.before && strong.after < strong.before ? .weaker
+            : .mixed
     }
 }
 
@@ -125,23 +165,51 @@ public func gradeActionRead(estimate: Estimate, spot: ActionReadSpot,
                             language: LearningLanguage = .korean) -> EstimateReveal {
     // `acted` narrows the whole range combo by combo, so it is taken once and read
     // from — `pairOrBetterPct` would have narrowed it a second time for one number.
-    let a = spot.acted
+    let a = spot.acted, full = spot.full
     let correct = a.distribution.pairOrBetter * 100
-    let fullPct = spot.full.pairOrBetter * 100
+    let fullPct = full.pairOrBetter * 100
+    let t = language.text
+    let after = pctText(correct), before = pctText(fullPct)
+    let bet = spot.action == .bet
+    let action = spot.action.rawValue
+    let shares = after == before
+        ? t("페어 이상은 \(after)%로 그대로예요.", "Pair or better stayed at \(after)%.")
+        : correct > fullPct
+        ? t("페어 이상은 \(before)%에서 \(after)%로 늘었어요.", "Pair or better rose from \(before)% to \(after)%.")
+        : t("페어 이상은 \(before)%에서 \(after)%로 줄었어요.", "Pair or better fell from \(before)% to \(after)%.")
     // Which way the action moved the range is the sentence worth remembering; the
-    // percentages are its evidence.
-    let direction = correct > fullPct + 1 ? "강한 쪽으로 좁혔어요"
-                  : (correct < fullPct - 1 ? "약한 쪽으로 좁혔어요" : "거의 그대로예요")
+    // percentages are its evidence. Without one direction the two percentages are the sentence.
+    let shift = ActionShift(from: full, to: a.distribution)
+    let direction: [String]
+    switch shift.verdict {
+    case .stronger:
+        direction = [shares, t("\(KO.subject(action)) 레인지를 강한 쪽으로 좁혔어요.", "The \(bet ? "bet" : "check") made their range stronger.")]
+    case .weaker:
+        direction = [shares, t("\(KO.subject(action)) 레인지를 약한 쪽으로 좁혔어요.", "The \(bet ? "bet" : "check") made their range weaker.")]
+    case .unchanged:
+        direction = [shares, t("\(KO.topic(action)) 레인지를 거의 바꾸지 않았어요.", "The \(bet ? "bet" : "check") barely changed their range.")]
+    case .mixed:
+        func moved(_ share: (before: Int, after: Int)) -> String {
+            share.after == share.before ? "stayed at \(share.after)%"
+                : "\(share.after > share.before ? "rose" : "fell") from \(share.before)% to \(share.after)%"
+        }
+        func moved(_ share: (before: Int, after: Int), flat: String, changed: String) -> String {
+            share.after == share.before ? "\(share.after)%로 그대로\(flat)"
+                : "\(share.before)%에서 \(share.after)%로 \(share.after > share.before ? "늘었" : "줄었")\(changed)"
+        }
+        direction = [t("페어 이상은 \(moved(shift.pairs, flat: "지만", changed: "지만")) "
+                       + "탑 페어 이상은 \(moved(shift.strong, flat: "예요.", changed: "어요."))",
+                       "Pair or better \(moved(shift.pairs)); top pair or better \(moved(shift.strong)).")]
+    }
+    let left = spot.leavesEveryKind(a)
+        ? t("\(spot.actedBucketList(in: .korean))가 남아요.", "\(spot.actedBucketList(in: .english)) is still possible.")
+        : t("\(action)한 뒤에는 이런 패가 남아요.", "Hands left after the \(bet ? "bet" : "check"):")
+            + "\n" + spot.leftBucketList(in: language, after: a, inSentence: true)
     return EstimateReveal(
         // 히트 프리퀀시's bands: the same kind of distribution read, one step later.
         band: gradeEstimate(user: estimate.point, correct: correct,
                             closeWithin: 12, spotOnWithin: 5),
         estimate: estimate, correct: correct,
         intervalAnswer: estimate.answer(truth: correct),
-        whyText: language.text(
-            "\(spot.action.rawValue)한 뒤 \(spot.villain.beginnerTitle(in: language)) 상대에게 남는 패: \(spot.actedBucketList). "
-            + "\(a.combos)가지 조합(콤보) 중 \(pctText(correct))%가 페어 이상이에요. "
-            + "행동 전에는 \(pctText(fullPct))%였어요. \(KO.subject(spot.action.rawValue)) 가능한 패(레인지)를 \(direction).",
-            "After \(spot.action == .bet ? "betting" : "checking"), the \(spot.villain.beginnerTitle(in: language)) opponent can hold: \(spot.actedBucketList(in: language, inSentence: true)). "
-            + "Of \(a.combos) combinations, \(pctText(correct))% have at least a pair. Before the action it was \(pctText(fullPct))%."))
+        whyText: (direction + [spot.pairedBoardNote(in: language), left].compactMap { $0 }).joined(separator: "\n"))
 }

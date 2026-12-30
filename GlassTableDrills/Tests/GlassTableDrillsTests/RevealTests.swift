@@ -42,7 +42,7 @@ final class RevealTests: XCTestCase {
     }
 
     func testHandNames() {
-        XCTAssertEqual(handName(HandBrief(category: 1, topRank: 14)), "A 원 페어")
+        XCTAssertEqual(handName(HandBrief(category: 1, topRank: 14)), "A 페어")
         XCTAssertEqual(handName(HandBrief(category: 4, topRank: 5)), "5 하이 스트레이트")
         XCTAssertEqual(handName(HandBrief(category: 5, topRank: 13)), "K 하이 플러시")
         XCTAssertEqual(handName(HandBrief(category: 6, topRank: 10)), "10 풀하우스")

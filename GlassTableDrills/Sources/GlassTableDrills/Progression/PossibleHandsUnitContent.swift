@@ -103,10 +103,10 @@ enum PossibleHandsUnitContent {
     ) -> TableCourseActivity {
         let cards = Card.parse(deal)!
         let board = Card.parse(flop)!
-        let guess = Card.parse(candidate)!
-        let shownCards = shown.map { Card.parse($0)! }
+        let guess = Card.parse(candidate)!.highCardFirst
+        let shownCards = shown.map { Card.parse($0)!.highCardFirst }
         var rows = [
-            TableCourseRow(Copy("상대 카드", "Opponent’s cards"),
+            TableCourseRow(Copy("상대 카드", "Opponent's cards"),
                            shownCards.map(cardCopy) ?? Copy("아직 뒷면", "Still face down")),
             TableCourseRow(Copy("생각해 볼 조합", "One guess"), cardCopy(guess)),
         ]
@@ -115,7 +115,7 @@ enum PossibleHandsUnitContent {
         if let shownCards {
             if Set(shownCards) == Set(guess) {
                 answer = 0
-                reason = Copy("상대가 카드를 뒤집어서 숫자와 무늬를 확인했어요.",
+                reason = Copy("상대가 카드를 뒤집어 보여 줘서 숫자와 무늬를 확인할 수 있어요.",
                               "The opponent turned over both cards, so you can verify the ranks and suits.")
             } else {
                 answer = 2
@@ -124,8 +124,8 @@ enum PossibleHandsUnitContent {
             }
         } else {
             answer = 1
-            reason = Copy("내 카드와 공용 카드는 확인할 수 있어요. 상대 카드가 뒷면이라 이 조합은 가능한 후보 중 하나예요.",
-                          "Your cards and the shared cards are known. With the opponent’s cards face down, the guess is one possibility.")
+            reason = Copy("상대 카드 두 장이 뒷면이라 이 조합은 여러 후보 중 하나일 뿐이에요.",
+                          "Your opponent's cards are face down, so this hand is only one possibility.")
         }
 
         if worked {
@@ -134,11 +134,11 @@ enum PossibleHandsUnitContent {
         }
         return activity(
             id, Copy("보이는 카드와 후보", "Visible cards and guesses"),
-            Copy("이 후보가 상대의 실제 카드일까요?", "What can you tell about this guess?"),
+            Copy("이 후보가 상대의 실제 카드일까요?", "Is this guess what they actually hold?"),
             evidence: .init(cards: cards, board: board, rows: rows),
             choices: [
                 Copy("보여 준 카드와 같아요", "It matches the cards they showed"),
-                Copy("가능하지만 아직 몰라요", "It’s possible, but still unknown"),
+                Copy("가능하지만 아직 몰라요", "It's possible, but still unknown"),
                 Copy("보여 준 카드와 달라요", "It differs from the cards they showed"),
             ],
             answer: answer, reason: reason, worked: worked
@@ -151,7 +151,7 @@ enum PossibleHandsUnitContent {
         let cards = Card.parse(deal)!
         let board = Card.parse(flop)!
         let visible = Set(cards + board)
-        let candidates = guesses.map { Card.parse($0)! }
+        let candidates = guesses.map { Card.parse($0)!.highCardFirst }
         let overlaps = candidates.map { hand in hand.filter { visible.contains($0) } }
         let available = overlaps.indices.filter { overlaps[$0].isEmpty }
         precondition(available.count == 1)
@@ -160,7 +160,7 @@ enum PossibleHandsUnitContent {
         let remaining = cardText(candidates[answer])
         let reason = Copy(
             "\(removed) 모두 내 카드나 공용 카드에 이미 나와 있어요. \(remaining) 두 장은 아직 보이지 않아요.",
-            "\(removed) are already visible in your cards or the shared cards. Both cards in \(remaining) are still unseen."
+            "\(removed) are already in your hand or on the board. \(remaining) are both still unseen."
         )
         let rows = worked
             ? [TableCourseRow(Copy("처음 후보", "Starting guesses"),
@@ -168,7 +168,7 @@ enum PossibleHandsUnitContent {
             : []
         return activity(
             id, Copy("이미 나온 카드 빼기", "Rule out visible cards"),
-            Copy("상대가 실제로 들 수 있는 조합은 무엇일까요?", "Which two cards could the opponent actually hold?"),
+            Copy("상대가 실제로 들 수 있는 조합은 무엇일까요?", "Which combo can the opponent really hold?"),
             evidence: .init(cards: cards, board: board, rows: rows),
             choices: candidates.map(cardCopy), answer: answer, reason: reason, worked: worked
         )
@@ -196,14 +196,14 @@ enum PossibleHandsUnitContent {
         } else if hand.category == 1 && hasDraw {
             answer = 2
             reason = flushDraw
-                ? Copy("같은 숫자 두 장으로 원 페어가 이미 있어요. 같은 무늬 카드가 한 장 더 나오면 플러시도 만들 수 있어요.",
-                       "Two matching ranks already make a pair. One more card of the matching suit could make a flush.")
+                ? Copy("같은 숫자 두 장으로 이미 원 페어예요. 같은 무늬가 한 장 더 나오면 플러시도 돼요.",
+                       "Two matching ranks already make a pair. One more card of your suit makes a flush.")
                 : Copy("원 페어가 이미 있어요. 알맞은 카드가 한 장 더 나오면 스트레이트도 만들 수 있어요.",
                        "You already have a pair. The right next card could make a straight as well.")
         } else if hand.category == 1 {
             answer = 0
             reason = Copy("내 카드 한 장이 공용 카드의 가장 높은 숫자와 같아서 탑 페어예요. 다음 카드를 기다리지 않아도 이미 원 페어가 있어요.",
-                          "One of your cards matches the highest shared rank. That top pair is already there.")
+                          "Your card matches the highest shared card, so you have top pair. It's already one pair, before any more cards come.")
         } else {
             precondition(hand.category == 0 && hasDraw)
             answer = 1
@@ -215,9 +215,9 @@ enum PossibleHandsUnitContent {
         }
 
         return activity(
-            id, Copy("이미 있는 핸드와 드로우", "Made hands and draws"),
-            Copy("다음 공용 카드가 나오기 전, 지금 카드는 어떤 상태일까요?",
-                 "What do you have before the next shared card arrives?"),
+            id, Copy("이미 만든 패와 드로우", "Made hands and draws"),
+            Copy("다음 공용 카드가 아직 나오지 않았어요. 지금 내 카드는 어떤 상태일까요?",
+                 "What do you have right now, before the next shared card arrives?"),
             evidence: .init(cards: cards, board: board),
             choices: [
                 Copy("원 페어만", "A pair only"),
@@ -237,12 +237,12 @@ enum PossibleHandsUnitContent {
         let flush = texture.topSuitCount == 3
         let answer = (straight ? 1 : 0) + (flush ? 2 : 0)
         let reasons = [
-            Copy("이어지는 다섯 숫자 안에 공용 카드 세 장을 다 넣을 수 없어요. 무늬도 서로 달라서 가진 두 장만으로는 둘 다 완성할 수 없어요.",
-                 "The three shared ranks can’t fit in one five-rank run. The suits differ, too. Two hole cards can’t complete either hand."),
-            Copy("공용 카드 세 장의 숫자가 이어지는 다섯 숫자 안에 들어가요. 무늬는 달라서 플러시는 아직 만들 수 없어요.",
-                 "The three shared ranks fit in one five-rank run. The shared suits differ, so a flush isn’t possible yet."),
+            Copy("이어지는 다섯 숫자 안에 공용 카드 세 장을 다 넣을 수 없어요. 무늬도 서로 달라서 손에 든 두 장으로는 어느 쪽도 완성할 수 없어요.",
+                 "The three shared ranks can't fit in one five-rank run. The suits differ, too. Two hole cards can't complete either hand."),
+            Copy("공용 카드 세 장의 숫자가 이어지는 다섯 숫자 안에 들어가요. 무늬는 서로 달라서 아직 플러시는 만들 수 없어요.",
+                 "The three shared ranks fit in one five-rank run. The shared suits differ, so a flush isn't possible yet."),
             Copy("공용 카드 세 장이 같은 무늬라서 그 무늬의 두 장으로 플러시를 만들 수 있어요. 세 숫자는 이어지는 다섯 숫자 안에 들어가지 않아요.",
-                 "Two matching suits can complete a flush. The three shared ranks can’t fit in one five-rank run."),
+                 "All three share a suit, so two more of it make a flush. The three shared ranks can't fit in one five-rank run."),
             Copy("공용 카드 세 장의 숫자가 이어지는 다섯 숫자 안에 들어가요. 세 장의 무늬도 같아서 스트레이트와 플러시가 모두 가능해요.",
                  "The three shared ranks fit in one five-rank run, and all three suits match. A straight and a flush are both possible."),
         ]
@@ -251,11 +251,11 @@ enum PossibleHandsUnitContent {
         if let compare {
             let other = Card.parse(compare)!
             rows = [TableCourseRow(Copy("비교할 플랍", "Other flop"), cardCopy(other))]
-            let straightExample = cardText(Card.parse("9cTd")!)
+            let straightExample = cardText(Card.parse("Td9c")!)
             let flushExample = cardText(Card.parse("AhKh")!)
             reason = Copy(
-                "위 플랍에서는 \(straightExample) 두 장으로 스트레이트를, \(flushExample) 두 장으로 플러시를 만들 수 있어요. 아래 플랍에서는 가진 두 장만으로는 둘 다 만들 수 없어요.",
-                "On the first flop, \(straightExample) makes a straight and \(flushExample) makes a flush. On the other flop, two hole cards can’t complete either."
+                "위 플랍은 \(straightExample) 두 장이면 스트레이트, \(flushExample) 두 장이면 플러시예요. 아래 플랍에서는 두 장만으로는 어느 쪽도 완성할 수 없어요.",
+                "On the first flop, \(straightExample) makes a straight and \(flushExample) makes a flush. On the other flop, two hole cards can't complete either."
             )
         } else {
             rows = []
@@ -263,15 +263,15 @@ enum PossibleHandsUnitContent {
         }
 
         return activity(
-            id, Copy("공용 카드가 열어 주는 조합", "What the shared cards allow"),
-            Copy("상대가 가진 두 장을 더하면 이 플랍에서 어떤 핸드가 이미 완성될 수 있을까요?",
+            id, Copy("공용 카드로 가능한 패", "What the board allows"),
+            Copy("이 플랍에서 상대가 두 장으로 이미 완성했을 수 있는 패는 무엇일까요?",
                  "With two hole cards, which hands could someone already have on this flop?"),
             evidence: .init(board: board, rows: rows),
             choices: [
                 Copy("둘 다 불가능", "Neither"),
                 Copy("스트레이트만", "A straight only"),
                 Copy("플러시만", "A flush only"),
-                Copy("둘 다 가능", "Either one is possible"),
+                Copy("둘 다 가능", "Both are possible"),
             ],
             answer: answer, reason: reason, worked: compare != nil
         )
@@ -292,7 +292,7 @@ enum PossibleHandsUnitContent {
         let cards = Card.parse(deal)!
         let board = Card.parse(flop)!
         let visible = Set(cards + board)
-        let candidates = guesses.map { Card.parse($0)! }
+        let candidates = guesses.map { Card.parse($0)!.highCardFirst }
         let categories: [Int?] = candidates.map { hand in
             visible.isDisjoint(with: hand) ? bestHandOfAny(hand + board).category : nil
         }
@@ -305,7 +305,7 @@ enum PossibleHandsUnitContent {
         let names = ["A", "B", "C"]
         let rows = [
             TableCourseRow(
-                Copy("이 상대의 연습 규칙", "This opponent’s practice rule"),
+                Copy("이 상대의 연습 규칙", "This opponent's practice rule"),
                 Copy("아무도 아직 베팅하지 않았어요. 이 상대는 투 페어 이상이면 베팅하고, 그 외에는 체크해요.",
                      "No one has bet yet. This opponent bets with two pair or better and checks otherwise.")
             ),
@@ -324,16 +324,16 @@ enum PossibleHandsUnitContent {
                 let hand = handNames[category]
                 return action == .bet
                     ? Copy("\(KO.topic(names[index])) \(KO.instrumental(hand.text(in: .korean))) 베팅해요.",
-                           "\(names[index]) has \(hand.text(in: .english)) and bets.")
+                           "\(names[index]) bets with \(hand.text(in: .english)).")
                     : Copy("\(KO.topic(names[index])) \(KO.instrumental(hand.text(in: .korean))) 체크해요.",
-                           "\(names[index]) has \(hand.text(in: .english)) and checks.")
+                           "\(names[index]) checks with \(hand.text(in: .english)).")
             }
             let shared = cardText(candidates[index].filter { visible.contains($0) })
             return Copy("\(names[index])에 있는 \(shared) 카드는 이미 보여요.",
-                        "\(names[index]) uses \(shared), which is already visible.")
+                        "\(names[index]) needs \(shared), which is already out.")
         }
         let takeaway = checkpoint
-            ? [Copy("같은 행동도 서로 다른 핸드로 설명할 수 있어요.", "Different hands can explain the same action.")]
+            ? [Copy("같은 행동도 서로 다른 패로 설명할 수 있어요.", "One action can fit different hands.")]
             : []
         let notes = feedback + takeaway
         let reason = Copy(notes.map { $0.text(in: .korean) }.joined(separator: " "),
@@ -345,8 +345,8 @@ enum PossibleHandsUnitContent {
             checkpoint
                 ? Copy("이미 보이는 카드는 빼고, 이 행동을 설명할 수 있는 후보 두 가지를 고르세요.",
                        "Rule out visible cards, then choose the two hands that could explain this action.")
-                : Copy("연습 규칙을 따르면 세 후보 중 어떤 핸드가 이 행동에 맞을까요?",
-                       "Under the practice rule, which hand fits the action?"),
+                : Copy("연습 규칙에서는 어떤 패가 이 행동에 맞을까요?",
+                       "Under the practice rule, which hand fits?"),
             evidence: .init(cards: cards, board: board, rows: rows),
             choices: choices, answer: answer, reason: reason, worked: worked
         )

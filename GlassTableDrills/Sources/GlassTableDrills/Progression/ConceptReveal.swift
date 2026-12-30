@@ -50,7 +50,7 @@ public struct ConceptReveal: Equatable, Sendable {
         case let (.combos, .integer(value)):
             let spot = BlockerSpotGenerator.spot(baseSeed: seed, index: index, level: level)
             let result = gradeBlocker(estimate: value, spot: spot, language: language)
-            let unit = language.text("개", " combos")
+            let unit = language.text("콤보", " combos")
             self.init(mine: DrillTerms.count(value, unit), correct: DrillTerms.count(result.count, unit),
                       why: result.whyText)
         case let (.potOdds, .integer(value)), let (.mdf, .integer(value)):
@@ -66,13 +66,13 @@ public struct ConceptReveal: Equatable, Sendable {
         case let (.rangeNotation, .integer(value)):
             let result = gradeRangeNotation(estimate: value,
                 spot: RangeNotationSpotGenerator.spot(baseSeed: seed, index: index, level: level), language: language)
-            let unit = language.text(" 콤보", " combos")
+            let unit = language.text("콤보", " combos")
             self.init(mine: DrillTerms.count(value, unit), correct: DrillTerms.count(result.count, unit),
                       why: result.whyText)
         case let (.rfi, .boolean(value)):
             let result = gradeRFI(userOpens: value,
                 spot: RFISpotGenerator.spot(baseSeed: seed, index: index, level: level), language: language)
-            func open(_ opens: Bool) -> String { opens ? language.text("오픈", "Raise") : language.text("폴드", "Fold") }
+            func open(_ opens: Bool) -> String { opens ? language.text("오픈", "Open") : language.text("폴드", "Fold") }
             self.init(mine: open(value), correct: open(result.correctOpens), why: result.whyText)
         case let (.rfi, .integer(value)):
             let result = gradeRFIFirstSeat(answer: value,
@@ -100,14 +100,8 @@ public struct ConceptReveal: Equatable, Sendable {
             guard let selected = DefendAction(rawValue: raw) else { return nil }
             let result = gradeDefend(chosen: selected,
                 spot: DefendSpotGenerator.spot(baseSeed: seed, index: index, level: level), language: language)
-            func label(_ action: DefendAction) -> String {
-                switch action {
-                case .fold: language.text("폴드", "Fold")
-                case .call: language.text("콜", "Call")
-                case .threeBet: language.text("3벳", "Re-raise")
-                }
-            }
-            self.init(mine: label(selected), correct: label(result.correct), why: result.whyText)
+            self.init(mine: DrillTerms.action(selected, in: language),
+                      correct: DrillTerms.action(result.correct, in: language), why: result.whyText)
         case let (.equitySense, .interval(point, lo, hi)):
             self.init(estimate: gradeEquitySense(estimate: Estimate(point: point, lo: lo, hi: hi),
                 spot: EquitySenseSpotGenerator.spot(baseSeed: seed, index: index, level: level), language: language),
@@ -144,9 +138,9 @@ public struct ConceptReveal: Equatable, Sendable {
                   correct: "\(number(result.correct))\(unit)",
                   // A learner who was never asked for a range is not told how it did.
                   why: !namesRange ? result.whyText : result.whyText + language.text(
-                      result.intervalHit ? " 구간 안에 들어왔어요." : " 구간을 벗어났어요.",
-                      result.intervalHit ? " The answer was inside your 90% range."
-                                         : " The answer was outside your 90% range."))
+                      result.intervalHit ? "\n정답이 내 90% 구간 안에 있어요." : "\n정답이 내 90% 구간 밖에 있어요.",
+                      result.intervalHit ? "\nThe answer is inside your 90% range."
+                                         : "\nThe answer is outside your 90% range."))
     }
 }
 

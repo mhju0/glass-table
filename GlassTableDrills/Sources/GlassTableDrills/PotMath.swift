@@ -269,7 +269,7 @@ public struct PotMathFlopTransition: Equatable {
                           "\(DrillTerms.actor(actor, in: language)) folds")
         }.joined(separator: " · ")
         return language.text("플랍 전: ", "Before the flop: ") + folds
-            + language.text(" · 이미 낸 칩은 팟에 남아요", " · paid chips stay in the pot")
+            + language.text("\n낸 칩은 팟에 남아요.", "\nPaid chips stay in the pot.")
     }
 }
 
@@ -387,11 +387,12 @@ public func gradePotMath(answer: Int, spot: PotMathSpot,
             + language.text("\n지금 팟: \(spot.pot)칩", "\nPot now: \(spot.pot) chips")
     case let .fractionOfPot(f):
         let percentage = Int((f * 100).rounded())
-        let unrounded = Double(spot.pot) * f
+        let unrounded = decimalChipText(Double(spot.pot) * f)
+        let rounding = unrounded == "\(correct)" ? "" : "\(unrounded) → "
         why = potBreakdown(spot, language: language)
             + language.text(
-                "\n현재 팟의 \(percentage)%: \(spot.pot) × \(percentage)% = \(decimalChipText(unrounded))칩 → \(correct)칩",
-                "\n\(percentage)% of the current pot: \(spot.pot) × \(percentage)% = \(decimalChipText(unrounded)) chips → \(correct) chips")
+                "\n지금 팟: \(spot.pot)칩\n\(spot.pot)의 \(percentage)% = \(rounding)\(correct)칩",
+                "\nPot now: \(spot.pot) chips\n\(percentage)% of \(spot.pot) = \(rounding)\(DrillTerms.count(correct, " chips"))")
     }
     return PotMathReveal(band: answer == correct ? .spotOn : .off,
                          answer: answer, correct: correct, pot: spot.pot, whyText: why)
@@ -425,8 +426,8 @@ func potBreakdown(_ spot: PotMathSpot, language: LearningLanguage = .korean) -> 
                                        "\(DrillTerms.actor(actor, in: language)) calls: \(before) + \(n) = \(running) chips"))
         case let .raiseTo(actor, to, from):
             if actor == .bb, spot.foldedActors.contains(.sb) {
-                parts.append(language.text("SB 폴드: 이미 낸 칩은 팟에 남아요",
-                                           "SB folds: the chips already posted stay in the pot"))
+                parts.append(language.text("SB 폴드: 낸 칩은 팟에 남아요",
+                                           "SB folds: paid chips stay in the pot"))
             }
             let before = running
             let added = to - from

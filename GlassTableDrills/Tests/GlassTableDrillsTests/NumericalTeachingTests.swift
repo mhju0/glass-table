@@ -53,10 +53,38 @@ final class NumericalTeachingTests: XCTestCase {
         let ko = BeatScript.rangeRead(spot)[2].detail ?? ""
         XCTAssertTrue(ko.contains("전체 핸드 중 40%"))
         XCTAssertTrue(ko.contains("전체 핸드 중 10%"))
-        XCTAssertTrue(ko.contains("30%p"))
+        XCTAssertTrue(ko.contains("나머지 30%는 콜"))
         let en = BeatScript.rangeRead(spot, language: .english)[2].detail ?? ""
         XCTAssertTrue(en.contains("40% of all hands"))
         XCTAssertTrue(en.contains("10% of all hands"))
+    }
+
+    /// The seat step names the average of the same action: opens beside PFR, calls beside what
+    /// is left of VPIP after the raises. Its words follow the two printed numbers.
+    func testTheSeatStepComparesARangeWithTheAverageOfTheSameAction() throws {
+        for style in Archetype.allCases {
+            for seat in RFIChart.seats {
+                var actions: [RangeReadSpot.Action] = [.opened(seat)]
+                if seat != RFIChart.seats[0] { actions.append(.called(seat: seat, opener: RFIChart.seats[0])) }
+                for action in actions {
+                    let spot = RangeReadSpot(archetype: style, action: action, archetypeShown: true)
+                    let opened = if case .opened = action { true } else { false }
+                    let average = Int(opened ? style.pfr : style.vpip - style.pfr)
+                    let width = try XCTUnwrap(Int(pctText(spot.trueRange.percent)))
+                    let ko = try XCTUnwrap(BeatScript.rangeRead(spot)[3].detail)
+                    let en = try XCTUnwrap(BeatScript.rangeRead(spot, language: .english)[3].detail)
+                    let place = "\(style) \(action) \(width)% beside \(average)%"
+                    XCTAssertTrue(ko.contains(" \(average)%는 모든 자리의 평균"), "\(place): \(ko)")
+                    XCTAssertTrue(en.contains(" \(average)% is the all-seat average"), "\(place): \(en)")
+                    XCTAssertEqual(ko.contains("넓어"), width > average, "\(place): \(ko)")
+                    XCTAssertEqual(ko.contains("좁아"), width < average, "\(place): \(ko)")
+                    XCTAssertEqual(ko.contains("이 자리도 비슷해요"), width == average, "\(place): \(ko)")
+                    XCTAssertEqual(en.contains("wider"), width > average, "\(place): \(en)")
+                    XCTAssertEqual(en.contains("narrower"), width < average, "\(place): \(en)")
+                    XCTAssertEqual(en.contains("about the same as here"), width == average, "\(place): \(en)")
+                }
+            }
+        }
     }
 
     func testAuditAheadSeedIdentityAndTruthfulWalkthrough() {
@@ -96,12 +124,12 @@ final class NumericalTeachingTests: XCTestCase {
             let detail = beats.first { !$0.struck.isEmpty }?.detail ?? ""
             let why = gradeOuts(estimate: spot.outCount, spot: spot, language: language).whyText
             for text in [detail, why] {
-                XCTAssertTrue(text.contains(language == .korean ? "무승부" : "tie the hand"))
-                XCTAssertFalse(text.contains(language == .korean ? "상대가 이겨" : "opponent ahead"))
+                XCTAssertTrue(text.contains(language == .korean ? "무승부" : "nly a tie"))
+                XCTAssertFalse(text.contains(language == .korean ? "상대가 이겨" : "opponent still wins"))
             }
             let lossWhy = gradeOuts(estimate: 7, spot: losingSpot, language: language).whyText
-            XCTAssertTrue(lossWhy.contains(language == .korean ? "상대가 이겨" : "opponent ahead"))
-            XCTAssertFalse(lossWhy.contains(language == .korean ? "무승부" : "tie the hand"))
+            XCTAssertTrue(lossWhy.contains(language == .korean ? "상대가 이겨" : "opponent still wins"))
+            XCTAssertFalse(lossWhy.contains(language == .korean ? "무승부" : "nly a tie"))
             XCTAssertTrue((beats[2].detail ?? "").contains(language == .korean ? "상대가 앞서" : "opponent is ahead"))
         }
     }
@@ -116,7 +144,7 @@ final class NumericalTeachingTests: XCTestCase {
             let reveal = gradeCallFold(userCalls: true, spot: spot, language: language)
             XCTAssertEqual(reveal.band, .spotOn)
             XCTAssertEqual(reveal.equityPct, 50)
-            XCTAssertTrue(reveal.whyText.contains(language == .korean ? "무승부 몫을 포함한 팟 지분" : "final pot. Your share of it, including ties"))
+            XCTAssertTrue(reveal.whyText.contains(language == .korean ? "무승부까지 합친 내 몫" : "Your share, including ties"))
         }
     }
 }

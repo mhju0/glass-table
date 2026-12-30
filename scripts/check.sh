@@ -132,6 +132,7 @@ focused_ui_half_1=(
   UnitAFlowTests/testPrivateCardsResumeAndRetrySameDeal
   FreePlayQuestFlowTests/testKoreanReduceMotionAnswerRepeatTapAndReopen
   NavigationChromeTests/testEnglishLightNavigationControls
+  NavigationChromeTests/testRowJustAboveTheTabBarTakesATap
   BeginnerReleaseTests/testLegacyTerminologyPreferencesUseOneLearningPolicy
   HandRerunFlowTests/testKoreanResultRunsAgainFromEveryStreetWithoutMovingTheFelt
   FreeRaiseFlowTests/testOneChipTapHoldLimitsCancelAndOddCommit
@@ -146,6 +147,7 @@ focused_ui_half_2=(
   GradedLearningFlowTests/testAXPostflopChartIsExplicitlyAStartingHandReference
   FreeDockFlowTests/testFixedSlotsCancelPressAndPreserveHeightThroughRaiseAndFold
   LearningFlowTests/testLessonTitleAlignsWithCloseAndClearsTheProgressStrip
+  DeviceFeedbackSettingsTests/testShareButtonsOpenTheSystemSheet
 )
 
 part_focused_ui() {

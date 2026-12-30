@@ -116,9 +116,15 @@ final class FreeTableMotionFlowTests: XCTestCase {
         let app = launch("sidepots", start: "action", speed: 0.1)
         XCTAssertFalse(app.buttons["free-hint-show"].exists, "No hint while the replay owns the table")
         start(app)
-        let fields = value(app).components(separatedBy: "#")[0].components(separatedBy: "|")
-        XCTAssertTrue(fields[0].hasPrefix("action"))
-        XCTAssertGreaterThan(Int(fields[5]) ?? 0, 0, "Chips are visibly in transit")
+        // On a slow runner the tap returns before the replay's first step, so wait for the chips
+        // to leave. The hero's all-in is in flight for three and a half seconds at this speed.
+        let table = app.otherElements["practice-table"]
+        expectation(for: NSPredicate { [weak app] _, _ in
+            guard let app else { return false }
+            let fields = self.value(app).components(separatedBy: "#")[0].components(separatedBy: "|")
+            return fields.count > 5 && fields[0].hasPrefix("action") && (Int(fields[5]) ?? 0) > 0
+        }, evaluatedWith: table)
+        waitForExpectations(timeout: 10)
         XCTAssertFalse(app.buttons["free-hint-show"].exists)
         XCTAssertFalse(app.descendants(matching: .any)["free-hint"].exists)
         capture(app, "hint-hidden-during-hero-allin-flight")
@@ -142,9 +148,7 @@ final class FreeTableMotionFlowTests: XCTestCase {
         let before = value(app)
         start(app)
         RunLoop.current.run(until: Date().addingTimeInterval(0.7))
-        XCUIDevice.shared.press(.home)
-        RunLoop.current.run(until: Date().addingTimeInterval(4))
-        app.activate()
+        app.leaveAndReturn(after: 4)
         assertFrozenPause(app)
         let snapshots = value(app).components(separatedBy: "#")
         let paused = snapshots.first { $0.hasPrefix("paused=") }?.dropFirst(7) ?? ""
@@ -165,9 +169,7 @@ final class FreeTableMotionFlowTests: XCTestCase {
         start(app)
         RunLoop.current.run(until: Date().addingTimeInterval(0.7))
         capture(app, "award-in-flight-before-background")
-        XCUIDevice.shared.press(.home)
-        RunLoop.current.run(until: Date().addingTimeInterval(4))
-        app.activate()
+        app.leaveAndReturn(after: 4)
         assertFrozenPause(app)
         wait(app, prefix: "finished", timeout: 90)
         assertSettledMoney(app, stacks: "[400, 0, 0, 0]")
@@ -189,9 +191,7 @@ final class FreeTableMotionFlowTests: XCTestCase {
         wait(app, prefix: "finished")
         RunLoop.current.run(until: Date().addingTimeInterval(0.3))
         let before = value(app).components(separatedBy: "#feedback=").last
-        XCUIDevice.shared.press(.home)
-        RunLoop.current.run(until: Date().addingTimeInterval(1))
-        app.activate()
+        app.leaveAndReturn(after: 1)
         assertFrozenPause(app)
         RunLoop.current.run(until: Date().addingTimeInterval(0.3))
         XCTAssertEqual(value(app).components(separatedBy: "#feedback=").last, before)

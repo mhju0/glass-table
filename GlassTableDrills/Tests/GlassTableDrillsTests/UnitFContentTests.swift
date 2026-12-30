@@ -148,7 +148,7 @@ final class UnitFContentTests: XCTestCase {
         let unavailable = try parseDisplayCards(blocked.evidence.rows[3].value.text(in: .english))
         XCTAssertFalse(Set(blocked.evidence.cards).isDisjoint(with: unavailable))
         XCTAssertEqual(bestHandOfAny(blocked.evidence.board + unavailable).category, 2)
-        XCTAssertTrue(try XCTUnwrap(blocked.explanation(in: .english)).contains("already visible"))
+        XCTAssertTrue(try XCTUnwrap(blocked.explanation(in: .english)).contains("already out"))
         XCTAssertEqual(questions(.f6).map { $0.correctChoice ?? -1 }, [1, 2, 0, 1])
     }
 

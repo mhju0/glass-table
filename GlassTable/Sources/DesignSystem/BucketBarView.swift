@@ -45,13 +45,13 @@ struct BucketBarView: View {
             .background(GT.surface)
             .clipShape(RoundedRectangle(cornerRadius: 4))
             if present.isEmpty {
-                Text(language.text("남은 콤보 없음", "No combinations remain"))
+                Text(language.text("남은 콤보 없음", "No combos left"))
                     .font(GT.body(13))
                     .foregroundStyle(GT.onFeltSecondary)
             } else if typeSize.isAccessibilitySize {
                 VStack(alignment: .leading, spacing: 4) { legend }
             } else {
-                FlowRow(spacing: GT.Space.compact) { legend }
+                FlowRow(spacing: GT.Space.compact, perRow: 3) { legend }
             }
         }
         .accessibilityElement(children: .ignore)
@@ -60,8 +60,7 @@ struct BucketBarView: View {
 
     private var heading: some View {
         let name = Text(label).font(GT.semibold(14)).foregroundStyle(GT.onFelt)
-        // The legend's own pair buckets, so the headline matches the numbers below it.
-        let share = [MadeHand.weakPair, .topPair, .strong].reduce(0) { $0 + (wholeShares[$1] ?? 0) }
+        let share = pctText(distribution.pairOrBetter * 100)
         let headline = Text(language.text("페어 이상 \(share)%", "Pair or better \(share)%"))
             .font(GT.semibold(13).monospacedDigit()).foregroundStyle(GT.onFeltSecondary)
         return ViewThatFits(in: .horizontal) {
@@ -85,18 +84,12 @@ struct BucketBarView: View {
     /// them anyway cost two chips and a wrapped line to say nothing.
     private var present: [MadeHand] { MadeHand.allCases.filter { distribution.share($0) > 0 } }
 
-    /// The five buckets are one whole, so their printed values add to exactly 100 (D74).
-    private var wholeShares: [MadeHand: Int] {
-        let cases = MadeHand.allCases
-        return Dictionary(uniqueKeysWithValues: zip(cases, WholePercent.partition(cases.map { distribution.share($0) })))
-    }
-
     private var legend: some View {
         ForEach(present, id: \.self) { bucket in
             HStack(spacing: 4) {
                 RoundedRectangle(cornerRadius: 2).fill(fill(bucket))
                     .frame(width: 9, height: 9)
-                Text("\(DrillTerms.madeHand(bucket, in: language)) \(wholeShares[bucket] ?? 0)%")
+                Text("\(DrillTerms.madeHand(bucket, in: language)) \(distribution.wholeShares[bucket] ?? 0)%")
                     .font(GT.body(12).monospacedDigit()).foregroundStyle(GT.onFeltSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -106,25 +99,27 @@ struct BucketBarView: View {
     /// Keeps the zeroes the legend drops: a sighted user can see the bar has three
     /// segments, a VoiceOver user only learns a bucket is empty by being told.
     private var spoken: String {
-        if present.isEmpty { return label + ", " + language.text("남은 콤보 없음", "No combinations remain") }
+        if present.isEmpty { return label + ", " + language.text("남은 콤보 없음", "No combos left") }
         return label + ", " + MadeHand.allCases
-            .map { "\(DrillTerms.madeHand($0, in: language)) \(wholeShares[$0] ?? 0)\(language.text("퍼센트", " percent"))" }
+            .map { "\(DrillTerms.madeHand($0, in: language)) \(distribution.wholeShares[$0] ?? 0)\(language.text("퍼센트", " percent"))" }
             .joined(separator: ", ")
     }
 }
 
 /// Minimal wrapping row. `LazyVGrid` cannot do variable-width items and an `HStack`
-/// clips; five bucket labels need to wrap on a 12 mini.
+/// clips; five bucket labels need to wrap on a 12 mini. `perRow` breaks the row at the
+/// same item in both languages, whatever the length of the words.
 struct FlowRow: Layout {
     var spacing: CGFloat = 8
+    var perRow = Int.max
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews,
                       cache: inout ()) -> CGSize {
         let maxWidth = proposal.width ?? .infinity
         var x: CGFloat = 0, y: CGFloat = 0, rowHeight: CGFloat = 0
-        for s in subviews {
+        for (index, s) in subviews.enumerated() {
             let size = s.sizeThatFits(.unspecified)
-            if x > 0 && x + size.width > maxWidth {
+            if x > 0 && (x + size.width > maxWidth || index.isMultiple(of: perRow)) {
                 x = 0; y += rowHeight + spacing; rowHeight = 0
             }
             x += size.width + spacing
@@ -136,9 +131,9 @@ struct FlowRow: Layout {
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews,
                        cache: inout ()) {
         var x = bounds.minX, y = bounds.minY, rowHeight: CGFloat = 0
-        for s in subviews {
+        for (index, s) in subviews.enumerated() {
             let size = s.sizeThatFits(.unspecified)
-            if x > bounds.minX && x + size.width > bounds.maxX {
+            if x > bounds.minX && (x + size.width > bounds.maxX || index.isMultiple(of: perRow)) {
                 x = bounds.minX; y += rowHeight + spacing; rowHeight = 0
             }
             s.place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(size))

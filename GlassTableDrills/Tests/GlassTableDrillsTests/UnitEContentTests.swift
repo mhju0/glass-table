@@ -54,9 +54,9 @@ final class UnitEContentTests: XCTestCase {
 
         let ranges = StartingHandUnitContent.activities(for: .e2)
         XCTAssertEqual(ranges.dropFirst().map(\.correctChoice), [1, 0, 1, 2])
-        let reversed = try XCTUnwrap(ranges.first { $0.id == "E2-03" })
-        XCTAssertEqual(reversed.evidence.rows[1].value.text(in: .english), "7♠ 6♠  ·  5♦ 6♦")
-        XCTAssertNil(reversed.evidence.chart)
+        let sameSuit = try XCTUnwrap(ranges.first { $0.id == "E2-03" })
+        XCTAssertEqual(sameSuit.evidence.rows[1].value.text(in: .english), "7♠ 6♠  ·  6♦ 5♦")
+        XCTAssertNil(sameSuit.evidence.chart)
         XCTAssertEqual(StartingHandUnitContent.reviewActivities(for: .e2).map(\.correctChoice), [0, 2, 1])
     }
 
@@ -132,7 +132,7 @@ final class UnitEContentTests: XCTestCase {
             let practiceModel = activity.evidence.rows[2].value.text(in: .english)
             XCTAssertTrue(practiceModel.contains("8-seat"), activity.id)
             XCTAssertTrue(practiceModel.contains("100 bb"), activity.id)
-            XCTAssertTrue(practiceModel.contains("opener’s range"), activity.id)
+            XCTAssertTrue(practiceModel.contains("opener's range"), activity.id)
 
             let raises = DefendChart.threeBetRange(vsOpenFrom: opener).classes
             let calls = DefendChart.callRange(vsOpenFrom: opener).classes
@@ -140,7 +140,7 @@ final class UnitEContentTests: XCTestCase {
             XCTAssertEqual(Set(cells.filter(\.active).map(\.label)), Set(raises.map(\.description)), activity.id)
             XCTAssertEqual(Set(cells.filter(\.secondary).map(\.label)), Set(calls.map(\.description)), activity.id)
             XCTAssertFalse(cells.contains { $0.active && $0.secondary }, activity.id)
-            XCTAssertEqual(chart.activeLabel?.text(in: .english), "Raise again", activity.id)
+            XCTAssertEqual(chart.activeLabel?.text(in: .english), "3-bet", activity.id)
             XCTAssertEqual(chart.secondaryLabel?.text(in: .english), "Call", activity.id)
             XCTAssertEqual(chart.inactiveLabel?.text(in: .english), "Fold", activity.id)
             if !activity.isExample {

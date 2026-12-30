@@ -105,15 +105,15 @@ final class UnitJContentTests: XCTestCase {
             let shown = try XCTUnwrap(activity.revealedEvidence)
             let a = try XCTUnwrap(row("Range A calculation", in: shown))
             let b = try XCTUnwrap(row("Range B calculation", in: shown))
-            XCTAssertTrue(a.hasSuffix("= \(totals.weightedA) weighted combos · \(totals.physicalA) physical combos"),
+            XCTAssertTrue(a.hasSuffix("= \(totals.weightedA) weighted combos · \(totals.physicalA) in all"),
                           activity.id)
-            XCTAssertTrue(b.hasSuffix("= \(totals.weightedB) weighted combos · \(totals.physicalB) physical combos"),
+            XCTAssertTrue(b.hasSuffix("= \(totals.weightedB) weighted combos · \(totals.physicalB) in all"),
                           activity.id)
             XCTAssertNil(row("Range A calculation", in: activity.evidence), activity.id)
         }
         let worked = try XCTUnwrap(CombinationUnitContent.activities(for: .j4).first)
         let a = try XCTUnwrap(row("Range A calculation", in: worked.evidence))
-        XCTAssertTrue(a.hasSuffix("= 5.5 weighted combos · 10 physical combos"))
+        XCTAssertTrue(a.hasSuffix("= 5.5 weighted combos · 10 in all"))
     }
 
     func testModelComparisonNamesMissingAndExtraClassesAfterTheAnswer() throws {

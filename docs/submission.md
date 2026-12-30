@@ -1,12 +1,15 @@
 # App Store text and answers
 
 Single source of truth for everything entered into App Store Connect.
-Field limits: name 30, subtitle 30, keywords 100, promotional text 170,
-description 4000 characters. Changing anything in App Store Connect and submitting a
-version are the owner's steps (D23).
+Changing anything there and submitting a version are the owner's steps (D23).
+
+Field limits: name 30, subtitle 30, keywords 100, promotional text 170, description 4000
+characters. One Apple help page counts keywords in bytes, so the Korean list starts with its
+most useful words: the first twelve fit in 100 bytes.
 
 **On the store now:** 1.1 (43), in Korea and the United States since 2026-12-19. 1.0 opened on
-2026-11-19. Everything below that is not yet entered says "draft" in its heading.
+2026-11-19. The text of 1.1 is in this file's history before 2026-12-29. Everything that is not
+yet entered says "draft for 1.2" in its heading.
 
 ## App record
 
@@ -24,87 +27,121 @@ version are the owner's steps (D23).
 | Privacy policy URL | https://mhju0.github.io/glass-table/privacy-policy.html |
 | Copyright | 2026 Michael Ju |
 
-## Korean (primary) metadata
+## Proposed for 1.2, waiting for the owner
 
-**부제 (subtitle):** 처음 배우는 홀덤, 판단까지 연습
+These go live only with a submitted version, so 1.2 is the moment to decide. Apple's pages
+were read on 2026-12-29; the numbers are from the public charts of 2026-12-28.
 
-**프로모션 텍스트:** 추천 레슨을 따라가거나 원하는 기술을 골라 연습하세요. 컴퓨터 셋과 가상 칩으로 한 판을 끝까지 치고, 무슨 일이 있었는지 돌아볼 수 있어요.
+1. **Category: Games (primary) with Card, Education (secondary).** An app charts only in its
+   primary category. No poker app is in the Education top 100 in any of ten countries. Korea's
+   Card chart has 14, among them teaching apps with 10 to 34 ratings. Games may carry two
+   subcategories. Casino as the second one is a brand decision: Korea's Casino chart lists only
+   38 apps, so it is the easiest list to enter, and it puts a study app beside slot machines.
+2. **English name: "Glass Table: Learn Poker"** (24 characters). The app was not found in the
+   United States for any of eight plain searches such as "learn poker". The name weighs most in
+   search. The Home Screen name stays "Glass Table". This changes the owner's decision of
+   2026-10-16 for English only; the Korean name stays as it is.
+3. **More English storefronts** (Canada, United Kingdom, Australia, Singapore, New Zealand). Each
+   needs its own check of the simulated-gambling rules first.
 
-**키워드:** 홀덤,포커,배우기,팟오즈,아웃,레인지,확률,시작패,연습,공부
+## Korean (primary) metadata, draft for 1.2
+
+**부제 (subtitle):** 홀덤 배우기, 포커 족보부터 확률까지
+
+**프로모션 텍스트:** 포커 족보를 몰라도 괜찮아요. 짧은 레슨으로 배우고, 컴퓨터 상대와 바로 한 판 쳐 보세요. 끝까지 갔는데 졌다면, 보드를 다시 깔아서 같은 패로 몇 번이나 이기는지 세어 볼 수 있어요.
+
+**키워드:** 텍사스,초보,룰,연습,카드게임,입문,규칙,공부,승률,팟오즈,아웃,시작패,핸드,올인,블러프,레슨,오프라인
 
 **설명:**
 
-Glass Table은 홀덤을 처음 배우는 사람을 위한 학습 앱이에요. 누가 이기는지부터 시작해 시작 패, 상대 읽기, 팟과 확률까지 직접 판단하며 배워요.
+포커 족보를 몰라도 시작할 수 있어요. 무료이고 광고도 없어요. 짧은 레슨으로 배우고, 바로 한 판 쳐 볼 수도 있어요.
 
-네 갈래로 배우기
-기본기, 시작 패, 상대 읽기, 가격과 확률의 네 트랙에 더 깊이 보고 싶을 때 여는 선택 트랙이 있어요. 다음 레슨을 추천해 드리지만 잠긴 레슨은 없어요. 어디서 시작할지 모르겠다면 시간 제한 없는 시작점 확인을 해 보세요.
+한 단계씩 배우기
+누가 이겼는지 가리는 법부터 콜할지 폴드할지 정하는 법까지, 14개 단원에 짧은 레슨 97개를 담았어요. 레슨마다 예제를 먼저 보여 주고 문제를 내요. 답하면 왜 그런지 바로 설명하고, 틀린 문제는 끝에 한 번 더 내요. 레슨은 순서대로 열려요. 몇 개 틀려도 괜찮으니 내 속도로 이어 가세요.
 
-짧은 레슨과 복습
-레슨은 세 문제, 기술 하나만 따로 연습할 때는 다섯 문제예요. 다시 볼 때가 된 기술은 복습으로 돌아오고, 트랙 끝 도전은 배운 기술을 섞어서 물어요.
+바로 한 판 치기
+컴퓨터 상대를 한 명부터 세 명까지 골라 연습용 칩으로 쳐요. 빠른 게임은 길어야 10핸드예요. 상대가 따르는 규칙은 모두 볼 수 있고, 누가 어떤 스타일인지는 치면서 알아내요.
 
-테이블에서 한 판씩
-나와 컴퓨터 셋이 가상 칩 40개로 10핸드를 치는 빠른 게임이 기본이에요. 두세 명 테이블과 100칩 긴 테이블도 고를 수 있어요. 끝난 핸드는 행동, 칩 이동과 결과를 그대로 보여 줘요. 별도의 일대일 연습은 공개된 차트와 계산 가정으로 선택을 채점해요.
+내 핸드 돌아보기
+내 선택을 초보자 차트와 비교하고, 한 번 더 볼 만한 핸드는 표시해 줘요. 쇼다운까지 갔다면 보드를 다시 깔아 같은 패로 몇 번이나 이기는지 볼 수 있어요. 플랍부터는 나올 수 있는 보드를 하나도 빼지 않고 세어요.
 
-내 기록
-공부한 판단 수와 능숙 단계에 이른 기술 수, 이번 주 기록을 보여 줘요. 쉬는 날이 있어도 불이익은 없어요. 기록은 기기에만 저장되고 파일로 내보내고 가져올 수 있어요.
+오늘의 한 판
+하루에 한 문제, 모두에게 같은 핸드가 나와요. 레슨에서 콜과 폴드를 배우면 열려요. 콜할지 폴드할지 정한 뒤 답은 빼고 친구에게 보낼 수 있어요. 며칠 쉬어도 잃는 건 없어요.
 
-설정에서 한국어와 영어를 바로 바꿀 수 있어요. 계정, 광고, 분석 도구, 인앱 결제가 없고 오프라인에서 모두 동작해요.
+필요한 것만 담았어요
+• 계정, 광고, 앱 내 구입이 없고 사용 기록도 모으지 않아요.
+• 인터넷이 없어도 모두 쓸 수 있어요.
+• 한국어와 영어를 언제든 바꿀 수 있어요.
+• 기록은 내 기기에 저장돼요. 파일로 내보내고 다시 가져올 수 있어요.
 
-실제 돈이나 경품을 걸지 않아요. 연습 테이블에는 학습용 가상 베팅이 포함돼요. 이 앱은 실력이나 수익을 보장하지 않아요.
+실제 돈이나 경품을 걸지 않아요. 칩은 연습용이라 사고팔 수 없어요. 연습 테이블에는 가상 베팅이 나와요. 이 앱은 실력이나 수익을 보장하지 않아요.
 
-## English (U.S.) metadata
+## English (U.S.) metadata, draft for 1.2
 
-**Subtitle:** Learn Hold'em, decide for real
+**Subtitle:** Learn Texas Hold'em poker
+(with the name "Glass Table: Learn Poker": Texas Hold'em, step by step)
 
-**Promotional text:** Follow a suggested lesson or pick any skill. Play a full hand with virtual chips against three computers, then look back at what happened.
+**Promotional text:** New to poker? Learn in short lessons, or play the computer right away. Lost a showdown? Run the board again and count how often your hand wins.
 
-**Keywords:** holdem,poker,learn,lessons,pot odds,outs,ranges,starting hands,practice,trainer
+**Keywords:** holdem,rules,beginner,hand,rankings,card,game,practice,trainer,lessons,odds,outs,how,play,offline
 
 **Description:**
 
-Glass Table teaches No-Limit Hold'em to people starting from zero. Begin with who wins a hand, then work up to starting hands, reading opponents, and the pot and your chances, making the decisions yourself.
+You don't need to know the hand rankings to start. It's free, with no ads. Learn in short lessons, or jump straight into a hand.
 
-Four tracks
-The basics, Starting hands, Reading opponents, and Price and chance, plus an optional Go deeper track. The app suggests a next lesson, but nothing is locked. Not sure where to begin? Take the untimed starting-point check.
+Learn step by step
+97 short lessons in 14 units take you from telling who won to deciding whether to call or fold. Each one shows an example, then asks questions. You see the reason after every answer, and missed questions come back once at the end. Lessons open in order. A few misses won't hold you back, so go at your own pace.
 
-Short lessons, spaced review
-A lesson is three questions; practising one skill is five. Skills come back for review when they are due, and each track ends with a challenge that mixes what you learned.
+Play a hand right away
+Play one to three computer opponents with practice chips. A quick game lasts up to 10 hands. You can read every rule your opponents follow. Working out who plays which style is up to you.
 
-A hand at a time
-The default quick game is you and three computers, 40 virtual chips, 10 hands. Two- and three-player tables and a longer 100-chip table are also available. A finished hand shows the actions, chip movement and result as they happened. A separate heads-up exercise grades choices against a published chart and stated calculation assumptions.
+Look back at your hands
+Your choices are compared with a beginner chart, and hands worth another look are marked. After a showdown, Run it again deals the rest of the board once more and counts how often your hand wins. From the flop on, it counts every possible board.
 
-Your record
-See decisions studied, skills that reached Strong, and this week's practice. Missed days carry no penalty. Progress stays on your device and can be exported and imported as a file.
+Today's hand
+One question a day, the same hand for everyone. It opens once your lessons reach calling and folding. Call or fold, then send it to a friend without the answer. Skip a few days and you lose nothing.
 
-Switch between English and Korean in Settings. No accounts, ads, analytics or in-app purchases, and everything works offline.
+Only what you need
+• No account, ads or in-app purchases, and no usage tracking.
+• Everything works offline.
+• Switch between English and Korean at any time.
+• Your progress is saved on your device. Export it as a file and import it again.
 
-No real money or prizes. The practice table includes simulated betting for learning. The app does not certify skill or promise winnings.
+No real money and no prizes. Chips are for practice and can't be bought or sold. The practice table includes simulated betting. The app doesn't promise skill or winnings.
 
-## What's New in 1.2 (draft, not entered in App Store Connect)
+## What's New in 1.2, draft
+
+Covers builds 44 and 45. Neither was on the store.
 
 **한국어**
 
-끝난 핸드를 다시 돌려 볼 수 있어요
-카드를 모두 공개한 핸드를 프리플랍, 플랍, 턴부터 다시 돌려 보고 몇 번이나 이기는지 확인해 보세요.
+보드를 다시 깔아 볼 수 있어요
+쇼다운까지 간 핸드라면 프리플랍, 플랍, 턴부터 남은 카드를 다시 깔아요. 같은 패로 몇 번이나 이기는지 세어 보세요.
 
-결과를 테이블에서 바로 보여 줘요
-카드 옆에 저마다 만든 패가 나오고, 핸드가 끝나도 테이블이 그대로 보여요.
+한 번 더 볼 만한 핸드를 표시해 줘요
+핸드 기록과 게임 돌아보기가 읽기 쉬워졌고, 결과는 테이블에서 바로 보여요.
 
-카드 문제도 내가 고른 펠트 위에서 풀어요
-첫 레슨과 카드 문제, 핸드 돌아보기에도 설정에서 고른 펠트가 깔려요.
+어디까지 왔는지 그림으로 보내요
+단원을 하나 마칠 때마다 14장 중 한 장이 뒤집혀요. 그 그림을 친구에게 보낼 수 있고, 오늘의 한 판은 답을 빼고 보내요.
+
+글을 처음부터 다시 다듬었어요
+레슨, 용어집, 공부 방법을 한국어와 영어 모두 읽기 쉽게 고쳤어요. 레슨에서도 카드는 내가 고른 펠트 위에 놓여요.
 
 작은 아이폰에서 가려지던 가격과 내 카드도 잘 보여요.
 
 **English**
 
-Run a finished hand again
-After a showdown, run the hand again from preflop, the flop or the turn and see how often it wins.
+Run it again
+After a showdown, deal the rest of the board again from preflop, the flop or the turn, and count how often your hand wins.
 
-See the result at the table
-Each seat shows the hand it made beside its cards, and the table stays in view when a hand ends.
+Hands worth another look are marked
+Hand history and game reviews are easier to read, and results now show right at the table.
 
-Card questions on your felt
-The first lesson, card questions and hand reviews now use the felt you picked in Settings.
+Show how far you've come
+Each unit you finish turns over one of 14 cards. Send the picture to a friend, or send today's hand without the answer.
+
+Clearer words everywhere
+Lessons, the glossary and the study guide were rewritten in English and Korean. Lesson cards now lie on the felt you picked, too.
 
 On smaller iPhones, the price and your own cards are no longer covered.
 
@@ -144,48 +181,44 @@ Validate the signed archive's privacy report before uploading.
 Glass Table is a free study tool for No-Limit Hold'em with complete Korean and
 English interfaces. It is written for adult beginners and is not child-targeted.
 
-- No real-money gambling, no purchasable currency, and no prizes. Learn has four
-  tracks plus an optional "Go deeper" track (14 skills) of short question
-  lessons. Play is a practice table with virtual chips against one to three
-  computer opponents, and a separate heads-up exercise grades decisions. Both
-  depict simulated betting, which is why the age rating answers Simulated
+- No real-money gambling, no purchasable currency, and no prizes. Learn is a path
+  of 14 units with 97 short lessons, plus optional lessons and the older skill
+  practice under Extra study. Play is a practice table with virtual chips against
+  one to three computer opponents, and a separate 1:1 exercise grades decisions.
+  Both depict simulated betting, which is why the age rating answers Simulated
   Gambling = Frequent.
 - Fully offline: no account, no login, no in-app purchases, no ads, no data
-  collection.
-- No demo account is needed. Every lesson is open; Learn suggests a next one.
-  An optional starting-point check changes the suggestion only.
+  collection. A finished unit and the daily hand can be shared as a picture through
+  the system share sheet. The picture is made on the device.
+- No demo account is needed. Lessons on the path open one after another as each
+  is finished; one of them, comparing pairs, asks for 6 of 8 correct answers.
+  Everything in Extra study and Play is open from the start.
+- The app may ask for a rating with Apple's own request, at most once for each
+  version, on the Learn or Play screen after a finished unit or skill check, or a
+  second finished quick game.
 - Korea: rated 청소년이용불가 (19+) by GRAC, RCN CC-NM-261105-006. On the Korean
   storefront the app opens with GRAC's rating notice for three seconds and shows
   the rating table in Settings → 등급 정보. Other storefronts see neither.
 - Preflop grading uses published training charts. Postflop EV in the heads-up
-  exercise uses a disclosed checkdown approximation. The practice table gives a
-  factual hand review without per-action EV grades. This is not a solver or a
-  live-play assistant.
+  exercise uses a disclosed checkdown approximation. After a practice hand the
+  review compares preflop choices with a beginner chart and the price of a call
+  with the cards that were shown. It gives no EV grade for each action. This is not
+  a solver or a live-play assistant.
 
 ## Screenshots
 
-The iPhone 6.9" set (1320×2868, iPhone 17 Pro Max simulator on iOS 26.5, light
-appearance, default text size), one per locale, **captured 2026-11-06** from
-`main` at `0240a47` (owner approved): `docs/store-assets/{ko,en}-0[1-5]-*.png` —
-Learn with the four tracks, a pot-odds lesson question, a four-seat hand on your
-turn, the hand review with its action history, and Progress. The demo launch skips
-the Korean rating notice. It replaces the 2026-10-12 set.
-
-Capture recipe, run once per language:
+Seven pictures for each language, in two sizes. App Store Connect requires a set for the medium
+iPhone with Dynamic Island (1206×2622); the large set (1320×2868) covers the bigger phones.
+Each picture is one real app screen on the app's own felt, under a two-line caption in
+Pretendard. Captions and screens are listed in `tools/store-pictures/captions.json`.
 
 ```sh
-GT_SIM="iPhone 17 Pro Max" GT_APPEARANCE=light GT_CONTENT_SIZE=large GT_LANGUAGE=ko \
-  tools/uisweep.sh --screen learn --screen drill-potodds --screen play-hand \
-  --screen play-review --screen records
+tools/store-pictures/make.sh          # captures both languages and sizes, then composes
 ```
 
-The frames land in `.uisweep/<run>/large/`; copy them to `docs/store-assets/`
-as `01-learn`, `02-lesson`, `03-play`, `04-review`, `05-progress` with the
-language prefix. Retake after any change to those five screens, and read each
-image for its on-screen copy before submitting.
-
-These are raw frames with no caption layer. If App Store Connect ends up
-wanting captioned marketing shots, that is a separate pass.
+The result goes to `docs/store-assets/{medium,large}/{ko,en}-0[1-7]-*.png`. Make the set again
+after any change to one of the seven screens, and read every picture before it is entered.
+The demo launch skips the Korean rating notice.
 
 ## Before each submission
 

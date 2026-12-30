@@ -86,10 +86,10 @@ struct TableSetupView: View {
                                 .accessibilityIdentifier("game-length-long")
                         }
                         Text(quick
-                             ? language.text("각자 \(Self.quickStack)칩 · \(Self.quickHands)핸드까지 · 칩을 모두 잃으면 탈락 · 블라인드 1칩\u{2060}/\u{2060}2칩",
-                                             "\(Self.quickStack) chips each · up to \(Self.quickHands) hands · zero chips means out · blinds 1 and 2 chips")
-                             : language.text("각자 100칩 · 끝없이 계속해요 · 블라인드 1칩\u{2060}/\u{2060}2칩",
-                                             "100 chips each · plays on · blinds 1 and 2 chips"))
+                             ? language.text("각자 \(Self.quickStack)칩 · 블라인드 1칩\u{2060}/\u{2060}2칩\n\(Self.quickHands)핸드까지 · 칩을 모두 잃으면 탈락",
+                                             "\(Self.quickStack) chips each · blinds 1 and 2\nUp to \(Self.quickHands) hands · zero chips means out")
+                             : language.text("각자 100칩 · 블라인드 1칩\u{2060}/\u{2060}2칩\n그만할 때까지 계속",
+                                             "100 chips each · blinds 1 and 2\nPlay until you stop"))
                             .font(GT.body(14)).foregroundStyle(GT.inkSecondary)
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityIdentifier("game-length-detail")
@@ -101,8 +101,8 @@ struct TableSetupView: View {
                     }
                     Button { showGuide = true } label: {
                         TapCardLabel(title: language.text("스타일 자세히 보기", "About the styles"),
-                                     detail: language.text("스타일은 실력이 아니라 들어오고 올리는 습관이에요.",
-                                                           "A style is how often it plays and raises, not a skill level."))
+                                     detail: language.text("스타일은 실력이 아니라 플레이 습관이에요.",
+                                                           "A style is how they play, not how well."))
                     }
                     .buttonStyle(GTPress())
                     .accessibilityIdentifier("style-guide")
@@ -118,6 +118,7 @@ struct TableSetupView: View {
                 .disabled(model.saveError != nil)
                 .padding(.horizontal, GT.Space.edge).padding(.top, 10).padding(.bottom, 12)
         }
+        .foregroundStyle(GT.ink)
         .background(FeltBackground())
         .toolbar(.hidden, for: .tabBar)
         .gtChrome(leading: {
@@ -125,15 +126,14 @@ struct TableSetupView: View {
                                              : language.text("플레이로", "Back to Play")) { dismiss() }
                 .accessibilityIdentifier("table-setup-back")
         })
-        .confirmationDialog(language.text("하던 게임을 바꿀까요?", "Replace your current game?"),
+        .confirmationDialog(language.text("하던 게임을 바꿀까요?", "Replace your game?"),
                             isPresented: $confirmsReplacement, titleVisibility: .visible) {
             Button(language.text("새 테이블로 시작", "Start new table"), role: .destructive, action: start)
             Button(language.text("취소", "Cancel"), role: .cancel) {}
         } message: {
-            Text(language.text("새 테이블이 시작되면 진행 중인 핸드가 끝나요. 마친 빠른 게임 핸드는 기록에 남아요.",
-                               "Starting this table ends your current hand. Finished Quick Game hands stay in History."))
+            Text(language.text("새 테이블을 시작하면 진행 중인 핸드는 사라져요. 빠른 게임에서 끝난 핸드는 ‘게임 돌아보기’에 남아요.",
+                               "A new table discards your current hand. Finished quick game hands stay in Game review."))
         }
-        .modifier(ProgressSaveNotice())
         .sheet(isPresented: $showGuide) { StyleGuideView { showGuide = false } }
         .alert(language.text("테이블을 시작하지 못했어요", "Couldn't start the table"), isPresented: $failure) {
             Button(language.text("확인", "OK"), role: .cancel) {}
@@ -212,8 +212,8 @@ struct StyleGuideView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     Text(language.text("스타일 자세히 보기", "About the styles")).font(GT.title(28))
-                    Text(language.text("실력 순서는 아니에요. 들어오는 패와 올리는 습관이 달라요.",
-                                       "These aren't skill levels. Each differs in which hands it plays and how often it raises."))
+                    Text(language.text("실력 순서가 아니라, 참여하고 올리는 습관의 차이예요.",
+                                       "Not skill levels. Each plays and raises differently."))
                         .font(GT.body(14)).foregroundStyle(GT.inkSecondary)
                     // The default style has no published chart, so it has no detail page.
                     VStack(alignment: .leading, spacing: 5) {
@@ -221,7 +221,7 @@ struct StyleGuideView: View {
                             .font(GT.title(18)).foregroundStyle(GT.ink)
                         Text(Archetype.casual.beginnerDescription(in: language)
                              + language.text(". 판마다 조금씩 달라서 정해진 표는 없어요.",
-                                             ". It varies hand to hand, so it has no fixed chart."))
+                                             ". It varies by hand, so there's no set chart."))
                             .font(GT.body(14)).foregroundStyle(GT.inkSecondary)
                             .lineSpacing(GT.Typography.bodyLineSpacing)
                     }
@@ -246,6 +246,7 @@ struct StyleGuideView: View {
                 }
                 .gtContentEdge()
             }
+            .foregroundStyle(GT.ink)
             .background(FeltBackground())
             .gtChrome(leading: { ChromeButton.close(onClose) })
             .gtSheetSurface()

@@ -7,7 +7,7 @@ public enum ReviewTiming {
                             language: LearningLanguage) -> String {
         if due <= now { return language.text("지금 복습", "review now") }
         if calendar.isDate(due, inSameDayAs: now) {
-            return language.text("오늘 나중에 복습", "review later today")
+            return language.text("오늘 이따가 복습", "review later today")
         }
         if let tomorrow = calendar.date(byAdding: .day, value: 1, to: now),
            calendar.isDate(due, inSameDayAs: tomorrow) {

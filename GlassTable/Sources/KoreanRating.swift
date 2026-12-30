@@ -20,8 +20,8 @@ enum KoreanRating {
     }
 
     static func descriptorNote(in language: LearningLanguage) -> String {
-        language.text("베팅과 배당을 모사하는 홀덤 연습이 포함되어 있습니다. 실제 돈이나 경품은 걸지 않습니다.",
-                      "Includes Hold'em practice that simulates betting and payouts. No real money or prizes.")
+        language.text("베팅과 배당을 모사하는\n홀덤 연습이 포함되어 있습니다.\n실제 돈이나 경품은 걸지 않습니다.",
+                      "Includes Hold'em practice\nthat simulates betting and payouts.\nNo real money or prizes.")
     }
 
     /// Korea when the App Store country is Korea; before StoreKit has answered once,

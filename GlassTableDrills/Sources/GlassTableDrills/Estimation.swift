@@ -124,15 +124,14 @@ public struct EstimateReveal: Equatable {
 public func gradeEquitySense(estimate: Estimate, spot: EquitySenseSpot,
                              language: LearningLanguage = .korean) -> EstimateReveal {
     let correct = spot.equityPct
-    let unseen = 52 - Set(spot.hero + spot.villain + spot.board).count
     return EstimateReveal(
         band: gradeEstimate(user: estimate.point, correct: correct,
                             closeWithin: 10, spotOnWithin: 4),
         estimate: estimate, correct: correct,
         intervalAnswer: estimate.answer(truth: correct),
         whyText: language.text(
-            "남은 \(unseen)장으로 가능한 모든 보드를 세고, 이기는 경우와 무승부 몫을 더했어요. \(pctText(correct))%. 근사가 아니라 정확한 수치예요.",
-            "We counted every possible board from the \(unseen) unseen cards, including wins and your share of ties. Your equity is \(pctText(correct))%. This is an exact count, not an estimate."))
+            "내 에퀴티는 \(pctText(correct))%예요.\n나올 수 있는 보드를 모두 셌어요.\n이기는 경우와 무승부 몫을 더했어요.",
+            "Your equity is \(pctText(correct))%.\nWe counted every board that can come.\nWe added wins and your share of ties."))
 }
 
 public func gradeEVCall(estimate: Estimate, spot: EVCallSpot,
@@ -141,15 +140,17 @@ public func gradeEVCall(estimate: Estimate, spot: EVCallSpot,
     // Win and lose shares are one whole, so they add to exactly 100 (D74).
     let split = WholePercent.partition([spot.equityPct, 100 - spot.equityPct])
     let win = String(split[0]), lose = String(split[1])
-    let sign = correct > 0 ? "이득" : (correct < 0 ? "손해" : "본전")
     return EstimateReveal(
         // EV is in bb, not percent, so the bands are much tighter than the equity ones.
         band: gradeEstimate(user: estimate.point, correct: correct,
                             closeWithin: 1.5, spotOnWithin: 0.5),
         estimate: estimate, correct: correct,
         intervalAnswer: estimate.answer(truth: correct),
-        whyText: language.text(
-            "\(win)%로 \(spot.pot + spot.bet)bb를 따고, \(lose)%로 "
-            + "\(spot.bet)bb를 잃어요 → \(decimalText(correct))bb \(sign). 이번 판의 결과는 이 계산과 상관없어요.",
-            "You win \(spot.pot + spot.bet)bb \(win)% of the time and lose \(spot.bet)bb \(lose)% of the time. The call is worth \(decimalText(correct))bb on average. One hand's result does not change that value."))
+        whyText: callValueSentence(correct, language: language) + language.text(
+            "\n\(win)%의 확률로 \(spot.pot + spot.bet)bb를 따요."
+            + "\n\(lose)%의 확률로 \(spot.bet)bb를 잃어요."
+            + "\n이번 한 판의 결과는 상관없어요.",
+            "\nYou win \(spot.pot + spot.bet)bb \(win)% of the time."
+            + "\nYou lose \(spot.bet)bb \(lose)% of the time."
+            + "\nThis hand's result doesn't change that."))
 }

@@ -92,7 +92,7 @@ struct CardOwnershipTable: View {
 
     private var seatCards: some View {
         HStack(spacing: Self.gap) {
-            ForEach(pick.mine, id: \.self) { card($0) }
+            ForEach(pick.mine.highCardFirst, id: \.self) { card($0) }
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(language.text("내 자리", "Your seat"))
@@ -237,7 +237,7 @@ struct CardOwnershipPips: View {
     }
 }
 
-/// "Right!" or "Not quite" with two short lines.
+/// "That's right" or "Not quite" with two short lines.
 struct CardOwnershipFeedback<Focus: Hashable>: View {
     @Environment(\.learningLanguage) private var language
     let pick: CardOwnershipPick
@@ -250,7 +250,7 @@ struct CardOwnershipFeedback<Focus: Hashable>: View {
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: GT.Radius.panel)
         VStack(alignment: .leading, spacing: 4) {
-            Text(correct ? language.text("맞았어요!", "Right!") : language.text("다시 살펴봐요", "Not quite"))
+            Text(correct ? language.text("맞았어요", "That's right") : language.text("아쉬워요", "Not quite"))
                 .font(GT.title(20))
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)

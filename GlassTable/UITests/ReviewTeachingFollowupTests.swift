@@ -85,7 +85,7 @@ final class ReviewTeachingFollowupTests: XCTestCase {
         let app = launch(node: "u4-rangeRead.3", regular: false, store: store)
         let opponent = app.staticTexts["range-read-opponent"]
         XCTAssertTrue(opponent.waitForExistence(timeout: 15))
-        XCTAssertTrue(opponent.label.hasPrefix("This exercise assumes"), opponent.label)
+        XCTAssertTrue(opponent.label.hasPrefix("Opponent style"), opponent.label)
         let premise = opponent.label
         let choice = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'range-estimate-choice-'")).firstMatch
         reach(choice, in: app)
@@ -110,10 +110,10 @@ final class ReviewTeachingFollowupTests: XCTestCase {
         let app = launch(node: "u7-actionRead.3", regular: regular, store: store)
         let opponent = app.staticTexts["action-read-opponent"]
         XCTAssertTrue(opponent.waitForExistence(timeout: 15))
-        XCTAssertTrue(opponent.label.hasPrefix("This exercise assumes"), opponent.label)
+        XCTAssertTrue(opponent.label.hasPrefix("Opponent style"), opponent.label)
         let policy = app.staticTexts["action-read-policy"]
         XCTAssertTrue(policy.exists)
-        XCTAssertTrue(policy.label.hasPrefix("Model rule"), policy.label)
+        XCTAssertTrue(policy.label.contains(" with: "), policy.label)
         let premise = opponent.label, rule = policy.label
         let answer = regular ? app.buttons["Check answer"]
             : app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'lesson-estimate-choice-'")).firstMatch

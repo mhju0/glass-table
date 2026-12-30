@@ -73,6 +73,9 @@ SCREENS=(
   "play-hand-midnight:GT_DEMO_TAB=play GT_DEMO_PRACTICE=1 GT_DEMO_FELT=midnight"
   "play-hand-hidden:GT_DEMO_TAB=play GT_DEMO_PRACTICE=1 GT_DEMO_HIDDEN_STYLES=1"
   "play-rest:GT_DEMO_TAB=play GT_DEMO_PRACTICE=1 GT_DEMO_FREE_PHASE=rest"
+  "play-rest-hands:GT_DEMO_TAB=play GT_DEMO_PRACTICE=1 GT_DEMO_FREE_PHASE=rest GT_DEMO_REST_HANDS=1"
+  "play-finished:GT_DEMO_TAB=play GT_DEMO_PLAY_FINISHED=1"
+  "play-game-review:GT_DEMO_TAB=play GT_DEMO_PLAY_FINISHED=review"
   "play-hand-2:GT_DEMO_TAB=play GT_DEMO_PRACTICE=1 GT_DEMO_PLAYERS=2"
   "play-hand-3:GT_DEMO_TAB=play GT_DEMO_PRACTICE=1 GT_DEMO_PLAYERS=3"
   "play-motion-2:GT_DEMO_TAB=play GT_DEMO_PRACTICE=1 GT_DEMO_FREE_MOTION=deal-2 GT_DEMO_FREE_MOTION_FREEZE=1 GT_DEMO_FREE_MOTION_TIME=1250"
@@ -111,6 +114,7 @@ SCREENS=(
   "play-rules:GT_DEMO_TAB=play GT_DEMO_PRACTICE=1 GT_DEMO_FREE_PHASE=raise-open GT_DEMO_FREE_BACK=rules"
   "play-review-river:GT_DEMO_TAB=play GT_DEMO_PRACTICE=1 GT_DEMO_FREE_PHASE=result-review GT_DEMO_FREE_BACK=hand"
   "play-review:GT_DEMO_TAB=play GT_DEMO_PRACTICE=1 GT_DEMO_FREE_PHASE=result-all-in GT_DEMO_FREE_BACK=hand"
+  "play-hand-review:GT_DEMO_TAB=play GT_DEMO_PRACTICE=1 GT_DEMO_FREE_PHASE=result-review GT_DEMO_FREE_BACK=review"
   "play-result-tie:GT_DEMO_TAB=play GT_DEMO_PRACTICE=1 GT_DEMO_FREE_PHASE=result-tie"
   "play-rerun:GT_DEMO_TAB=play GT_DEMO_PRACTICE=1 GT_DEMO_FREE_PHASE=result-all-in GT_DEMO_FREE_BACK=rerun"
   "play-rerun-flop:GT_DEMO_TAB=play GT_DEMO_PRACTICE=1 GT_DEMO_FREE_PHASE=result-review GT_DEMO_FREE_BACK=rerun GT_DEMO_RERUN_STREET=flop"
@@ -163,6 +167,12 @@ SCREENS=(
   "settings-backup-confirm-import:GT_DEMO_SETTINGS=1 GT_DEMO_BACKUP=1 GT_DEMO_BACKUP_DECISION=import"
   "settings-backup-confirm-reset:GT_DEMO_SETTINGS=1 GT_DEMO_BACKUP=1 GT_DEMO_BACKUP_DECISION=reset"
   "settings-backup-file-error:GT_DEMO_SETTINGS=1 GT_DEMO_BACKUP=1 GT_DEMO_BACKUP_DECISION=invalid-file"
+  # One screen per kind of course lesson: Unit A, Unit B, a hand chart, a possible-hands
+  # spread and a call price.
+  "lesson-unit-a:GT_DEMO_UNIT_A=a3"
+  "lesson-unit-b:GT_DEMO_UNIT_B=b10"
+  "lesson-starting-hands:GT_DEMO_TABLE_COURSE=e2"
+  "lesson-possible-hands:GT_DEMO_TABLE_COURSE=f2"
   "lesson-call-price-transfer:GT_DEMO_TABLE_COURSE=h3"
   "settings-responsible:GT_DEMO_SEED=1 GT_DEMO_SETTINGS=1 GT_DEMO_RESPONSIBLE=1"
   "settings-reminder:GT_DEMO_SEED=1 GT_DEMO_SETTINGS=1 GT_DEMO_REMINDER=on"
@@ -225,6 +235,7 @@ SCREENS=(
   "potmath-totals:GT_DEMO_NODE=u1-potMath GT_DEMO_POT_STATE=question GT_DEMO_POT_PLAYERS=4 GT_DEMO_POT_TOTALS=shown:4"
   "explain-position:GT_DEMO_SEED=1 GT_DEMO_NODE=u1-position GT_DEMO_EXPLAIN=1"
   "explain-potodds:GT_DEMO_SEED=1 GT_DEMO_NODE=u2-potOdds GT_DEMO_EXPLAIN=1"
+  "teach-position:GT_DEMO_NODE=u1-position GT_DEMO_BEAT=2"
   "teach-potodds-check:GT_DEMO_NODE=u2-potOdds GT_DEMO_BEAT=3"
   "drill-position:GT_DEMO_SEED=1 GT_DEMO_NODE=u1-position"
   "drill-combos:GT_DEMO_SEED=1 GT_DEMO_NODE=u1-combos"
@@ -239,6 +250,7 @@ SCREENS=(
   "lesson-callfold:GT_DEMO_SEED=1 GT_DEMO_NODE=u2-callFold"
   "drill-notation:GT_DEMO_SEED=1 GT_DEMO_NODE=u3-notation"
   "drill-rfi:GT_DEMO_SEED=1 GT_DEMO_NODE=u3-rfi"
+  "drill-rfi-reveal:GT_DEMO_SEED=1 GT_DEMO_NODE=u3-rfi GT_DEMO_REVEAL=1"
   "drill-rangeread:GT_DEMO_SEED=1 GT_DEMO_NODE=u4-rangeRead"
   # The reveal is the two-channel comparison grid: fill = truth, ring = your guess.
   # 18 lands close, 60 lands badly wrong — both bands need looking at.

@@ -216,8 +216,9 @@ struct CardRow: View {
             }
         }
     }
+    /// Six cards at the usual size would reach the felt's rail on a 375-point phone.
     var body: some View {
-        row(PlayingCardView.canonicalSize)
+        row(cards.count > 5 ? 56 : PlayingCardView.canonicalSize)
     }
 }
 
@@ -231,6 +232,9 @@ struct FeltCardRegion: View {
         VStack(spacing: 9) {
             Text(title).font(GT.semibold(13)).tracking(0.3)
                 .foregroundStyle(GT.onTableSecondary)
+                .multilineTextAlignment(.center)
+                // At the largest text size the label wraps before it reaches the rail.
+                .padding(.horizontal, TableSurface.inset + TableSurface.rail)
             CardRow(cards: cards, highlight: highlight)
         }
         .frame(maxWidth: .infinity)
@@ -244,6 +248,28 @@ struct FeltRule: View {
         Rectangle().fill(GT.tableHairline).frame(height: 1)
             .padding(.horizontal, TableSurface.inset + TableSurface.rail)
             .accessibilityHidden(true)
+    }
+}
+
+/// One or more owners' cards on a single felt, in the order given, with quiet rules between.
+struct FeltCardStack: View {
+    let regions: [(title: String, cards: [Card])]
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ForEach(regions.indices, id: \.self) { index in
+                if index > 0 { FeltRule() }
+                FeltCardRegion(title: regions[index].title, cards: regions[index].cards)
+                    .padding(.vertical, GT.shortScreen ? 7 : 11)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .background { TableFeltSurface() }
+    }
+
+    /// The learner's own two cards, the higher one first as at the table.
+    static func own(_ cards: [Card], in language: LearningLanguage) -> (title: String, cards: [Card]) {
+        (language.text("내 카드", "Your cards"), cards.highCardFirst)
     }
 }
 
@@ -270,9 +296,9 @@ struct ThreeRegionCardTable: View {
 
     var body: some View {
         let opponentRegion = region(opponentTitle == "상대 카드" ? language.text("상대 카드", "Opponent's cards") : opponentTitle,
-                                    cards: opponent.sorted(by: BeatScript.byRank))
-        let heroRegion = region(heroTitle == "내 카드" ? language.text("내 카드", "My cards") : heroTitle,
-                                cards: hero.sorted(by: BeatScript.byRank))
+                                    cards: opponent.highCardFirst)
+        let heroRegion = region(heroTitle == "내 카드" ? language.text("내 카드", "Your cards") : heroTitle,
+                                cards: hero.highCardFirst)
         return VStack(spacing: 0) {
             if sharesRow {
                 HStack(alignment: .top, spacing: 12) { heroRegion; opponentRegion }
@@ -294,7 +320,7 @@ struct ThreeRegionCardTable: View {
         FeltCardRegion(title: title, cards: cards, highlight: highlight)
             // Three answers one above another fill half of a short screen.
             .padding(.vertical, GT.shortScreen ? 7 : 11)
-            .accessibilityIdentifier(title == language.text("내 카드", "My cards")
+            .accessibilityIdentifier(title == language.text("내 카드", "Your cards")
                                      ? "three-region-hero-cards" : "card-region-\(title)")
     }
 
@@ -477,30 +503,48 @@ struct GlossaryChip: View {
     @Environment(\.learningLanguage) private var language
     let term: String
     @State private var open = false
-    private var name: String { GlossaryView.displayName(for: term, language: language) }
-    private var otherName: String {
-        GlossaryView.displayName(for: term, language: language == .korean ? .english : .korean)
+
+    /// Korean also gives the English name, because players say it at real tables. English
+    /// readers get English alone: a second name they cannot read only gets in the way.
+    static func label(for term: String, in language: LearningLanguage) -> String {
+        let name = GlossaryView.displayName(for: term, language: language)
+        guard language == .korean else { return name }
+        return "\(name) (\(GlossaryView.displayName(for: term, language: .english)))"
     }
+
     var body: some View {
+        let label = Self.label(for: term, in: language)
         Button { open = true } label: {
-            HStack(spacing: 4) {
-                Image(systemName: "text.book.closed.fill").font(.system(size: 9.5))
-                Text("\(language.text("용어", "Term")) · \(name) (\(otherName))")
-                    .font(GT.semibold(11))
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
+            // Where the whole name does not fit on one line, the entry gives the rest. Each
+            // candidate is a whole chip with its own 44pt height. With one frame around them
+            // all, the press effect rounds the width down, so a shorter name was picked and
+            // centered in the room of the longer one.
+            ViewThatFits(in: .horizontal) {
+                let own = GlossaryView.displayName(for: term, language: language)
+                chip(label)
+                chip(own)
+                chip(own.range(of: " · ").map { String(own[..<$0.lowerBound]) } ?? own)
             }
-            .foregroundStyle(GT.inkSecondary)
-            .padding(.horizontal, 11).padding(.vertical, 6)
-            .background(GT.surface, in: Capsule())
-            // The capsule stays chip-sized; the tap target meets the 44pt floor.
-            .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
         .buttonStyle(GTPress())
-        .accessibilityLabel(language.text("용어집에서 \(name) (\(otherName)) 보기",
-                                          "Open glossary entry for \(name) (\(otherName))"))
+        .accessibilityLabel(language.text("용어집에서 \(label) 보기", "Open glossary entry for \(label)"))
         .sheet(isPresented: $open) { GlossaryView(focus: term) }
+    }
+
+    private func chip(_ name: String) -> some View {
+        HStack(spacing: 4) {
+            Image(systemName: "text.book.closed.fill").font(.system(size: 9.5))
+            Text("\(language.text("용어", "Term")) · \(name)")
+                .font(GT.semibold(11))
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .foregroundStyle(GT.inkSecondary)
+        .padding(.horizontal, 11).padding(.vertical, 6)
+        .background(GT.surface, in: Capsule())
+        // The capsule stays chip-sized; the tap target meets the 44pt floor.
+        .frame(minHeight: 44)
     }
 }
 
@@ -566,7 +610,6 @@ extension View {
 }
 
 private struct GTInkInset: ViewModifier {
-    @Environment(\.learningLanguage) private var language
     let inset: CGFloat
     let firstText: GT.TextRole?
     @ScaledMetric private var textSize: CGFloat
@@ -578,7 +621,7 @@ private struct GTInkInset: ViewModifier {
     }
 
     func body(content: Content) -> some View {
-        let leading = firstText.map { $0.inkLeading(in: language) * textSize / $0.size } ?? 0
+        let leading = firstText.map { $0.inkLeading * textSize / $0.size } ?? 0
         content.padding(.horizontal, inset)
             .padding(.top, max(0, inset - leading))
             .padding(.bottom, inset)
@@ -828,7 +871,6 @@ private struct GTChrome<L: View, T: View>: ViewModifier {
 /// Only a graded sheet can fold, so only it shows a grabber; a grabber on a sheet that
 /// cannot move promises a drag that does nothing.
 private struct GTDockTopInset: ViewModifier {
-    @Environment(\.learningLanguage) private var language
     let graded: Bool
     let firstText: GT.TextRole?
     @ScaledMetric private var textSize: CGFloat
@@ -838,7 +880,7 @@ private struct GTDockTopInset: ViewModifier {
         _textSize = ScaledMetric(wrappedValue: firstText?.size ?? 1, relativeTo: firstText?.style ?? .body)
     }
     func body(content: Content) -> some View {
-        let leading = firstText.map { $0.inkLeading(in: language) * textSize / $0.size } ?? 0
+        let leading = firstText.map { $0.inkLeading * textSize / $0.size } ?? 0
         content.padding(.top, graded ? 2 : max(0, GT.Space.sheet - leading))
     }
 }
@@ -1070,10 +1112,21 @@ struct TapCardLabel: View {
 }
 
 /// Every expandable section: its heading is a bordered row whose chevron turns, so
-/// "tap to see more" looks tappable. Applied once at the root.
-struct GTDisclosureStyle: DisclosureGroupStyle {
+/// "tap to see more" looks tappable. When a panel holds nothing but the section, the panel
+/// is the row: the heading fills it without a border of its own, and the content opens inside.
+private struct GTDisclosureStyle: DisclosureGroupStyle {
+    let inPanel: Bool
+
     func makeBody(configuration: Configuration) -> some View {
-        GTDisclosure(configuration: configuration)
+        GTDisclosure(configuration: configuration, inPanel: inPanel)
+    }
+}
+
+extension View {
+    /// Named at every `DisclosureGroup`. Set once above `RootView` it did not reach the
+    /// lessons and sheets that `RootView` presents, and the system's own arrow showed there.
+    func gtDisclosure(inPanel: Bool = false) -> some View {
+        disclosureGroupStyle(GTDisclosureStyle(inPanel: inPanel))
     }
 }
 
@@ -1081,6 +1134,7 @@ private struct GTDisclosure: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.learningLanguage) private var language
     let configuration: DisclosureGroupStyleConfiguration
+    let inPanel: Bool
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: GT.Radius.control, style: .continuous)
@@ -1103,8 +1157,9 @@ private struct GTDisclosure: View {
                 }
                 .gtInset(GT.Space.card, firstText: .semibold(16))
                 .frame(maxWidth: .infinity, minHeight: 50, alignment: .leading)
-                .background(GT.glass, in: shape)
-                .overlay(shape.strokeBorder(GT.borderStrong, lineWidth: 1))
+                .background {
+                    if !inPanel { shape.fill(GT.glass).strokeBorder(GT.borderStrong, lineWidth: 1) }
+                }
                 .contentShape(shape)
             }
             .buttonStyle(GTPress())
@@ -1112,8 +1167,9 @@ private struct GTDisclosure: View {
                                 ? language.text("펼침", "Expanded")
                                 : language.text("접힘", "Collapsed"))
             if configuration.isExpanded {
-                configuration.content
-                    .padding(.horizontal, 4)
+                VStack(alignment: .leading, spacing: GT.Space.compact) { configuration.content }
+                    .padding(inPanel ? [.horizontal, .bottom] : [], GT.Space.card)
+                    .padding(.top, inPanel ? 0 : GT.Space.related)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
@@ -1198,6 +1254,9 @@ struct GTChoiceButton: View {
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let title: String
+    /// Everyday words for a short code or term, always on a line of their own: in a narrow
+    /// column one line would hold some of them only, and not the same ones in both languages.
+    var caption: String? = nil
     var selected: Bool = false
     var minHeight: CGFloat = 54
     /// Once answered: the picked choice and the right one take the verdict's colour and
@@ -1211,21 +1270,22 @@ struct GTChoiceButton: View {
         let shape = RoundedRectangle(cornerRadius: GT.Radius.control, style: .continuous)
         Button(action: action) {
             if let verdict {
-                HStack(spacing: 6) {
-                    Image(systemName: verdict.glyph).accessibilityHidden(true)
-                    Text(title).fixedSize(horizontal: false, vertical: true)
-                }
-                .font(GT.title(GT.Typography.buttonSize))
-                .foregroundStyle(verdict.ink)
-                .padding(.horizontal, 6)
-                .frame(maxWidth: .infinity, minHeight: minHeight)
-                .background(verdict.tint, in: shape)
-                .overlay(shape.strokeBorder(verdict.ink, lineWidth: 2.5))
-            } else {
                 Text(title)
-                    .font(selected ? GT.title(GT.Typography.buttonSize)
-                                   : GT.semibold(GT.Typography.buttonSize))
-                    .foregroundStyle(selected ? GT.actionInk : (isEnabled ? GT.ink : GT.inkMuted))
+                    .font(GT.title(GT.Typography.buttonSize))
+                    .foregroundStyle(verdict.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, minHeight: minHeight)
+                    .background(verdict.tint, in: shape)
+                    .overlay(shape.strokeBorder(verdict.ink, lineWidth: 2.5))
+                    // In the corner: beside "38 chips" it left the words too little room for one line.
+                    .overlay(alignment: .topTrailing) {
+                        Image(systemName: verdict.glyph)
+                            .font(GT.title(15)).foregroundStyle(verdict.ink)
+                            .padding(6)
+                            .accessibilityHidden(true)
+                    }
+            } else {
+                label
                     .frame(maxWidth: .infinity, minHeight: minHeight)
                     .background(selected ? GT.actionFill : GT.glass.opacity(isEnabled ? 1 : 0.35),
                                 in: shape)
@@ -1237,20 +1297,33 @@ struct GTChoiceButton: View {
         .buttonStyle(GTPress(raised: selected && verdict == nil))
         .animation(reduceMotion ? nil : GT.Motion.change, value: isEnabled)
     }
+
+    @ViewBuilder private var label: some View {
+        let words = Text(title)
+            .font(selected ? GT.title(GT.Typography.buttonSize) : GT.semibold(GT.Typography.buttonSize))
+            .foregroundStyle(selected ? GT.actionInk : (isEnabled ? GT.ink : GT.inkMuted))
+        if let caption {
+            VStack(spacing: 2) {
+                words
+                Text(caption).font(GT.body(14))
+                    .foregroundStyle(selected ? GT.actionInk : (isEnabled ? GT.inkSecondary : GT.inkMuted))
+            }
+            .multilineTextAlignment(.center)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(title) · \(caption)")
+        } else {
+            words
+        }
+    }
 }
 
-/// Clearance for the floating tab bar, for a tab's scrolling content.
+/// Room between the last row of a tab's page and the floating tab bar. `@ScaledMetric`
+/// grows it with the reader's text size, as the bar's own labels do.
 ///
-/// The bar does **not** hand its tab an inset — verified by deleting the padding and
-/// watching 기록's concept list run off the bottom edge — so the clearance has to be
-/// supplied. It was three copies of `.padding(.bottom, 96)`, one per tab, which is
-/// three places to miss when the bar changes.
-///
-/// Two things it fixes beyond the duplication. As a `safeAreaInset` rather than trailing
-/// padding it also insets the scroll indicator, so the bar stops covering the end of the
-/// scroll track. And `@ScaledMetric` grows the gap with the user's text size, which is
-/// what the bar's own labels do — at the accessibility sizes the fixed 96 left the last
-/// row tucked under it.
+/// It goes on the content inside the scroll view, never on the scroll view as an inset:
+/// rows pass through this room while the page scrolls, and on iOS 17 a row that stands
+/// in the bottom inset of a scroll view takes no tap. That is so for `safeAreaInset`,
+/// `safeAreaPadding` and `contentMargins` alike.
 private struct TabBarClearance: ViewModifier {
     @ScaledMetric(relativeTo: .body) private var height: CGFloat = 96
 
@@ -1258,9 +1331,7 @@ private struct TabBarClearance: ViewModifier {
         _height = ScaledMetric(wrappedValue: height, relativeTo: .body)
     }
     func body(content: Content) -> some View {
-        content.safeAreaInset(edge: .bottom) {
-            Color.clear.frame(height: height).allowsHitTesting(false)
-        }
+        content.padding(.bottom, height + GT.Space.compact)
     }
 }
 

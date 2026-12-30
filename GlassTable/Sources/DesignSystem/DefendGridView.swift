@@ -53,11 +53,9 @@ struct DefendGridView: View {
                 explorerButton
             }
             if folded {
-                DisclosureGroup(language.text("전체 차트 보기", "See the full chart")) {
-                    VStack(alignment: .leading, spacing: 8) { chart }.padding(.top, 8)
-                }
-                .foregroundStyle(GT.onFelt)
-                .accessibilityIdentifier("defend-chart-detail")
+                DisclosureGroup(language.text("전체 차트 보기", "See the full chart")) { chart }
+                    .gtDisclosure()
+                    .accessibilityIdentifier("defend-chart-detail")
             } else {
                 chart
             }
@@ -82,9 +80,14 @@ struct DefendGridView: View {
                             .overlay(RoundedRectangle(cornerRadius: 2)
                                 .strokeBorder(Self.bandEdge(a), lineWidth: 1))
                             .frame(width: 9, height: 9)
-                        Text(language.text(a.rawValue, a.englishTitle)).font(GT.body(10)).foregroundStyle(GT.inkSecondary)
+                        Text(DrillTerms.action(a, in: language)).font(GT.body(12)).foregroundStyle(GT.inkSecondary)
                     }
                 }
+            }
+            if highlight != nil {
+                Text(language.text("테두리로 표시한 칸이 내 패예요.", "The outlined cell is your hand."))
+                    .font(GT.body(12)).foregroundStyle(GT.inkSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             GeometryReader { geo in
                 let side = (geo.size.width - 1.5 * 12) / 13
@@ -107,7 +110,7 @@ struct DefendGridView: View {
 
     private var explorerButton: some View {
         Button { showExplorer = true } label: {
-            Label(language.text("크게 보고 핸드 찾기", "Enlarge and explore hands"), systemImage: "plus.magnifyingglass")
+            Label(language.text("크게 보고 패 찾기", "Enlarge and find a hand"), systemImage: "plus.magnifyingglass")
         }
         .buttonStyle(GTOutlinedAction(fills: true))
     }
@@ -132,13 +135,10 @@ struct DefendGridView: View {
                 .padding(.horizontal, 9)
             }
             VStack(alignment: .leading, spacing: 2) {
-                Text(language.text("현재 패 \(hand.description) · \(verdict.rawValue)", "Your hand \(hand.description) · \(verdict.englishTitle)"))
+                Text(language.text("내 패 \(hand.description) · \(verdict.rawValue)", "Your hand \(hand.description) · \(DrillTerms.action(verdict, in: language))"))
                     .font(GT.title(15)).foregroundStyle(GT.ink)
                 Text(hand.plainName(in: language))
                     .font(GT.body(13)).foregroundStyle(GT.ink)
-                    .fixedSize(horizontal: false, vertical: true)
-                Text(language.text("테두리로 표시한 칸이 현재 패예요", "The outlined cell is your hand"))
-                    .font(GT.body(11)).foregroundStyle(GT.inkSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -146,24 +146,24 @@ struct DefendGridView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(GT.surface, in: RoundedRectangle(cornerRadius: GT.Radius.control))
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(language.text("현재 패 \(hand.description), \(hand.plainName(in: language)), 디펜드 차트 판정 \(verdict.rawValue)", "Your hand \(hand.description), \(hand.plainName(in: language)), chart action \(verdict.englishTitle)"))
+        .accessibilityLabel(language.text("내 패 \(hand.description), \(hand.plainName(in: language)), 디펜드 차트 판정 \(verdict.rawValue)", "Your hand \(hand.description), \(hand.plainName(in: language)), chart action \(DrillTerms.action(verdict, in: language))"))
         .accessibilityIdentifier("defend-selected-evidence")
     }
 
     private func accessibilityRow(_ row: Int) -> String {
         let cells = RangeGrid.ranks.map { col in
             let hand = RangeGrid.classAt(row: row, col: col)
-            return "\(hand.description) \(language.text(action(hand).rawValue, action(hand).englishTitle))"
+            return "\(hand.description) \(DrillTerms.action(action(hand), in: language))"
         }
         let rank = String(RangeGrid.classAt(row: row, col: row).description.prefix(1))
-        return language.text("\(rank) 행. ", "\(rank) row. ") + cells.joined(separator: ", ")
+        return language.text("\(rank) 행. ", "Row \(rank). ") + cells.joined(separator: ", ")
     }
 
     private var chartAccessibilitySummary: String {
         guard let highlight else {
-            return language.text("\(opener.rawValue) 오픈에 대한 디펜드 차트. 3벳, 콜, 폴드 밴드.", "Response chart against a raise from \(opener.rawValue). Raise, call and fold bands.")
+            return language.text("\(opener.rawValue) 오픈에 맞서는 차트. 3벳, 콜, 폴드.", "Chart against an open from \(opener.rawValue). 3-bet, call, fold.")
         }
-        return language.text("\(opener.rawValue) 오픈에 대한 디펜드 차트. 현재 패 \(highlight.description), 판정 \(action(highlight).rawValue).", "Response chart against \(opener.rawValue). Your hand \(highlight.description), action \(action(highlight).englishTitle).")
+        return language.text("\(opener.rawValue) 오픈에 맞서는 차트. 내 패 \(highlight.description), \(action(highlight).rawValue).", "Chart against an open from \(opener.rawValue). Your hand \(highlight.description), \(DrillTerms.action(action(highlight), in: language)).")
     }
 
     private func cell(_ h: HandClass, side: CGFloat) -> some View {
@@ -189,12 +189,6 @@ struct DefendGridView: View {
     }
 }
 
-private extension DefendAction {
-    var englishTitle: String {
-        switch self { case .fold: "Fold"; case .call: "Call"; case .threeBet: "Raise again" }
-    }
-}
-
 private struct DefendChartExplorer: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.learningLanguage) private var language
@@ -213,20 +207,21 @@ private struct DefendChartExplorer: View {
         NavigationStack {
             ScrollViewReader { proxy in
                 VStack(alignment: .leading, spacing: 12) {
-                    Text(language.text("핸드 차트", "Hand chart")).font(GT.title(24))
-                    Text(KO.wordJoined(language.text("상대가 \(opener.plainName(in: language))에서 먼저 올렸을 때",
-                                                     "When \(opener.plainName(in: language)) raises first")))
+                    Text(language.text("시작 패 차트", "Hand chart")).font(GT.title(24)).foregroundStyle(GT.ink)
+                    Text(KO.wordJoined(language.text("상대가 \(opener.nameInSentence(in: language))에서 먼저 올렸을 때",
+                                                     "When \(opener.nameInSentence(in: language)) raises first")))
                         .font(GT.semibold(15)).foregroundStyle(GT.ink)
                     Text(language.text("s는 같은 무늬, o는 다른 무늬예요. AA처럼 같은 글자는 페어예요. T는 10이에요.", "s means same suit; o means different suits. Repeated ranks, like AA, are pairs. T is 10."))
                         .font(GT.body(14)).foregroundStyle(GT.inkSecondary)
                     if let hand = selected ?? ownHand {
                         let verdict = action(hand)
-                        let label = hand == ownHand ? language.text("내 패", "My hand") : language.text("살펴보는 패", "Looking at")
-                        Text("\(label) \(hand.description) · \(language.text(verdict.rawValue, verdict.englishTitle))")
-                            .font(GT.title(19)).accessibilityIdentifier("chart-explorer-selection")
+                        let label = hand == ownHand ? language.text("내 패", "Your hand") : language.text("살펴보는 패", "Looking at")
+                        Text("\(label) \(hand.description) · \(DrillTerms.action(verdict, in: language))")
+                            .font(GT.title(19)).foregroundStyle(GT.ink)
+                            .accessibilityIdentifier("chart-explorer-selection")
                     }
                     if let ownHand, let selected, selected != ownHand {
-                        Button(language.text("내 패로 돌아가기", "Back to my hand")) {
+                        Button(language.text("내 패로 돌아가기", "Back to your hand")) {
                             self.selected = ownHand
                             proxy.scrollTo(ownHand.description, anchor: .center)
                         }.buttonStyle(GTOutlinedAction())
@@ -244,11 +239,11 @@ private struct DefendChartExplorer: View {
                                         Button { selected = hand } label: {
                                             VStack(spacing: 4) {
                                                 Text(hand.description).font(GT.semibold(15))
-                                                Text(language.text(verdict.rawValue, verdict.englishTitle))
+                                                Text(DrillTerms.action(verdict, in: language))
                                                     .font(GT.body(11))
                                                 if isOwn {
-                                                    Text(language.text("내 패", "My hand"))
-                                                        .font(GT.semibold(10))
+                                                    Text(language.text("내 패", "Your hand"))
+                                                        .font(GT.semibold(11))
                                                         .multilineTextAlignment(.center)
                                                         .fixedSize(horizontal: false, vertical: true)
                                                 }
@@ -273,7 +268,7 @@ private struct DefendChartExplorer: View {
                                         .id(hand.description)
                                         .accessibilityIdentifier("chart-cell-\(hand.description)")
                                         .accessibilityLabel((isOwn ? language.text("내 패, ", "Your hand, ") : "")
-                                                            + "\(hand.description), \(language.text(verdict.rawValue, verdict.englishTitle))")
+                                                            + "\(hand.description), \(DrillTerms.action(verdict, in: language))")
                                         .accessibilityAddTraits(isInspected ? .isSelected : [])
                                     }
                                 }

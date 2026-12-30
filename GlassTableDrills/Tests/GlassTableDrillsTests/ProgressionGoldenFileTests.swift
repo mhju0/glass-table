@@ -1,4 +1,5 @@
 import XCTest
+import GlassTableEngine
 @testable import GlassTableDrills
 
 /// Each `progression.json` shape must load, validate, re-grade and survive a
@@ -34,7 +35,7 @@ final class ProgressionGoldenFileTests: XCTestCase {
                                    "schema16-journey-review-draft", "schema17-free-play-quest",
                                    "schema18-card-ownership-draft", "schema19-quick-game-knockouts",
                                    "schema20-review-history", "schema21-pair-evidence", "schema22-hidden-styles", "schema23-daily-hand",
-                                   "schema24-revised-lesson-drafts"]
+                                   "schema24-revised-lesson-drafts", "schema24-break-even-fold"]
 
     private func fixture(_ name: String) throws -> Data {
         let url = try XCTUnwrap(Bundle.module.url(forResource: name, withExtension: "json",
@@ -73,7 +74,7 @@ final class ProgressionGoldenFileTests: XCTestCase {
             var endings = try XCTUnwrap(state.unitA)
             let question = try XCTUnwrap(endings.activity)
             XCTAssertEqual(question.options(in: .english)[1],
-                           version == 1 ? "River" : "Award the pot to the last bettor")
+                           version == 1 ? "River" : "The last player to bet wins")
             XCTAssertEqual(endings.selection, 1)
             XCTAssertTrue(endings.apply(.submit))
             XCTAssertTrue(endings.apply(.advance))
@@ -307,6 +308,98 @@ final class ProgressionGoldenFileTests: XCTestCase {
         XCTAssertEqual(upgraded.finishedQuickPlaySession?.endReason, .completed)
     }
 
+    /// Build 43 graded a fold in an exact tie as wrong. Its files must still open, and the
+    /// answer now counts as right, because the reason beside it says either choice is.
+    func testAFoldInAnExactTieGradedWrongByAnEarlierBuildStillLoadsAndCountsAsRight() throws {
+        let bytes = try fixture("schema24-break-even-fold")
+        XCTAssertEqual(String(decoding: bytes, as: UTF8.self).components(separatedBy: "\"band\":\"off\",\"input\"").count - 1, 3,
+                       "the file holds three folds graded wrong")
+        let s = try store(with: bytes)
+        guard case let .loaded(state) = s.load() else { return XCTFail("a build 43 file must load") }
+        XCTAssertEqual(try s.importData(bytes), state)
+        XCTAssertEqual(try Data(contentsOf: s.url), bytes, "opening a file does not rewrite it")
+
+        let round = try XCTUnwrap(state.activeRound)
+        let lesson = try XCTUnwrap(state.activeNodeSession)
+        let review = try XCTUnwrap(state.activeReviewSession)
+        let answers = round.answers + (lesson.answers + review.answers).map(\.answer)
+        XCTAssertEqual(answers.count, 7)
+        for answer in answers {
+            XCTAssertEqual(answer.countedBand, .spotOn, answer.attemptID)
+            XCTAssertEqual(try JSONDecoder().decode(SavedDrillReveal.self, from: answer.reveal).band, answer.band, answer.attemptID)
+        }
+        // Without a fixed key order the same file opened as another state now and then.
+        XCTAssertEqual(answers.filter { String(decoding: $0.reveal, as: UTF8.self) == #"{"band":"spotOn","version":1}"# }.count, 6,
+                       "the three credited answers are written with their keys in order, like three of the others")
+        XCTAssertEqual(state.answers.filter { !$0.correct }.count, 3, "the log keeps what was recorded")
+    }
+
+    /// The same for the question done together, and only for an exact tie.
+    func testOnlyAnExactTieIsCreditedWhenAFileIsOpened() throws {
+        func guided(seed: UInt64, calls: Bool, band: GradeBand) throws -> Data {
+            var round = PracticeRound(id: "r", concept: Concept.callFold.rawValue, seed: seed, introPhase: .together)
+            round.guidedAnswer = RoundAnswer(attemptID: "guided:r", ordinal: 0, band: band, submittedAt: Date(timeIntervalSince1970: 1_797_000_000),
+                                             input: try JSONEncoder().encode(SavedDrillInput.boolean(calls)),
+                                             reveal: try JSONEncoder().encode(SavedDrillReveal(band: band.rawValue)))
+            var state = ProgressState()
+            state.activeRound = round
+            return try JSONEncoder().encode(state)
+        }
+        let s = ProgressionStore(url: dir.appendingPathComponent("progress.json"))
+        XCTAssertTrue(CallFoldSpotGenerator.spot(baseSeed: 521, index: 1).breaksEven)
+        let credited = try s.importData(guided(seed: 521, calls: false, band: .off))
+        XCTAssertEqual(credited.activeRound?.guidedAnswer?.band, GradeBand.spotOn.rawValue)
+
+        let clear = CallFoldSpotGenerator.spot(baseSeed: 1, index: 1)
+        XCTAssertFalse(clear.breaksEven)
+        let missed = try s.importData(guided(seed: 1, calls: !clear.correctIsCall, band: .off))
+        XCTAssertEqual(missed.activeRound?.guidedAnswer?.band, GradeBand.off.rawValue)
+        XCTAssertThrowsError(try s.importData(guided(seed: 1, calls: !clear.correctIsCall, band: .spotOn)))
+        XCTAssertThrowsError(try s.importData(guided(seed: 1, calls: clear.correctIsCall, band: .off)))
+    }
+
+    /// A lesson's score is recorded with its last answer, and its last page counts the
+    /// answers again. When one of them is credited, the two must still agree.
+    func testALessonStillOnItsLastPageGetsItsScoreCountedAgain() throws {
+        let node = try XCTUnwrap(Curriculum.node(id: "u2-callFold.2"))
+        let concepts = Curriculum.sessionConcepts(for: node, seed: 338).map(\.rawValue)
+        let done = Date(timeIntervalSince1970: 1_797_000_000), before = done.addingTimeInterval(-86_400)
+        let required = PassMark.required(questions: concepts.count)
+        func score(_ right: Int) -> LessonScore { LessonScore(right: right, questions: concepts.count) }
+        /// Folds in the exact tie of the first deal, then gives `right` right answers and misses the rest.
+        func opened(right: Int, phase: NodeSessionSnapshot.Phase, record: NodeRecord) throws -> NodeRecord {
+            var session = NodeSessionSnapshot(id: "l", nodeID: node.id, seed: 338, scheduledConcepts: concepts,
+                                              phase: phase, formatVersion: Curriculum.sessionFormat)
+            session.ordinal = concepts.count - 1
+            session.answers = try concepts.enumerated().map { ordinal, concept in
+                let spot = CallFoldSpotGenerator.spot(baseSeed: 338, index: ordinal + 2, level: .apply)
+                XCTAssertEqual(spot.breaksEven, ordinal == 0)
+                let hit = (1...max(1, right)).contains(ordinal) && right > 0
+                let band = hit ? GradeBand.spotOn : .off
+                return NodeGradedAnswer(concept: concept, answer: RoundAnswer(
+                    attemptID: "node:l:\(ordinal)", ordinal: ordinal, band: band, submittedAt: done,
+                    input: try JSONEncoder().encode(SavedDrillInput.boolean(ordinal > 0 && spot.correctIsCall == hit)),
+                    reveal: try JSONEncoder().encode(SavedDrillReveal(band: band.rawValue))))
+            }
+            var state = ProgressState()
+            state.activeNodeSession = session
+            state.nodes[node.id] = record
+            let back = try ProgressionStore(url: dir.appendingPathComponent("progress.json"))
+                .importData(try JSONEncoder().encode(state))
+            let counted = try XCTUnwrap(back.activeNodeSession).answers.filter { $0.answer.countedBand == .spotOn }.count
+            XCTAssertEqual(counted, right + 1, "the fold in the tie counts")
+            return try XCTUnwrap(back.nodes[node.id])
+        }
+        for phase in [NodeSessionSnapshot.Phase.reveal, .finished] {
+            XCTAssertEqual(try opened(right: required - 1, phase: phase, record: NodeRecord(attempts: 1, best: score(required - 1))),
+                           NodeRecord(cleared: true, clearedAt: done, attempts: 1, best: score(required)))
+            XCTAssertEqual(try opened(right: 0, phase: phase, record: NodeRecord(attempts: 1, best: score(0))),
+                           NodeRecord(attempts: 1, best: score(1)), "still short of the pass mark")
+            let passed = NodeRecord(cleared: true, clearedAt: before, attempts: 2, best: score(concepts.count))
+            XCTAssertEqual(try opened(right: required - 1, phase: phase, record: passed), passed, "an earlier, better pass stays")
+        }
+    }
+
     func testEveryFixtureLoadsValidatesRoundTripsAndRegrades() throws {
         for name in Self.fixtures {
             try freshDirectory()
@@ -352,7 +445,7 @@ final class ProgressionGoldenFileTests: XCTestCase {
                                 level: session.level(at: i))
                 }
             }
-            let expectedRegrades = ["schema1-build3", "schema6-pair-retry",
+            let expectedRegrades = name == "schema24-break-even-fold" ? 5 : ["schema1-build3", "schema6-pair-retry",
                                     "schema7-pair-follow-up", "schema8-unit-a-reveal", "schema9-unit-b-draft",
                                    "schema10-course-review-correction", "schema11-table-course-drafts",
                                    "schema12-expanded-course", "schema13-elective-drafts",
@@ -366,8 +459,12 @@ final class ProgressionGoldenFileTests: XCTestCase {
             let saved = try JSONSerialization.jsonObject(with: Data(contentsOf: s.url))
             var old = try XCTUnwrap(JSONSerialization.jsonObject(with: original) as? [String: Any])
             old["schemaVersion"] = nil
+            // One value may change: a fold in an exact tie that an earlier build graded wrong.
+            let credited = name != "schema24-break-even-fold" ? [] : [
+                "/activeNodeSession/answers[0]/answer", "/activeReviewSession/answers[1]/answer", "/activeRound/answers[3]",
+            ].flatMap { ["\($0)/band", "\($0)/reveal"] }
             let missing = Self.missingPaths(old, in: saved, path: "")
-            XCTAssertEqual(missing, [], "\(name) lost data on save")
+            XCTAssertEqual(missing, credited, "\(name) lost data on save")
         }
     }
 
@@ -1039,7 +1136,7 @@ final class ProgressionGoldenFileTests: XCTestCase {
 
         var unit = try XCTUnwrap(state.unitA)
         XCTAssertEqual(unit.selection, 1)
-        XCTAssertEqual(unit.activity?.title(in: .english), "Which cards are yours alone?")
+        XCTAssertEqual(unit.activity?.title(in: .english), "Which cards are private?")
         XCTAssertEqual(state.unitACardDraft?.usesMultipleChoice, true)
         XCTAssertEqual(try Data(contentsOf: XCTUnwrap(try files(containing: "schema-17-").first)), bytes)
 

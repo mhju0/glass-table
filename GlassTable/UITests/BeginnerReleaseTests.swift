@@ -54,8 +54,8 @@ final class BeginnerReleaseTests: XCTestCase {
         XCTAssertTrue(play.exists && settings.exists)
         XCTAssertLessThan(learn.frame.midX, play.frame.midX)
         XCTAssertLessThan(play.frame.midX, settings.frame.midX)
-        XCTAssertGreaterThanOrEqual(settings.frame.width, 44)
-        XCTAssertGreaterThanOrEqual(settings.frame.height, 44)
+        XCTAssertGreaterThanOrEqual(settings.frame.width, smallestTapTarget)
+        XCTAssertGreaterThanOrEqual(settings.frame.height, smallestTapTarget)
         XCTAssertFalse(app.buttons["language-menu"].exists)
         XCTAssertEqual(app.buttons.matching(identifier: "Settings").count, 1,
                        "Settings should only be a tab, not a top button")
@@ -139,7 +139,7 @@ final class BeginnerReleaseTests: XCTestCase {
         for _ in 0..<4 where !headline.exists { app.swipeUp() }
         XCTAssertTrue(headline.exists)
         XCTAssertTrue(app.staticTexts["0 of 100 hands · 0 of 5 days"].exists)
-        let fine = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Describes preflop play"))
+        let fine = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Preflop play under"))
         XCTAssertFalse(fine.firstMatch.exists, "Thresholds stay out of the way until asked for")
         let styleDetails = app.buttons.matching(NSPredicate(format: "label == %@", "How this works")).firstMatch
         scrollTo(styleDetails, in: app)
@@ -178,7 +178,7 @@ final class BeginnerReleaseTests: XCTestCase {
         XCTAssertTrue(casual.label.contains("Casual (default)"), casual.label)
         XCTAssertLessThan(casual.frame.minY, cautious.frame.minY)
         cautious.tap()
-        XCTAssertTrue(app.staticTexts["Starting habits"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Habits before the shared cards"].waitForExistence(timeout: 5))
         app.buttons["Close"].firstMatch.tap()
         XCTAssertTrue(app.buttons["table-start"].waitForExistence(timeout: 5))
 
@@ -396,7 +396,7 @@ final class BeginnerReleaseTests: XCTestCase {
         let verdict = app.descendants(matching: .any)["table-verdict"].firstMatch
         XCTAssertTrue(verdict.waitForExistence(timeout: 15))
         XCTAssertTrue(verdict.label.contains("Your choice:"), verdict.label)
-        XCTAssertTrue(verdict.label.contains("Model choice:") || verdict.label.contains("Chart · vs "),
+        XCTAssertTrue(verdict.label.contains("Best on average:") || verdict.label.contains("The chart's choice:"),
                       verdict.label)
         XCTAssertTrue(app.descendants(matching: .any)["table-takeaway"].firstMatch.exists)
         XCTAssertTrue(app.descendants(matching: .any)["table-decision-details"].firstMatch.exists)
@@ -420,25 +420,25 @@ final class BeginnerReleaseTests: XCTestCase {
         app.launchEnvironment["GT_DEMO_TABLE_STEP"] = "1"
         app.launchEnvironment["GT_DEMO_TABLE_CHART"] = "1"
         app.launch()
-        let enlarge = app.buttons["Enlarge and explore hands"]
+        let enlarge = app.buttons["Enlarge and find a hand"]
         XCTAssertTrue(enlarge.waitForExistence(timeout: 15))
         scrollTo(enlarge, in: app)
         enlarge.tap()
         let own = app.buttons["chart-cell-76o"]
         XCTAssertTrue(own.waitForExistence(timeout: 5))
         XCTAssertTrue(own.isHittable)
-        XCTAssertGreaterThanOrEqual(own.frame.height, 44)
-        XCTAssertGreaterThanOrEqual(own.frame.width, 44)
+        XCTAssertGreaterThanOrEqual(own.frame.height, smallestTapTarget)
+        XCTAssertGreaterThanOrEqual(own.frame.width, smallestTapTarget)
         own.tap()
         let selection = app.staticTexts["chart-explorer-selection"]
-        XCTAssertTrue(selection.label.contains("My hand 76o"))
-        let back = app.buttons["Back to my hand"]
+        XCTAssertTrue(selection.label.contains("Your hand 76o"))
+        let back = app.buttons["Back to your hand"]
         XCTAssertFalse(back.exists, "The return button appears only while another hand is inspected")
         app.buttons["chart-cell-77"].tap()
         XCTAssertTrue(selection.label.contains("Looking at 77"))
         XCTAssertTrue(own.label.hasPrefix("Your hand"))
         back.tap()
-        XCTAssertTrue(selection.label.contains("My hand 76o"))
+        XCTAssertTrue(selection.label.contains("Your hand 76o"))
         XCTAssertTrue(own.isHittable)
         let capture = XCTAttachment(screenshot: app.screenshot())
         capture.name = "chart-explorer-english-ax5"; capture.lifetime = .keepAlways
@@ -480,10 +480,10 @@ final class BeginnerReleaseTests: XCTestCase {
         XCTAssertTrue(app.buttons["game-length-quick"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["game-length-quick"].isSelected)
         XCTAssertEqual(app.staticTexts["game-length-detail"].label,
-                       "40 chips each · up to 10 hands · zero chips means out · blinds 1 and 2 chips")
+                       "40 chips each · blinds 1 and 2\nUp to 10 hands · zero chips means out")
         app.buttons["game-length-long"].tap()
         XCTAssertEqual(app.staticTexts["game-length-detail"].label,
-                       "100 chips each · plays on · blinds 1 and 2 chips")
+                       "100 chips each · blinds 1 and 2\nPlay until you stop")
         app.buttons["game-length-quick"].tap()
         app.buttons["2 players"].tap()
         app.buttons["table-start"].tap()
@@ -604,7 +604,7 @@ final class BeginnerReleaseTests: XCTestCase {
         // Play opens on its landing; the table in progress is one tap away.
         let resume = app.buttons["play-continue"]
         XCTAssertTrue(resume.waitForExistence(timeout: 15))
-        XCTAssertTrue(resume.label.hasPrefix("Quick game · 4 players, Hand 1 of 10."), resume.label)
+        XCTAssertTrue(resume.label.hasPrefix("Quick game, 4 players · Hand 1 of 10"), resume.label)
         resume.tap()
         XCTAssertTrue(table.waitForExistence(timeout: 10))
         XCTAssertFalse(app.staticTexts["Your cards"].exists, "The guide shows only once")
@@ -663,7 +663,7 @@ final class BeginnerReleaseTests: XCTestCase {
         app.launch()
         let resume = app.buttons["play-continue"]
         XCTAssertTrue(resume.waitForExistence(timeout: 15))
-        XCTAssertTrue(resume.label.hasPrefix("Long table · 4 players, Hand 2."), resume.label)
+        XCTAssertTrue(resume.label.hasPrefix("Long table, 4 players · Hand 2"), resume.label)
         resume.tap()
         XCTAssertTrue(app.staticTexts["Four players · Hand 2"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.descendants(matching: .any)["practice-table"].exists)
@@ -685,7 +685,7 @@ final class BeginnerReleaseTests: XCTestCase {
             XCTAssertTrue(label.label.contains("2 face-down cards"), label.label)
         }
         let learner = table.descendants(matching: .any)
-            .matching(NSPredicate(format: "label BEGINSWITH %@", "Me,")).firstMatch
+            .matching(NSPredicate(format: "label BEGINSWITH %@", "You,")).firstMatch
         XCTAssertTrue(learner.exists)
         XCTAssertFalse(learner.label.contains("face-down"), learner.label)
         let pot = table.descendants(matching: .any)["table-pot"]
@@ -743,7 +743,7 @@ final class BeginnerReleaseTests: XCTestCase {
         let hero = app.otherElements["equity-hero-cards"]
         let opponent = app.otherElements["equity-opponent-cards"]
         let board = app.otherElements["equity-board-cards"]
-        let question = app.staticTexts["At showdown, what percentage is your wins plus your share of ties?"]
+        let question = app.staticTexts["What is your average pot share?"]
         let choice = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "lesson-estimate-choice-")).firstMatch
         XCTAssertTrue(choice.waitForExistence(timeout: 15))
         XCTAssertTrue(hero.exists && opponent.exists && board.exists && question.exists)

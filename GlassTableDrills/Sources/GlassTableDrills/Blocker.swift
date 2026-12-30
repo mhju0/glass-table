@@ -100,29 +100,28 @@ public func gradeBlocker(estimate: Int, spot: BlockerSpot,
 }
 
 func whyText(for spot: BlockerSpot, language: LearningLanguage = .korean) -> String {
-    let removedSet = Set(spot.removed)
+    let t = language.text
+    let removed = Set(spot.removed)
     func left(_ rank: Int) -> Int {
-        (0...3).filter { !removedSet.contains(Card(rank: rank, suit: $0)) }.count
+        (0...3).filter { !removed.contains(Card(rank: rank, suit: $0)) }.count
     }
-    let na = left(spot.rankA)
-    func cards(_ count: Int, _ rank: Int) -> String { DrillTerms.count(count, " \(rankName(rank)) cards") }
-    let combinations = DrillTerms.count(spot.count, " combinations")
+    func line(_ rank: Int) -> String {
+        t("\(rankLabel(rank)): \(left(rank))장 남음", "\(rankLabel(rank)): \(left(rank)) left")
+    }
+    let na = left(spot.rankA), nb = left(spot.rankB), count = spot.count
+    let combos = t("\(count)콤보", DrillTerms.count(count, " combos"))
+    let both = "\(line(spot.rankA)) · \(line(spot.rankB))"
     switch spot.kind {
     case .pair:
-        if language == .english { return "\(cards(na, spot.rankA)) \(na == 1 ? "remains" : "remain"): \(na) × \(na - 1) ÷ 2 = \(combinations)." }
-        return "\(rankName(spot.rankA)) \(na)장 남음 → \(na)×\(na - 1)÷2 = \(spot.count) 콤보"
+        return "\(line(spot.rankA))\n\(na) × \(na - 1) ÷ 2 = \(combos)"
     case .suited:
-        if language == .english { return "\(DrillTerms.count(spot.count, " suits")) still \(spot.count == 1 ? "has" : "have") both ranks: \(combinations)." }
-        return "양쪽 다 남은 무늬 \(spot.count)개 = \(spot.count) 콤보"
+        return t("양쪽 다 남은 무늬가 \(count)개라 \(count)콤보예요.",
+                 "\(DrillTerms.count(count, " suits")) still \(count == 1 ? "has" : "have") both cards: \(combos).")
     case .offsuit:
-        let nb = left(spot.rankB)
-        let suited = na * nb - spot.count
-        if language == .english {
-            return "\(cards(na, spot.rankA)) × \(cards(nb, spot.rankB)) = \(na * nb), less \(suited) with the same suit = \(combinations)."
-        }
-        return "\(rankName(spot.rankA)) \(na)장 × \(rankName(spot.rankB)) \(nb)장 = \(na * nb), 같은 무늬 \(suited)개를 빼면 \(spot.count) 콤보"
+        let suited = na * nb - count
+        return "\(both)\n\(na) × \(nb) = \(na * nb)\n"
+            + t("같은 무늬 \(suited)개를 빼면 \(count)콤보예요.", "Minus \(suited) of the same suit: \(combos).")
     default:
-        if language == .english { return "\(cards(na, spot.rankA)) × \(cards(left(spot.rankB), spot.rankB)) = \(combinations)." }
-        return "\(rankName(spot.rankA)) \(na)장 × \(rankName(spot.rankB)) \(left(spot.rankB))장 = \(spot.count) 콤보"
+        return "\(both)\n\(na) × \(nb) = \(combos)"
     }
 }

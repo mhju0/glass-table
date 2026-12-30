@@ -1,4 +1,5 @@
 // Copyright (c) 2026 Michael Ju (github.com/mhju0)
+import GlassTableEngine
 
 /// Whole-number percentages for everything a learner reads (D74).
 ///
@@ -26,16 +27,16 @@ public enum WholePercent {
         return String(100 - Int(percent.rounded()))
     }
 
-    /// Whole numbers for parts of one whole, in the given order, that add to exactly 100
+    /// Whole numbers for parts of one whole, in the given order, that add to exactly `whole`
     /// when any part is non-zero (largest-remainder rounding; ties go to the earlier part).
     /// A non-zero part never rounds to 0: it takes 1 from the largest part instead.
-    public static func partition(_ parts: [Double]) -> [Int] {
+    public static func partition(_ parts: [Double], of whole: Int = 100) -> [Int] {
         let clean = parts.map { $0.isFinite && $0 > 0 ? $0 : 0 }
         let total = clean.reduce(0, +)
         guard total > 0 else { return clean.map { _ in 0 } }
-        let scaled = clean.map { $0 / total * 100 }
+        let scaled = clean.map { $0 / total * Double(whole) }
         var result = scaled.map { Int($0.rounded(.down)) }
-        let missing = 100 - result.reduce(0, +)
+        let missing = whole - result.reduce(0, +)
         let order = scaled.indices.sorted {
             let a = scaled[$0] - Double(result[$0]), b = scaled[$1] - Double(result[$1])
             return a == b ? $0 < $1 : a > b
@@ -89,4 +90,17 @@ public enum WholePercent {
     }
 
     static func oneDecimal(_ x: Double) -> String { fixed(x, 1) }
+}
+
+extension RangeOnBoard {
+    /// The five shares as whole percents that add to 100. The three pair groups add to
+    /// `pairOrBetter` as `text` prints it, because the answer and the bar stand together.
+    public var wholeShares: [MadeHand: Int] {
+        let pairs: [MadeHand] = [.weakPair, .topPair, .strong], rest: [MadeHand] = [.air, .draw]
+        let paired = pairOrBetter == 0 ? 0 : pairOrBetter == 1 ? 100
+            : min(99, max(1, Int((pairOrBetter * 100).rounded())))
+        let whole = WholePercent.partition(pairs.map(share), of: paired)
+            + WholePercent.partition(rest.map(share), of: 100 - paired)
+        return Dictionary(uniqueKeysWithValues: zip(pairs + rest, whole))
+    }
 }

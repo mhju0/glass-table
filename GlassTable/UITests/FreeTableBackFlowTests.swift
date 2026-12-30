@@ -57,8 +57,7 @@ final class FreeTableBackFlowTests: XCTestCase {
                                    evaluatedWith: bar)
         wait(for: [estimate], timeout: 10)
         XCTAssertTrue(bar.label.contains("To break even you need 40% of the pot"), bar.label)
-        XCTAssertTrue(bar.label.contains("assumes no further betting"), bar.label)
-        XCTAssertTrue(bar.label.contains("Estimated from sampled deals"), bar.label)
+        XCTAssertTrue(bar.label.contains("Estimated from sampled deals with no more bets."), bar.label)
         XCTAssertFalse(show.exists)
         // The actions stay usable, and the suggested one is marked.
         for id in ["free-fold", "free-call", "free-raise"] { XCTAssertTrue(app.buttons[id].isHittable, id) }
@@ -86,7 +85,7 @@ final class FreeTableBackFlowTests: XCTestCase {
         XCTAssertTrue(win.label.contains("33%"), win.label)
         app.buttons["free-hint-details"].tap()
         XCTAssertTrue(app.staticTexts["free-hint-win-basis"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["free-hint-assumptions"].label.contains("assumes no further betting"))
+        XCTAssertTrue(app.staticTexts["free-hint-assumptions"].label.contains("with no more bets"))
         XCTAssertFalse(app.descendants(matching: .any)["free-hint-bar"].exists)
         XCTAssertEqual(why.label, "Hide")
         fold.waitForStableFrame()
@@ -241,7 +240,8 @@ final class FreeTableBackFlowTests: XCTestCase {
             let verdict = app.staticTexts["coach-verdict"]
             for _ in 0..<6 where !verdict.exists { app.swipeUp() }
             XCTAssertTrue(verdict.exists)
-            XCTAssertTrue(["Good:", "Fine:", "Risky:"].contains { verdict.label.hasPrefix($0) }, verdict.label)
+            XCTAssertTrue(["The same choice as the chart.", "The chart accepts this choice, too.",
+                           "The chart suggests another choice."].contains(verdict.label), verdict.label)
             attach(app, "hand-coach-step-\(page)")
             app.buttons["coach-next"].tap()
         }
@@ -305,7 +305,7 @@ final class FreeTableBackFlowTests: XCTestCase {
         XCTAssertTrue(chip.isHittable)
         attach(app, "policy-chen-chip")
         chip.tap()
-        let entry = app.staticTexts["Starting-hand score (Chen)"]
+        let entry = app.staticTexts["Hand score (Chen)"]
         for _ in 0..<12 where !entry.isHittable { app.swipeUp() }
         XCTAssertTrue(entry.isHittable)
         attach(app, "glossary-chen")
@@ -321,7 +321,7 @@ final class FreeTableBackFlowTests: XCTestCase {
             XCTFail("No decision rows in settled review: \(app.debugDescription)"); return
         }
         reveal(last, app: app, scroll: app.scrollViews["free-info-content"], windowBottomInset: 28)
-        let ready = expectation(for: NSPredicate(format: "label CONTAINS %@ AND NOT label CONTAINS %@", "With revealed cards", "…"), evaluatedWith: last)
+        let ready = expectation(for: NSPredicate(format: "label CONTAINS %@ AND NOT label CONTAINS %@", "Your share vs. shown cards", "…"), evaluatedWith: last)
         wait(for: [ready], timeout: 20)
         print("review scroll viewport=\(app.scrollViews["free-info-content"].frame), dock=\(app.descendants(matching: .any)["free-dock"].frame)")
         reveal(first, app: app, scroll: app.scrollViews["free-info-content"], windowBottomInset: 28)
@@ -389,8 +389,8 @@ final class FreeTableBackFlowTests: XCTestCase {
         let policy = app.buttons["free-table-policy-toggle"]
         reveal(policy, app: app, scroll: body)
         let text = language == "ko"
-            ? "컴퓨터는 각 베팅 라운드에 벳하거나 올리는 행동을 한 번만 해요. 그 뒤에는 콜하거나 체크해요. 사람의 벳 횟수를 제한하는 규칙은 아니에요."
-            : "Each computer bets or raises at most once per betting round. After that, it calls or checks. This is a bot policy, not a limit on your raises."
+            ? "컴퓨터는 각 베팅 라운드에 벳하거나 올리는 행동을 한 번만 해요. 그 뒤에는 콜하거나 체크해요. 내가 벳하거나 올리는 횟수에는 제한이 없어요."
+            : "Each computer bets or raises at most once per betting round. After that, it calls or checks. This does not limit your own raises."
         let end = app.staticTexts.matching(NSPredicate(format: "label == %@", text)).firstMatch
         expand(policy, showing: end)
         // On a loaded runner the expanded policy can take longer than 5s to appear.
@@ -521,8 +521,8 @@ final class FreeTableBackFlowTests: XCTestCase {
         let app = launch(language, ax: true, back: "rules")
         let body = app.scrollViews["free-info-content"]
         let text = language == "ko"
-            ? "크림색 자리가 나예요. 내 카드 두 장은 상대에게 보이지 않아요."
-            : "The cream seat is yours. Only you see your cards."
+            ? "크림색 자리가 나예요. 내 카드는 나만 볼 수 있어요."
+            : "The cream seat is yours. Only you can see your cards."
         let detail = app.staticTexts.matching(NSPredicate(format: "label == %@", text)).firstMatch
         XCTAssertTrue(detail.waitForExistence(timeout: 5))
         let window = app.windows.firstMatch.frame

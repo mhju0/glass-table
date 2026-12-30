@@ -59,7 +59,7 @@ enum LearnPathCopy {
         case .unit:
             return card.resumes ? language.text("이어서", "Continue") : language.text("시작", "Start")
         case .review(.lesson):
-            return language.text("이 레슨 복습", "Practice this lesson")
+            return language.text("이 레슨 복습", "Review this lesson")
         case .review:
             return language.text("이 단원 복습", "Review this unit")
         }
@@ -313,9 +313,10 @@ struct CourseSheet: View {
                              "Unit \(row.number) · \(row.scoredCount)/\(row.cards.count) · \(units) units")
     }
 
-    /// Why a locked unit is closed: the unit before it comes first.
+    /// Why a locked unit is closed, the unit before it, and how many lessons it holds.
     private func lockReason(_ row: LearnPathUnitRow) -> String {
-        language.text("\(row.number - 1)단원을 마치면 열려요", "Opens after Unit \(row.number - 1)")
+        language.text("\(row.number - 1)단원을 마치면 열려요 · 레슨 \(row.cards.count)개",
+                      "Opens after Unit \(row.number - 1) · \(row.cards.count) lessons")
     }
 
     private func unitRow(_ row: LearnPathUnitRow) -> some View {
@@ -330,11 +331,8 @@ struct CourseSheet: View {
                     .font(GT.title(16))
                     .foregroundStyle(row.isLocked ? GT.inkSecondary : GT.ink)
                     .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: GT.Space.compact)
-                if row.isLocked {
-                    Text(language.text("레슨 \(row.cards.count)개", "\(row.cards.count) lessons"))
-                        .font(GT.semibold(13)).foregroundStyle(GT.inkSecondary)
-                } else {
+                if !row.isLocked {
+                    Spacer(minLength: GT.Space.compact)
                     Text(verbatim: "\(row.scoredCount) / \(row.cards.count)")
                         .font(GT.semibold(14).monospacedDigit()).foregroundStyle(GT.inkSecondary)
                 }
@@ -422,8 +420,8 @@ struct LearnLessonResult: View {
                      : language.text("첫 답변 \(result.firstRight)/\(result.questionCount)",
                                      "First answers \(result.firstRight)/\(result.questionCount)"))
                 if result.retryCount > 0 {
-                    Text(language.text("정정 \(result.retryRight) / \(result.retryCount)",
-                                       "Corrections \(result.retryRight) / \(result.retryCount)"))
+                    Text(language.text("다시 풀기 \(result.retryRight) / \(result.retryCount)",
+                                       "Retries \(result.retryRight) / \(result.retryCount)"))
                 }
             }
             .font(GT.body(16)).foregroundStyle(GT.inkSecondary)

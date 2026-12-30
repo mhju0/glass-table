@@ -79,7 +79,7 @@ final class FinalPresentationVerificationTests: XCTestCase {
         XCTAssertTrue(summary.exists, "The one visible grid has comparison semantics after grading")
         reveal(comparison, app: app, ax: ax)
         capture("range-comparison-bottom-\(code)-\(ax)")
-        for title in code == "ko" ? ["맞음", "놓침", "넘침"] : ["Both", "Missed", "Extra"] {
+        for title in code == "ko" ? ["맞음", "놓침", "더 고름"] : ["Both", "Missed", "Extra"] {
             let key = app.staticTexts.matching(NSPredicate(format: "label == %@", title)).firstMatch
             XCTAssertTrue(key.exists, title)
             reveal(key, app: app, ax: ax)

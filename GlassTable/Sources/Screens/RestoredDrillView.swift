@@ -74,11 +74,10 @@ struct RestoredDrillView: View {
                             isExpanded: $calculationExpanded) {
                 Text(detail?.why ?? "").font(GT.body(15).monospacedDigit())
                     .foregroundStyle(GT.ink)
-                    .padding(.top, 8)
+                    .lineSpacing(GT.Typography.explanationLineSpacing)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            .font(GT.semibold(15)).foregroundStyle(GT.ink)
-            .gtInset(GT.Space.card, firstText: .semibold(15))
+            .gtDisclosure(inPanel: true)
             .gtExplanation(band: band)
         } else if concept == .showdown {
             // The sentence under the best-five rows already says why; the sheet does not repeat it.
@@ -86,7 +85,7 @@ struct RestoredDrillView: View {
         } else {
             Text(detail?.why ?? language.text(
                 "답은 저장됐어요. 다음 문제로 이어가세요.",
-                "Your answer was saved. Continue to the next question."))
+                "Answer saved. Go to the next question."))
                 .font(GT.body(GT.Typography.explanationSize))
                 .foregroundStyle(GT.ink)
                 .lineSpacing(GT.Typography.explanationLineSpacing)
@@ -126,7 +125,7 @@ struct RestoredDrillView: View {
         case .rangeAdvantage:
             VerdictRow(band: band, mine: mine, correct: correct,
                        title: practiceFeedbackTitle(concept, band: band, language: language),
-                       correctTitle: language.text("오프너 팟 지분", "Raiser's pot share"))
+                       correctTitle: language.text("먼저 올린 쪽의 몫", "Raiser's pot share"))
         default:
             VerdictRow(band: band, mine: mine, correct: correct,
                        title: practiceFeedbackTitle(concept, band: band, language: language))
@@ -183,9 +182,9 @@ private struct RestoredEVLossResult: View {
             VStack(alignment: .leading, spacing: 8) {
                 row(language.text("최선", "Best"), action(bestCalls), grade.best.ev)
                 Divider().overlay(GT.border)
-                row(language.text("선택한 답", "Your choice"), action(calls), grade.chosen.ev)
-                Text(language.text("최선 EV \(bbText(grade.best.ev))bb − 선택한 답 EV \(chosenTerm)bb = 손실 \(bbText(grade.loss))bb",
-                                   "Best value \(bbText(grade.best.ev))bb − your value \(chosenTerm)bb = \(bbText(grade.loss))bb lost"))
+                row(language.text("선택한 답", "Your answer"), action(calls), grade.chosen.ev)
+                Text(language.text("최선 EV \(bbText(grade.best.ev))bb − 내 EV \(chosenTerm)bb = 손실 \(bbText(grade.loss))bb",
+                                   "Best EV \(bbText(grade.best.ev))bb − your EV \(chosenTerm)bb = \(bbText(grade.loss))bb lost"))
                     .font(GT.body(11).monospacedDigit()).foregroundStyle(GT.inkMuted)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -263,14 +262,12 @@ private struct RestoredDrillContextView: View {
                 opponent: spot.villain, board: spot.board, hero: spot.hero,
                 opponentTitle: winner == 1 ? language.text("상대 카드 · 승", "Opponent · won")
                                            : language.text("상대 카드", "Opponent's cards"),
-                heroTitle: winner == 0 ? language.text("내 카드 · 승", "My cards · won")
-                                       : language.text("내 카드", "My cards"),
+                heroTitle: winner == 0 ? language.text("내 카드 · 승", "Your cards · won")
+                                       : language.text("내 카드", "Your cards"),
                 highlight: winningFive, sideBySide: true)
             // A saved answer was already locked in, so the comparison is never early.
             if winner != nil {
                 BestFiveComparison(pair: pair)
-                    .gtInset(GT.Space.card, firstText: .semibold(13))
-                    .gtCard(radius: GT.Radius.panel)
             }
         }
         .accessibilityElement(children: .contain)
@@ -283,22 +280,16 @@ private struct RestoredDrillContextView: View {
                 .font(GT.semibold(13)).foregroundStyle(GT.onFeltSecondary)
                 .accessibilityIdentifier(answerID)
             questionContext
-            ForEach(Array((concept == .defend ? [] : script.rows).enumerated()), id: \.offset) { _, row in
-                VStack(alignment: .leading, spacing: 5) {
-                    SectionLabel(text: row.0)
-                    HStack(spacing: 6) {
-                        ForEach(Array(row.1.enumerated()), id: \.offset) { _, card in
-                            PlayingCardView(card: card)
-                        }
-                    }
-                }
+            // The defend chart below shows its own hand.
+            if concept != .defend, !script.rows.isEmpty {
+                FeltCardStack(regions: script.rows.map { (title: $0.0, cards: $0.1) })
             }
             if concept == .rangeRead, let input,
                       let result = RestoredLessonEvidence.rangeReveal(seed: seed, index: index, level: level,
                                                                       input: input, language: language) {
                 Text(language.text("색: 정답 · 테두리: 선택한 답", "Fill: answer · outline: your estimate"))
                     .font(GT.body(14)).foregroundStyle(GT.onFelt)
-                RangeGridView(range: result.truth, outline: result.guess).frame(maxWidth: 350)
+                RangeGridView(range: result.truth, outline: result.guess)
                 RangeDifferenceList(truth: result.truth, guess: result.guess)
             } else if let focus = script.beats.last?.focus {
                 focusView(focus)
@@ -330,22 +321,21 @@ private struct RestoredDrillContextView: View {
             .onAppear { potStepIndex = max(0, spot.replaySteps.count - 1) }
         case .position:
             let spot = PositionSpotGenerator.spot(baseSeed: seed, index: index, level: level)
+            let marks = spot.marks.mapValues { $0.label(in: language) }
             switch spot.question {
             case let .behind(seat, preflop):
-                LessonSeatLoop(active: seat, markers: [seat: language.text("나", "You")], postflop: !preflop)
+                LessonSeatLoop(active: seat, markers: marks, postflop: !preflop)
                 Text(language.text("\(LessonSeatIdentity.label(seat, language: language)) · \(preflop ? "플랍 전" : "플랍 이후")",
                                    "\(LessonSeatIdentity.label(seat, language: language)) · \(preflop ? "before" : "after") the flop"))
                     .font(GT.body(15)).foregroundStyle(GT.onFelt)
             case let .behindInHand(seat, stillIn):
-                LessonSeatLoop(active: seat, markers: Dictionary(uniqueKeysWithValues:
-                    [(seat, language.text("나", "You"))] + stillIn.map { ($0, language.text("참여", "In")) }),
-                               showsOrder: false, postflop: true)
+                LessonSeatLoop(active: seat, markers: marks, showsOrder: false, postflop: true)
                 Text(language.text("\(LessonSeatIdentity.label(seat, language: language)) · 플랍 이후 · 남은 상대 \(stillIn.count)명",
                                    "\(LessonSeatIdentity.label(seat, language: language)) · after the flop · \(stillIn.count) still in"))
                     .font(GT.body(15)).foregroundStyle(GT.onFelt)
             case let .whichIsLater(a, b):
-                LessonSeatLoop(markers: [a: "A", b: "B"], postflop: true)
-                Text(language.text("플랍 이후, A와 B 중 어느 자리가 더 늦게 행동하나요?", "After the flop, which seat acts later: A or B?"))
+                LessonSeatLoop(markers: marks, postflop: true)
+                Text(language.text("플랍 이후 어느 자리가 더 늦게 행동하나요?", "Which seat acts later after the flop?"))
                     .font(GT.body(15)).foregroundStyle(GT.onFelt)
                 Text(LessonSeatIdentity.label(a, marker: "A", language: language))
                     .font(GT.body(15)).foregroundStyle(GT.onFelt)
@@ -364,7 +354,7 @@ private struct RestoredDrillContextView: View {
                 .font(GT.body(15)).foregroundStyle(GT.onFelt)
             if spot.callers > 0 {
                 Text(language.text("다른 한 명이 먼저 \(spot.bet)bb 콜했어요",
-                                   "Another player has already called \(spot.bet)bb"))
+                                   "Another player called \(spot.bet)bb first"))
                     .font(GT.body(15)).foregroundStyle(GT.onFelt)
             }
             PriceBarView.priced(pot: spot.pot, bet: spot.bet, withCall: concept == .potOdds, callers: spot.callers)
@@ -388,21 +378,20 @@ private struct RestoredDrillContextView: View {
                 .font(GT.body(15)).foregroundStyle(GT.onFelt)
         case .evLoss:
             let spot = EVLossSpotGenerator.spot(baseSeed: seed, index: index)
-            Text(language.text("\(spot.rangeLabel) · \(Int(spot.villainRange.comboCount))콤보",
-                               "\(spot.rangeLabel(in: language)) · \(Int(spot.villainRange.comboCount)) combinations"))
+            Text(language.text("팟 \(spot.pot)bb · 상대 벳 \(spot.bet)bb",
+                               "Pot \(spot.pot)bb · Opponent bets \(spot.bet)bb"))
                 .font(GT.body(14)).foregroundStyle(GT.onFelt)
-            Text(language.text("리버에서 어떻게 좁혔는지는 아직 안 따져요",
-                               "River narrowing is not counted yet"))
+            Text(language.text("\(spot.rangeLabel) · \(Int(spot.villainRange.comboCount))콤보",
+                               "\(spot.rangeLabel(in: language)) · \(Int(spot.villainRange.comboCount)) combos"))
+                .font(GT.body(14)).foregroundStyle(GT.onFelt)
+            Text(language.text("상대의 리버 행동은 아직 따지지 않았어요",
+                               "Their river action isn't counted yet"))
                 .font(GT.body(13)).foregroundStyle(GT.onFeltSecondary)
             RangeGridView(range: spot.villainRange)
-                .frame(maxWidth: 350)
-            Text(language.text("팟 \(spot.pot)bb · 벳 \(spot.bet)bb",
-                               "Pot \(spot.pot)bb · Bet \(spot.bet)bb"))
-                .font(GT.body(14)).foregroundStyle(GT.onFelt)
         case .defend:
             let spot = DefendSpotGenerator.spot(baseSeed: seed, index: index, level: level)
-            Text(language.text("\(KO.subject(spot.opener.rawValue)) 3bb 오픈",
-                               "\(spot.opener.rawValue) raises first to 3bb"))
+            Text(language.text("\(spot.opener.rawValue) 3bb 오픈",
+                               "\(spot.opener.rawValue) opens to 3bb"))
                 .font(GT.body(14)).foregroundStyle(GT.onFelt)
         case .combos:
             let spot = BlockerSpotGenerator.spot(baseSeed: seed, index: index, level: level)
@@ -410,12 +399,12 @@ private struct RestoredDrillContextView: View {
         case .hitFrequency:
             let spot = HitFrequencySpotGenerator.spot(baseSeed: seed, index: index)
             Text(language.text("\(spot.seat.rawValue) 오픈 · 상위 약 \(pctText(RFIChart.openPercent[spot.seat] ?? 0))%",
-                               "\(spot.seat.rawValue) raises first · about \(pctText(RFIChart.openPercent[spot.seat] ?? 0))% of hands"))
+                               "\(spot.seat.rawValue) opens · about \(pctText(RFIChart.openPercent[spot.seat] ?? 0))% of hands"))
                 .font(GT.body(14)).foregroundStyle(GT.onFelt)
         case .rangeAdvantage:
             let spot = RangeAdvantageSpotGenerator.spot(baseSeed: seed, index: index)
             Text(language.text("\(spot.openerSeat.rawValue) 오픈 · \(spot.callerSeat.rawValue) 콜",
-                               "\(spot.openerSeat.rawValue) raises first · \(spot.callerSeat.rawValue) calls"))
+                               "\(spot.openerSeat.rawValue) opens · \(spot.callerSeat.rawValue) calls"))
                 .font(GT.body(14)).foregroundStyle(GT.onFelt)
         case .actionRead:
             let spot = ActionReadSpotGenerator.spot(baseSeed: seed, index: index, level: level)
@@ -427,14 +416,14 @@ private struct RestoredDrillContextView: View {
                     .font(GT.body(13)).foregroundStyle(GT.onFeltSecondary)
                     .accessibilityIdentifier("action-read-policy")
             }
-            Text(language.text("\(spot.villainSeat.rawValue) 오픈 → \(spot.actionLine)",
-                               "\(spot.villainSeat.rawValue) raises first → \(spot.actionLine(in: language))"))
+            Text(language.text("\(spot.villainSeat.rawValue) 오픈", "\(spot.villainSeat.rawValue) opens")
+                 + "\n" + spot.actionLine(in: language))
                 .font(GT.body(14)).foregroundStyle(GT.onFelt)
         case .rfi:
             let spot = RFISpotGenerator.spot(baseSeed: seed, index: index, level: level)
             // The third step asked for the first seat, so the hand is the question.
             Text(level == .sharp
-                 ? language.text("\(spot.handClass.description) · 먼저 올리는 첫 자리", "\(spot.handClass.description) · first seat to raise")
+                 ? language.text("\(spot.handClass.description) · 처음 오픈하는 자리", "\(spot.handClass.description) · first seat to open it")
                  : language.text("내 자리 · \(spot.seat.rawValue)", "Your seat · \(spot.seat.rawValue)"))
                 .font(GT.body(14)).foregroundStyle(GT.onFelt)
         case .showdown, .outs, .equitySense: EmptyView()
@@ -444,7 +433,7 @@ private struct RestoredDrillContextView: View {
     @ViewBuilder
     private func focusView(_ focus: BeatFocus) -> some View {
         switch focus {
-        case .none, .table: EmptyView()
+        case .none, .table, .seats: EmptyView()
         case let .grid(cards):
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 48), spacing: 7)], spacing: 7) {
                 ForEach(Array(cards.enumerated()), id: \.offset) { _, card in
@@ -453,12 +442,10 @@ private struct RestoredDrillContextView: View {
             }
         case let .rangeGrid(range, highlight):
             RangeGridView(range: range, highlight: highlight)
-                .frame(maxWidth: 350)
         case let .defendChart(opener, highlight):
             DefendGridView(opener: opener, highlight: highlight,
                            cards: concept == .defend
-                            ? DefendSpotGenerator.spot(baseSeed: seed, index: index, level: level).hand : [])
-                .frame(maxWidth: 350)
+                            ? DefendSpotGenerator.spot(baseSeed: seed, index: index, level: level).hand.highCardFirst : [])
         case let .actionList(lines, _):
             VStack(alignment: .leading, spacing: 5) {
                 ForEach(Array(lines.enumerated()), id: \.offset) { _, line in

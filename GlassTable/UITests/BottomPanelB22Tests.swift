@@ -26,10 +26,10 @@ final class BottomPanelB22Tests: XCTestCase {
         XCTAssertFalse(app.buttons[code == "ko" ? "힌트" : "Hint"].exists)
         for _ in 0..<6 where !row.isHittable { app.swipeUp() }
         XCTAssertTrue(row.isHittable)
-        XCTAssertGreaterThanOrEqual(row.frame.height, 44)
+        XCTAssertGreaterThanOrEqual(row.frame.height, smallestTapTarget)
         row.tap()
         let cue = app.staticTexts.matching(NSPredicate(
-            format: "label BEGINSWITH %@", code == "ko" ? "가장 높은 5장 조합을 만들고" : "Make each player's best five-card hand."
+            format: "label BEGINSWITH %@", code == "ko" ? "각자 가장 좋은 5장을 만들고" : "Make each player's best five cards"
         )).firstMatch
         XCTAssertTrue(cue.waitForExistence(timeout: 8), "The row opens with the one-sentence cue")
         XCTAssertFalse(app.descendants(matching: .any)["guided-hint"].firstMatch.exists,

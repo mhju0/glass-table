@@ -27,8 +27,8 @@ final class OutsRevealTests: XCTestCase {
 
         // The first winning card starts picked, so the rows are never empty.
         XCTAssertTrue(why(app).waitForExistence(timeout: 10))
-        XCTAssertEqual(why(app).label, ko ? "내 로열 플러시가 상대 K 원 페어를 이겨요."
-                                          : "Your royal flush beats the opponent's pair of Ks.")
+        XCTAssertEqual(why(app).label, ko ? "내 로열 플러시가 상대 원 페어를 이겨요."
+                                          : "Your royal flush beats their pair.")
         XCTAssertEqual(app.descendants(matching: .any).matching(
             NSPredicate(format: "identifier BEGINSWITH 'outs-group-'")).count, 4)
         XCTAssertEqual(app.buttons["reveal-sheet-toggle"].label, ko ? "설명 펼치기" : "Show explanation",
@@ -40,8 +40,8 @@ final class OutsRevealTests: XCTestCase {
         let nine = app.buttons["outs-river-9h"]
         XCTAssertTrue(nine.isHittable, "Every river card is on the first screen")
         nine.tap()
-        let flushWhy = ko ? "내 A 하이 플러시가 상대 K 투 페어를 이겨요."
-                          : "Your A-high flush beats the opponent's two pair, K high."
+        let flushWhy = ko ? "내 플러시가 상대 투 페어를 이겨요."
+                          : "Your flush beats their two pair."
         XCTAssertTrue(why(app).waitForLabel(flushWhy), why(app).label)
         XCTAssertTrue(label(app, 0).label.contains(ko ? "K 투 페어" : "wo pair, K high"), label(app, 0).label)
         XCTAssertTrue(label(app, 1).label.contains(ko ? "A 하이 플러시" : "A-high flush"), label(app, 1).label)
@@ -50,8 +50,8 @@ final class OutsRevealTests: XCTestCase {
 
         // A♠ makes my pair of aces in another group.
         app.buttons["outs-river-As"].tap()
-        XCTAssertTrue(why(app).waitForLabel(ko ? "내 A 원 페어가 상대 K 원 페어를 이겨요."
-                                               : "Your pair of As beats the opponent's pair of Ks."), why(app).label)
+        XCTAssertTrue(why(app).waitForLabel(ko ? "둘 다 원 페어예요.\n내 A 페어가 상대 K 페어를 이겨요."
+                                               : "Both have one pair.\nYour pair of As beats their pair of Ks."), why(app).label)
         assertOnScreen(app)
         attach(app, "\(language)-large-outs-As")
 

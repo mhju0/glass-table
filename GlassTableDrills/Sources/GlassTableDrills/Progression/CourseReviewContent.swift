@@ -48,11 +48,11 @@ public enum CourseReviewContent {
 
     private typealias Copy = UnitACopy
     private static let noCopy = Copy("", "")
-    private static let privateCards = Copy("내 카드", "My cards")
+    private static let privateCards = Copy("내 카드", "Your cards")
     private static let sharedCards = Copy("공용 카드", "Shared cards")
     private static let showdown = Copy("쇼다운", "Showdown")
     private static let noShowdown = Copy("카드 공개 없이 끝나요", "No showdown")
-    private static let winChoices = [Copy("나", "Me"), Copy("상대", "Opponent"), Copy("무승부", "Tie")]
+    private static let winChoices = [Copy("나", "You"), Copy("상대", "Opponent"), Copy("무승부", "Tie")]
 
     private static let basics: [CourseReviewSkill: [CourseReviewActivity]] = [
         .privateCards: [
@@ -63,11 +63,11 @@ public enum CourseReviewContent {
         ],
         .fiveCardHand: [
             choice(.fiveCardHand, 1, "7sJc", "Jh4d2s9cQh",
-                   Copy("완성된 패는 몇 장인가요?", "How many cards make a hand?"),
+                   Copy("완성된 패는 몇 장인가요?", "How many cards in a hand?"),
                    [Copy("다섯 장", "Five"), Copy("일곱 장", "Seven")],
                    Copy("일곱 장 중 가장 강한 다섯 장을 써요.", "Use the strongest five of the seven cards.")),
             choice(.fiveCardHand, 2, "2d8s", "Th3d3hKd6c",
-                   Copy("몇 장으로 패를 만들까요?", "How many cards will you use?"),
+                   Copy("몇 장으로 패를 만들까요?", "How many cards count?"),
                    [Copy("두 장", "Two"), Copy("다섯 장", "Five")],
                    Copy("내 카드와 공용 카드에서 다섯 장을 골라요.", "Pick five from all the cards shown."), answer: 1),
         ],
@@ -118,7 +118,7 @@ public enum CourseReviewContent {
         .endings: [
             choice(.endings, 1, "Kd3s", "9c5d7s",
                    Copy("이 핸드는 어떻게 끝나나요?", "How does the hand end?"), [noShowdown, showdown],
-                   Copy("상대가 폴드했어요. 나만 남아 이겨요.", "You win without showing your cards."),
+                   Copy("상대가 폴드했어요. 나만 남아 이겨요.", "Your opponent folded, so you win."),
                    detail: Copy("상대가 플랍에서 폴드했어요.", "Your opponent folds on the flop.")),
             choice(.endings, 2, "Qh9d", "2d8cThKc6h",
                    Copy("이 핸드는 어떻게 끝나나요?", "How does the hand end?"), [noShowdown, showdown],
@@ -208,11 +208,11 @@ public enum CourseReviewContent {
 
     private static let bestFive: [CourseReviewActivity] = [
         five(1, "As2d", "4c5d6s7h8c",
-             Copy("공용 카드만 써요. 4부터 8까지 이어져요.", "Play the shared straight from four to eight.")),
+             Copy("공용 카드만 써요. 4부터 8까지 이어져요.", "The shared cards play: four through eight.")),
         five(2, "Ah8s", "4c6d8hTcQd",
              Copy("8 페어예요. 남은 카드는 A, Q, 10이에요.", "A pair of eights plays with A, Q and 10.")),
         five(3, "6s6d", "3c5d7s8h9c",
-             Copy("5부터 9까지 이어져요. 어느 6을 써도 같아요.", "The straight runs from five to nine. Either six works.")),
+             Copy("5부터 9까지 이어져요. 어느 6을 써도 같아요.", "Five to nine in a row. Either six works.")),
     ]
 
     private static let bank: [CourseReviewSkill: [CourseReviewActivity]] = {
@@ -284,8 +284,8 @@ public enum CourseReviewContent {
                                 _ shared: String, _ explanation: Copy) -> CourseReviewActivity {
         let pick = CardOwnershipPick(target: target, mine: cards(own), shared: cards(shared))
         let title = target == .privateCards
-            ? Copy("나만 쓰는 카드는?", "Which cards are yours alone?")
-            : Copy("두 사람 모두 쓸 카드는?", "Which cards can both players use?")
+            ? Copy("나만 쓰는 카드는?", "Which cards are private?")
+            : Copy("두 사람 모두 쓰는 카드는?", "Which cards can both use?")
         var activity = choice(.privateCards, number, own, shared, title, [privateCards, sharedCards], explanation,
                               answer: target == .privateCards ? 0 : 1)
         activity.pick = pick
@@ -296,12 +296,12 @@ public enum CourseReviewContent {
                                    answer: Int = 0) -> CourseReviewActivity {
         let board = cards(shared), allCards = cards(own) + board
         precondition(compareHands(hero: board, villain: allCards) == 2)
-        let yes = Copy("네, 공용 카드만 써도 돼요", "Yes, if they make the best hand")
-        let no = Copy("아니요, 내 카드도 써야 해요", "No, I must use one of my cards")
+        let yes = Copy("네, 그 다섯 장이 가장 강하면요", "Yes, if they make the best hand")
+        let no = Copy("아니요, 내 카드도 써야 해요", "No, you need your cards too")
         return choice(.sharedBestFive, number, own, shared,
-                      Copy("공용 카드만 써도 되나요?", "Can all five cards be shared?"),
+                      Copy("공용 카드만 써도 되나요?", "Can all five be shared?"),
                       answer == 0 ? [yes, no] : [no, yes],
-                      Copy("여기선 공용 카드 다섯 장이 가장 강해요.", "Here, the shared cards make the strongest five."),
+                      Copy("여기선 공용 카드 다섯 장이 가장 강해요.", "Here, the five shared cards are strongest."),
                       answer: answer, correctFive: board)
     }
 
@@ -370,7 +370,7 @@ public enum CourseReviewContent {
             let lowName = DrillTerms.handWithArticle(low, in: .english)
             let highKorean = DrillTerms.hand(high, in: .korean)
             let lowKorean = DrillTerms.hand(low, in: .korean)
-            return Copy("\(KO.subject(highKorean)) \(lowKorean)보다 강해요.",
+            return Copy("\(KO.subject(highKorean)) \(KO.object(lowKorean)) 이겨요.",
                         "\(DrillTerms.closingAside(highName)) beats \(lowName).")
         }
         guard let (playerCard, rivalCard) = zip(playerFive, rivalFive).first(where: { $0.rank != $1.rank }) else {
@@ -382,10 +382,10 @@ public enum CourseReviewContent {
         case .pairComparison:
             Copy("\(winningRank) 페어가 더 높아요.", "The pair of \(winningRank)s wins.")
         case .kickers:
-            Copy("페어가 같아요.\n키커 \(winningRank)가 \(losingRank)보다 높아요.",
+            Copy("페어가 같아요.\n키커 \(KO.subject(winningRank)) \(losingRank)보다 높아요.",
                  "The pairs match.\nKicker \(winningRank) beats \(losingRank).")
         case .highCardRanks:
-            Copy("처음 다른 카드 \(winningRank)가 더 높아요.", "\(winningRank) wins at the first rank that differs.")
+            Copy("처음 달라지는 카드에서 \(KO.subject(winningRank)) 더 높아요.", "\(winningRank) is higher where they first differ.")
         case .twoPairRanks:
             Copy("높은 쪽 페어부터 봐요.\n\(winningRank) 페어가 이겨요.",
                  "Compare the higher pairs first.\nThe pair of \(winningRank)s wins.")

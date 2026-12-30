@@ -27,7 +27,7 @@ final class NumericalRecordsFlowTests: XCTestCase {
         XCTAssertFalse(streak.exists, streak.label)
         capture(app, name: "records-no-streak-\(code)-\(appearance)")
         let row = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS %@",
-            code == "ko" ? "콜하려면 얼마나 자주 이겨야 할까요?" : "How often must I win to call?",
+            code == "ko" ? "언제 콜할 만할까요?" : "When is a call worth it?",
             code == "ko" ? "5문제" : "5 answers")).firstMatch
         for _ in 0..<8 {
             if row.isHittable { break }
@@ -37,12 +37,11 @@ final class NumericalRecordsFlowTests: XCTestCase {
         let nowLabel = code == "ko" ? "지금 복습" : "review now"
         XCTAssertFalse(row.label.contains(nowLabel), row.label)
         let tomorrow = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS %@",
-            code == "ko" ? "가능한 두 장 조합" : "Possible two-card hands",
+            code == "ko" ? "가능한 두 장 조합" : "Two-card combos",
             code == "ko" ? "5문제" : "5 answers")).firstMatch
         XCTAssertTrue(tomorrow.label.contains(code == "ko" ? "내일 복습" : "review tomorrow"), tomorrow.label)
 
-        XCUIDevice.shared.press(.home)
-        app.activate()
+        app.leaveAndReturn(after: 0)
         XCTAssertTrue(row.waitForExistence(timeout: 5), "Detailed records must stay expanded after scene refresh")
         XCTAssertFalse(row.label.contains(nowLabel), row.label)
         capture(app, name: "records-time-\(code)-\(appearance)")

@@ -53,6 +53,25 @@ public enum DrillTerms {
         return capitalized ? phrase.prefix(1).uppercased() + phrase.dropFirst() : phrase
     }
 
+    /// The kind of hand without its rank, inside a sentence: "two pair", "royal flush".
+    static func handKind(_ hand: HandBrief, in language: LearningLanguage) -> String {
+        if hand.category == 8, hand.topRank == 14 { return language.text("로열 플러시", "royal flush") }
+        let korean = ["하이 카드", "원 페어", "투 페어", "트리플", "스트레이트", "플러시", "풀하우스", "포카드", "스트레이트 플러시"]
+        let english = ["high card", "pair", "two pair", "three of a kind", "straight", "flush",
+                       "full house", "four of a kind", "straight flush"]
+        return language.text(korean[hand.category], english[hand.category])
+    }
+
+    /// The kind of hand after "has": "one pair", "a straight". Korean needs no article.
+    static func handKindHeld(_ hand: HandBrief) -> String {
+        switch hand.category {
+        case 0: return "only a high card"
+        case 1: return "one pair"
+        case 2, 3, 7: return handKind(hand, in: .english)
+        default: return "a " + handKind(hand, in: .english)
+        }
+    }
+
     /// Closes the aside in "two pair, K high" or "full house, Ks" when the sentence goes
     /// on past the name: "Your two pair, K high, beats ...". Other names are unchanged.
     public static func closingAside(_ englishName: String) -> String {
@@ -80,7 +99,7 @@ public enum DrillTerms {
         switch action {
         case .fold: return "Fold"
         case .call: return "Call"
-        case .threeBet: return "Raise again"
+        case .threeBet: return "3-bet"
         }
     }
 
@@ -114,8 +133,8 @@ public enum DrillTerms {
         switch tendency {
         case .pairs: return "pairs"
         case .suited: return "same-suit hands"
-        case .offsuitBroadway: return "high cards of different suits"
-        case .connectors: return "neighboring ranks"
+        case .offsuitBroadway: return "offsuit high cards"
+        case .connectors: return "hands close in rank"
         }
     }
 
@@ -126,6 +145,14 @@ public enum DrillTerms {
         return ["clubs", "diamonds", "hearts", "spades"][suit]
     }
 
+    /// The board in headline size: the high card on a line of its own, so the text
+    /// breaks at the same place in both languages.
+    static func boardHeadline(_ texture: BoardTexture, in language: LearningLanguage) -> String {
+        var text = board(texture, in: language)
+        if let gap = text.range(of: " · ") { text.replaceSubrange(gap, with: "\n") }
+        return text
+    }
+
     public static func board(_ texture: BoardTexture, in language: LearningLanguage) -> String {
         guard language == .english else { return texture.summary }
         let suitShape: String
@@ -134,8 +161,8 @@ public enum DrillTerms {
         else if texture.topSuitCount == 2 { suitShape = "two suits" }
         else { suitShape = "three suits" }
         var parts = ["\(Card.displayRanks[texture.highCard - 2]) high", suitShape]
-        if texture.isPaired { parts.append("paired board") }
-        if texture.straightiness >= 2 { parts.append("straight friendly") }
+        if texture.isPaired { parts.append("paired") }
+        if texture.straightiness >= 2 { parts.append("connected") }
         return parts.joined(separator: " · ")
     }
 
@@ -146,30 +173,24 @@ public enum DrillTerms {
         let rank = Card.displayRanks[high - 2]
         let base: Double = high == 14 ? 10 : high == 13 ? 8 : high == 12 ? 7
             : high == 11 ? 6 : Double(high) / 2
-        let score = signed(Chen.score(hand))
+        let score = decimalText(Chen.score(hand))
         if hand.isPair {
             let points = english ? (base == 1 ? " point" : " points") : "점"
-            var line = "\(rank) \(decimalText(base))\(points) × 2 = \(decimalText(base * 2))"
-            if base * 2 < 5 { line += english ? " → pair minimum 5" : " → 페어 최소 5" }
-            return line + (base * 2 < 5 ? " = \(score)" : "")
+            var line = "\(rank): \(decimalText(base))\(points) × 2 = \(decimalText(base * 2))"
+            if base * 2 < 5 { line += (english ? " → pair minimum = " : " → 페어 최소 = ") + score }
+            return line
         }
         let penalty = hand.gap == 0 ? 0 : hand.gap == 1 ? 1 : hand.gap == 2 ? 2
             : hand.gap == 3 ? 4 : 5
-        var parts = ["\(rank) \(decimalText(base))"]
+        var parts = ["\(rank): \(decimalText(base))"]
         if hand.suited { parts.append(english ? "same suit +2" : "같은 무늬 +2") }
-        if hand.gap == 0 {
-            parts.append(english ? "no gap" : "간격 없음")
-        } else if english {
-            parts.append("\(hand.gap) missing rank\(hand.gap == 1 ? "" : "s") −\(penalty)")
-        } else {
-            parts.append("빈 숫자 \(hand.gap)개 −\(penalty)")
+        if hand.gap > 0 {
+            parts.append(english ? "\(hand.gap)-card gap −\(penalty)" : "빈 숫자 \(hand.gap)개 −\(penalty)")
         }
-        if hand.gap <= 1 && hand.high < 12 { parts.append(english ? "both below Q +1" : "둘 다 Q보다 낮음 +1") }
-        return parts.joined(separator: " · ") + " = \(score)"
-    }
-
-    /// A score with a typographic minus, matching the rule card.
-    private static func signed(_ x: Double) -> String {
-        x < 0 ? "−" + decimalText(-x) : decimalText(x)
+        if hand.gap <= 1 && hand.high < 12 { parts.append(english ? "both below Q +1" : "둘 다 Q 아래 +1") }
+        // Two terms a line, so the sum breaks at the same place in both languages.
+        return stride(from: 0, to: parts.count, by: 2)
+            .map { parts[$0..<min($0 + 2, parts.count)].joined(separator: " · ") }
+            .joined(separator: "\n") + " = \(score)"
     }
 }

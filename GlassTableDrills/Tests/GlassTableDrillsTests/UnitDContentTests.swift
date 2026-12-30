@@ -62,9 +62,9 @@ final class UnitDContentTests: XCTestCase {
         let ledgers = replay.map { $0.evidence.seats.map { $0.detail?.text(in: .english) } }
         XCTAssertEqual(ledgers, [
             ["Paid 6", "Paid 1", "Paid 6", "Paid 6"],
-            ["4 this round · 10 total", "0 this round · 1 total", "0 this round · 6 total", "4 this round · 10 total"],
-            ["13 this round · 23 total", "0 this round · 1 total", "0 this round · 6 total", "13 this round · 23 total"],
-            ["0 this round · 23 total", "0 this round · 1 total", "0 this round · 6 total", "0 this round · 23 total"]
+            ["4 this round\n10 total", "0 this round\n1 total", "0 this round\n6 total", "4 this round\n10 total"],
+            ["13 this round\n23 total", "0 this round\n1 total", "0 this round\n6 total", "13 this round\n23 total"],
+            ["0 this round\n23 total", "0 this round\n1 total", "0 this round\n6 total", "0 this round\n23 total"]
         ])
         XCTAssertTrue(replay.allSatisfy { $0.evidence.rows.isEmpty && $0.revealedEvidence == nil })
     }
@@ -160,7 +160,7 @@ final class UnitDContentTests: XCTestCase {
         let winners = result == 0 ? [0] : result == 1 ? [3] : [0, 3]
         XCTAssertTrue(review.pots.allSatisfy { $0.winners == winners })
         XCTAssertEqual(showdown.choices(in: .english)[try XCTUnwrap(showdown.correctChoice)],
-                       "The remaining players’ best five cards")
+                       "The remaining players' best five cards")
     }
 
     private func assertAmounts(_ activities: [TableCourseActivity], _ counts: [Int]) throws {

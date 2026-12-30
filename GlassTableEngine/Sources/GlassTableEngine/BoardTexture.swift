@@ -161,17 +161,18 @@ public struct BoardTexture: Equatable, Sendable {
     /// on a flop and merely "a flush is possible" on a river — the first version used
     /// one fixed table and called a monotone flop two-tone.
     public var suitedness: String {
-        if topSuitCount == cardCount { return "모노톤" }
+        if topSuitCount == cardCount { return "한 가지 무늬" }
         if topSuitCount >= 3 { return "플러시 가능" }
-        return topSuitCount == 2 ? "투톤" : "레인보우"
+        return topSuitCount == 2 ? "두 가지 무늬" : "세 가지 무늬"
     }
 
     /// One derived sentence, so a drill never authors a description of a board it
     /// generated at random.
     public var summary: String {
-        var parts = ["\(HandClass.rankChars[highCard - 2]) 하이", suitedness]
-        if isPaired { parts.append("페어 보드") }
-        if straightiness >= 2 { parts.append("스트레이트 잘 붙는 보드") }
+        // The ten reads "10", as on the card face; "T" is range notation.
+        var parts = ["\(highCard == 10 ? "10" : HandClass.rankChars[highCard - 2]) 하이", suitedness]
+        if isPaired { parts.append("페어") }
+        if straightiness >= 2 { parts.append("연결된 숫자") }
         return parts.joined(separator: " · ")
     }
 }

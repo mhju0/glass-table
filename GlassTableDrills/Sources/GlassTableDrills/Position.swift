@@ -65,6 +65,38 @@ public struct PositionSpot: Equatable {
     }
 }
 
+/// Who a marked seat is in a position question or its example.
+public enum SeatMark: Equatable, Sendable {
+    case you, stillIn, first, second
+
+    public func label(in language: LearningLanguage) -> String {
+        switch self {
+        case .you: language.text("나", "You")
+        case .stillIn: language.text("참여", "In")
+        case .first: "A"
+        case .second: "B"
+        }
+    }
+}
+
+extension PositionSpot {
+    public var isPreflop: Bool {
+        if case let .behind(_, preflop) = question { return preflop }
+        return false
+    }
+
+    public var marks: [Position: SeatMark] {
+        switch question {
+        case let .behind(mine, _): return [mine: .you]
+        case let .behindInHand(mine, stillIn):
+            var marks = Dictionary(uniqueKeysWithValues: stillIn.map { ($0, SeatMark.stillIn) })
+            marks[mine] = .you
+            return marks
+        case let .whichIsLater(a, b): return [a: .first, b: .second]
+        }
+    }
+}
+
 public enum PositionSpotGenerator {
     public static func spot(baseSeed: UInt64, index: Int, level: DrillLevel = .learn) -> PositionSpot {
         if level > .learn { return laterStep(baseSeed: baseSeed, index: index, level: level) }
@@ -122,39 +154,36 @@ public struct PositionReveal: Equatable {
 
 public func gradePosition(answer: Int, spot: PositionSpot,
                           language: LearningLanguage = .korean) -> PositionReveal {
+    let t = language.text
     let correct = spot.correctAnswer
-    let why: String
+    let act = correct == 1 ? "1 acts" : "\(correct) act"
+    let why: [String]
     switch spot.question {
     case let .behind(p, preflop):
         let order = preflop ? Position.preflopOrder : Position.postflopOrder
         let after = order.drop(while: { $0 != p }).dropFirst()
-        if language == .english {
-            why = after.isEmpty
-                ? "\(p.plainName(in: language)) acts last \(preflop ? "before" : "after") the flop. Nobody acts after you."
-                : "After \(p.plainName(in: language)): \(after.map(\.rawValue).joined(separator: " · ")). \(DrillTerms.stillAct(correct))."
-            break
-        }
+        let seat = p.plainName(in: language)
         why = after.isEmpty
-            ? "\(p.plainName(in: language)): \(preflop ? "프리플랍" : "플랍 이후") 마지막이에요. 뒤에 아무도 없어요."
-            : "\(p.plainName(in: language)) 뒤에는 \(after.map(\.rawValue).joined(separator: " · ")), 모두 \(correct)명이에요."
+            ? ["\(seat): " + t(preflop ? "프리플랍 마지막이에요." : "플랍 이후 마지막이에요.",
+                              preflop ? "last before the flop." : "last after the flop."),
+               t("뒤에 아무도 없어요.", "Nobody acts after it.")]
+            : ["\(seat): " + t("뒤에 \(correct)명이 있어요.", "\(act) after it."),
+               after.map(\.rawValue).joined(separator: " · ")]
     case let .behindInHand(p, stillIn):
         let order = Position.postflopOrder.filter { $0 == p || stillIn.contains($0) }
-            .map { $0 == p ? "\($0.rawValue) \(language.text("(나)", "(you)"))" : $0.rawValue }
+            .map { $0 == p ? "\($0.rawValue) \(t("(나)", "(you)"))" : $0.rawValue }
             .joined(separator: " → ")
         let after = stillIn.filter { $0.actsAfter(p) }.map(\.rawValue).joined(separator: " · ")
-        why = language.text(
-            "플랍 이후 남은 사람의 순서: \(order). "
-                + (after.isEmpty ? "내가 마지막이라 뒤에 아무도 없어요." : "내 뒤에는 \(after), 모두 \(correct)명이에요."),
-            "After the flop, the players still in act in this order: \(order). "
-                + (after.isEmpty ? "You act last, so nobody acts after you."
-                                 : "After you: \(after). \(correct) \(correct == 1 ? "player acts" : "players act") after you."))
+        why = [after.isEmpty ? t("내가 마지막이라 뒤에 아무도 없어요.", "You act last, so nobody is after you.")
+                             : t("내 뒤에 \(correct)명이 있어요: \(after)", "\(act) after you: \(after)"),
+               t("플랍 이후 행동 순서예요.", "The order after the flop:"), order]
     case let .whichIsLater(a, b):
         let later = correct == 1 ? b : a
-        why = language.text("\(later.plainName(in: language)): 더 늦게 행동해요. 앞선 행동을 더 보고 결정할 수 있어요.",
-                            "\(later.plainName(in: language)) acts later, so you can see more decisions first.")
+        why = ["\(later.plainName(in: language)): " + t("더 늦게 행동해요.", "acts later."),
+               t("앞선 행동을 더 보고 결정할 수 있어요.", "You see more actions before deciding.")]
     }
     return PositionReveal(band: answer == correct ? .spotOn : .off,
-                          answer: answer, correct: correct, whyText: why)
+                          answer: answer, correct: correct, whyText: why.joined(separator: "\n"))
 }
 
 extension Position {
@@ -170,8 +199,8 @@ extension Position {
         case .hj: language.text("네 번째\n자리", "Fourth\nseat")
         case .co: language.text("딜러 앞\n자리", "Before\ndealer")
         case .btn: language.text("딜러", "Dealer")
-        case .sb: language.text("작은\n블라인드", "Small\nblind")
-        case .bb: language.text("큰\n블라인드", "Big\nblind")
+        case .sb: language.text("스몰\n블라인드", "Small\nblind")
+        case .bb: language.text("빅\n블라인드", "Big\nblind")
         }
     }
 

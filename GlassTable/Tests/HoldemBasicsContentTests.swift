@@ -15,10 +15,13 @@ final class HoldemBasicsContentTests: XCTestCase {
         }
     }
 
-    /// The ladder names a pair the way every reveal does ("J 원 페어"), with the space.
+    /// The ladder names a pair the way every reveal does, with the space. Once a rank comes
+    /// first the count is said already: 원 페어 on the ladder, "J 페어" in a reveal.
     func testLadderPairNamesMatchTheRevealNames() {
         for rank in HoldemBasics.ladder where rank.category == 1 || rank.category == 2 {
-            XCTAssertTrue(handName(bestHandOfAny(rank.example)).hasSuffix(" " + rank.korean), rank.id)
+            let name = rank.category == 1 ? String(rank.korean.dropFirst(2)) : rank.korean
+            XCTAssertTrue(handName(bestHandOfAny(rank.example)).hasSuffix(" " + name), rank.id)
+            XCTAssertFalse(handName(bestHandOfAny(rank.example)).contains("원 페어"), rank.id)
         }
     }
 
@@ -74,17 +77,17 @@ final class HoldemBasicsContentTests: XCTestCase {
     func testCheckAnswerNamesTheWinnerInLowercase() {
         XCTAssertEqual(HoldemBasics.checkFlush.name(in: .english), "Flush")
         XCTAssertEqual(HoldemBasics.answerText(winner: HoldemBasics.checkFlush, in: .english),
-                       "The flush wins. Compare the hand types first; when they match, compare the combination’s ranks. Suits have no ranking.")
+                       "The flush wins.\nCompare hand types first, then the ranks.\nSuits don't rank.")
         XCTAssertEqual(HoldemBasics.answerText(winner: HoldemBasics.checkFlush, in: .korean),
-                       "플러시 쪽이 이겨요. 먼저 족보를 비교하고, 같은 족보라면 조합을 만든 숫자부터 비교해요. 무늬에는 우열이 없어요.")
+                       "플러시 쪽이 이겨요.\n족보를 먼저 비교하고, 같으면 숫자를 비교해요.\n무늬에는 우열이 없어요.")
         XCTAssertEqual(HoldemBasics.ladder.map { $0.sentenceName(in: .english) },
                        ["royal flush", "straight flush", "four of a kind", "full house", "flush", "straight",
                         "three of a kind", "two pair", "one pair", "high card"])
         let five = Card.parse("KcKd6d6sQc")!
         let twoPair = HoldemBasics.checkRank(id: "check-0", hand: bestHandOfAny(five), example: five)
         XCTAssertEqual(twoPair.name(in: .english), "Two pair, K high")
-        XCTAssertTrue(HoldemBasics.answerText(winner: twoPair, in: .english).hasPrefix("The two pair, K high, wins. "))
-        XCTAssertTrue(HoldemBasics.answerText(winner: twoPair, in: .korean).hasPrefix("K 투 페어 쪽이 이겨요. "))
+        XCTAssertTrue(HoldemBasics.answerText(winner: twoPair, in: .english).hasPrefix("The two pair, K high, wins.\n"))
+        XCTAssertTrue(HoldemBasics.answerText(winner: twoPair, in: .korean).hasPrefix("K 투 페어 쪽이 이겨요.\n"))
     }
 
     /// The third check (owner, 2026-10-17): both play the same pair of Js, and the
@@ -101,7 +104,7 @@ final class HoldemBasicsContentTests: XCTestCase {
         XCTAssertEqual(Set(HoldemBasics.pairCards(pair.second)), Set(Card.parse("JcJs")!))
         XCTAssertEqual(HoldemBasics.samePairLine(pair.first, in: .korean), "J 페어는 같아요")
         XCTAssertEqual(HoldemBasics.samePairLine(pair.first, in: .english), "The pair of Js is the same")
-        XCTAssertEqual(pair.why(in: .korean), "둘 다 J 원 페어예요. 키커가 승부를 갈랐어요. 내 A, 상대 Q라서 내 쪽이 이겨요.")
-        XCTAssertEqual(pair.why(in: .english), "Both have a pair of Js. The kicker decides it: your A beats the opponent's Q.")
+        XCTAssertEqual(pair.why(in: .korean), "둘 다 J 페어예요.\n키커가 승부를 갈랐어요.\n내 A가 상대 Q보다 높아요.")
+        XCTAssertEqual(pair.why(in: .english), "Both have a pair of Js.\nThe kicker decides it.\nYour A beats their Q.")
     }
 }

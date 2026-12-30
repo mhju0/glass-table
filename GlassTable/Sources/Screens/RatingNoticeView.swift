@@ -42,8 +42,7 @@ struct RatingLaunchNotice: View {
                                "This game is rated 19.\nThose under 19 years old\nare prohibited\nfrom playing."))
                 .font(GT.title(26)).foregroundStyle(Color.black)
             if withNote {
-                Text(language.text("베팅과 배당을 모사하는\n홀덤 연습이 포함되어 있습니다.\n실제 돈이나 경품은 걸지 않습니다.",
-                                   KoreanRating.descriptorNote(in: language)))
+                Text(KoreanRating.descriptorNote(in: language))
                     .font(GT.body(16)).foregroundStyle(Color.black.opacity(0.7))
             }
         }

@@ -66,6 +66,15 @@ public struct NodeRecord: Codable, Equatable, Sendable {
         guard let best else { self.best = score; return }
         if score.right * best.questions > best.right * score.questions { self.best = score }
     }
+
+    /// Keeps the score, and passes the node when it reaches the pass mark. A pass is never
+    /// taken back.
+    public mutating func recordResult(_ score: LessonScore, at date: Date) {
+        recordScore(score)
+        guard PassMark.passes(right: score.right, questions: score.questions) else { return }
+        cleared = true
+        if clearedAt == nil { clearedAt = date }
+    }
 }
 
 /// Questions answered alone and exactly right, out of every question in a session.

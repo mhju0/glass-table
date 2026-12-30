@@ -70,7 +70,7 @@ final class NativeRefinementTests: XCTestCase {
             app.launchEnvironment["GT_DEMO_SESSION_MARKS"] = "rww"
             app.launch()
             XCTAssertTrue(app.staticTexts[code == "ko" ? "아직 통과 전이에요" : "Not passed yet"].waitForExistence(timeout: 15))
-            XCTAssertTrue(app.staticTexts[code == "ko" ? "3문제 중 1문제를 맞혔어요. 통과하려면 2문제가 필요해요."
+            XCTAssertTrue(app.staticTexts[code == "ko" ? "3문제 중 1개를 맞혔어요. 2개부터 통과예요."
                                                        : "You got 1 of 3 right. You need 2 to pass."].exists)
             for id in ["summary-retry", "summary-explain", "summary-go-on", "summary-done"] {
                 XCTAssertTrue(app.buttons[id].exists, id)
@@ -108,7 +108,7 @@ final class NativeRefinementTests: XCTestCase {
             let raise = app.buttons["free-raise"]
             for control in [fold, call, raise] {
                 XCTAssertGreaterThan(control.frame.width, app.frame.width * 0.65)
-                XCTAssertGreaterThanOrEqual(control.frame.height, 44)
+                XCTAssertGreaterThanOrEqual(control.frame.height, smallestTapTarget)
             }
             XCTAssertLessThan(fold.frame.maxY, call.frame.minY)
             XCTAssertLessThan(call.frame.maxY, raise.frame.minY)
@@ -168,7 +168,7 @@ final class NativeRefinementTests: XCTestCase {
         }
         XCTAssertTrue(app.staticTexts["Practice over time"].exists)
         XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "With help")).firstMatch.exists)
-        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Independent")).firstMatch.exists)
+        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Solo")).firstMatch.exists)
     }
 
 }

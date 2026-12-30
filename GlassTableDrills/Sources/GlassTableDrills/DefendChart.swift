@@ -35,6 +35,13 @@ public enum DefendChart {
             .subtracting(threeBetRange(vsOpenFrom: seat))
     }
 
+    /// Where the two bands end, in percent of all hands: what they really hold, which can sit a
+    /// point off the nominal share because whole hands are taken.
+    public static func cuts(vsOpenFrom seat: Position) -> (raiseAgain: Double, callTo: Double) {
+        let raiseAgain = threeBetRange(vsOpenFrom: seat).percent
+        return (raiseAgain, raiseAgain + callRange(vsOpenFrom: seat).percent)
+    }
+
     /// The share of all combos ranked at or above `hand` by Chen — the order the bands
     /// are cut from, so it places the hand against each band's edge.
     public static func strengthPercent(of hand: HandClass) -> Double {
@@ -50,16 +57,15 @@ public enum DefendChart {
     /// top of the raise-again band or the top of the call band.
     public static func edgeDistance(of hand: HandClass, vsOpenFrom seat: Position) -> Double {
         let strength = strengthPercent(of: hand)
-        let raiseAgain = threeBetRange(vsOpenFrom: seat).percent
-        let callTo = raiseAgain + callRange(vsOpenFrom: seat).percent
-        return min(abs(strength - raiseAgain), abs(strength - callTo))
+        let cuts = cuts(vsOpenFrom: seat)
+        return min(abs(strength - cuts.raiseAgain), abs(strength - cuts.callTo))
     }
 
     /// The opener's rule in the chart's own numbers, then where this hand sits in it.
     public static func reason(for hand: HandClass, vsOpenFrom seat: Position,
                               language: LearningLanguage) -> String {
         let open = openPercent(of: seat)
-        let rank = Int(strengthPercent(of: hand).rounded())
+        let rank = exactPctText(strengthPercent(of: hand))
         let action = action(for: hand, vsOpenFrom: seat)
         let koAction = switch action {
         case .fold: "폴드"
@@ -67,22 +73,23 @@ public enum DefendChart {
         case .threeBet: "다시 올리기"
         }
         let enAction = switch action {
-        case .fold: "a fold"
-        case .call: "a call"
-        case .threeBet: "a raise again"
+        case .fold: "fold"
+        case .call: "call"
+        case .threeBet: "raise again"
         }
         // The opener's width is a target; the band edges are the shares the bands hold.
-        let threeBet = threeBetRange(vsOpenFrom: seat)
-        let raiseAgain = exactPctText(threeBet.percent)
-        let callTo = exactPctText(threeBet.percent + callRange(vsOpenFrom: seat).percent)
+        let cuts = cuts(vsOpenFrom: seat)
+        let raiseAgain = exactPctText(cuts.raiseAgain), callTo = exactPctText(cuts.callTo)
+        // A hand right behind an edge would print the edge's own number, as if it were inside.
+        let justOutside = (action == .call && rank == raiseAgain) || (action == .fold && rank == callTo)
         return language.text(
             "\(seat.plainName(in: language)): 상위 약 \(pctText(open))%로 먼저 올려요. "
-            + "상위 \(raiseAgain)%는 다시 올리고, "
-            + "\(callTo)%까지는 콜이에요. "
-            + "\(KO.topic(hand.description)) 강한 순서로 상위 \(rank)%쯤이라 \(KO.copula(koAction))",
-            "\(seat.plainName(in: language)) raises first with about \(pctText(open))% of hands, strongest first. "
-            + "Raise again with the top \(raiseAgain)%; call up to \(callTo)%. "
-            + "\(hand.description) ranks near the top \(rank)% by strength, so it is \(enAction).")
+            + "나는 상위 \(raiseAgain)%면 다시 올리고, "
+            + "\(callTo)%까지는 콜해요. "
+            + "\(KO.topic(hand.description)) 상위 \(rank)%\(justOutside ? " 바로 밖이라" : "쯤이라") \(KO.copula(koAction))",
+            "\(seat.plainName(in: language)): opens about the top \(pctText(open))%. "
+            + "Raise again in the top \(raiseAgain)%; call up to \(callTo)%. "
+            + "\(hand.description) \(justOutside ? "just misses the top" : "is near the top") \(rank)%, so \(enAction).")
     }
 
     static func action(for hand: HandClass, vsOpenFrom seat: Position) -> DefendAction {

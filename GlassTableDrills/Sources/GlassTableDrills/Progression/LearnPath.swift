@@ -19,6 +19,9 @@ public enum LearnPathUnit: Hashable, Sendable {
         }
     }
 
+    /// 1-based position in the path; nil for the optional units outside it.
+    public var pathNumber: Int? { Self.path.firstIndex(of: self).map { $0 + 1 } }
+
     public var lessons: [LearnPathLesson] {
         switch self {
         case .unitA: UnitALesson.allCases.map(LearnPathLesson.unitA)

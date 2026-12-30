@@ -10,7 +10,10 @@ struct TableCourseView: View {
     @Environment(\.dynamicTypeSize) private var textSize
     @AccessibilityFocusState(for: .voiceOver) private var focus: Focus?
     @State private var epoch: UUID?
+    @Environment(RatingMoment.self) private var ratingMoment: RatingMoment?
     @State private var showCoach = false
+    /// Set only when the unit ends in this visit; reopening a finished unit knows no day.
+    @State private var finishedAt: Date?
 
     let unit: TableCourseUnit
     let onContinue: (TableCourseUnit) -> Void
@@ -64,6 +67,11 @@ struct TableCourseView: View {
                 proxy.scrollTo(Anchor.top, anchor: .top)
                 focus = .prompt
             }
+            .onChange(of: progress.phase) { _, phase in
+                guard phase == .finished, LearnPathUnit.table(unit).pathNumber != nil else { return }
+                finishedAt = Date()
+                ratingMoment?.reached()
+            }
             .onChange(of: progress.revealed) { _, revealed in
                 if revealed {
                     proxy.scrollTo(Anchor.feedback, anchor: feedbackAnchor)
@@ -99,7 +107,7 @@ struct TableCourseView: View {
                                        completed: Set(0..<min(answered, total)))
             }
             if progress.phase == .retry {
-                Text(language.text("정정 \(index)/\(total)", "Correction \(index) of \(total)"))
+                Text(language.text("다시 풀기 \(index)/\(total)", "Retry \(index) of \(total)"))
                     .accessibilityIdentifier("table-course-retry")
             } else {
                 Text(caseTitle(progress))
@@ -152,18 +160,21 @@ struct TableCourseView: View {
     private func results(_ progress: TableCourseProgress) -> some View {
         let finished = progress.phase == .finished
         return VStack(alignment: .leading, spacing: GT.Space.related) {
-            heading(finished ? language.text("마쳤어요", "Unit complete")
+            heading(finished ? language.text("단원을 마쳤어요", "Unit complete")
                              : language.text("레슨 결과", "Lesson results"), id: "table-course-results")
             CompletionHeader(outcome: PassMark.passes(right: progress.firstRight, questions: progress.questionCount)
                              ? LearnPathLesson.table(progress.lesson).outcome(in: language) : "")
             score(language.text("첫 답변", "First answers"), right: progress.firstRight,
                   total: progress.questionCount, id: "table-course-first-score")
             if progress.retryCount > 0 {
-                score(language.text("정정", "Corrections"), right: progress.retryRight,
+                score(language.text("다시 풀기", "Retries"), right: progress.retryRight,
                       total: progress.retryCount, id: "table-course-retry-score")
             }
+            if finished, LearnPathUnit.table(unit).pathNumber != nil {
+                MilestoneShareSection(milestone: .unitFinished(.table(unit)), date: finishedAt)
+            }
             if finished && unit == .allIns && LearnPath(state: model.state).allowsOpening(.startingHands) {
-                link(language.text("시작 핸드로 이동", "Go to starting hands"), id: "table-course-skip-guide") {
+                link(language.text("시작 패로 이동", "Go to starting hands"), id: "table-course-skip-guide") {
                     onContinue(.startingHands)
                 }
             }
@@ -205,7 +216,7 @@ struct TableCourseView: View {
             }
             if finished && !unit.usesSpacedReview && !TableCourseUnit.completionPractice.contains(unit)
                 && progress.completedResults.count > 1 {
-                Text(language.text("앞 레슨", "Earlier lessons")).font(GT.title(19))
+                Text(language.text("앞 레슨 결과", "Earlier lesson results")).font(GT.title(19))
                     .foregroundStyle(GT.ink).accessibilityAddTraits(.isHeader)
                 ForEach(progress.completedResults.dropLast(), id: \.lesson) { result in
                     if let skill = result.lesson.reviewSkill {
@@ -225,7 +236,7 @@ struct TableCourseView: View {
                 onReview(.spacedMastery)
             }
         } else if model.state.hasUpcomingMasteryReview {
-            prose(language.text("새 문제 복습은 레슨 다음 날 열려요.", "Fresh review opens the day after the lesson."))
+            prose(language.text("새 문제 복습은 레슨 다음 날 열려요.", "New-question review opens the next day."))
                 .accessibilityIdentifier("table-course-review-upcoming")
         }
     }
@@ -284,7 +295,7 @@ struct TableCourseView: View {
             case (_, nil): language.text("완료", "Done")
             case (.allIns, .milestone): language.text("안내 핸드 연습", "Try the guided hand")
             case (.allIns, _): language.text("칩 세기 레슨 열기", "Open Count chips")
-            case (.independentHands, _): language.text("핸드 읽기 연습", "Read hands street by street")
+            case (.independentHands, _): language.text("패 읽기 연습", "Practice hand reading")
             default: language.text("계속", "Continue")
             }
             PrimaryCTAButton(title: title) {
@@ -322,6 +333,7 @@ struct TableCourseView: View {
     private func prose(_ text: String) -> some View {
         Text(text).font(GT.body(16)).foregroundStyle(GT.inkSecondary)
             .fixedSize(horizontal: false, vertical: true)
+            .lineSpacing(GT.Typography.bodyLineSpacing)
     }
 }
 
@@ -333,10 +345,10 @@ struct TableCourseFeedback: View {
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: GT.Radius.panel)
         VStack(alignment: .leading, spacing: GT.Space.compact) {
-            Text(correct ? language.text("맞았어요", "Correct") : language.text("다시 볼까요?", "Take another look"))
+            Text(correct ? language.text("맞았어요", "That's right") : language.text("아쉬워요", "Not quite"))
                 .font(GT.title(20)).accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("table-course-feedback-title")
-            Text(note).font(GT.body(16))
+            Text(note).font(GT.body(16)).lineSpacing(GT.Typography.bodyLineSpacing)
         }
         .fixedSize(horizontal: false, vertical: true)
         .foregroundStyle(correct ? GT.supportInk : GT.retryInk)

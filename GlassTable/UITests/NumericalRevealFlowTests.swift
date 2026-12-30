@@ -17,7 +17,7 @@ final class NumericalRevealFlowTests: XCTestCase {
         let grabber = app.buttons["reveal-sheet-toggle"]
         XCTAssertTrue(grabber.waitForExistence(timeout: 10))
         XCTAssertEqual(grabber.label, "Hide explanation")
-        XCTAssertGreaterThanOrEqual(grabber.frame.height, 44, "Grabber tap target: \(grabber.frame)")
+        XCTAssertGreaterThanOrEqual(grabber.frame.height, smallestTapTarget, "Grabber tap target: \(grabber.frame)")
         grabber.tap()
         XCTAssertTrue(app.buttons["Show explanation"].waitForExistence(timeout: 5))
     }
@@ -41,7 +41,7 @@ final class NumericalRevealFlowTests: XCTestCase {
         XCTAssertTrue(call.isHittable)
         call.tap()
         let explanation = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@",
-            code == "ko" ? "무승부 몫을 포함한 팟 지분" : "Your share of it, including ties")).firstMatch
+            code == "ko" ? "무승부까지 합친 내 몫" : "Your share, including ties")).firstMatch
         XCTAssertTrue(explanation.waitForExistence(timeout: 10))
         let next = app.buttons[code == "ko" ? "다음 문제" : "Next question"].firstMatch
         for _ in 0..<5 {
@@ -73,7 +73,7 @@ final class NumericalRevealFlowTests: XCTestCase {
         XCTAssertTrue(check.isHittable)
         capture(example, name: "ev-example-explanation-\(code)-\(appearance)")
         check.tap()
-        XCTAssertTrue(example.staticTexts[code == "ko" ? "이번 판의 결과는 상관없어요" : "One result does not change it"].waitForExistence(timeout: 5))
+        XCTAssertTrue(example.staticTexts[code == "ko" ? "이번 한 판의 결과는 상관없어요" : "This hand's result doesn't matter"].waitForExistence(timeout: 5))
         example.terminate()
     }
 

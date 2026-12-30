@@ -7,9 +7,135 @@ on the App Store since 2026-11-19; dated entries below describe the app as it wa
 
 ## [1.2] - TestFlight, not submitted to the App Store
 
+### Added (2026-12-29)
+- The first-run guide can end in a quick game: "Play a quick game first" sits under "Follow
+  a hand" on its last page (D89).
+- Finishing a unit of the path shows a picture of the path to share: 14 cards, turned over as
+  units are finished. Today's hand can be sent to a friend as a question without its answer.
+- Settings has "Rate on the App Store" and "Tell a friend". The rating request can now be
+  reached from the path and from quick games: after a finished unit or a second full game,
+  the next quiet home screen asks, at most once for each version.
+- The rest card after 20 hands opens the hands of that visit that are worth another look.
+
+### Changed (2026-12-29)
+- Every lesson, screen, glossary entry and study-guide page was read again in both languages.
+  Korean reads like Korean and not like a translation, English speaks to "you", and both say
+  the same thing in the same number of lines, so switching language keeps a screen in place.
+- The English app shows no Korean. Term chips there carry the English name alone.
+- The study guide describes the course as it is now: the path of 14 units, lessons that open
+  one after another even with a few misses, and what skill practice adds.
+- Right and wrong answers are named the same way everywhere: "That's right" and "Not quite".
+- "Run it again" is called "보드 다시 깔아 보기" in Korean.
+- Cards lie on the learner's felt in more places: the first lessons, the worked examples, the
+  course lessons, the questions of skill practice, saved answers and the "Why?" page of a
+  hint. The 1:1 practice table and the previews in Play and Settings draw that same felt.
+- A seat has one name everywhere, the one on the table ring, with its code beside it: "First
+  seat (UTG)" to "Dealer (BTN)". Charts, results and the glossary called the same seats early,
+  middle and late.
+- The shared cards have one label, with the street after it ("Shared cards · flop"), and what
+  an opponent can hold is always "Opponent's range".
+- The hand history and a quick game's review share one list. Hands worth another look are
+  marked, and a hand's review opens before its list of actions.
+- Lesson and unit names are shorter, so each fits its row on one line in both languages.
+- Skill stages read "Just started", "Getting familiar", "Strong" and "Mastered". Only the
+  picture to share still says "Mastered in the app".
+- The winning-card list always puts the count under the kind of hand, and a question's term
+  chip and price key stay on one line.
+- Reasons after an answer are one short sentence per line, with the result first.
+- Progress shows its totals in the same two columns in both languages.
+- The 1:1 practice table names the option that does "best on average" instead of a "model
+  choice".
+
+### Fixed (2026-12-29)
+- In Korean, some term chips started about 20 points too far to the right and dropped their
+  English name although there was room for it.
+- A player's two cards show the higher card first everywhere. A question could show them one
+  way and its worked example or its result the other.
+- Some titles, notes and explanations broke differently in the two languages on an iPhone 17
+  and other wide iPhones, although they matched on smaller ones.
+- At the largest text size the label over a group of cards stays inside the felt. In English
+  "Shared cards · river" ran across its edge.
+- A loss is written with the same minus sign everywhere, and an estimate that starts below
+  zero reads "−1 to 1bb".
+- The first step of the pot-odds example says that calling costs as much as the bet, and what
+  was in the pot before it.
+- The hint card's second button at the table reads "숨기기" in Korean. "접기" is also what
+  players say for folding a hand.
+- Ending a game, or starting a new table over one, says where its finished hands go: "Game
+  review" on Play. The dialogs sent people to a "History" that is not there.
+- Under Extra study, tapping a skill lesson ahead of the suggested order did nothing. The
+  question it should ask was tied to the Learn page, which the list covers. It now appears at
+  the row, names the lesson to start with and counts lessons. The old text counted their
+  steps, so ten earlier lessons would have read as 16. A "Go deeper" lesson no longer asks
+  for lessons that a passed challenge has skipped.
+- That question, the two that end or replace a game, and the messages about a file that could
+  not be read or saved take the same number of lines in both languages. Replacing a game now
+  says that the open hand is lost. It said that the hand ends.
+- When saving fails, the notice about it stands above whichever page is open. The 1:1 practice
+  table took no more actions and did not say why, the Play page showed the notice twice, and
+  on the pages that Learn opens it covered the button that leads back.
+- Importing a backup while the last save has failed says to save first. It said that progress
+  had changed and asked for the file again, which failed in the same way.
+- On iOS 17, a row close above the tab bar took no tap until the page was scrolled, such as
+  "Graded 1:1 practice" on an iPhone SE. The room kept free for the bar was an inset of the
+  scroll view, where iOS 17 passes no taps on. It is part of the page's content now.
+- The how-to panel of a skill question gives one hint that fits the question on screen. It
+  gave two that often said the same thing, and some spoke of a chart, a board or a second
+  seat that was not there.
+- A saved answer reads the same as it did right after the question, and it shows the cards it
+  was asked on. In equity, combos, range notation and call or fold, an answer from a harder
+  step could come back with other cards after the app had been closed.
+- Worked examples and reasons agree with the numbers beside them. Reading an opponent's bet or
+  check used to call the range stronger or weaker by its pairs alone. When pairs and strong
+  hands move apart, both numbers are given instead, only the kinds of hand that are still
+  possible are named, and a pair that lies on the board is said not to count.
+- The two parts of a call's average value add up to the total shown, and the words beside the
+  total follow it.
+- When a call breaks exactly even, a call and a fold are both right. A session left open in an
+  earlier version, where such a fold was marked wrong, now counts it as right. Two shares that
+  differ no longer print as the same number.
+- Counting outs no longer speaks of a flush where every flush card loses or ties. A hand that
+  only the dealer seat opens is called that, and the small blind is no longer "too early" for
+  it. The answer to a raise prints the chart's own limits.
+- The worked example about seats never showed its answer. It does now.
+- The worked example about answering a raise called the calling hands green. The chart draws
+  them amber.
+- The page after a lesson no longer moves when its picture to share arrives.
+- The opponent page and a few other screens no longer draw some text in plain black.
+- Rows that open to show more look the same everywhere: a bordered heading with a turning
+  arrow. Inside lessons and sheets some had the system's plain black arrow.
+- Charts in lessons and reviews fill the page. They stopped at one of four narrower widths.
+  The range-reading chart stays smaller, so the whole comparison fits above the answer.
+- "Gap to a better choice" shows the pot and the bet above the chart. They stood below it,
+  under the answer panel.
+- An answer button with a short name and its meaning, such as "3-bet" and "Raise again", puts
+  the meaning on its own line, so both languages break in the same place.
+- One action has one name in both languages. Charts, answers and results say "3-bet" where
+  the English ones said "Raise again", an opening question is answered with "Open", and
+  computer opponents are no longer "bots" on three pages.
+- Seven small notes and labels are larger. None is drawn under 11 points any more.
+- The worked example about reading a call compares the range with the player's average call.
+  It used everything the player plays, so a range wider than usual was called narrower. Where
+  the two numbers are equal it says so.
+- "Pair or better" is one number everywhere. The answer and the bar beneath it could differ by
+  one point, in about one range out of seven.
+- When a royal flush beats a lower straight flush, the reason no longer says that both hands
+  are a royal flush.
+- Three labels in skill practice were wrong: hit frequency counted hands with a draw as "no
+  pair", the minimum-defense formula named the bet where it divides the call, and blocker
+  counts wrote the ten as "T".
+- Suit symbols can no longer turn into colour emoji inside a sentence.
+- After an opening question, the result says which seat opens the hand first, and calls the
+  learner's seat what the question called it. It used to say "Open from late seats only", also
+  for hands that the third or fourth seat opens.
+- VoiceOver reads the unit with each number in a row of four answers, such as "9 cards".
+- Two fold-out texts and two headings on chart pages no longer turn plain black in dark mode.
+- Korean particles after a number or a card follow how it is read aloud: "A와 K", "10과 9".
+- Bet explanations in the older skill lessons no longer call the opponent "the defender".
+
 ### Added (2026-12-28)
 - **Run it again.** A finished showdown can be dealt out again from preflop, the flop or
-  the turn. All 44 rivers and all 990 turn and river pairs are counted exactly; from
+  the turn. Every river, or every pair of turn and river, is counted exactly; from
   preflop the hand runs 1,000 times. It opens from the result and from the end of the hand
   review, says how often the hand wins and saves nothing (D84).
 
@@ -17,7 +143,7 @@ on the App Store since 2026-11-19; dated entries below describe the app as it wa
 - A finished hand is told on the table. Each seat names its own hand beside its cards, the
   panel's header says how the hand ended and what it won or lost, and the two buttons share
   a row, so the panel no longer covers the learner's own cards (D85). Between two hands of
-  the same name the header says what settled it, such as "Won on the Q kicker". Kings over
+  the same name the header says what settled it, such as "Your higher Q won it". Kings over
   queens name the kings, and a pot split by the shared cards says so. When more than one
   player is paid, it claims only the learner's part, such as "Won the main pot", or names
   the others.

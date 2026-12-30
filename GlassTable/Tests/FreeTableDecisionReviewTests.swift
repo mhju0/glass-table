@@ -138,8 +138,8 @@ struct FreeTableDecisionReviewTests {
                                 potAfterCall: 8, requiredEquityPercent: 50)
         let raise = PracticeHint(verdict: .raise(to: 8), strength: .premium, boardCount: 0, toCall: 4,
                                  potAfterCall: 8, requiredEquityPercent: 50)
-        #expect(FreeHintCard.rule(call, in: .english) == "Raising is unavailable here. Call to stay in the hand.")
-        #expect(FreeHintCard.rule(raise, in: .english).hasPrefix("Raise your best starting hands"))
+        #expect(FreeHintCard.rule(call, in: .english) == "You can't raise here. Call to stay in the hand.")
+        #expect(FreeHintCard.rule(raise, in: .english).hasPrefix("Raise strong starting hands"))
     }
 
     @Test func gameRecapUsesSavedActionCountsAndExactDenominator() {
@@ -156,12 +156,12 @@ struct FreeTableDecisionReviewTests {
     @Test func gameRecapHandlesTiedActionsAndNoDecisions() {
         let tied = QuickPlayRecapWords.headline(folds: 0, checks: 3, calls: 3, bets: 0, raises: 1,
                                                 language: .english)
-        #expect(tied.contains("were tied: check, call"))
+        #expect(tied.contains("Tied for most in this game's saved hands: check, call"))
         #expect(tied.contains("3 of 7 decisions each"))
         let zero = QuickPlayRecapWords.headline(folds: 0, checks: 0, calls: 0, bets: 0, raises: 0,
                                                 language: .english)
-        #expect(zero == "No player decisions in this game's saved hands · 0 decisions")
-        #expect(!zero.contains("most frequent"))
+        #expect(zero == "You made no choices in the saved hands")
+        #expect(!zero.contains("most often"))
     }
 
     @Test func opponentWagerCopyStatesStreetAndHeldCategoryWithoutIntentLabels() {

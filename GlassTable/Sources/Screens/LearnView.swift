@@ -85,27 +85,10 @@ struct LearnView: View {
                     entrances.padding(.top, GT.Space.section)
                 }
                 .padding(GT.Space.edge)
+                .gtTabBarClearance()
         }
-        .gtTabBarClearance()
         .background(FeltBackground())
-        .navigationDestination(for: LearnRoute.self) { route in
-            switch route {
-            case .progress:
-                LearningProgressView(onNext: { primary in
-                    onReturnToLearn()
-                    perform(primary)
-                }, onBrowseReviews: { onOpenCourseReview(nil) },
-                   onContinue: onReturnToLearn, onOpenReview: onOpenSkillReview)
-            case .lessonResults:
-                LessonResultsView()
-            case .study:
-                studyPage
-            case .daily(let day):
-                DailyHandView(day: day,
-                              solvedAtOpen: model.hasSolvedDailyHand(on: day),
-                              onClose: onReturnToLearn)
-            }
-        }
+        .navigationDestination(for: LearnRoute.self) { page(for: $0).modifier(ProgressSaveNotice()) }
         .onAppear {
             refreshPairReviewDay()
             #if DEBUG
@@ -132,20 +115,6 @@ struct LearnView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
             refreshPairReviewDay()
-        }
-        .confirmationDialog(language.text("앞 레슨부터 해 볼까요?", "Start with an earlier lesson?"),
-                            isPresented: Binding(get: { early != nil }, set: { if !$0 { early = nil } }),
-                            titleVisibility: .visible, presenting: early) { node in
-            if let first = Curriculum.unfinishedGroundwork(for: node, in: model.state).first {
-                Button(language.text("‘\(learningNodeTitle(first, language: language))’부터",
-                                     "Start with “\(learningNodeTitle(first, language: language))”")) { onOpenNode(first) }
-            }
-            Button(language.text("그래도 이 레슨 시작", "Open this lesson anyway")) { onOpenNode(node) }
-            Button(language.text("취소", "Cancel"), role: .cancel) {}
-        } message: { node in
-            let count = Curriculum.unfinishedGroundwork(for: node, in: model.state).count
-            Text(language.text("이 레슨은 앞의 레슨 \(count)개에서 배운 내용을 써요. 어느 쪽이든 고를 수 있어요.",
-                               "This lesson uses ideas from \(count) earlier lessons. You can pick either way."))
         }
     }
 
@@ -224,7 +193,7 @@ struct LearnView: View {
         let day = courseReviewDay ?? model.courseReviewDay
         let solved = model.hasSolvedDailyHand(on: day)
         let shape = RoundedRectangle(cornerRadius: GT.Radius.control, style: .continuous)
-        let title = solved ? language.text("오늘 핸드 풀었어요 · 다시 보기", "Today's hand is done · See it again")
+        let title = solved ? language.text("오늘의 한 판 완료 · 다시 보기", "Today's hand done · See it again")
                            : language.text("오늘의 한 판", "Today's hand")
         return NavigationLink(value: LearnRoute.daily(day)) {
             HStack(spacing: GT.Space.related) {
@@ -280,6 +249,25 @@ struct LearnView: View {
         .accessibilityIdentifier(copy.id)
     }
 
+    @ViewBuilder private func page(for route: LearnRoute) -> some View {
+        switch route {
+        case .progress:
+            LearningProgressView(onNext: { primary in
+                onReturnToLearn()
+                perform(primary)
+            }, onBrowseReviews: { onOpenCourseReview(nil) },
+               onContinue: onReturnToLearn, onOpenReview: onOpenSkillReview)
+        case .lessonResults:
+            LessonResultsView()
+        case .study:
+            studyPage
+        case .daily(let day):
+            DailyHandView(day: day,
+                          solvedAtOpen: model.hasSolvedDailyHand(on: day),
+                          onClose: onReturnToLearn)
+        }
+    }
+
     /// 선택 공부: the optional reviews, electives and the older practice, all still here.
     private var studyPage: some View {
         let path = path
@@ -318,7 +306,7 @@ struct LearnView: View {
                         tableCourseRow(.milestone)
                     }
                     electives
-                    sectionHeader(language.text("기존 연습", "Other practice"), count: nil)
+                    sectionHeader(language.text("기술 연습", "Skill practice"), count: nil)
                     recommendationForMarkedLesson
                     if marked == nil { allDoneLine }
                     // A lesson kept from an older path has no track row.
@@ -330,6 +318,7 @@ struct LearnView: View {
                     guidedHandRow
                 }
                 .padding(GT.Space.edge)
+                .gtTabBarClearance()
             }
             #if DEBUG
             .task {
@@ -340,7 +329,6 @@ struct LearnView: View {
             }
             #endif
         }
-        .gtTabBarClearance()
         .background(FeltBackground())
         .gtChrome(leading: {
             ChromeButton.back(language.text("배우기로", "Back to Learn")) { onReturnToLearn() }
@@ -381,7 +369,8 @@ struct LearnView: View {
         let count = Text(verbatim: shortCompletion)
             .font(GT.semibold(15).monospacedDigit()).foregroundStyle(GT.onFelt)
             .fixedSize(horizontal: false, vertical: true)
-        return layoutStack(spacing: 4) {
+        // The spacer is the whole gap: a long English unit name needs the rest of the row.
+        return layoutStack(spacing: stacks ? 4 : 0) {
             text
             if !stacks { Spacer(minLength: GT.Space.compact) }
             count
@@ -458,8 +447,8 @@ struct LearnView: View {
             showsElectives.toggle()
         } label: {
             HStack(spacing: GT.Space.related) {
-                Text(showsElectives ? language.text("선택 레슨 접기", "Hide elective lessons")
-                                    : language.text("선택 레슨 보기", "Browse elective lessons"))
+                Text(showsElectives ? language.text("선택 레슨 접기", "Hide optional lessons")
+                                    : language.text("선택 레슨 보기", "Browse optional lessons"))
                     .font(GT.semibold(16))
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: GT.Space.compact)
@@ -556,7 +545,7 @@ struct LearnView: View {
             let today = pairReviewDay ?? PairLessonFollowUpProgress.localDay(at: model.pairLessonNow)
             if today < followUp.reviewDueDay, followUp.attempt(for: .review)?.finished == false {
                 Label(language.text("원 페어 복습은 레슨 다음 날 열려요.",
-                                    "One-pair review opens the next day."),
+                                    "One-pair review opens the day after the lesson."),
                       systemImage: "calendar")
                     .font(GT.body(14))
                     .foregroundStyle(GT.onFeltSecondary)
@@ -579,8 +568,8 @@ struct LearnView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(language.text("연습 레슨을 마쳤어요", "Practice lessons complete"))
                         .font(GT.semibold(15)).foregroundStyle(GT.onFelt)
-                    Text(language.text("궁금한 주제를 다시 연습하거나 복습이 생길 때 돌아와요.",
-                                       "Practise a topic again, or come back when a review is ready."))
+                    Text(language.text("궁금한 주제를 다시 연습하거나 복습할 때 돌아오세요.",
+                                       "Practice any topic again, or return for a review."))
                         .font(GT.body(13)).foregroundStyle(GT.onFeltSecondary)
                 }
                 .fixedSize(horizontal: false, vertical: true)
@@ -643,8 +632,8 @@ struct LearnView: View {
             language.text("혼자 풀기 최고 \($0)/8", "Best solo score \($0)/8")
         }
         return row(id: "pair-lesson", title: language.text("원 페어 비교하기", "Compare one-pair hands"),
-                   detail: language.text("카드를 바꿔 가며 더 높은 페어를 찾아요.",
-                                         "Find the higher pair on different deals."),
+                   detail: language.text("카드를 바꿔 가며 더 높은 페어를 찾아요",
+                                         "Find the higher pair on different deals"),
                    passed: (progress?.bestFirstRight ?? 0) >= PassMark.required(questions: 8),
                    best: score, mark: progress.map { $0.phase != .finished } == true ? .inProgress : nil,
                    practice: nil, open: onOpenPairLesson, buttonID: "learn-pair-lesson") {
@@ -656,18 +645,19 @@ struct LearnView: View {
         let concept = Curriculum.taughtConcept(of: node)
         let title = concept.map { skillNames($0, language: language).lead }
             ?? learningNodeTitle(node, language: language)
-        let detail = concept.map { skillNames($0, language: language).tag + " · " + conceptBlurb($0, language: language) }
+        let detail = concept.map { conceptBlurb($0, language: language) }
             ?? learningNodeDescription(node, language: language)
         let steps = Curriculum.lessonSteps(for: node)
         let passedSteps = steps.filter { model.state.nodes[$0.id]?.cleared == true }.count
         let target = rowTarget(node, steps: steps)
-        return row(id: node.id, title: title, detail: detail,
-                   passed: model.state.nodes[node.id]?.cleared == true,
-                   best: bestLine(target), mark: mark(for: target), markedStep: target.level,
-                   steps: steps.count > 1 ? (passedSteps, steps.count) : nil, practice: concept,
-                   open: { open(target) }, buttonID: "lesson-\(node.id)") {
+        let lesson = row(id: node.id, title: title, term: concept?.term(in: language), detail: detail,
+                         passed: model.state.nodes[node.id]?.cleared == true,
+                         best: bestLine(target), mark: mark(for: target), markedStep: target.level,
+                         steps: steps.count > 1 ? (passedSteps, steps.count) : nil, practice: concept,
+                         open: { open(target) }, buttonID: "lesson-\(node.id)") {
             if let concept { SkillGlyph(concept: concept) } else { tile("crown.fill") }
         }
+        return asksFirst(target, on: lesson)
     }
 
     /// The step a lesson's row opens: the marked one, else the first not passed, else
@@ -703,7 +693,7 @@ struct LearnView: View {
                 ? language.text("선택 도전 · \(node.level.rawValue)단계", "Optional challenge · Step \(node.level.rawValue)")
                 : language.text("선택 도전", "Optional challenge")
             let best = bestLine(node)
-            Button { open(node) } label: {
+            let line = Button { open(node) } label: {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Image(systemName: passed ? "checkmark" : "crown.fill")
                         .font(.system(size: 12, weight: .semibold))
@@ -727,6 +717,7 @@ struct LearnView: View {
             .accessibilityAddTraits(.isButton)
             .accessibilityIdentifier("lesson-\(challenge.id)")
             .id(challenge.id)
+            asksFirst(node, on: line)
         }
     }
 
@@ -795,7 +786,7 @@ struct LearnView: View {
 
     /// Diagram, title, description and status; then the row's one action. At the
     /// accessibility sizes everything stacks and the action spans the row.
-    private func row<Glyph: View>(id: String, title: String, detail: String, passed: Bool,
+    private func row<Glyph: View>(id: String, title: String, term: String? = nil, detail: String, passed: Bool,
                                   best: String?, mark: RowMark?, markedStep: DrillLevel = .learn,
                                   steps: (passed: Int, of: Int)? = nil, practice: Concept?,
                                   open: @escaping () -> Void, buttonID: String,
@@ -809,7 +800,7 @@ struct LearnView: View {
         let stepsLabel = steps.map {
             language.text("\($0.of)단계 중 \($0.passed)단계 통과", "\($0.passed) of \($0.of) steps passed")
         }
-        let label = [title, detail, passed ? language.text("통과", "Passed") : nil, stepsLabel].compactMap { $0 }
+        let label = [title, term, detail, passed ? language.text("통과", "Passed") : nil, stepsLabel].compactMap { $0 }
             + status
         let glyphView = glyph()
             .overlay(alignment: .topTrailing) {
@@ -824,6 +815,7 @@ struct LearnView: View {
         let text = VStack(alignment: .leading, spacing: 2) {
             Text(title).font(GT.title(15)).foregroundStyle(GT.onFelt)
                 .fixedSize(horizontal: false, vertical: true)
+            if let term { Text(term).font(GT.semibold(12)).foregroundStyle(GT.mint) }
             Text(detail).font(GT.body(13)).foregroundStyle(GT.onFeltSecondary)
                 .lineSpacing(GT.Typography.bodyLineSpacing)
                 .fixedSize(horizontal: false, vertical: true)
@@ -839,12 +831,10 @@ struct LearnView: View {
             layoutStack(spacing: stacks ? 8 : 12) {
                 glyphView
                 text
-                if !stacks {
+                if !stacks, !showsPractice {
                     Spacer(minLength: 0)
-                    if !showsPractice {
-                        Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold))
-                            .foregroundStyle(GT.onFeltSecondary)
-                    }
+                    Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(GT.onFeltSecondary)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -905,7 +895,8 @@ struct LearnView: View {
             .fixedSize(horizontal: !stacks, vertical: true)
             .multilineTextAlignment(.center)
             .padding(.horizontal, 12).padding(.vertical, 7)
-            .frame(maxWidth: stacks ? .infinity : nil, minHeight: 36)
+            // As wide as "Practice", so the words beside it wrap alike in both languages.
+            .frame(minWidth: stacks ? nil : 77, maxWidth: stacks ? .infinity : nil, minHeight: 36)
             .background {
                 if filled { shape.fill(GT.actionFill) }
                 else { shape.fill(GT.surface).overlay(shape.strokeBorder(GT.border, lineWidth: 1)) }
@@ -937,6 +928,36 @@ struct LearnView: View {
         }
     }
 
+    /// The question `open(_:)` asks about `node`, on the row that opens it. It cannot sit on the
+    /// Learn page: this list is pushed over that page, so the dialog would never appear. And
+    /// iOS 26 points a dialog at the view that carries it.
+    private func asksFirst(_ node: CurriculumNode, on row: some View) -> some View {
+        row.confirmationDialog(language.text("앞 레슨부터 해 볼까요?", "Try an earlier lesson?"),
+                               isPresented: Binding(get: { early?.id == node.id }, set: { if !$0 { early = nil } }),
+                               titleVisibility: .visible, presenting: early?.id == node.id ? node : nil) { node in
+            if let first = Curriculum.unfinishedGroundwork(for: node, in: model.state).first {
+                Button(language.text("앞 레슨부터 시작", "Start the earlier one")) { onOpenNode(first) }
+            }
+            Button(language.text("그래도 이 레슨 시작", "Start this one anyway")) { onOpenNode(node) }
+            Button(language.text("취소", "Cancel"), role: .cancel) {}
+        } message: { node in
+            Text(earlierLessonsNote(Curriculum.unfinishedGroundwork(for: node, in: model.state)))
+        }
+    }
+
+    /// Names the lesson to start with. The name stands here and not on a button: the system
+    /// dialog is about 180 pt wide, and this way both languages take four lines for every lesson.
+    private func earlierLessonsNote(_ steps: [CurriculumNode]) -> String {
+        guard let first = steps.first else { return "" }
+        // A lesson and its later steps are one lesson in the list.
+        let count = Set(steps.map(\.baseID)).count
+        let name = learningNodeTitle(first, language: language)
+        let ending = KO.endsInConsonant(name) ? "이에요." : "예요."
+        let stop = name.hasSuffix("?") ? "" : "."
+        return language.text(
+            "이 레슨은 앞 레슨 \(count)개에서 배우는 내용을 써요.\n먼저 할 레슨은 ‘\(name)’\(ending)",
+            "This lesson uses ideas from \(DrillTerms.count(count, " earlier lessons")).\nThe one to start with is “\(name)\(stop)”")
+    }
 }
 
 func learningNodeTitle(_ node: CurriculumNode, language: LearningLanguage,

@@ -115,7 +115,7 @@ final class UnitGContentTests: XCTestCase {
             XCTAssertFalse(visible.union(removed).contains(river), activity.id)
             let result = exactEquityHeadsUp(hero: reveal.cards, villain: reveal.opponent, board: reveal.board)
             if let resultText = row("Result", in: reveal) {
-                let expected = result.wins == 1 ? "I win" : (result.ties == 1 ? "It's a tie" : "The opponent wins")
+                let expected = result.wins == 1 ? "You win" : (result.ties == 1 ? "It's a tie" : "Your opponent wins")
                 XCTAssertEqual(resultText, expected, activity.id)
                 if let chosen { XCTAssertEqual(chosen, expected, activity.id) }
             } else {
@@ -126,9 +126,9 @@ final class UnitGContentTests: XCTestCase {
                     if activity.id == "G7-01" {
                         XCTAssertEqual(bestHand(reveal.cards + reveal.board).category, 7, activity.id)
                         XCTAssertTrue(activity.explanation(in: .english)?.contains("four sevens") == true)
-                        XCTAssertTrue(activity.explanation(in: .korean)?.contains("7 네 장") == true)
+                        XCTAssertTrue(activity.explanation(in: .korean)?.contains("7 포카드") == true)
                     }
-                case "A stronger hand can still lose":
+                case "A better hand can still lose":
                     XCTAssertEqual(result.wins + result.ties, 0, activity.id)
                     XCTAssertGreaterThan(bestHand(reveal.cards + reveal.board).category,
                                          bestHandOfAny(reveal.cards + board).category, activity.id)
@@ -156,7 +156,7 @@ final class UnitGContentTests: XCTestCase {
                 XCTAssertEqual(weights.count, 2, activity.id)
                 let result = exactEquityHeadsUp(hero: evidence.cards, villain: combo, board: evidence.board)
                 let breakdown = try XCTUnwrap(row("Against \(letter)", in: reveal))
-                XCTAssertTrue(breakdown.hasPrefix("\(result.total) legal rivers · \(result.wins) wins · \(result.ties) ties"), activity.id)
+                XCTAssertTrue(breakdown.hasPrefix("\(result.total) rivers · \(result.wins) wins · \(result.ties) ties"), activity.id)
                 return (result.equity, weights[0], weights[1])
             }
             XCTAssertEqual(cases[0].2, cases[1].2, activity.id)

@@ -323,6 +323,9 @@ final class FreePlayQuestFlowTests: XCTestCase {
                 if !frame.isEmpty, bounds.contains(CGPoint(x: frame.midX, y: frame.midY)),
                    viewport.contains(frame), glyph.isHittable { return glyph }
             }
+            // iOS 17 shows no glyph of its own and never reports the menu as hittable, yet a
+            // tap opens it. The decision controls waited for above say that the table is ready.
+            if #unavailable(iOS 18) { return menu }
             return menu.isHittable ? menu : nil
         }
         let ready = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in

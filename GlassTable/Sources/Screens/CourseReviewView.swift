@@ -116,11 +116,11 @@ struct CourseReviewView: View {
                 } else {
                     if !fresh.isEmpty {
                         destination(scopeTitle(.spacedMastery),
-                                    detail: language.text("새 문제 \(fresh.count)개", "\(fresh.count) fresh questions"),
+                                    detail: language.text("새 문제 \(fresh.count)개", "\(DrillTerms.count(fresh.count, " fresh questions"))"),
                                     id: "course-review-spaced-mastery", prominent: true) { open(.spacedMastery) }
                     } else if model.state.hasUpcomingMasteryReview {
                         prose(language.text("새 문제 복습은 레슨 다음 날 열려요.",
-                                            "Fresh review opens the day after the lesson."))
+                                            "New-question review opens the next day."))
                             .accessibilityIdentifier("course-review-spaced-upcoming")
                     }
                     if !missed.isEmpty {
@@ -133,8 +133,8 @@ struct CourseReviewView: View {
                     if !skills.isEmpty {
                         destination(scopeTitle(.all), detail: studiedCount(skills.count),
                                     id: "course-review-all", prominent: fresh.isEmpty && missed.isEmpty) { open(.all) }
-                        prose(language.text("기존 레슨의 복습 항목을 다뤄요. 다음 날 열리는 복습과 새 핸드 연습 복습은 각각 따로 열려요.",
-                                            "Covers earlier lesson-bank topics. Next-day review and practice on missed topics open separately."))
+                        prose(language.text("앞서 배운 레슨을 다뤄요. 다음 날 복습과 틀린 주제 연습은 따로 열려요.",
+                                            "Covers earlier lessons. Next-day review and missed-topic practice are separate."))
                         unitOptions
                         lessonOptions
                     } else if fresh.isEmpty && missed.isEmpty && !model.state.hasUpcomingMasteryReview
@@ -160,9 +160,9 @@ struct CourseReviewView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("course-review-empty")
-            prose(language.text("레슨을 마치면\n복습할 수 있어요.",
-                                "Finish a lesson to practise with new cards."))
-            PrimaryCTAButton(title: language.text("첫 레슨 시작", "Start a lesson"), action: onStartLesson)
+            prose(language.text("레슨을 마치면\n새 카드로 복습할 수 있어요.",
+                                "Finish a lesson\nto review it with new cards."))
+            PrimaryCTAButton(title: language.text("첫 레슨 시작", "Start the first lesson"), action: onStartLesson)
                 .disabled(model.saveError != nil)
                 .accessibilityIdentifier("course-review-start-lesson")
         }
@@ -312,7 +312,7 @@ struct CourseReviewView: View {
             if inQuestion {
                 Text(session.phase == .retry
                      ? language.text("다시 풀기 \(session.stepNumber)/\(session.stepCount)",
-                                     "Correction \(session.stepNumber) of \(session.stepCount)")
+                                     "Retry \(session.stepNumber) of \(session.stepCount)")
                      : language.text("문제 \(session.stepNumber)/\(session.stepCount)",
                                      "Question \(session.stepNumber) of \(session.stepCount)"))
                     .font(GT.body(14).monospacedDigit())
@@ -407,14 +407,13 @@ struct CourseReviewView: View {
     }
 
     private func cardPanel(_ activity: CourseReviewActivity, session: CourseReviewSession) -> some View {
-        let shape = RoundedRectangle(cornerRadius: GT.Radius.panel)
         let marksFive = session.revealed && !activity.correctFive.isEmpty
         return VStack(alignment: .leading, spacing: GT.Space.related) {
             if !activity.opponent.isEmpty {
-                comparisonRow(language.text("내 카드", "My hand"), hole: activity.learner,
+                comparisonRow(language.text("내 카드", "Your cards"), hole: activity.learner,
                               board: activity.board, five: marksFive ? activity.correctFive : [])
                 rule
-                comparisonRow(language.text("상대 카드", "Opponent’s hand"), hole: activity.opponent,
+                comparisonRow(language.text("상대 카드", "Opponent's cards"), hole: activity.opponent,
                               board: activity.board, five: marksFive ? activity.opponentFive : [])
             } else {
                 let cards = activity.learner + activity.board
@@ -422,7 +421,7 @@ struct CourseReviewView: View {
                 let chosen = cards.enumerated().compactMap { picks.contains($0.offset) ? $0.element : nil }
                 let outlined = !marksFive ? [] : session.answeredCorrectly == true && activity.kind == .bestFive
                     ? chosen : activity.correctFive
-                cardRow(activity.board.isEmpty ? language.text("카드", "Cards") : language.text("내 카드", "My cards"),
+                cardRow(activity.board.isEmpty ? language.text("카드", "Cards") : language.text("내 카드", "Your cards"),
                         cards: activity.learner, startIndex: 0, outlined: outlined, activity: activity, session: session)
                 if !activity.board.isEmpty {
                     if !activity.learner.isEmpty { rule }
@@ -431,7 +430,7 @@ struct CourseReviewView: View {
                 }
             }
             if marksFive {
-                Text(language.text("테두리 · 가장 좋은 5장", "Gold outline · Best five"))
+                Text(language.text("가장 좋은 5장에 테두리를 둘렀어요.", "The best five cards are outlined."))
                     .font(GT.body(14)).foregroundStyle(GT.onTableSecondary)
                     .fixedSize(horizontal: false, vertical: true)
                 if activity.kind == .bestFive && session.answeredCorrectly == false {
@@ -441,10 +440,7 @@ struct CourseReviewView: View {
                 }
             }
         }
-        .padding(GT.Space.related)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(GT.tableFeltDeep, in: shape)
-        .overlay(shape.strokeBorder(GT.tableHairline, lineWidth: 1))
+        .gtFeltPanel()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("course-review-cards")
     }
@@ -467,9 +463,9 @@ struct CourseReviewView: View {
         VStack(alignment: .leading, spacing: GT.Space.compact) {
             cardLabel(title)
             HStack(spacing: GT.Space.compact) {
-                ForEach(cards.indices, id: \.self) { index in
-                    let card = cards[index]
-                    let choice = startIndex + index
+                // Hole cards read higher card first; a pick is saved by the card's own position.
+                ForEach(cards.count == 2 ? cards.highCardFirst : cards, id: \.self) { card in
+                    let choice = startIndex + (cards.firstIndex(of: card) ?? 0)
                     let selected = session.selectedCardIndices.contains(choice)
                     if activity.kind == .bestFive && !session.revealed {
                         Button {
@@ -539,7 +535,7 @@ struct CourseReviewView: View {
         let shape = RoundedRectangle(cornerRadius: GT.Radius.panel)
         let options = activity.choices(in: language)
         return VStack(alignment: .leading, spacing: GT.Space.compact) {
-            Text(correct ? language.text("맞았어요", "Correct") : language.text("다시 확인해요", "Not quite"))
+            Text(correct ? language.text("맞았어요", "That's right") : language.text("아쉬워요", "Not quite"))
                 .font(GT.title(22))
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
@@ -548,6 +544,7 @@ struct CourseReviewView: View {
             Text(activity.explanation(in: language))
                 .font(GT.body(16))
                 .fixedSize(horizontal: false, vertical: true)
+                .lineSpacing(GT.Typography.bodyLineSpacing)
                 .accessibilityIdentifier("course-review-explanation")
             if let selected = session.selection, options.indices.contains(selected), !correct {
                 Text(language.text("내 답 · \(options[selected])", "Your answer · \(options[selected])"))
@@ -581,7 +578,7 @@ struct CourseReviewView: View {
             }
             scoreCard(language.text("첫 답변", "First answers"), value: score(firstRight, questionCount),
                       id: "course-review-first-score")
-            scoreCard(language.text("다시 풀기", "Corrections"),
+            scoreCard(language.text("다시 풀기", "Retries"),
                       value: retryCount == 0 ? language.text("다시 풀 문제 없음", "No missed questions")
                       : score(retryRight, retryCount), id: "course-review-retry-score")
         }
@@ -637,7 +634,7 @@ struct CourseReviewView: View {
         if session.phase == .setResults {
             return session.setNumber < session.setCount
                 ? language.text("다음 세트", "Next set")
-                : language.text("결과 보기", "See results")
+                : language.text("결과 보기", "View results")
         }
         if session.stepNumber == session.stepCount {
             return session.phase == .question && session.retryCount > 0
@@ -675,12 +672,12 @@ struct CourseReviewView: View {
     private func coverageLabel(_ session: CourseReviewSession) -> String {
         let count = "\(session.coveredCount)/\(session.itemCount)"
         if session.scope == .journeyPractice {
-            return language.text("복습한 핸드 \(count)", "Hands practised \(count)")
+            return language.text("복습한 핸드 \(count)", "Hands practiced \(count)")
         }
         if case .lesson = session.scope {
             return language.text("답한 문제 \(count)", "Answered \(count)")
         }
-        return language.text("복습한 개념 \(count)", "Skills practised \(count)")
+        return language.text("복습한 개념 \(count)", "Skills practiced \(count)")
     }
 
     private func completedCoverageLabel(_ session: CourseReviewSession) -> String {

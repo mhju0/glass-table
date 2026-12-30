@@ -70,7 +70,7 @@ final class UnitBFlowTests: XCTestCase {
         XCTAssertFalse(element("explanation", kicker).exists)
         tap("choice-0", kicker)
         tap("submit", kicker)
-        XCTAssertEqual(element("feedback", kicker).label, "Correct")
+        XCTAssertEqual(element("feedback", kicker).label, "That's right")
         XCTAssertFalse(element("explanation", kicker).label.isEmpty)
         attach(kicker, "unit-b-kicker-feedback-en-light")
         kicker.terminate()
@@ -101,7 +101,7 @@ final class UnitBFlowTests: XCTestCase {
         XCTAssertFalse(element("explanation", app).exists)
         tap("choice-0", app)
         tap("submit", app)
-        XCTAssertEqual(element("feedback", app).label, "Correct")
+        XCTAssertEqual(element("feedback", app).label, "That's right")
         tap("next", app)
         XCTAssertTrue(activity("B13-02", app).exists)
         XCTAssertEqual(element("selection-count", app).label, "Selected 0/5")
@@ -110,16 +110,16 @@ final class UnitBFlowTests: XCTestCase {
         attach(app, "unit-b-checkpoint-en-light")
         for index in [0, 2, 3, 4, 5] { tap("card-\(index)", app) }
         tap("submit", app)
-        XCTAssertEqual(element("feedback", app).label, "Correct")
+        XCTAssertEqual(element("feedback", app).label, "That's right")
         tap("next", app)
         for (id, index) in [("B13-03", 1), ("B13-04", 2)] {
             XCTAssertTrue(activity(id, app).exists)
             tap("choice-\(index)", app)
             tap("submit", app)
-            XCTAssertEqual(element("feedback", app).label, "Correct")
+            XCTAssertEqual(element("feedback", app).label, "That's right")
             tap("next", app)
         }
-        XCTAssertEqual(element("title", app).label, "Checkpoint results")
+        XCTAssertEqual(element("title", app).label, "Review results")
         XCTAssertEqual(element("first-score", app).label, "4 of 4 correct")
         tap("next", app)
         XCTAssertEqual(element("title", app).label, "Unit complete")
@@ -128,7 +128,7 @@ final class UnitBFlowTests: XCTestCase {
         tap("review", app)
         let scope = app.staticTexts["course-review-scope"]
         XCTAssertTrue(scope.waitForExistence(timeout: 10))
-        XCTAssertEqual(scope.label, "Unit B review")
+        XCTAssertEqual(scope.label, "Unit 2 review")
         XCTAssertEqual(app.staticTexts["course-review-set"].label, "Set 1 of 3")
     }
 
@@ -155,15 +155,15 @@ final class UnitBFlowTests: XCTestCase {
     private func tap(_ name: String, _ app: XCUIApplication) {
         let target = button(name, app)
         XCTAssertTrue(target.waitForExistence(timeout: 6), name)
-        if name.hasPrefix("choice-") || name.hasPrefix("card-") { reveal(target, in: app) }
+        // The finish page is longer than the screen: its share picture stands above "review".
+        if name.hasPrefix("choice-") || name.hasPrefix("card-") || name == "review" { reveal(target, in: app) }
         XCTAssertTrue(target.isHittable, name)
         target.tap()
     }
 
     private func reveal(_ target: XCUIElement, in app: XCUIApplication) {
         let scroll = app.scrollViews["unit-b-scroll"]
-        let submit = button("submit", app)
-        let dock = submit.exists ? submit : button("next", app)
+        let dock = ["submit", "next"].map { button($0, app) }.first(where: \.exists) ?? button("done", app)
         let top = button("close", app).frame.maxY
         let bottom = dock.frame.minY
         for _ in 0..<8 {

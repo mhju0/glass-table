@@ -138,10 +138,12 @@ struct SettingsView: View {
                 sectionHeader(language.text("소리·진동·알림", "Sound, haptics and reminder"))
                 VStack(alignment: .leading, spacing: 0) {
                     Toggle(language.text("효과음", "Sound"), isOn: $soundOn)
+                        .font(GT.semibold(15)).foregroundStyle(GT.ink)
                         .frame(minHeight: 48)
                         .accessibilityIdentifier("settings-sound")
                     Divider()
                     Toggle(language.text("진동", "Haptics"), isOn: $hapticsOn)
+                        .font(GT.semibold(15)).foregroundStyle(GT.ink)
                         .frame(minHeight: 48)
                         .accessibilityIdentifier("settings-haptics")
                     Divider()
@@ -155,14 +157,14 @@ struct SettingsView: View {
                 sectionHeader(language.text("학습 도움", "Learning help"))
                 VStack(spacing: 0) {
                     Button { showFirstLesson = true } label: {
-                        settingsRow("suit.spade.fill", language.text("첫 포커 결정 다시 보기", "Replay the first decision"),
+                        settingsRow("suit.spade.fill", language.text("시작 안내 다시 보기", "Replay the getting started guide"),
                             language.text("두 패를 비교하며 기본 규칙을 익혀요", "Compare two hands, learn the rule"), chevron: true)
                     }
                     .buttonStyle(GTPress())
                     Divider().padding(.leading, 56)
                     Button { showGuide = true } label: {
                         settingsRow("rectangle.stack", language.text("공부 방법", "How learning works"),
-                            language.text("레슨과 복습이 이어지는 방식을 알아봐요", "See how lessons and reviews fit together."), chevron: true)
+                            language.text("레슨과 복습이 이어지는 방식을 알아봐요", "See how lessons and reviews fit together"), chevron: true)
                     }
                     .buttonStyle(GTPress())
                     Divider().padding(.leading, 56)
@@ -174,7 +176,7 @@ struct SettingsView: View {
                         showGlossary = true
                     } label: {
                         settingsRow("book.fill", language.text("용어집", "Glossary"),
-                            language.text("포커 용어 한국어·영어 정리", "Korean and English poker terms."), chevron: true)
+                            language.text("포커 용어를 쉬운 말로 설명해요", "Poker terms in plain words"), chevron: true)
                     }
                     .buttonStyle(GTPress())
                     .accessibilityFocused($glossaryButtonFocused)
@@ -186,7 +188,7 @@ struct SettingsView: View {
                 sectionHeader(language.text("진행 기록", "Progress data"))
                 Button { showBackup = true } label: {
                     settingsRow("externaldrive", language.text("백업과 복원", "Backup and restore"),
-                                language.text("파일로 보관하고, 불러오고, 초기화해요", "Export, import or reset your local progress."),
+                                language.text("파일로 보관하고, 불러오고, 초기화해요", "Export, import or reset progress"),
                                 chevron: true)
                 }
                 .buttonStyle(GTPress())
@@ -211,9 +213,26 @@ struct SettingsView: View {
                         .accessibilityIdentifier("settings-rating")
                         Divider().padding(.leading, 56)
                     }
+                    Link(destination: StoreLink.review) {
+                        settingsRow("star.fill", language.text("App Store에 평가 남기기", "Rate on the App Store"),
+                            language.text("별점만 남겨도 큰 도움이 돼요", "A star rating alone helps a lot"),
+                            chevron: false, external: true)
+                    }
+                    .buttonStyle(GTPress())
+                    .accessibilityIdentifier("settings-rate")
+                    Divider().padding(.leading, 56)
+                    ShareButton(app: StoreLink.app,
+                                message: language.text("카드 앱 Glass Table로 홀덤을 배워 보세요.",
+                                                       "Learn Hold'em with Glass Table.")) {
+                        settingsRow("square.and.arrow.up", language.text("친구에게 알려 주기", "Tell a friend"),
+                            language.text("App Store 링크를 보내요", "Send the App Store link"), chevron: false)
+                    }
+                    .buttonStyle(GTPress())
+                    .accessibilityIdentifier("settings-share-app")
+                    Divider().padding(.leading, 56)
                     Link(destination: Self.feedbackURL) {
                         settingsRow("envelope.fill", language.text("피드백 보내기", "Send feedback"),
-                            language.text("버그·아이디어를 메일로", "Email a bug or idea."),
+                            language.text("버그·아이디어를 메일로", "Email a bug or idea"),
                             chevron: false, external: true)
                     }
                     .buttonStyle(GTPress())
@@ -245,13 +264,13 @@ struct SettingsView: View {
                 .gtCard()
             }
             .padding(.horizontal, GT.Space.edge)
+            .gtTabBarClearance()
         }
-        .gtTabBarClearance()
         .background(FeltBackground())
         // Apply the saved choice to Settings and its presented detail sheets.
         .preferredColorScheme(appearance.colorScheme)
-        .navigationDestination(isPresented: $showBackup) { BackupRestoreView() }
-        .navigationDestination(isPresented: $showTableLook) { TableLookView() }
+        .navigationDestination(isPresented: $showBackup) { BackupRestoreView().modifier(ProgressSaveNotice()) }
+        .navigationDestination(isPresented: $showTableLook) { TableLookView().modifier(ProgressSaveNotice()) }
         .sheet(isPresented: $showGlossary, onDismiss: { glossaryButtonFocused = true }) { GlossaryView() }
         .sheet(isPresented: $showGuide) { NavigationStack { LearningGuideView() } }
         .sheet(isPresented: $showLicense) { NavigationStack { OpenSourceLicenseView() } }
@@ -306,7 +325,7 @@ struct SettingsView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(language.text("매일 알림", "Daily reminder"))
                         .font(GT.semibold(15)).foregroundStyle(GT.ink)
-                    Text(language.text("정한 시간에 한 번만 알려 드려요.", "One gentle note at a time you choose."))
+                    Text(language.text("하루 한 번, 정한 시간에 알려 드려요", "Once a day, at your chosen time"))
                         .font(GT.body(12)).foregroundStyle(GT.inkMuted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -419,10 +438,9 @@ private struct BackupRestoreView: View {
                     Text(language.text("백업과 복원", "Backup and restore")).font(GT.title(30)).foregroundStyle(GT.onFelt)
                         .accessibilityAddTraits(.isHeader)
                         .fixedSize(horizontal: false, vertical: true)
-                    Text(language.text("기록은 이 기기에만 저장돼요. 기기를 바꾸기 전에 백업 파일을 만들어 두세요.",
-                                       "Progress is saved only on this device. Export a backup before you change phones."))
+                    LessonPairedText(korean: ["기록은 이 기기에만 저장돼요.", "기기를 바꾸기 전에 백업 파일을 만들어 두세요."],
+                                     english: ["Progress is saved only on this device.", "Export a backup before you change phones."])
                         .font(GT.body(14)).foregroundStyle(GT.onFeltSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
                 }
                 VStack(spacing: 0) {
                     // The store file *is* the export format (spec §8.1). Without this
@@ -435,7 +453,7 @@ private struct BackupRestoreView: View {
                         } catch { fileFailure = .export }
                     } label: {
                         settingsRow("square.and.arrow.up", language.text("백업 만들기", "Export progress"),
-                            language.text("진행 기록을 파일로 보관해요", "Save a copy of your local progress."), chevron: true)
+                            language.text("진행 기록을 파일로 보관해요", "Save your progress as a file"), chevron: true)
                     }
                     .buttonStyle(GTPress())
                     .disabled(isReadingImport)
@@ -448,10 +466,10 @@ private struct BackupRestoreView: View {
                         pendingImport = nil
                         importingBackup = true
                     } label: {
-                        settingsRow("square.and.arrow.down", language.text("백업 불러오기", "Import progress"),
+                        settingsRow("square.and.arrow.down", language.text("백업 불러오기", "Import backup"),
                             isReadingImport
                                 ? language.text("파일을 확인하고 있어요", "Checking the file…")
-                                : language.text("저장한 파일에서 기록을 가져와요", "Restore progress from a saved file."),
+                                : language.text("저장한 파일에서 기록을 가져와요", "Restore progress from a saved file"),
                             chevron: true)
                     }
                     .buttonStyle(GTPress())
@@ -475,7 +493,7 @@ private struct BackupRestoreView: View {
                 VStack(spacing: 0) {
                     Button { confirmation = .reset } label: {
                         settingsRow("arrow.counterclockwise", language.text("진행 초기화", "Reset progress"),
-                            language.text("모든 기록을 지우고 처음부터", "Clear local progress and start again."),
+                            language.text("모든 기록을 지우고 처음부터", "Erase all progress and start over"),
                             chevron: true, destructive: true)
                     }
                     .buttonStyle(GTPress())
@@ -484,8 +502,8 @@ private struct BackupRestoreView: View {
                 }
                 .gtCard()
             }
+            .gtTabBarClearance()
         }
-        .gtTabBarClearance()
         .background(FeltBackground())
         .gtChrome(leading: {
             ChromeButton.back(language.text("설정으로", "Back to Settings")) { dismiss() }
@@ -531,7 +549,7 @@ private struct BackupRestoreView: View {
         }
         .fullScreenCover(item: $fileFailure) { failure in
             BackupDecisionPage(
-                title: language.text("기록 파일을 처리하지 못했어요", "Could not process the progress file"),
+                title: ProgressFileFailure.title(in: language),
                 detail: failure.message(in: language),
                 dismissTitle: language.text("확인", "OK"), onDismiss: { fileFailure = nil }
             )
@@ -548,11 +566,11 @@ private struct BackupRestoreView: View {
         let replacing = kind == .replace
         return BackupDecisionPage(
             title: replacing
-                ? language.text("지금 기록을 백업 내용으로 바꿀까요?", "Replace current progress with this backup?")
-                : language.text("모든 진행 기록을 지울까요?", "Delete all local progress?"),
+                ? language.text("지금 기록을 백업 내용으로 바꿀까요?", "Replace your progress with this backup?")
+                : language.text("모든 진행 기록을 지울까요?", "Delete all progress?"),
             detail: replacing
                 ? language.text("지금까지의 진행이 백업 시점의 기록으로 돌아가요.",
-                                "Your current progress will return to the state saved in that backup.")
+                                "Your progress returns to the saved point.")
                 : language.text("되돌릴 수 없어요. 남겨두고 싶으면 먼저 백업을 만들어 두세요.",
                                 "This cannot be undone. Export a backup first if you want to keep a copy."),
             fileName: replacing ? selectedFilename : nil,
@@ -689,7 +707,7 @@ private struct ResponsiblePlayView: View {
                     .font(GT.body(16)).foregroundStyle(GT.onFeltSecondary)
                     .lineSpacing(GT.Typography.bodyLineSpacing)
                     .fixedSize(horizontal: false, vertical: true)
-                Text(language.text("도박 때문에 힘들다면 혼자 버티지 말고, 아래 상담 기관에 연락해 도움을 받아 보세요.",
+                Text(language.text("도박 때문에 본인이나 가까운 사람이 힘들다면, 아래 상담 기관에 연락해 도움을 받아 보세요.",
                                    "If gambling is hurting you or someone close to you, reach out to a helpline below."))
                     .font(GT.body(16)).foregroundStyle(GT.onFeltSecondary)
                     .lineSpacing(GT.Typography.bodyLineSpacing)
@@ -733,8 +751,8 @@ private struct OpenSourceLicenseView: View {
     private func license(named name: String) -> String {
         guard let url = Bundle.main.url(forResource: name, withExtension: "txt"),
               let text = try? String(contentsOf: url, encoding: .utf8) else {
-            return language.text("라이선스 문서를 열 수 없어요. 설정의 피드백으로 알려주세요.",
-                                 "The license file could not be opened. Please report this through Feedback in Settings.")
+            return language.text("라이선스 문서를 열 수 없어요. 설정의 피드백으로 알려 주세요.",
+                                 "The license file couldn't be opened. Please report it with Feedback in Settings.")
         }
         return text
     }

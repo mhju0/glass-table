@@ -42,7 +42,7 @@ public struct CardOwnershipPick: Equatable, Sendable {
         }
     }
 
-    /// Two short lines under "Right!" or "Not quite".
+    /// Two short lines under "That's right" or "Not quite".
     public func feedback(correct: Bool, in language: LearningLanguage) -> String {
         switch (target, correct) {
         case (.privateCards, true), (.sharedCards, true):

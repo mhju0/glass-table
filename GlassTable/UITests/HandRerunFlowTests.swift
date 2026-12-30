@@ -10,7 +10,7 @@ final class HandRerunFlowTests: XCTestCase {
         app.buttons["free-rerun"].tap()
         let title = app.staticTexts["rerun-title"]
         XCTAssertTrue(title.waitForExistence(timeout: 10))
-        XCTAssertEqual(title.label, "다시 돌려 보기")
+        XCTAssertEqual(title.label, "보드 다시 깔아 보기")
         // The learner's last choice was the all-in before the flop, so the page starts there.
         let preflop = app.buttons["rerun-street-preflop"]
         XCTAssertTrue(preflop.isSelected)

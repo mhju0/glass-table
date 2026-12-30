@@ -13,6 +13,9 @@ public struct CallFoldSpot: Equatable {
     public var requiredPct: Double {
         requiredEquity(toCall: Double(bet), pot: Double(pot + bet)) * 100
     }
+    /// The share is exactly the price, so a call and a fold are worth the same on average.
+    public var breaksEven: Bool { abs(equityPct - requiredPct) < 1e-9 }
+
     public var correctIsCall: Bool {
         callIsProfitable(equity: equityPct / 100, toCall: Double(bet), pot: Double(pot + bet))
     }
@@ -67,19 +70,20 @@ public func callFoldLessonNumbers(spot: CallFoldSpot, language: LearningLanguage
                                   level: DrillLevel = .learn) -> String? {
     switch level {
     case .sharp: return nil
-    case .apply: return language.text("콜에 필요한 몫 \(pctText(spot.requiredPct))%",
-                                      "The call needs \(pctText(spot.requiredPct))%")
+    case .apply: return language.text("본전에 필요한 몫 \(pctText(spot.requiredPct))%",
+                                      "Break-even share \(pctText(spot.requiredPct))%")
     case .learn: break
     }
     let (equity, required) = WholePercent.comparedTexts(spot.equityPct, spot.requiredPct)
-    return language.text("끝까지 갔을 때 내 몫 \(equity)% · 콜에 필요한 몫 \(required)%",
-                         "Your pot share \(equity)% · The call needs \(required)%")
+    return language.text("끝까지 갔을 때 내 몫 \(equity)% · 본전에 필요한 몫 \(required)%",
+                         "Your pot share \(equity)% · Break-even share \(required)%")
 }
 
-/// Binary grade: 정확 or 빗나감 — no 근접 band for a two-way decision.
+/// Binary grade: 정확 or 빗나감, no 근접 band for a two-way decision. When the call breaks
+/// exactly even both answers are right, and the one the learner gave counts as the correct one.
 public func gradeCallFold(userCalls: Bool, spot: CallFoldSpot,
                           language: LearningLanguage = .korean) -> CallFoldReveal {
-    let correct = spot.correctIsCall
+    let correct = spot.breaksEven ? userCalls : spot.correctIsCall
     // The verdict rests on which is larger, so a close pair keeps the digit that shows it (D74).
     let (required, equity) = WholePercent.comparedTexts(spot.requiredPct, spot.equityPct)
     return CallFoldReveal(
@@ -87,6 +91,10 @@ public func gradeCallFold(userCalls: Bool, spot: CallFoldSpot,
         userCalls: userCalls, correctIsCall: correct,
         equityPct: spot.equityPct, requiredPct: spot.requiredPct,
         whyText: language.text(
-            "콜하면 전체 팟의 \(required)%를 내가 내요. 무승부 몫을 포함한 팟 지분은 \(equity)%라서 \(correct ? "콜이" : "폴드가") 맞아요.",
-            "Calling costs \(required)% of the final pot. Your share of it, including ties, is \(equity)%, so \(correct ? "call" : "fold")."))
+            (spot.breaksEven ? "딱 본전이라 어느 쪽을 골라도 맞아요.\n"
+                : "내 몫이 낼 몫보다 \(correct ? "커서 콜이" : "작아서 폴드가") 맞아요.\n")
+            + "콜하면 전체 팟의 \(required)%를 내요.\n무승부까지 합친 내 몫은 \(equity)%예요.",
+            (spot.breaksEven ? "It breaks even, so either choice is right.\n"
+                : correct ? "Your share beats the price, so call.\n" : "Your share is below the price, so fold.\n")
+            + "Your call is \(required)% of the final pot.\nYour share, including ties, is \(equity)%."))
 }

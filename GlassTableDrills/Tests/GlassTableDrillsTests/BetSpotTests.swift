@@ -30,7 +30,7 @@ final class BetSpotTests: XCTestCase {
         XCTAssertEqual(gradePotOdds(estimatePct: 30, spot: s).band, .close)
         XCTAssertEqual(gradePotOdds(estimatePct: 35, spot: s).band, .off)
         XCTAssertEqual(gradePotOdds(estimatePct: 25, spot: s).whyText,
-                       "벳 5 ÷ (팟 10 + 벳 5 + 콜 5) = 25%")
+                       "팟 10 + 벳 5 + 콜 5 = 20\n콜 5 ÷ 전체 팟 20 = 25%")
     }
 
     func testMDFGradeAndWhy() {
@@ -41,8 +41,8 @@ final class BetSpotTests: XCTestCase {
         // Pins the derivation, not just the formula: the bluff break-even must always be
         // 100 − MDF (33.3 here), so a wrong alpha or a dropped clause fails this.
         XCTAssertEqual(gradeMDF(estimatePct: 65, spot: s).whyText,
-                       "팟 10 ÷ (팟 10 + 벳 5) = 67%. 상대는 벳 5로 팟 10을 노려요. "
-                       + "블러프가 33%보다 자주 통하면 이득이에요. 그래서 최소 67%는 지켜요.")
+                       "팟 10 ÷ (팟 10 + 벳 5) = 67%\n상대는 벳 5로 팟 10을 노려요.\n"
+                       + "33% 넘게 폴드하면 블러프가 이득이에요.\n그래서 최소 67%는 방어해요.")
     }
 
     func testPctText() {
@@ -50,5 +50,8 @@ final class BetSpotTests: XCTestCase {
         XCTAssertEqual(pctText(100.0 * 2 / 3), "67")
         XCTAssertEqual(pctText(37.5), "38")
         XCTAssertEqual(decimalText(37.5), "37.5")
+        XCTAssertEqual(decimalText(-2.5), "−2.5")
+        XCTAssertEqual(decimalText(-3), "−3")
+        XCTAssertEqual(decimalText(-0.02), "0")
     }
 }

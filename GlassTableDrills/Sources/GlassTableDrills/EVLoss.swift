@@ -77,7 +77,7 @@ public func meanEVLoss(in state: ProgressState) -> Double? {
     return losses.reduce(0, +) / Double(losses.count)
 }
 
-/// "1.4" / "0" / "-2.25" → the same shape `pctText` gives, so bb and % read alike.
+/// "1.4" / "0" / "−2.3": big blinds, with no signed zero.
 public func bbText(_ x: Double) -> String {
     // −0.04 would print as "-0" otherwise, which reads as a signed zero.
     abs(x) < 0.05 ? "0" : decimalText(x)
@@ -201,19 +201,27 @@ public func gradeEVLoss(userCalls: Bool, spot: EVLossSpot,
             ? "\(userCalls ? "Calling" : "Folding") was the better choice."
             : "\(userCalls ? "Folding" : "Calling") would have been better.")
         : (grade.loss <= 0
-            ? "\(KO.subject(grade.chosen.label)) 최선이었어요."
-            : "\(KO.subject(grade.best.label)) 더 좋았어요.")
+            ? "\(KO.subject(grade.chosen.label)) 더 나은 선택이었어요."
+            : "\(KO.subject(grade.best.label)) 더 나았어요.")
     // Both EVs, always — including the one the user picked. A grade that prints only the
     // better option is asking to be taken on faith.
     return EVLossReveal(
         band: grade.band, grade: grade,
         equityPct: spot.equityPct, requiredPct: spot.requiredPct,
         callEVbb: spot.callEVbb,
-        whyText: language.text(
-            "콜의 EV는 \(bbText(spot.callEVbb))bb, 폴드는 0bb. "
-            + "\(spot.rangeLabel) 상대로 에퀴티 \(pctText(spot.equityPct))%, "
-            + "필요 에퀴티 \(pctText(spot.requiredPct))%. " + verdict,
-            "Calling is worth \(bbText(spot.callEVbb))bb; folding is worth 0bb. "
-            + "Against \(spot.villainSeat.rawValue)'s opening range, your equity is \(pctText(spot.equityPct))%; "
-            + "you need \(pctText(spot.requiredPct))% to call. " + verdict))
+        whyText: callValueSentence(spot.callEVbb, language: language) + language.text(
+            "\n폴드는 언제나 0bb예요."
+            + "\n내 에퀴티는 \(pctText(spot.equityPct))%, 필요 에퀴티는 \(pctText(spot.requiredPct))%예요.\n",
+            "\nA fold is always worth 0bb."
+            + "\nYour equity is \(pctText(spot.equityPct))%, and you need \(pctText(spot.requiredPct))%.\n")
+            + verdict)
+}
+
+/// "A call earns 1.5bb on average." The average is named as a gain, a loss or nothing,
+/// so no sign has to be read.
+func callValueSentence(_ bb: Double, language: LearningLanguage) -> String {
+    let size = bbText(abs(bb))
+    if size == "0" { return language.text("콜하면 평균으로 본전이에요.", "A call breaks even on average.") }
+    return language.text("콜하면 평균 \(size)bb \(bb > 0 ? "이득이에요" : "손해예요").",
+                         "A call \(bb > 0 ? "earns" : "loses") \(size)bb on average.")
 }

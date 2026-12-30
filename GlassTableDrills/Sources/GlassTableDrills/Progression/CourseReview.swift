@@ -73,10 +73,10 @@ public enum CourseReviewSkill: String, CaseIterable, Codable, Identifiable, Send
     public func title(in language: LearningLanguage) -> String {
         switch self {
         case .fiveCardHand: language.text("다섯 장으로 만든 패", "Five-card hands")
-        case .sharedBestFive: language.text("공용 카드 다섯 장", "Using only the board")
+        case .sharedBestFive: language.text("공용 카드만 쓰기", "Using only the board")
         case .rankAndSuit: language.text("카드의 숫자와 글자", "Card ranks")
         case .cardSuit: language.text("카드 무늬", "Card suits")
-        case .suitStrength: language.text("같은 힘의 무늬", "Equal suit strength")
+        case .suitStrength: language.text("무늬는 모두 같은 힘", "Equal suit strength")
         case .kickers: language.text("원 페어의 키커", "Pair kickers")
         case .highCardRanks: language.text("하이 카드의 순서", "High-card order")
         case .twoPairRanks: language.text("투 페어의 순서", "Two-pair order")
@@ -120,8 +120,8 @@ public enum CourseReviewScope: Codable, Equatable, Hashable, Sendable {
         case .journeyPractice: language.text("틀린 주제를 새 핸드로 복습", "Review missed topics on new hands")
         case .spacedMastery: language.text("새 문제로 복습", "Review with fresh questions")
         case .all: language.text("앞 과정의 복습 항목", "Review earlier course topics")
-        case .unitA: language.text("A단원 복습", "Unit A review")
-        case .unitB: language.text("B단원 복습", "Unit B review")
+        case .unitA: language.text("1단원 복습", "Unit 1 review")
+        case .unitB: language.text("2단원 복습", "Unit 2 review")
         case .tableUnit(let unit): unit.title(in: language)
         case .lesson(let skill), .replay(let skill): skill.lessonTitle(in: language)
         }

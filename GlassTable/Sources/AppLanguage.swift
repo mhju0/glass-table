@@ -81,8 +81,8 @@ func skillNames(_ concept: Concept, language: LearningLanguage) -> (lead: String
 func rangeMatchTitle(_ band: GradeBand, language: LearningLanguage) -> String {
     switch band {
     case .spotOn: language.text("많은 패가 맞아요", "Many hands match")
-    case .close: language.text("맞은 패와 빠진 패를 봐요", "Some hands match")
-    case .off: language.text("빠진 패와 더 고른 패를 비교해요", "Compare missing and extra hands")
+    case .close: language.text("일부 패가 맞아요", "Some hands match")
+    case .off: language.text("빠진 패와 더 고른 패를 비교해요", "Missing and extra hands")
     }
 }
 
@@ -90,7 +90,7 @@ func practiceFeedbackTitle(_ concept: Concept, band: GradeBand, language: Learni
     if concept == .rangeRead { return rangeMatchTitle(band, language: language) }
     guard [.showdown, .potMath, .position, .outs, .combos, .rangeNotation].contains(concept) else { return nil }
     switch band {
-    case .spotOn: return language.text("맞아요", "That's right")
+    case .spotOn: return language.text("맞았어요", "That's right")
     case .close: return language.text("근접했어요", "Close")
     case .off: return nil
     }

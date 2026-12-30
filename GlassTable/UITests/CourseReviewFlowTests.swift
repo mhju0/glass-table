@@ -28,7 +28,7 @@ final class CourseReviewFlowTests: XCTestCase {
         attach(app, "course-review-partial-en-light")
 
         tap("unit-a", app)
-        XCTAssertEqual(element("scope", app).label, "Unit A review")
+        XCTAssertEqual(element("scope", app).label, "Unit 1 review")
         XCTAssertEqual(element("set", app).label, "Set 1 of 2")
         if let pick = try? activity(named: activityID(app)).1.pick {
             pickCards([pick.mine[0]], app)
@@ -44,7 +44,7 @@ final class CourseReviewFlowTests: XCTestCase {
     func testLessonReviewUsesOneScopeAndThreeQuestions() {
         let app = launch(sample: "partial")
         tap("lesson-a1", app)
-        XCTAssertEqual(element("scope", app).label, "Your cards and shared cards")
+        XCTAssertEqual(element("scope", app).label, "Your cards, shared cards")
         XCTAssertEqual(element("step", app).label, "Question 1 of 3")
         XCTAssertEqual(element("set", app).label, "Set 1 of 1")
         XCTAssertEqual(element("coverage", app).label, "Answered 0/3")
@@ -62,7 +62,7 @@ final class CourseReviewFlowTests: XCTestCase {
         tap("all", app)
         XCTAssertEqual(element("set", app).label, "Set 1 of 2")
         XCTAssertEqual(element("step", app).label, "Question 1 of 5")
-        XCTAssertEqual(element("coverage", app).label, "Skills practised 0/9")
+        XCTAssertEqual(element("coverage", app).label, "Skills practiced 0/9")
         let firstID = activityID(app)
         let (firstSkill, firstActivity) = try activity(named: firstID)
         let firstCards = evidence(app)
@@ -83,7 +83,7 @@ final class CourseReviewFlowTests: XCTestCase {
             wrongCards = []
             tap("choice-\(wrong)", app)
         }
-        XCTAssertEqual(element("coverage", app).label, "Skills practised 0/9")
+        XCTAssertEqual(element("coverage", app).label, "Skills practiced 0/9")
         reopen(app)
         XCTAssertEqual(activityID(app), firstID)
         XCTAssertEqual(evidence(app), firstCards)
@@ -95,17 +95,17 @@ final class CourseReviewFlowTests: XCTestCase {
         }
         XCTAssertTrue(button("submit", app).isEnabled)
         XCTAssertFalse(element("feedback", app).exists)
-        XCTAssertEqual(element("coverage", app).label, "Skills practised 0/9")
+        XCTAssertEqual(element("coverage", app).label, "Skills practiced 0/9")
         attach(app, "course-review-restored-draft-en-light")
         tap("submit", app)
         XCTAssertEqual(element("feedback", app).label, "Not quite")
-        XCTAssertEqual(element("coverage", app).label, "Skills practised 1/9")
+        XCTAssertEqual(element("coverage", app).label, "Skills practiced 1/9")
         let explanationID = firstActivity.pick == nil ? "explanation" : "feedback-detail"
         let explanation = element(explanationID, app).label
         reopen(app)
         XCTAssertEqual(element(explanationID, app).label, explanation)
         XCTAssertFalse(button("submit", app).exists)
-        XCTAssertEqual(element("coverage", app).label, "Skills practised 1/9")
+        XCTAssertEqual(element("coverage", app).label, "Skills practiced 1/9")
         if firstActivity.pick != nil {
             for card in wrongCards { XCTAssertTrue(app.buttons["ownership-card-\(card)"].isSelected) }
             tap("try-again", app)
@@ -124,15 +124,15 @@ final class CourseReviewFlowTests: XCTestCase {
             try answerCorrectly(question, in: app)
         }
         XCTAssertEqual(firstSetUnits, Set([true, false]))
-        XCTAssertEqual(element("step", app).label, "Correction 1 of 1")
+        XCTAssertEqual(element("step", app).label, "Retry 1 of 1")
         XCTAssertEqual(activityID(app), firstID)
         XCTAssertEqual(evidence(app), firstCards)
         XCTAssertFalse(element("feedback", app).exists)
-        XCTAssertEqual(element("coverage", app).label, "Skills practised 5/9")
+        XCTAssertEqual(element("coverage", app).label, "Skills practiced 5/9")
         attach(app, "course-review-exact-retry-en-light")
         try answerCorrectly(firstActivity, in: app)
         XCTAssertEqual(element("title", app).label, "Set complete")
-        XCTAssertEqual(element("coverage", app).label, "Skills practised 5/9")
+        XCTAssertEqual(element("coverage", app).label, "Skills practiced 5/9")
         XCTAssertEqual(element("first-score", app).label, "4 of 5 correct")
         XCTAssertEqual(element("retry-score", app).label, "1 of 1 correct")
         attach(app, "course-review-set-one-en-light")
@@ -147,7 +147,7 @@ final class CourseReviewFlowTests: XCTestCase {
         }
         XCTAssertEqual(uniqueTopics.count, 9)
         XCTAssertEqual(element("title", app).label, "Set complete")
-        XCTAssertEqual(element("coverage", app).label, "Skills practised 9/9")
+        XCTAssertEqual(element("coverage", app).label, "Skills practiced 9/9")
         tap("next", app)
         XCTAssertEqual(element("title", app).label, "Review complete")
         XCTAssertEqual(element("coverage", app).label, "9 skills practised")
@@ -189,7 +189,7 @@ final class CourseReviewFlowTests: XCTestCase {
         tap("submit", app)
         let feedback = element("feedback", app)
         XCTAssertTrue(feedback.waitForExistence(timeout: 5))
-        XCTAssertEqual(feedback.label, activity.pick == nil ? "Correct" : "Right!")
+        XCTAssertEqual(feedback.label, "That's right")
         tap("next", app)
     }
 

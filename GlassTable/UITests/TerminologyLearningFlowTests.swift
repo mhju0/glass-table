@@ -14,7 +14,7 @@ final class TerminologyLearningFlowTests: XCTestCase {
         XCTAssertTrue(seat.label.contains("CO · Before dealer"), seat.label)
         let prompt = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Your seat: CO · Before dealer")).firstMatch
         XCTAssertTrue(prompt.exists)
-        XCTAssertTrue(prompt.label.contains("before the flop"), prompt.label)
+        XCTAssertTrue(prompt.label.contains("preflop"), prompt.label)
         XCTAssertEqual(app.staticTexts["position-street"].label, "Before flop")
         XCTAssertFalse(app.staticTexts["position-action-order"].exists, "The question must not show its action order")
         let answer = app.buttons["3"]
@@ -81,13 +81,13 @@ final class TerminologyLearningFlowTests: XCTestCase {
         let ko = language == "ko"
         let store = UUID().uuidString
         let app = launch(language, node: "u1-position.2", ax: ax, store: store)
-        let first = "A · BB · " + (ko ? "큰 블라인드" : "Big blind")
+        let first = "A · BB · " + (ko ? "빅 블라인드" : "Big blind")
         let second = "B · CO · " + (ko ? "딜러 앞 자리" : "Before dealer")
         let a = app.buttons["position-choice-0"], b = app.buttons["position-choice-1"]
         XCTAssertTrue(a.waitForExistence(timeout: 15))
         XCTAssertEqual(a.label, first)
         XCTAssertEqual(b.label, second)
-        let promptPrefix = ko ? "플랍 이후, A와 B 중" : "After the flop, which seat acts later"
+        let promptPrefix = ko ? "플랍 이후 어느 자리가" : "Which seat acts later after the flop"
         let prompt = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", promptPrefix)).firstMatch
         XCTAssertTrue(prompt.exists, "The graded comparison must explicitly state its street")
         XCTAssertEqual(app.staticTexts["position-street"].label, ko ? "플랍 이후" : "After flop")
@@ -158,7 +158,13 @@ final class TerminologyLearningFlowTests: XCTestCase {
                 let midpoint = CGPoint(x: frame.midX, y: frame.midY)
                 if frame.width > 0, frame.height > 0, viewport.contains(midpoint), element.isHittable { return }
                 let scroll = drillScroll.exists ? drillScroll : fallbackScroll
-                if frame.height > 0, frame.midY < viewport.minY { scroll.swipeDown() }
+                let distance = viewport.midY - frame.midY
+                if frame.height > 0, abs(distance) < viewport.height {
+                    // A swipe carries a tall control across the whole viewport of a short phone,
+                    // and the next one carries it back. The last stretch is a measured drag.
+                    scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+                        .slowDrag(by: CGVector(dx: 0, dy: min(max(distance, -160), 160)))
+                } else if frame.height > 0, distance > 0 { scroll.swipeDown() }
                 else { scroll.swipeUp() }
             } else {
                 // The inline keypad is lazy: scrolling creates its offscreen buttons.

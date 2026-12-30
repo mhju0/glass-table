@@ -77,6 +77,16 @@ struct TableFeltSurface: View {
     }
 }
 
+extension View {
+    /// The panel under a lesson's cards: the learner's felt across the page, with room
+    /// for its rail. Text and charts stay on paper (D86).
+    func gtFeltPanel() -> some View {
+        padding(GT.Space.card)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background { TableFeltSurface() }
+    }
+}
+
 /// Where a shared card has still to come.
 struct EmptyCardPlace: View {
     let size: CGFloat
@@ -90,11 +100,11 @@ struct EmptyCardPlace: View {
 
 /// The one table used wherever seats and actions matter: pot counting and Play.
 ///
-/// Geometry is fixed so it reads as one object in every mode: a 3pt rail at a 32pt
-/// radius, seats inset 10pt from its inner edge, and each seat's outward corner at
-/// 32 - 3 - 10 = 19pt. Active and resting seats both draw a 2pt border, so the
-/// highlight changes colour and never size. Seat captions reserve their line, so the
-/// table keeps its bounds across question, answer and reveal.
+/// Geometry is fixed so it reads as one object in every mode: a 3pt rail at the app's
+/// 10pt radius, and seats of the same radius set 10pt in from the rail. Active and
+/// resting seats both draw a 2pt border, so the highlight changes colour and never size.
+/// Seat captions reserve their line, so the table keeps its bounds across question,
+/// answer and reveal.
 struct TableSurface: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.learningLanguage) private var language

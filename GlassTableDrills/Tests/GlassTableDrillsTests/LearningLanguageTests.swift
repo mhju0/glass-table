@@ -14,8 +14,8 @@ struct LearningLanguageTests {
 
     @Test func walkthroughStepsStayAlignedAcrossLanguages() {
         for seed: UInt64 in [19, 23, 91, 0x5EED] {
-            let korean = walkthroughs(seed: seed, language: .korean)
-            let english = walkthroughs(seed: seed, language: .english)
+            let korean = Self.walkthroughs(seed: seed, language: .korean)
+            let english = Self.walkthroughs(seed: seed, language: .english)
             #expect(Set(korean.keys) == Set(Concept.allCases))
             #expect(Set(english.keys) == Set(Concept.allCases))
             for concept in Concept.allCases {
@@ -42,11 +42,12 @@ struct LearningLanguageTests {
         case let (.buckets(a), .buckets(b)):
             return a.map(\.distribution) == b.map(\.distribution)
         case let (.defendChart(a, ah), .defendChart(b, bh)): return a == b && ah == bh
+        case let (.seats(a, am, aa), .seats(b, bm, ba)): return a == b && am == bm && aa == ba
         default: return false
         }
     }
 
-    private func walkthroughs(seed: UInt64, language: LearningLanguage) -> [Concept: [Beat]] {
+    static func walkthroughs(seed: UInt64, language: LearningLanguage) -> [Concept: [Beat]] {
         let bet = BetSpotGenerator.spot(baseSeed: seed, index: 0)
         return [
             .showdown: BeatScript.showdown(ShowdownSpotGenerator.spot(baseSeed: seed, index: 0), language: language),
@@ -139,8 +140,8 @@ struct LearningLanguageTests {
 
     @Test func englishTerminologyUsesSemanticCategories() {
         #expect(DrillTerms.madeHand(.draw, in: .english) == "Draw")
-        #expect(DrillTerms.action(.threeBet, in: .english) == "Raise again")
-        #expect(DrillTerms.tendency(.connectors, in: .english) == "Neighboring ranks")
+        #expect(DrillTerms.action(.threeBet, in: .english) == "3-bet")
+        #expect(DrillTerms.tendency(.connectors, in: .english) == "Hands close in rank")
         #expect(DrillTerms.suit(2, in: .english) == "hearts")
         #expect(DrillTerms.hand(FirstLesson.example.heroBest, in: .english).contains("Pair"))
     }
@@ -182,14 +183,22 @@ struct LearningLanguageTests {
     }
 }
 
-@Test func seatsReadInPlainWordsWithThePokerTermBesideThem() {
-    #expect(Position.utg1.plainName(in: .english) == "Early seat (UTG+1)")
-    #expect(Position.lj.plainName(in: .english) == "Middle seat (LJ)")
-    #expect(Position.hj.plainName(in: .korean) == "중간 자리 (HJ)")
-    #expect(Position.btn.plainName(in: .english) == "Last to act (BTN)")
-    for seat in Position.allCases {
-        #expect(seat.plainName(in: .english) != seat.rawValue)
-        #expect(seat.plainName(in: .korean).hasSuffix("(\(seat.rawValue))"))
+/// One seat has one name: the table ring's, wherever a text names the seat.
+@Test func seatsKeepTheirNameFromTheRingWithThePokerTermBesideIt() {
+    #expect(Position.utg1.plainName(in: .english) == "Second seat (UTG+1)")
+    #expect(Position.hj.plainName(in: .korean) == "네 번째 자리 (HJ)")
+    #expect(Position.btn.plainName(in: .english) == "Dealer (BTN)")
+    #expect(Position.hj.nameInSentence(in: .english) == "the fourth seat (HJ)")
+    #expect(Position.co.nameInSentence(in: .english) == "the seat before the dealer (CO)")
+    #expect(Position.btn.nameInSentence(in: .korean) == "딜러 자리(BTN)")
+    #expect(Position.sb.nameInSentence(in: .korean) == "스몰 블라인드(SB)")
+    for language in [LearningLanguage.korean, .english] {
+        #expect(Set(Position.allCases.map { $0.plainName(in: language) }).count == Position.allCases.count)
+        for seat in Position.allCases {
+            let ring = seat.seatName(in: language).replacingOccurrences(of: "\n", with: " ")
+            #expect(seat.plainName(in: language) == "\(ring) (\(seat.rawValue))")
+            #expect(seat.nameInSentence(in: language).hasSuffix("(\(seat.rawValue))"))
+        }
     }
 }
 
@@ -217,7 +226,7 @@ struct LearningLanguageTests {
     #expect(DrillTerms.madeHand(.topPair, in: .english) == "Top pair")
     #expect(DrillTerms.madeHandInSentence(.topPair, in: .korean) == MadeHand.topPair.korean)
     #expect([RangeTendency.pairs, .suited, .offsuitBroadway, .connectors].map { DrillTerms.tendencyInSentence($0, in: .english) }
-            == ["pairs", "same-suit hands", "high cards of different suits", "neighboring ranks"])
+            == ["pairs", "same-suit hands", "offsuit high cards", "hands close in rank"])
     #expect(DrillTerms.tendency(.suited, in: .english) == "Same-suit hands")
 
     let groups = MadeHand.allCases.map { DrillTerms.madeHandInSentence($0, in: .english) }
@@ -225,20 +234,22 @@ struct LearningLanguageTests {
         let advantage = RangeAdvantageSpotGenerator.spot(baseSeed: seed, index: 0)
         let why = gradeRangeAdvantage(estimate: Estimate(point: 50, lo: 40, hi: 60), spot: advantage,
                                       openerEquityPct: 50, language: .english).whyText
-        #expect(groups.contains { why.contains("The largest gap is \($0):") }, "\(why)")
+        #expect(groups.contains { why.contains("Biggest gap: \($0)") }, "\(why)")
 
         let read = ActionReadSpotGenerator.spot(baseSeed: seed, index: 0)
         let readWhy = gradeActionRead(estimate: Estimate(point: 50, lo: 40, hi: 60), spot: read, language: .english).whyText
-        let held = MadeHand.allCases.filter { read.policy.buckets(after: read.action).contains($0) }
-            .map { DrillTerms.madeHandInSentence($0, in: .english) }.joined(separator: " · ")
-        #expect(readWhy.contains("opponent can hold: \(held). "), "\(readWhy)")
+        let acted = read.acted.distribution
+        let held = MadeHand.allCases.filter { acted.share($0) > 0 }.map { DrillTerms.madeHandInSentence($0, in: .english) }
+        #expect(readWhy.contains(held.count == MadeHand.allCases.count ? "Every kind of hand is still possible."
+                                 : "Hands left after the \(read.action == .bet ? "bet" : "check"):\n\(held.joined(separator: ", "))"),
+                "\(readWhy)")
         #expect(read.actedBucketList(in: .english).first?.isUppercase == true, "The beat label stays capitalized")
 
-        let leans = EnglishBeatScript.rangeRead(RangeReadSpotGenerator.spot(baseSeed: seed, index: 0))
+        let leans = BeatScript.rangeRead(RangeReadSpotGenerator.spot(baseSeed: seed, index: 0), language: .english)
             .first { $0.caption == "Where it leans" }
         if let leans, let value = leans.value {
             #expect(value.first?.isUppercase == true)
-            #expect(leans.detail?.contains("of this range is \(value.lowercased()).") == true, "\(leans.detail ?? "")")
+            #expect(leans.detail?.hasPrefix("\(value) make up ") == true, "\(leans.detail ?? "")")
         }
     }
 }

@@ -93,12 +93,13 @@ public struct RangeNotationReveal: Equatable {
 public func gradeRangeNotation(estimate: Int, spot: RangeNotationSpot,
                                language: LearningLanguage = .korean) -> RangeNotationReveal {
     let parts = spot.range.classes.map { "\($0.description) \($0.comboCount)" }
+    let sum = parts.count > 1 ? parts.joined(separator: " + ") + "\n" : ""
     return RangeNotationReveal(
         band: estimate == spot.comboCount ? .spotOn : .off,
         estimate: estimate, count: spot.comboCount,
         whyText: language.text(
-            "\(parts.joined(separator: " + ")) = \(spot.comboCount) 콤보. 페어 6개, 수티드 4개, 오프수트 12개예요.",
-            "\(parts.joined(separator: " + ")) = \(spot.comboCount) combinations. A pair has 6, a same-suit hand 4, and a different-suit hand 12."))
+            "모두 \(spot.comboCount)콤보예요.\n\(sum)페어 6개, 같은 무늬 4개, 다른 무늬 12개예요.",
+            "\(DrillTerms.count(spot.comboCount, " combos")) in all.\n\(sum)Pair 6, same suit 4, different suits 12."))
 }
 
 // MARK: - RFI 차트
@@ -158,7 +159,7 @@ public enum RFISpotGenerator {
                 continue
             }
             let near = switch RFIChart.group(of: hand) {
-            case .late: true
+            case .bySeat: true
             case .always: score <= RFIChart.cutoffScore(for: .utg) + 1.5
             case .fold: score >= RFIChart.cutoffScore(for: .btn) - 1.5
             }
@@ -188,7 +189,7 @@ public enum RFIFirstSeat {
 
     public static func label(_ answer: Int, in language: LearningLanguage) -> String {
         guard answers.indices.contains(answer), let seat = answers[answer] else {
-            return language.text("여는 자리 없음", "No seat")
+            return language.text("오픈하는 자리 없음", "No seat")
         }
         return seat.rawValue
     }
@@ -203,23 +204,64 @@ public struct RFIFirstSeatReveal: Equatable {
 
 public func gradeRFIFirstSeat(answer: Int, spot: RFISpot,
                               language: LearningLanguage = .korean) -> RFIFirstSeatReveal {
-    let h = spot.handClass
+    let t = language.text
+    let hand = spot.handClass.description
     let correct = RFIFirstSeat.answer(for: spot.hand)
     func pct(_ seat: Position) -> String { pctText(RFIChart.openPercent[seat] ?? 0) }
-    var why = "\(h.description) · \(DrillTerms.chen(h, in: language))\n"
+    var why: [String]
     if let first = RFIFirstSeat.answers[correct] {
-        why += language.text("\(KO.topic(h.description)) \(first.rawValue)부터 열어요. \(KO.topic(first.rawValue)) 상위 약 \(pct(first))%를 열어요.",
-                             "\(h.description) first opens from \(first.rawValue), which opens about \(pct(first))% of hands.")
+        why = [RFIChart.onlySeatOpening(spot.hand) == nil
+                ? t("\(KO.topic(hand)) \(first.rawValue)부터 오픈해요.", "\(hand) opens from \(first.rawValue).")
+                : t("\(KO.topic(hand)) \(first.rawValue)만 오픈해요.", "Only \(first.rawValue) opens \(hand)."),
+               t("\(KO.topic(first.rawValue)) 상위 약 \(pct(first))%를 오픈해요.",
+                 "\(first.rawValue) opens about \(pct(first))% of hands.")]
         if correct > 0, let before = RFIFirstSeat.answers[correct - 1] {
-            why += language.text(" 바로 앞 \(KO.topic(before.rawValue)) 상위 약 \(pct(before))%라 접어요.",
-                                 " \(before.rawValue), one seat earlier, opens about \(pct(before))% and folds it.")
+            why.append(t("바로 앞 \(KO.topic(before.rawValue)) 약 \(pct(before))%만 오픈해요.",
+                         "Just before it, \(before.rawValue) opens about \(pct(before))%."))
         }
     } else {
-        why += language.text("\(KO.topic(h.description)) 어느 자리에서도 열지 않아요. 가장 넓은 \(KO.topic("BTN")) 상위 약 \(pct(.btn))%까지만 열어요.",
-                             "No seat opens \(h.description) in this chart; even BTN opens only about \(pct(.btn))%.")
+        why = [t("\(KO.topic(hand)) 어느 자리에서도 오픈하지 않아요.", "No seat opens \(hand)."),
+               t("가장 넓은 BTN도 상위 약 \(pct(.btn))%까지예요.", "The widest, BTN, opens about \(pct(.btn))%.")]
     }
+    why += startingHandScoreLines(spot.handClass, language: language)
     return RFIFirstSeatReveal(band: answer == correct ? .spotOn : .off,
-                              answer: answer, correct: correct, whyText: why)
+                              answer: answer, correct: correct, whyText: why.joined(separator: "\n"))
+}
+
+/// The hand's score and how it adds up, one line each. It comes last: the chart settles
+/// the answer, the score only helps to remember it.
+private func startingHandScoreLines(_ hand: HandClass, language: LearningLanguage) -> [String] {
+    let sum = DrillTerms.chen(hand, in: language)
+    let score = sum.components(separatedBy: "= ").last ?? ""
+    return [language.text("시작 패 점수는 \(score)점이에요.", "Its starting-hand score is \(score)."), sum]
+}
+
+extension RFISpot {
+    /// The result in everyday words: which seats open the hand, then what that means at the
+    /// learner's own seat. A seat has the name that the question gives it.
+    public func openingWords(in language: LearningLanguage) -> (title: String, detail: String) {
+        let t = language.text
+        switch RFIChart.group(of: hand) {
+        case .always:
+            return (t("항상 오픈하는 패", "Always open"),
+                    t("어느 자리든 이 패로 오픈해요.", "Every seat opens with this hand."))
+        case .fold:
+            return (t("항상 폴드하는 패", "Always fold"),
+                    t("어느 자리도 이 패로 오픈하지 않아요.", "No seat opens with this hand."))
+        case .bySeat:
+            let openers = RFIChart.seats.filter { RFIChart.opens(hand, from: $0) }
+            let first = openers[0].nameInSentence(in: language)
+            // The small blind acts after the button and still folds the last few of its hands.
+            let who = openers.count == 1
+                ? t("\(first)만 오픈해요.", "Only \(first) opens it.")
+                : t("\(first)부터 오픈해요.",
+                    first.prefix(1).uppercased() + first.dropFirst() + " is the first to open it.")
+            let own = opens
+                ? t("내 자리(\(seat.rawValue))에서는 오픈해요.", "From your seat (\(seat.rawValue)), open.")
+                : t("내 자리(\(seat.rawValue))에서는 폴드해요.", "From your seat (\(seat.rawValue)), fold.")
+            return (t("자리에 따라 오픈하는 패", "Open from some seats"), who + "\n" + own)
+        }
+    }
 }
 
 public struct RFIReveal: Equatable {
@@ -231,27 +273,26 @@ public struct RFIReveal: Equatable {
 
 public func gradeRFI(userOpens: Bool, spot: RFISpot,
                      language: LearningLanguage = .korean) -> RFIReveal {
-    let h = spot.handClass
+    let t = language.text
+    let hand = spot.handClass.description, seat = spot.seat.rawValue
     let pct = RFIChart.openPercent[spot.seat] ?? 0
     let exact = exactPctText(RFIChart.range(for: spot.seat).percent)
-    // Whole numbers (D74): the chart's own share is named only when it rounds differently.
-    let differs = exact != String(Int(pct))
-    var why = "\(h.description) · \(DrillTerms.chen(h, in: .korean))\n"
-        + "\(KO.topic(spot.seat.rawValue)) 상위 약 \(Int(pct))%를 열어요\(differs ? "(차트에서는 \(exact)%)" : "")."
+    var why: [String]
     if spot.opens {
-        why += " \(KO.topic(h.description)) 그 안에 들어와요."
+        why = [t("\(KO.topic(hand)) \(seat) 레인지 안에 있어요.", "\(hand) is inside the \(seat) range.")]
+    } else if let only = RFIChart.onlySeatOpening(spot.hand) {
+        why = [t("\(KO.topic(hand)) \(only.rawValue)만 오픈해요.", "Only \(only.rawValue) opens \(hand).")]
     } else if let earliest = RFIChart.earliestSeatOpening(spot.hand) {
-        why += " \(KO.topic(h.description)) \(earliest.rawValue)부터 열어요."
+        why = [t("\(KO.topic(hand)) \(earliest.rawValue)부터 오픈해요.", "\(hand) opens from \(earliest.rawValue).")]
     } else {
-        why += " \(KO.topic(h.description)) 어느 자리에서도 열지 않아요."
+        why = [t("\(KO.topic(hand)) 어느 자리에서도 오픈하지 않아요.", "No seat opens \(hand).")]
     }
-    if language == .english {
-        why = "\(h.description) · \(DrillTerms.chen(h, in: language))\n\(spot.seat.rawValue) opens about \(Int(pct))% of hands, strongest first\(differs ? " (\(exact)% in this chart)" : ""). "
-        if spot.opens { why += "\(h.description) is in that range." }
-        else if let earliest = RFIChart.earliestSeatOpening(spot.hand) {
-            why += "\(h.description) starts opening from \(earliest.rawValue)."
-        } else { why += "\(h.description) does not open from any seat in this chart." }
+    why.append(t("\(KO.topic(seat)) 상위 약 \(Int(pct))%를 오픈해요.", "\(seat) opens about \(Int(pct))% of hands."))
+    // Whole numbers (D74): the chart's own share is named only when it rounds differently.
+    if exact != String(Int(pct)) {
+        why.append(t("이 차트에서는 \(exact)%예요.", "In this chart it is \(exact)%."))
     }
+    why += startingHandScoreLines(spot.handClass, language: language)
     return RFIReveal(band: userOpens == spot.opens ? .spotOn : .off,
-                     userOpens: userOpens, correctOpens: spot.opens, whyText: why)
+                     userOpens: userOpens, correctOpens: spot.opens, whyText: why.joined(separator: "\n"))
 }

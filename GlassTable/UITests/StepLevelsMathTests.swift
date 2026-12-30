@@ -60,7 +60,7 @@ final class StepLevelsMathTests: XCTestCase {
         XCTAssertEqual(line.label, ko ? "3단계 · 먼저 콜한 사람이 있어요" : "Step 3 · Someone has already called")
         let called = app.staticTexts["potodds-earlier-call"]
         XCTAssertTrue(called.exists)
-        XCTAssertTrue(called.label.hasPrefix(ko ? "다른 한 명이 먼저" : "Another player has already called"), called.label)
+        XCTAssertTrue(called.label.hasPrefix(ko ? "다른 한 명이 먼저" : "Another player called"), called.label)
         let chart = app.descendants(matching: .any)["price-bar"].firstMatch
         for _ in 0..<8 where !chart.exists { app.swipeUp() }
         XCTAssertTrue(chart.exists)

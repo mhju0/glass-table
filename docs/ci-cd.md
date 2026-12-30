@@ -1,20 +1,22 @@
 # CI and TestFlight
 
 Every job that starts a simulator uses `macos-26` with Xcode 26.6, the default in
-`.github/actions/prepare`. The CI device build and the TestFlight upload use the
-`xcode-27` runner with Xcode 27.2. Update those two pins together to keep CI's
-release build on the shipping toolchain. The TestFlight job checks the archive
-for iOS SDK 27 or later before upload.
+`.github/actions/prepare`, except `ios-18`, which needs `macos-15` and Xcode 26.3. The CI
+device build and the TestFlight upload use the `xcode-27` runner with Xcode 27.2. Update
+those two pins together to keep CI's release build on the shipping toolchain. The TestFlight
+job checks the archive for iOS SDK 27 or later before upload.
 
 No simulator starts on the `xcode-27` runner, because one release job in four failed there
-(D87). So CI opens the app on iOS 26 only. [Shipping a build](#shipping-a-build) has the step
-for iOS 27.
+(D87). So CI opens the app on iOS 26, and one job of the full UI suite on iOS 18: `macos-15` is
+the only image with an older system. That job also builds the project with an older Xcode 26,
+whose compiler gives up on long arithmetic in a view that 26.6 still accepts.
+[Shipping a build](#shipping-a-build) has the steps for iOS 17 and iOS 27.
 
 | Workflow | Runs on | What it checks | Time |
 | --- | --- | --- | --- |
 | `ci.yml` | pushes to `main`, pull requests, by hand | three parallel jobs: `unit` (tool tests, Drills tests, app build + unit tests, Release launch smoke test), `focused-ui` (focused teaching, recovery, table and control flows, shared by two `focused-ui-half` runners), `release` (device Release build checked by `tools/verify_release.py`) | 22 to 29 min with four free runners |
 | `engine-gate.yml` | Engine changes, Sundays, by hand | `swift test -c release` for GlassTableEngine | about 5 min |
-| `ui-tests.yml` | nightly on `main` (due 03:23 KST, often hours late) when `main` has a commit without a finished run, pull requests that edit it, by hand; a newer push cancels an older branch run | the full UI flow suite, split across five balanced shards; a failed test is retried once only if `.github/flaky-tests.txt` lists it with an open `flaky-test` issue (D63) | 84 to 89 min for each shard since they were balanced again on 2026-12-28, 86 to 100 in the run before. The suite ends with its last shard, which may have to wait for a runner: about 95 min alone, 111 to 153 beside CI |
+| `ui-tests.yml` | nightly on `main` (due 03:23 KST, often hours late) when `main` has a commit without a finished run, pull requests that edit it, by hand; a newer push cancels an older branch run | the full UI flow suite, split across five balanced shards, and the focused flows of `ci.yml` on an iPhone 16 with iOS 18 (`ios-18`); in a shard a failed test is retried once only if `.github/flaky-tests.txt` lists it with an open `flaky-test` issue (D63) or if the simulator lost one of its touches | 84 to 89 min for each shard since they were balanced again on 2026-12-28, 86 to 100 in the run before; 29 min for `ios-18`. The suite ends with its last shard, which may have to wait for a runner: about 95 min alone, 111 to 153 beside CI |
 | `release.yml` | a pushed `v*` tag | requires a CI run that tested the tagged commit, a passing UI suite on it and a green engine gate, then archives, signs and uploads to TestFlight | 8 to 10 min |
 
 Dependabot proposes action updates once a month. Actions are pinned by commit, with the
@@ -50,8 +52,9 @@ engine gate about 3. Both schedules left the full hour on 2026-12-28. Do not pla
 around the nightly run: start the suite by hand.
 
 A failed test is run a second time only if `.github/flaky-tests.txt` lists it with an open
-`flaky-test` issue (D63); any other failure fails the shard on its first attempt. The retry
-uses `test-without-building` in a fresh runner process; a listed test that passes then is
+`flaky-test` issue (D63), or if the simulator's own log shows that it lost a touch while the
+test ran (`tools/ci_lost_touch.py`); any other failure fails the shard on its first attempt.
+The retry uses `test-without-building` in a fresh runner process; a test that passes then is
 named in a `Flaky, passed on retry` warning instead of failing the run. The list is checked
 against open issues before the shards start, so a closed issue still on the list fails the
 run. Xcode’s automatic retry re-ran every class in the shard in run 41166542595, doubling
@@ -72,7 +75,10 @@ python3 tools/ui_shard_minutes.py /tmp/ui-run
 The shard step fails if any `XCTestCase` class in `GlassTable/UITests` is not assigned to a
 shard.
 
-The account has five macOS runners, `ci.yml` needs four and the suite five. So on a branch:
+Each shard starts its simulator before it builds. A new simulator is busy with itself for about
+three minutes, and most of that then passes during the build and not during the first tests.
+
+The account has five macOS runners, `ci.yml` needs four and the suite six. So on a branch:
 cancel a suite run that is still going, push, wait until the four CI jobs are running, then
 start the suite. A suite that is queued first takes all five and CI waits behind it.
 
@@ -83,6 +89,7 @@ workflow edits in a pull request of their own.
 ### Reading a failure
 
 1. Open the failed shard's `ui-tests-shard-N` artifact, or the CI job's `-result` artifact.
+   Artifacts are kept for 14 days.
    The result bundle holds the screen and its element tree at the moment of the failure.
 2. Run that test alone on a dedicated Audit simulator with `-test-iterations 3`.
 3. Fix the cause. A test that needs a sheet, an animation or a count must wait for it, not
@@ -103,6 +110,22 @@ simulator's system log:
   `com.apple.UIKit:EventDispatch`, which shows whether a tap was delivered, and whether it was
   cancelled. Write the full path: `log` alone is a different command in zsh. The lines carry
   UTC times, while `--start` and `--end` take the Mac's.
+- A tap that did nothing can be the simulator's fault. In the same archive, look at
+  `--predicate 'process == "backboardd" AND eventMessage CONTAINS "canceling paths"'`. A line
+  whose contact is still `touching` means that the simulator lost the end of the tap. The app got
+  a cancelled touch and rightly did nothing. That was one touch of 773 in run 52699093153, and in
+  run 52749192294 one of 780 in one shard and one of 988 in another. The shards now look for that
+  line themselves and run such a test once more. The jobs `ios-18` and `focused-ui-half` do not:
+  re-run them with `gh run rerun --job <job-id>`.
+- So can a wait that ran out although the element was there. `xcrun xcresulttool get
+  test-results activities --path X.xcresult --test-id 'Class/test()'` times every step. In that
+  same run a lookup that takes 0.1 seconds took five, because the simulator stood still for ten
+  seconds. A wait whose condition looks up many elements needs time for that: 40 seconds cost
+  a passing test nothing.
+- So can a tap right after the app was opened again. In run 52743029990 the Home button acted
+  ten seconds late, so the app left the screen after the test had reopened it. `leaveAndReturn`
+  in the UI tests waits for each step. The recording's clock lagged there; the `SpringBoard`
+  lines of the archive gave the true order.
 
 When a CI job's gate step ran into its limit, the `-logs` artifact shows how far it got.
 Without a `simulator-boot.log` it hung before or in the build. If that file does not end in
@@ -166,10 +189,13 @@ Keep one frozen candidate for the checks; record any unresolved failures explici
 2. Open the pull request and wait for CI. Then run the full UI suite once on the branch
    head and wait (about 90 min when no other macOS job runs):
    `gh workflow run ui-tests.yml --ref <branch>`.
-3. Open the Release build once on iOS 27, which CI does not do (D87). Take the id of an `Audit`
-   simulator with that version from `xcrun simctl list devices available`:
+3. Test on the two systems that no runner has: the focused UI flows on an iPhone SE with
+   iOS 17, the oldest one the app supports, and the Release build on iOS 27 (D87). Take the
+   ids of two `Audit` simulators from `xcrun simctl list devices available`:
 
    ```sh
+   GATE_SIMULATOR_UDID='replace-with-an-iOS-17-Audit-UDID' ~/.agents/bin/heavy xcode -- \
+     scripts/check.sh --part focused-ui
    GATE_SIMULATOR_UDID='replace-with-an-iOS-27-Audit-UDID' ~/.agents/bin/heavy xcode -- \
      scripts/check.sh --part release-smoke
    ```

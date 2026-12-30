@@ -196,7 +196,7 @@ final class BilingualConsistencyB20Tests: XCTestCase {
     private func captureMatrix(appearance: String, ax: Bool) {
         if ax {
             XCTAssertEqual(fixtures.filter { $0.name == "opening-pair" }.count, 1,
-                           "Each AX5 matrix must exercise the teaching page’s Next button")
+                           "Each AX5 matrix must exercise the teaching page's Next button")
         }
         for fixture in fixtures {
             var headingHeights: [CGFloat] = []
@@ -224,8 +224,8 @@ final class BilingualConsistencyB20Tests: XCTestCase {
                 if !ax, let identifier = fixture.primaryActionID {
                     let action = app.buttons[identifier]
                     XCTAssertTrue(action.exists)
-                    XCTAssertGreaterThanOrEqual(action.frame.height, 44)
-                    XCTAssertGreaterThanOrEqual(action.frame.width, 44)
+                    XCTAssertGreaterThanOrEqual(action.frame.height, smallestTapTarget)
+                    XCTAssertGreaterThanOrEqual(action.frame.width, smallestTapTarget)
                     XCTAssertFalse(action.label.contains("…"))
                     print("B20_NORMAL_ACTION \(fixture.name) \(code) \(appearance) \(identifier) frame=\(action.frame)")
                 }
@@ -477,7 +477,7 @@ final class BilingualConsistencyB20Tests: XCTestCase {
         hierarchy.name = "\(name)-hierarchy"; hierarchy.lifetime = .keepAlways; add(hierarchy)
         // AX labels preserve explicit breaks; their frames supplement screenshots,
         // but do not prove glyph-level Korean word wrapping or body line counts.
-        let proseIDs = ["firstLesson.welcome", "firstLesson.welcome.body", "firstLesson.teachPair.heading",
+        let proseIDs = ["firstLesson.welcome", "firstLesson.teachPair.heading",
                         "firstLesson.teachPair.body", "firstLesson.teachPair.letters", "firstLesson.heading", "firstLesson.question", "firstLesson.rule",
                         "firstLesson.checkpoint.heading", "firstLesson.checkpoint.body",
                         "firstLesson.preference.heading", "firstLesson.preference.body", "firstLesson.reason", "table-takeaway"]

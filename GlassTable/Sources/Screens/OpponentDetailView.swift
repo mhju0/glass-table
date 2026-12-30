@@ -18,10 +18,10 @@ struct OpponentDetailView: View {
     private var plainHabits: String {
         let hands = Int((opponent.vpip / 10).rounded())
         let share = opponent.vpip > 0 ? opponent.pfr / opponent.vpip : 0
-        let raise = share >= 0.75 ? language.text("들어오면 대부분 먼저 올려요.", "When they join, they mostly raise first.")
-            : share >= 0.4 ? language.text("들어오면 절반쯤은 먼저 올려요.", "When they join, they raise first about half the time.")
-            : language.text("들어와도 대개 올리지 않고 따라가요.", "When they join, they mostly just call.")
-        return language.text("10판 중 \(hands)판쯤 스스로 들어와요. ", "They join about \(hands) of every 10 hands by choice. ") + raise
+        let raise = share >= 0.75 ? language.text("참여하면 대부분은 따라가지 않고 먼저 올려요.", "When they join, they mostly raise first.")
+            : share >= 0.4 ? language.text("참여하면 절반쯤은 따라가지 않고 먼저 올려요.", "When they join, they raise about half the time.")
+            : language.text("참여해도 대개 올리지 않고 따라가요.", "When they join, they mostly just call.")
+        return language.text("10판 중 \(hands)판쯤 스스로 참여해요. ", "They join about \(hands) in 10 hands by choice. ") + raise
     }
 
     var body: some View {
@@ -32,9 +32,9 @@ struct OpponentDetailView: View {
                     Text(opponent.beginnerDescription(in: language)).font(GT.body(16))
                 }
                 VStack(alignment: .leading, spacing: 18) {
-                    Text(language.text("공용 카드가 나오기 전의 습관", "Starting habits"))
+                    Text(language.text("공용 카드가 나오기 전의 습관", "Habits before the shared cards"))
                         .font(GT.title(18))
-                    scale(language.text("자발적으로 들어와요", "Chooses to join"), value: opponent.vpip)
+                    scale(language.text("스스로 참여해요", "Chooses to join"), value: opponent.vpip)
                     scale(language.text("금액을 올려요", "Raises the price"), value: opponent.pfr)
                 }
                 VStack(alignment: .leading, spacing: 10) {
@@ -58,9 +58,9 @@ struct OpponentDetailView: View {
                     if showsTerms {
                         Text("VPIP \(Int(opponent.vpip))% · PFR \(Int(opponent.pfr))%")
                             .font(GT.semibold(16).monospacedDigit())
-                        Text(language.text("VPIP는 스스로 칩을 내고 들어오는 비율, PFR은 공용 카드 전에 올리는 비율이에요. 원래 이름은 \(KO.copula(opponent.name))", "VPIP is voluntary participation; PFR is raising before shared cards. The traditional name is \(opponent.rawValue)."))
+                        Text(language.text("VPIP는 스스로 참여하는 비율, PFR은 공용 카드 전에 올리는 비율이에요. 원래 이름은 \(KO.copula(opponent.name))", "VPIP is how often they pay to join, PFR how often they raise preflop. Known as \(opponent.name(in: language))."))
                             .font(GT.body(15)).foregroundStyle(GT.inkSecondary)
-                        Text(language.text("공개된 모델의 기준값이에요. 두 비율 모두 전체 핸드 기준이며, 실제 선택은 카드와 베팅 상황에 따라 달라져요. 관측한 성적이나 난이도가 아니에요.", "These are published model reference values, both measured per hand. Choices vary with cards and the betting situation. They aren't observed results or difficulty ratings."))
+                        Text(language.text("이 스타일에 정해 둔 기준 수치예요. 두 비율 모두 전체 핸드가 기준이고, 실제 선택은 카드와 베팅 상황에 따라 달라요. 실제 기록이나 난이도는 아니에요.", "These are this style's published targets, per hand dealt. Choices vary with cards and betting. They aren't results or difficulty levels."))
                             .font(GT.body(13)).foregroundStyle(GT.inkMuted)
                     }
                 }
@@ -72,6 +72,7 @@ struct OpponentDetailView: View {
                         .accessibilityIdentifier("opponent-start")
                 }
             }
+            .foregroundStyle(GT.onFelt)
             .gtContentEdge()
         }
         .background(FeltBackground())

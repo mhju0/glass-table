@@ -3,7 +3,7 @@ import SwiftUI
 import GlassTableDrills
 import GlassTableEngine
 
-/// "What if this hand ran again?" (D84). The revealed hands stay on the felt, the shared
+/// "Run it again" (D84). The revealed hands stay on the felt, the shared
 /// cards still to come are dealt again, and every deal becomes one small card: filled for a
 /// win, half filled for a tie, hollow for a loss. It saves nothing and grades nothing.
 struct HandRerunView: View {
@@ -36,7 +36,7 @@ struct HandRerunView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                Text(language.text("다시 돌려 보기", "Run it again"))
+                Text(language.text("보드 다시 깔아 보기", "Run it again"))
                     .font(GT.title(26)).foregroundStyle(GT.ink)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
@@ -119,7 +119,7 @@ struct HandRerunView: View {
     }
 
     private var note: String {
-        let basis = language.text("마지막에 공개된 패로, 아무도 폴드하지 않는 걸로 셌어요. 선택할 때는 몰랐던 패라서 내 선택의 점수는 아니에요.",
+        let basis = language.text("마지막에 공개된 패로, 아무도 폴드하지 않는다고 보고 셌어요. 선택할 때는 몰랐던 패라서 내 선택의 점수는 아니에요.",
                                   "Counted from the hands shown at the end, with no folds. You couldn't see them, so this isn't a grade.")
         guard spot.hasFoldedHand else { return basis }
         return basis + " " + language.text("폴드한 사람의 카드는 모르는 카드로 셌어요.", "Folded cards count as unknown.")
@@ -133,7 +133,7 @@ struct HandRerunView: View {
             : AnyLayout(HStackLayout(alignment: .top, spacing: GT.Space.related))
         return VStack(alignment: .leading, spacing: 14) {
             hands {
-                cards(language.text("내 카드", "My cards"), spot.hero)
+                cards(language.text("내 카드", "Your cards"), spot.hero)
                 ForEach(spot.opponents, id: \.seat) { opponent in
                     cards(FreeTableWords.seatName(opponent.seat, language: language), opponent.cards)
                 }
@@ -154,7 +154,7 @@ struct HandRerunView: View {
             label(title)
             HStack(spacing: 4) {
                 // Higher card first, as the table and the hand review show the same two cards.
-                ForEach(cards.sorted(by: BeatScript.byRank), id: \.self) { PlayingCardView(card: $0, size: Self.cardSize) }
+                ForEach(cards.highCardFirst, id: \.self) { PlayingCardView(card: $0, size: Self.cardSize) }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

@@ -104,8 +104,11 @@ enum SavedDrillScore {
             actual = (gradeMDF(estimatePct: value,
                 spot: BetSpotGenerator.spot(baseSeed: seed, index: index, level: level)).band, nil, nil)
         case let (.callFold, .boolean(value)):
-            actual = (gradeCallFold(userCalls: value,
-                spot: CallFoldSpotGenerator.spot(baseSeed: seed, index: index, level: level)).band, nil, nil)
+            let spot = CallFoldSpotGenerator.spot(baseSeed: seed, index: index, level: level)
+            // Builds up to 1.2 (44) graded folding in an exact tie as wrong. A file that holds
+            // such an answer still opens, and the store then counts it as right.
+            let gradedBefore = spot.breaksEven && !value && reveal.band == GradeBand.off.rawValue
+            actual = (gradedBefore ? .off : gradeCallFold(userCalls: value, spot: spot).band, nil, nil)
         case let (.rangeNotation, .integer(value)):
             actual = (gradeRangeNotation(estimate: value,
                 spot: RangeNotationSpotGenerator.spot(baseSeed: seed, index: index, level: level)).band, nil, nil)
@@ -174,5 +177,63 @@ enum SavedDrillScore {
 
     private static func near(_ lhs: Double, _ rhs: Double) -> Bool {
         abs(lhs - rhs) <= 0.000_001
+    }
+}
+
+extension ProgressState {
+    /// In an exact tie either choice is right, but builds up to 1.2 (44) graded folding as
+    /// wrong. A session still open in such a file shows and counts that answer as right, so
+    /// its verdict agrees with its reason. What earlier sessions recorded stays as it was.
+    /// Call it on a checked state only.
+    mutating func creditBreakEvenFolds() {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]  // The same file opens as the same state every time.
+        func credited(_ answer: RoundAnswer, concept: String, seed: UInt64, index: Int,
+                      level: DrillLevel = .learn) -> RoundAnswer {
+            guard concept == Concept.callFold.rawValue, answer.band == GradeBand.off.rawValue,
+                  (try? JSONDecoder().decode(SavedDrillInput.self, from: answer.input)) == .boolean(false),
+                  CallFoldSpotGenerator.spot(baseSeed: seed, index: index, level: level).breaksEven,
+                  let reveal = try? encoder.encode(SavedDrillReveal(band: GradeBand.spotOn.rawValue))
+            else { return answer }
+            var answer = answer
+            answer.band = GradeBand.spotOn.rawValue
+            answer.reveal = reveal
+            return answer
+        }
+        func credited<S: GradedSession>(_ answers: [NodeGradedAnswer], in session: S, seed: UInt64) -> [NodeGradedAnswer] {
+            answers.enumerated().map { ordinal, graded in
+                NodeGradedAnswer(concept: graded.concept, answer: credited(graded.answer, concept: graded.concept,
+                    seed: seed, index: ordinal + 2, level: session.level(at: ordinal)))
+            }
+        }
+        if let round = activeRound {
+            activeRound?.answers = round.answers.enumerated().map { ordinal, answer in
+                credited(answer, concept: round.concept, seed: round.seed, index: ordinal + 2,
+                         level: round.level(at: ordinal))
+            }
+            activeRound?.guidedAnswer = round.guidedAnswer.map {
+                credited($0, concept: round.concept, seed: round.seed, index: 1)
+            }
+        }
+        if let session = activeNodeSession {
+            let answers = credited(session.answers, in: session, seed: session.seed)
+            activeNodeSession?.answers = answers
+            // A lesson's score is recorded with its last answer, and its last page counts the
+            // answers again. A lesson still on that page gets the recorded score to match.
+            if answers != session.answers, answers.count == session.scheduledConcepts.count,
+               let last = answers.last?.answer {
+                let right = answers.filter { !$0.answer.isAssisted && $0.answer.countedBand == .spotOn }.count
+                nodes[session.nodeID]?.recordResult(LessonScore(right: right, questions: answers.count),
+                                                    at: last.submittedAt)
+            }
+            if let answer = session.guidedAnswer, let node = Curriculum.node(id: session.nodeID),
+               let taught = Curriculum.taughtConcept(of: node) ?? Curriculum.concepts(of: node).first {
+                activeNodeSession?.guidedAnswer = credited(answer, concept: taught.rawValue,
+                                                           seed: session.seed, index: 1)
+            }
+        }
+        if let session = activeReviewSession {
+            activeReviewSession?.answers = credited(session.answers, in: session, seed: session.seed)
+        }
     }
 }
