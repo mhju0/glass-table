@@ -14,16 +14,16 @@ public enum ChenScoreCopy {
 
     public static func rules(in language: LearningLanguage) -> [String] {
         language == .english ? [
-            "Start from your higher card: A 10 · K 8 · Q 7 · J 6 · 10 to 2 count half (9 = 4.5)",
+            "Start from your higher card: A is 10, K 8, Q 7, J 6; 10 to 2 count half (9 = 4.5)",
             "Pair: double it, at least 5. Skip the rest.",
             "Same suit: +2",
-            "Gap between ranks: 1 card −1 · 2 cards −2 · 3 cards −4 · 4 or more −5",
+            "Gap between ranks: 1 card −1, 2 cards −2, 3 cards −4, 4 or more −5",
             "Both below Q, gap of 1 card or less: +1",
         ] : [
-            "높은 카드 한 장으로 시작: A 10 · K 8 · Q 7 · J 6 · 10~2는 숫자의 절반 (9 = 4.5)",
+            "높은 카드 한 장으로 시작: A는 10, K는 8, Q는 7, J는 6, 10~2는 숫자의 절반 (9 = 4.5)",
             "페어: 두 배, 최소 5. 나머지는 건너뛰어요.",
             "같은 무늬: +2",
-            "두 숫자 사이의 빈 숫자: 1개는 −1 · 2개는 −2 · 3개는 −4 · 4개 이상은 −5",
+            "두 숫자 사이의 빈 숫자: 1개는 −1, 2개는 −2, 3개는 −4, 4개 이상은 −5",
             "둘 다 Q보다 낮고 빈 숫자 1개 이하: +1",
         ]
     }

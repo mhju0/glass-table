@@ -70,7 +70,7 @@ public enum DrillLevel: Int, Codable, CaseIterable, Comparable, Sendable {
         case (.showdown, .sharp): what = language.text("무승부와 공용 카드가 정하는 판", "Ties and boards that play")
         case (.potMath, .apply): what = language.text("더 다양한 베팅", "More varied betting")
         case (.potMath, .sharp): what = language.text("플랍 베팅까지, 직접 입력", "Through the flop, typed")
-        case (.callFold, .apply): what = language.text("필요한 몫만 보여요", "Only the price is shown")
+        case (.callFold, .apply): what = language.text("필요한 몫만 보여요", "Only the share you need is shown")
         case (.callFold, .sharp): what = language.text("숫자 없이, 아슬아슬한 판", "No numbers, close spots")
         case (.outs, .apply): what = language.text("함정이 있는 아웃", "Outs with a catch")
         case (.outs, .sharp): what = language.text("함정이 있는 아웃, 직접 입력", "Outs with a catch, typed")

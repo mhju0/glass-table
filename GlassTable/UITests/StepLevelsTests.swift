@@ -47,7 +47,7 @@ final class StepLevelsTests: XCTestCase {
         XCTAssertFalse(app.descendants(matching: .any)["walkthrough-step-0"].exists)
         let line = app.staticTexts["drill-step-line"]
         XCTAssertTrue(line.exists)
-        XCTAssertEqual(line.label, ko ? "2단계 · 필요한 몫만 보여요" : "Step 2 · Only the price is shown")
+        XCTAssertEqual(line.label, ko ? "2단계 · 필요한 몫만 보여요" : "Step 2 · Only the share you need is shown")
         let numbers = app.staticTexts["callfold-lesson-numbers"]
         XCTAssertTrue(numbers.exists)
         XCTAssertTrue(numbers.label.hasPrefix(ko ? "본전에 필요한 몫" : "Break-even share"), numbers.label)

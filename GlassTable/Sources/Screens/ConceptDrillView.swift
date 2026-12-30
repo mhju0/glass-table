@@ -1504,8 +1504,8 @@ private struct EVCallDrill: View {
             } else {
                 VStack(alignment: .leading, spacing: 12) {
                     Text(simple && level < .sharp
-                        ? language.text("이 콜을 여러 번 하면 평균 몇 bb를 얻거나 잃을까요? (EV)",
-                                        "How many bb does this call win or lose on average? (EV)")
+                        ? language.text("이 콜을 여러 번 하면 한 번에 평균 몇 bb를 얻거나 잃을까요? (EV)",
+                                        "How many bb does a call like this win or lose on average? (EV)")
                         : language.text("이 콜의 EV는 몇 bb인가요?",
                                         "What is this call's EV in bb?"))
                         .font(GT.title(GT.Typography.questionSize)).foregroundStyle(GT.ink)
@@ -1591,7 +1591,7 @@ private struct CountDrill: View {
                         ? language.text("내가 이기는 리버 카드는 몇 장인가요?",
                                         "How many river cards win for you?")
                         : simple
-                        ? language.text("상대가 이 패를 들 수 있는 두 장 조합(콤보)은 몇 가지인가요?",
+                        ? language.text("상대가 들 수 있는 이 패의 두 장 조합(콤보)은 모두 몇 가지인가요?",
                                         "How many exact two-card combos of this hand can they hold?")
                         : language.text("상대가 들 수 있는 콤보는 몇 개인가요?",
                                         "How many combos can they hold?"))
@@ -1721,8 +1721,8 @@ private struct PercentDrill: View {
                         ? language.text("이 벳에 최소 몇 %는 방어해야 하나요?",
                                         "What's the minimum % to defend?")
                         : simple
-                        ? language.text("이 콜이 손해가 아니려면 얼마나 자주 이겨야 할까요?",
-                                        "How often must you win for this call to break even?")
+                        ? language.text("이 콜로 손해를 보지 않으려면 적어도 얼마나 자주 이겨야 할까요?",
+                                        "How often do you have to win for this call to break even?")
                         : language.text("콜에 필요한 최소 에퀴티는 몇 %인가요?",
                                         "What equity does this call need?"))
                         .font(GT.title(GT.Typography.questionSize)).foregroundStyle(GT.ink)
@@ -1878,8 +1878,8 @@ private struct RangeNotationDrill: View {
             } else {
                 VStack(alignment: .leading, spacing: 12) {
                     Text(simple
-                        ? language.text("이 표기에 들어가는 두 장 조합(콤보)은 모두 몇 가지인가요?",
-                                        "How many two-card combos does this shorthand cover?")
+                        ? language.text("이 표기에 들어가는 두 장짜리 조합(콤보)은 모두 몇 가지인가요?",
+                                        "How many two-card combos does this shorthand cover in all?")
                         : language.text("이 레인지는 몇 콤보인가요?",
                                         "How many combos is this range?"))
                         .font(GT.title(GT.Typography.questionSize)).foregroundStyle(GT.ink)
@@ -2496,8 +2496,8 @@ private struct HitFrequencyDrill: View {
                 }
             } else {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text(language.text("이 레인지의 몇 %가 페어 이상을 만들었을까요?",
-                                       "What % of these made a pair or better?"))
+                    Text(language.text("이 레인지에 있는 패 중에서 몇 %가 페어 이상을 만들었을까요?",
+                                       "What % of the hands in this range made a pair or better?"))
                         .font(GT.title(GT.Typography.questionSize)).foregroundStyle(GT.ink)
                         .fixedSize(horizontal: false, vertical: true)
                     if simple {
@@ -2632,7 +2632,7 @@ private struct RangeAdvantageDrill: View {
                 }
             } else {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text(language.text("쇼다운까지 가면 먼저 올린 쪽은 팟을 평균 몇 % 가져갈까요?",
+                    Text(language.text("쇼다운까지 가면 먼저 올린 쪽은 팟을 평균 몇 % 정도 가져갈까요?",
                                        "What share of the pot does the raiser expect at showdown?"))
                         .font(GT.title(GT.Typography.questionSize)).foregroundStyle(GT.ink)
                         .fixedSize(horizontal: false, vertical: true)

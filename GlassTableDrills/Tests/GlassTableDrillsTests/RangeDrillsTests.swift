@@ -164,9 +164,11 @@ final class RFIDrillTests: XCTestCase {
                     continue
                 }
                 let only = openers.count == 1
-                XCTAssertTrue(en.detail.hasPrefix((only ? "Only " : "") + openers[0].rawValue + " ("), text)
-                XCTAssertTrue(ko.detail.hasPrefix(openers[0].rawValue + "("), text)
-                XCTAssertTrue(ko.detail.contains(only ? ")만 오픈해요." : ")부터 오픈해요."), text)
+                let first = openers[0].nameInSentence(in: .english)
+                XCTAssertTrue(en.detail.hasPrefix(only ? "Only \(first) opens it.\n"
+                    : "T\(first.dropFirst()) is the first to open it.\n"), text)
+                XCTAssertTrue(ko.detail.hasPrefix(openers[0].nameInSentence(in: .korean)
+                    + (only ? "만 오픈해요.\n" : "부터 오픈해요.\n")), text)
                 XCTAssertTrue(en.detail.hasSuffix("(\(seat.rawValue)), \(spot.opens ? "open" : "fold")."), text)
                 XCTAssertTrue(ko.detail.hasSuffix("(\(seat.rawValue))에서는 \(spot.opens ? "오픈" : "폴드")해요."), text)
             }

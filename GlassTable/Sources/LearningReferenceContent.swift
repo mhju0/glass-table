@@ -242,7 +242,7 @@ enum LearningGuideContent {
                           "Learn shows the one lesson to do now. Finish it and the next one opens. A few misses won't hold you back."),
             ReferenceText("전체 과정에서 모든 단원과 지난 결과를 볼 수 있어요. 선택 공부에는 복습, 더 깊이 배우는 레슨, 기술 연습이 있어요. 건너뛰어도 과정은 그대로 이어져요.",
                           "Course shows every unit and your past results. Extra study has reviews, deeper lessons and skill practice. You can skip them and the course still goes on.")
-        ], termIDs: ["position", "range"]),
+        ], termIDs: ["review"]),
         LearningGuideTopic(id: "passing", title: ReferenceText("기술 연습의 통과 기준", "Passing skill practice"), paragraphs: [
             ReferenceText("기술 연습의 레슨과 도전은 전체의 3분의 2 이상을 도움 없이 맞히면 통과해요. 3문제면 \(PassMark.required(questions: 3))개, 5문제면 \(PassMark.required(questions: 5))개를 맞혀야 해요. ‘근접’은 맞힌 문제로 세지 않아요.",
                           "To pass a lesson or challenge in skill practice, get at least two thirds right without help: \(PassMark.required(questions: 3)) of 3, or \(PassMark.required(questions: 5)) of 5. Close doesn't count as right."),

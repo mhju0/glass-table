@@ -20,6 +20,8 @@ struct NextStepCopy {
     let detail: String
     let action: String
     let id: String
+    /// Under a title that already names the action, the row says why instead.
+    var rowDetail: String { id == "learn-next-play" ? detail : action }
 
     static func primary(_ primary: LearnNextStep.Primary, path: LearnPath, state: ProgressState,
                         language: LearningLanguage) -> NextStepCopy {
@@ -189,7 +191,7 @@ struct LearningProgressView: View {
             HStack(alignment: .center, spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(next.title).font(GT.title(20)).foregroundStyle(GT.ink)
-                    Text(next.action).font(GT.semibold(14)).foregroundStyle(GT.cta)
+                    Text(next.rowDetail).font(GT.semibold(14)).foregroundStyle(GT.cta)
                 }
                 .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 8)

@@ -438,10 +438,9 @@ private struct BackupRestoreView: View {
                     Text(language.text("백업과 복원", "Backup and restore")).font(GT.title(30)).foregroundStyle(GT.onFelt)
                         .accessibilityAddTraits(.isHeader)
                         .fixedSize(horizontal: false, vertical: true)
-                    Text(language.text("기록은 이 기기에만 저장돼요. 기기를 바꾸기 전에 백업 파일을 만들어 두세요.",
-                                       "Progress is saved only on this device. Export a backup before you change phones."))
+                    LessonPairedText(korean: ["기록은 이 기기에만 저장돼요.", "기기를 바꾸기 전에 백업 파일을 만들어 두세요."],
+                                     english: ["Progress is saved only on this device.", "Export a backup before you change phones."])
                         .font(GT.body(14)).foregroundStyle(GT.onFeltSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
                 }
                 VStack(spacing: 0) {
                     // The store file *is* the export format (spec §8.1). Without this

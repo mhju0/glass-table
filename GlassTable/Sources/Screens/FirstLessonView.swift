@@ -669,8 +669,8 @@ struct FirstLessonView: View {
                             detail: language.text("다른 사람이 모두 카드를 내려놓으면(폴드) 카드를 보여 주지 않고 이겨요.",
                                                   "If everyone else gives up their cards (folds), you win without showing yours."))
                 numberedRow(2, title: language.text("끝까지 가서 비교하기", "Best hand at the end"),
-                            detail: language.text("마지막까지 남은 사람끼리 패를 보여 주고, 더 좋은 패가 이겨요.",
-                                                  "Players still in at the end show their hands, and the better hand wins."))
+                            detail: language.text("마지막까지 남은 사람은 모두 패를 보여 줘요. 가장 좋은 패가 이겨요.",
+                                                  "Players still in at the end show their hands, and the best hand wins."))
             }
             .gtInset(GT.Space.card, firstText: .title(16)).frame(maxWidth: .infinity, alignment: .leading)
             .gtCard(radius: GT.Radius.panel)

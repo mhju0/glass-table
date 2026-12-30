@@ -251,8 +251,8 @@ struct HoldemBasicsView: View {
     private var checkPage: some View {
         VStack(alignment: .leading, spacing: GT.Space.section) {
             intro(language.text("어느 쪽이 이길까요?", "Which hand wins?"),
-                  language.text("두 조합의 족보를 먼저 비교하고, 같으면 조합을 만든 숫자를 비교해요.",
-                                "Compare hand types first. If they match, compare the ranks."))
+                  language.text("먼저 족보를 비교해요.\n족보가 같으면 조합을 만든 숫자를 비교해요.",
+                                "Compare hand types first.\nIf they match, compare the ranks."))
             VStack(spacing: 12) {
                 ForEach(checkRanks) { rank in checkHand(rank) }
             }

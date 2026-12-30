@@ -49,7 +49,7 @@ struct LearningGuideView: View {
         .safeAreaInset(edge: .bottom) {
             GTStepRow(previous: page > 0 ? { page -= 1 } : nil, previousID: "guide-previous") {
                 PrimaryCTAButton(title: page == topics.count - 1
-                                 ? language.text("닫기", "Done") : language.text("다음 이야기", "Next topic")) {
+                                 ? language.text("닫기", "Done") : language.text("다음 주제", "Next topic")) {
                     if page == topics.count - 1 { dismiss() }
                     else { page += 1 }
                 }

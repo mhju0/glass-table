@@ -248,12 +248,12 @@ extension RFISpot {
                     t("어느 자리도 이 패로 오픈하지 않아요.", "No seat opens with this hand."))
         case .bySeat:
             let openers = RFIChart.seats.filter { RFIChart.opens(hand, from: $0) }
-            let name = openers[0].seatName(in: language).replacingOccurrences(of: "\n", with: " ")
-            let first = t("\(openers[0].rawValue)(\(name))", "\(openers[0].rawValue) (\(name.lowercased()))")
+            let first = openers[0].nameInSentence(in: language)
             // The small blind acts after the button and still folds the last few of its hands.
             let who = openers.count == 1
                 ? t("\(first)만 오픈해요.", "Only \(first) opens it.")
-                : t("\(first)부터 오픈해요.", "\(first) is the first to open it.")
+                : t("\(first)부터 오픈해요.",
+                    first.prefix(1).uppercased() + first.dropFirst() + " is the first to open it.")
             let own = opens
                 ? t("내 자리(\(seat.rawValue))에서는 오픈해요.", "From your seat (\(seat.rawValue)), open.")
                 : t("내 자리(\(seat.rawValue))에서는 폴드해요.", "From your seat (\(seat.rawValue)), fold.")
