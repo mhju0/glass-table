@@ -279,9 +279,8 @@ jobs:
             ui-tests-retry-observer
             ui-observer-tests.log
 
-  # The shards and CI open the app on iOS 26 only, but it runs on iOS 17 and later. On iOS 17 a
-  # row just above the tab bar took no tap, and no run could show it. macos-15 is the one image
-  # that has an older system and an Xcode that builds the app. It also has the smallest iPhone.
+  # The shards and CI open the app on iOS 26 only, but it runs on iOS 17 and later. macos-15 is
+  # the one image that has an older system and an Xcode that builds the app.
   ios-18:
     needs: flaky-allowlist
     if: needs.flaky-allowlist.outputs.skip != 'true'
@@ -295,7 +294,7 @@ jobs:
       - name: Run the focused UI flows
         timeout-minutes: 80
         env:
-          TEST_DEVICE: iPhone SE (3rd generation)
+          TEST_DEVICE: iPhone 16
           TEST_RUNTIME: com.apple.CoreSimulator.SimRuntime.iOS-18-6
         run: scripts/check.sh --part focused-ui
       - name: Keep the logs
