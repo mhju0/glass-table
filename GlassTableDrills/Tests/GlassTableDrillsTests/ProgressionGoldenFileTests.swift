@@ -355,6 +355,48 @@ final class ProgressionGoldenFileTests: XCTestCase {
         XCTAssertThrowsError(try s.importData(guided(seed: 1, calls: clear.correctIsCall, band: .off)))
     }
 
+    /// A lesson's score is recorded with its last answer, and its last page counts the
+    /// answers again. When one of them is credited, the two must still agree.
+    func testALessonStillOnItsLastPageGetsItsScoreCountedAgain() throws {
+        let node = try XCTUnwrap(Curriculum.node(id: "u2-callFold.2"))
+        let concepts = Curriculum.sessionConcepts(for: node, seed: 338).map(\.rawValue)
+        let done = Date(timeIntervalSince1970: 1_797_000_000), before = done.addingTimeInterval(-86_400)
+        let required = PassMark.required(questions: concepts.count)
+        func score(_ right: Int) -> LessonScore { LessonScore(right: right, questions: concepts.count) }
+        /// Folds in the exact tie of the first deal, then gives `right` right answers and misses the rest.
+        func opened(right: Int, phase: NodeSessionSnapshot.Phase, record: NodeRecord) throws -> NodeRecord {
+            var session = NodeSessionSnapshot(id: "l", nodeID: node.id, seed: 338, scheduledConcepts: concepts,
+                                              phase: phase, formatVersion: Curriculum.sessionFormat)
+            session.ordinal = concepts.count - 1
+            session.answers = try concepts.enumerated().map { ordinal, concept in
+                let spot = CallFoldSpotGenerator.spot(baseSeed: 338, index: ordinal + 2, level: .apply)
+                XCTAssertEqual(spot.breaksEven, ordinal == 0)
+                let hit = (1...max(1, right)).contains(ordinal) && right > 0
+                let band = hit ? GradeBand.spotOn : .off
+                return NodeGradedAnswer(concept: concept, answer: RoundAnswer(
+                    attemptID: "node:l:\(ordinal)", ordinal: ordinal, band: band, submittedAt: done,
+                    input: try JSONEncoder().encode(SavedDrillInput.boolean(ordinal > 0 && spot.correctIsCall == hit)),
+                    reveal: try JSONEncoder().encode(SavedDrillReveal(band: band.rawValue))))
+            }
+            var state = ProgressState()
+            state.activeNodeSession = session
+            state.nodes[node.id] = record
+            let back = try ProgressionStore(url: dir.appendingPathComponent("progress.json"))
+                .importData(try JSONEncoder().encode(state))
+            let counted = try XCTUnwrap(back.activeNodeSession).answers.filter { $0.answer.countedBand == .spotOn }.count
+            XCTAssertEqual(counted, right + 1, "the fold in the tie counts")
+            return try XCTUnwrap(back.nodes[node.id])
+        }
+        for phase in [NodeSessionSnapshot.Phase.reveal, .finished] {
+            XCTAssertEqual(try opened(right: required - 1, phase: phase, record: NodeRecord(attempts: 1, best: score(required - 1))),
+                           NodeRecord(cleared: true, clearedAt: done, attempts: 1, best: score(required)))
+            XCTAssertEqual(try opened(right: 0, phase: phase, record: NodeRecord(attempts: 1, best: score(0))),
+                           NodeRecord(attempts: 1, best: score(1)), "still short of the pass mark")
+            let passed = NodeRecord(cleared: true, clearedAt: before, attempts: 2, best: score(concepts.count))
+            XCTAssertEqual(try opened(right: required - 1, phase: phase, record: passed), passed, "an earlier, better pass stays")
+        }
+    }
+
     func testEveryFixtureLoadsValidatesRoundTripsAndRegrades() throws {
         for name in Self.fixtures {
             try freshDirectory()

@@ -183,7 +183,7 @@ enum SavedDrillScore {
 extension ProgressState {
     /// In an exact tie either choice is right, but builds up to 1.2 (44) graded folding as
     /// wrong. A session still open in such a file shows and counts that answer as right, so
-    /// its verdict agrees with its reason. Results already recorded stay as they were.
+    /// its verdict agrees with its reason. What earlier sessions recorded stays as it was.
     /// Call it on a checked state only.
     mutating func creditBreakEvenFolds() {
         func credited(_ answer: RoundAnswer, concept: String, seed: UInt64, index: Int,
@@ -214,7 +214,16 @@ extension ProgressState {
             }
         }
         if let session = activeNodeSession {
-            activeNodeSession?.answers = credited(session.answers, in: session, seed: session.seed)
+            let answers = credited(session.answers, in: session, seed: session.seed)
+            activeNodeSession?.answers = answers
+            // A lesson's score is recorded with its last answer, and its last page counts the
+            // answers again. A lesson still on that page gets the recorded score to match.
+            if answers != session.answers, answers.count == session.scheduledConcepts.count,
+               let last = answers.last?.answer {
+                let right = answers.filter { !$0.answer.isAssisted && $0.answer.countedBand == .spotOn }.count
+                nodes[session.nodeID]?.recordResult(LessonScore(right: right, questions: answers.count),
+                                                    at: last.submittedAt)
+            }
             if let answer = session.guidedAnswer, let node = Curriculum.node(id: session.nodeID),
                let taught = Curriculum.taughtConcept(of: node) ?? Curriculum.concepts(of: node).first {
                 activeNodeSession?.guidedAnswer = credited(answer, concept: taught.rawValue,
