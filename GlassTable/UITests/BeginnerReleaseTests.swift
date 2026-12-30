@@ -526,8 +526,7 @@ final class BeginnerReleaseTests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["quick-game-review"].waitForExistence(timeout: 5))
         let finalHand = app.buttons["archive-hand-10"]
         let archive = app.scrollViews["quick-game-scroll"]
-        for _ in 0..<14 where !finalHand.isHittable { archive.swipeUp() }
-        XCTAssertTrue(finalHand.isHittable)
+        app.bringIntoReach(finalHand, on: archive, below: app.buttons["quick-game-close"].frame.maxY)
         finalHand.tap()
         let recap = app.scrollViews["free-review-content"]
         XCTAssertTrue(recap.waitForExistence(timeout: 5))

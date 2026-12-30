@@ -26,11 +26,8 @@ extension XCUIApplication {
         course.tap()
         let lesson = buttons["course-lesson-\(id)"]
         XCTAssertTrue(lesson.waitForExistence(timeout: 10), id, file: file, line: line)
-        let sheet = scrollViews["course-sheet"]
-        for _ in 0..<12 where !lesson.isHittable {
-            if lesson.frame.midY > sheet.frame.midY { sheet.swipeUp() } else { sheet.swipeDown() }
-        }
-        XCTAssertTrue(lesson.isHittable, id, file: file, line: line)
+        bringIntoReach(lesson, on: scrollViews["course-sheet"],
+                       below: buttons["course-sheet-close"].frame.maxY, file: file, line: line)
         lesson.tap()
     }
 

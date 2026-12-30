@@ -152,9 +152,8 @@ final class BasicsGuidedHandInvitationTests: XCTestCase {
         app.launch()
         func tap(_ element: XCUIElement) {
             XCTAssertTrue(element.waitForExistence(timeout: 15))
-            for _ in 0..<16 where !element.isHittable { app.swipeUp() }
-            element.waitForStableFrame()
-            XCTAssertTrue(element.isEnabled && element.isHittable)
+            app.bringIntoReach(element)
+            XCTAssertTrue(element.isEnabled)
             element.tap()
         }
         tap(app.buttons["firstLesson.start"])

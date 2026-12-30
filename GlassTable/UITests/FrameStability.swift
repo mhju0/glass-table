@@ -42,6 +42,43 @@ extension XCUIApplication {
     }
 }
 
+extension XCUIApplication {
+    /// Moves `page` until the middle of `control` is clear of the page's header (`top`), of the panel
+    /// at its bottom (`bottom`) and of the home indicator.
+    ///
+    /// `isHittable` is true as soon as an edge of a control shows, but `tap()` presses the middle.
+    /// On iOS 17 six taps landed under a header, on the rim of a panel or on the last points of the
+    /// screen that way, and nothing happened.
+    func bringIntoReach(_ control: XCUIElement, on page: XCUIElement? = nil, below top: CGFloat? = nil,
+                        above bottom: CGFloat? = nil, file: StaticString = #filePath, line: UInt = #line) {
+        let scroll = page ?? (self as XCUIElement)
+        let view = scroll.frame
+        let top = max(view.minY, top ?? view.minY)
+        let bottom = min(view.maxY, bottom ?? view.maxY, frame.maxY - 34)
+        let room = bottom - top
+        var last: CGFloat?
+        for _ in 0..<30 {
+            guard control.exists else { scroll.swipeUp(); continue }
+            control.waitForStableFrame()
+            let middle = control.frame.midY
+            if control.isHittable, middle > top + 4, middle < bottom - 4 { return }
+            // The page has reached its end, or the control stands in a fixed panel.
+            if let last, abs(middle - last) < 1 { break }
+            last = middle
+            let way = top + room / 2 - middle
+            if abs(way) > view.height {
+                if way < 0 { scroll.swipeUp() } else { scroll.swipeDown() }
+            } else {
+                // From the middle of the page, where no header or panel can take the drag.
+                coordinate(withNormalizedOffset: .zero)
+                    .withOffset(CGVector(dx: view.midX, dy: top + room / 2))
+                    .slowDrag(by: CGVector(dx: 0, dy: max(-room * 0.45, min(room * 0.45, way))))
+            }
+        }
+        XCTAssertTrue(control.isHittable, "\(control) is out of reach", file: file, line: line)
+    }
+}
+
 extension XCUICoordinate {
     /// A press-drag-hold that moves content by `offset` without a fling, so the travel is
     /// the drag distance rather than whatever momentum the runner's timing produces.

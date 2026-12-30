@@ -366,7 +366,7 @@ final class ExpandedCourseFlowTests: XCTestCase {
         guard let answer = activity.correctChoice else { return XCTFail(activity.id) }
         tap("choice-\(answer)", app)
         tap("submit", app)
-        XCTAssertTrue(element("feedback", app).exists)
+        XCTAssertTrue(element("feedback", app).waitForExistence(timeout: 5))
         tap("next", app)
     }
 
@@ -400,15 +400,11 @@ final class ExpandedCourseFlowTests: XCTestCase {
         let target = button(suffix, app)
         XCTAssertTrue(target.exists || target.waitForExistence(timeout: 8), suffix)
         if !["next", "submit", "done"].contains(suffix) {
-            let scroll = app.scrollViews["table-course-scroll"]
-            let top = button("close", app).frame.maxY
             let dock = ["submit", "next", "done"].map { button($0, app) }.first { $0.exists }
-            let bottom = dock?.frame.minY ?? scroll.frame.maxY
-            for _ in 0..<12 {
-                let middle = target.frame.midY
-                if target.isHittable && middle > top && middle < bottom { break }
-                if middle < top { scroll.swipeDown() } else { scroll.swipeUp() }
-            }
+            // The dock's own ground starts 8 points above its button.
+            app.bringIntoReach(target, on: app.scrollViews["table-course-scroll"],
+                               below: button("close", app).frame.maxY,
+                               above: dock.map { $0.frame.minY - 8 })
         }
         XCTAssertTrue(target.isHittable, suffix)
         target.tap()

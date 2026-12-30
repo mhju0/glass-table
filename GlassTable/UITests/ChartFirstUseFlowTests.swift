@@ -24,13 +24,11 @@ final class ChartFirstUseFlowTests: XCTestCase {
         let axScroll = app.scrollViews["drill-accessibility-scroll"]
         let contentScroll = app.scrollViews["drill-content-scroll"]
         let scroll = axScroll.exists ? axScroll : contentScroll
-        for _ in 0..<16 where !element.isHittable {
-            if scroll.exists {
-                if element.exists, element.frame.maxY <= scroll.frame.minY { scroll.swipeDown() }
-                else { scroll.swipeUp() }
-            } else { app.swipeUp() }
-        }
-        XCTAssertTrue(element.isHittable)
+        let header = app.buttons.matching(NSPredicate(format: "label IN %@",
+            ["Close", "닫기", "Change skill", "기술 바꾸기"])).firstMatch
+        let panel = app.descendants(matching: .any)["answer-sheet"].firstMatch
+        app.bringIntoReach(element, on: scroll, below: header.exists ? header.frame.maxY : nil,
+                           above: !axScroll.exists && panel.exists ? panel.frame.minY : nil)
         XCTAssertLessThanOrEqual(element.frame.maxX, app.windows.firstMatch.frame.maxX + 1)
     }
 
@@ -59,11 +57,12 @@ final class ChartFirstUseFlowTests: XCTestCase {
         let fold = app.buttons["defend-chart-try-folded"]
         reach(fold, app: app)
         fold.tap()
-        XCTAssertFalse(invitation.exists)
+        XCTAssertTrue(invitation.waitForNonExistence(timeout: 5))
         let toggle = app.buttons["defend-practice-chart-toggle"]
         XCTAssertEqual(toggle.label, "Show chart")
+        reach(toggle, app: app)
         toggle.tap()
-        XCTAssertEqual(toggle.label, "Hide chart")
+        XCTAssertTrue(toggle.wait(for: \.label, toEqual: "Hide chart", timeout: 5))
         XCTAssertFalse(invitation.exists)
         XCTAssertFalse(app.descendants(matching: .any)["defend-selected-evidence"].exists)
     }
@@ -110,12 +109,12 @@ final class ChartFirstUseFlowTests: XCTestCase {
             XCTAssertTrue(app.buttons["defend-chart-keep-open"].exists)
             reach(fold, app: app)
             fold.tap()
-            XCTAssertFalse(invitation.exists)
+            XCTAssertTrue(invitation.waitForNonExistence(timeout: 5))
             let toggle = app.buttons["defend-practice-chart-toggle"]
             reach(toggle, app: app)
             XCTAssertEqual(toggle.label, korean ? "차트 보기" : "Show chart")
             toggle.tap()
-            XCTAssertEqual(toggle.label, korean ? "차트 접기" : "Hide chart")
+            XCTAssertTrue(toggle.wait(for: \.label, toEqual: korean ? "차트 접기" : "Hide chart", timeout: 5))
             XCTAssertFalse(invitation.exists)
             XCTAssertFalse(app.descendants(matching: .any)["defend-selected-evidence"].exists)
             app.terminate()
@@ -136,7 +135,7 @@ final class ChartFirstUseFlowTests: XCTestCase {
         XCTAssertEqual(toggle.label, "Show chart")
         reach(toggle, app: app)
         toggle.tap()
-        XCTAssertEqual(toggle.label, "Hide chart")
+        XCTAssertTrue(toggle.wait(for: \.label, toEqual: "Hide chart", timeout: 5))
     }
 
     func testGradedChartStartsExpandedAndRemembersCollapseOnReopen() {
