@@ -67,6 +67,9 @@ on the App Store since 2026-11-19; dated entries below describe the app as it wa
   question it should ask was tied to the Learn page, which the list covers. It now appears at
   the row, names the lesson to start with and counts lessons. The old text counted their
   steps, so ten earlier lessons would have read as 16.
+- That question, the two that end or replace a game, and the messages about a file that could
+  not be read or saved take the same number of lines in both languages. Replacing a game now
+  says that the open hand is lost. It said that the hand ends.
 - The how-to panel of a skill question gives one hint that fits the question on screen. It
   gave two that often said the same thing, and some spoke of a chart, a board or a second
   seat that was not there.

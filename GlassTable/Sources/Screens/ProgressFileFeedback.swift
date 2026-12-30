@@ -59,10 +59,10 @@ struct ProgressFileFailure: Identifiable {
         englishMessage: "The file could not be read. Check access to it and try again.")
     static let export = Self(
         message: "백업 파일을 저장하지 못했어요. 저장 공간과 저장 위치를 확인한 뒤 다시 시도해 주세요.",
-        englishMessage: "The backup wasn't saved. Check storage space and the location, then retry.")
+        englishMessage: "The backup wasn't saved. Check the folder and free space, then try again.")
     static let reset = Self(
-        message: "기존 기록을 보관하거나 새 기록을 저장하지 못해 초기화하지 않았어요. 저장 공간을 확인한 뒤 다시 시도해 주세요.",
-        englishMessage: "Nothing was reset: the old record couldn't be kept or the new one saved. Check storage space and retry.")
+        message: "기록을 저장하지 못해 초기화하지 않았어요. 저장 공간을 확인한 뒤 다시 시도해 주세요.",
+        englishMessage: "Saving failed, so nothing was reset. Check free space and try again.")
 
     static func isCancellation(_ error: Error) -> Bool {
         let cocoa = error as NSError
@@ -72,8 +72,8 @@ struct ProgressFileFailure: Identifiable {
 
     static func importing(_ error: Error) -> Self {
         if case .staleImport = error as? ProgressCommandError {
-            return Self(message: "확인하는 동안 기록이 바뀌어 그대로 두었어요. 파일을 다시 선택해 주세요.",
-                        englishMessage: "Progress changed during the backup check. Nothing was replaced. Select the file again.")
+            return Self(message: "확인하는 동안 기록이 바뀌어 불러오지 않았어요. 파일을 다시 선택해 주세요.",
+                        englishMessage: "Your progress changed, so nothing was replaced. Select the file again.")
         }
         switch error as? StoreError {
         case .notDecodable:
@@ -87,7 +87,7 @@ struct ProgressFileFailure: Identifiable {
                         englishMessage: "The backup has invalid values. Choose another one. Your progress is unchanged.")
         case let .fileTooLarge(maximumBytes):
             return Self(message: "백업 파일이 너무 커요. \(maximumBytes / 1_048_576)MB 이하만 불러올 수 있어요. 지금 기록은 그대로예요.",
-                        englishMessage: "The backup is over \(maximumBytes / 1_048_576) MB, too large to import. Your progress is unchanged.")
+                        englishMessage: "This backup is over the \(maximumBytes / 1_048_576) MB limit. Your progress is unchanged.")
         case nil:
             return Self(message: "백업을 저장하지 못해 기록을 바꾸지 않았어요. 저장 공간을 확인한 뒤 다시 시도해 주세요.",
                         englishMessage: "The backup didn't save, so nothing was replaced. Check storage and try again.")

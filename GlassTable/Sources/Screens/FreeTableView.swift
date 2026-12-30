@@ -278,7 +278,7 @@ struct FreeTableView: View {
             Button(language.text("확인", "OK"), role: .cancel) {}
         } message: {
             Text(language.text("저장된 테이블은 그대로예요. 현재 차례와 가능한 선택을 다시 확인해 주세요.",
-                               "Your saved table is unchanged. Check the current turn and available choices."))
+                               "Your saved table is unchanged. Check whose turn it is and try again."))
         }
         .modifier(ProgressSaveNotice())
     }
@@ -302,10 +302,10 @@ struct FreeTableView: View {
 
     private var endGameMessage: String {
         if presentationTable?.street == .finished {
-            return language.text("빠른 게임에서 끝난 핸드는 ‘게임 돌아보기’에 남아요.", "Past quick game hands stay in Game review.")
+            return language.text("빠른 게임에서 끝난 핸드는 ‘게임 돌아보기’에 남아요.", "Quick game hands stay in Game review.")
         }
-        return language.text("진행 중인 핸드는 버리고, 빠른 게임에서 끝난 핸드는 ‘게임 돌아보기’에 남아요. 테이블을 닫기만 하면 나중에 이어서 할 수 있어요.",
-                             "The unfinished hand is discarded. Past quick game hands stay in Game review. To resume later, just close the table.")
+        return language.text("진행 중인 핸드는 사라지고, 빠른 게임에서 끝난 핸드는 ‘게임 돌아보기’에 남아요. 테이블을 닫기만 하면 나중에 이어서 할 수 있어요.",
+                             "Your current hand is discarded. Finished quick game hands stay in Game review. To resume later, just close the table.")
     }
 
     private var replayKey: String {
