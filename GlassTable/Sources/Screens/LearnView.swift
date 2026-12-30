@@ -945,7 +945,7 @@ struct LearnView: View {
         let ending = KO.endsInConsonant(name) ? "이에요." : "예요."
         let stop = name.hasSuffix("?") ? "" : "."
         return language.text(
-            "이 레슨은 앞의 레슨 \(count)개에서 배운 내용을 써요.\n먼저 할 레슨은 ‘\(name)’\(ending)",
+            "이 레슨은 앞 레슨 \(count)개에서 배우는 내용을 써요.\n먼저 할 레슨은 ‘\(name)’\(ending)",
             "This lesson uses ideas from \(DrillTerms.count(count, " earlier lessons")).\nThe one to start with is “\(name)\(stop)”")
     }
 }

@@ -175,7 +175,7 @@ final class LearnListTests: XCTestCase {
         reach(row, app: app)
         row.tap()
         // Ten lessons stand before this one in the list, whatever steps they have.
-        let note = NSPredicate(format: "label CONTAINS %@ AND label CONTAINS %@", ko ? "앞의 레슨 10개" : "10 earlier lessons",
+        let note = NSPredicate(format: "label CONTAINS %@ AND label CONTAINS %@", ko ? "앞 레슨 10개" : "10 earlier lessons",
                                ko ? "‘누가 이길까요?’예요." : "“Who wins?”")
         XCTAssertTrue(app.staticTexts.matching(note).firstMatch.waitForExistence(timeout: 10))
         attach(app, "\(language)-large-learn-earlier-lesson")
