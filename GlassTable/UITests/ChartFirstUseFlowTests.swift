@@ -138,6 +138,39 @@ final class ChartFirstUseFlowTests: XCTestCase {
         XCTAssertTrue(toggle.wait(for: \.label, toEqual: "Hide chart", timeout: 5))
     }
 
+    /// On iOS 17 the panel's own drag took the taps in a strip above it, and the switch stayed dead.
+    func testSwitchCutByThePanelTakesATap() {
+        let app = XCUIApplication()
+        // Larger text, so that the switch starts at the panel or below its edge on every phone.
+        app.launchArguments = ["-glassTable.language", "english", "-appAppearance", "light",
+                               "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryXXXL"]
+        app.launchEnvironment = ["GT_TEST_STORE_ID": UUID().uuidString,
+                                 "GT_DEMO_LEVEL": "newToPoker", "GT_DEMO_NODE": "u8-defend"]
+        app.launch()
+        let toggle = app.buttons["defend-practice-chart-toggle"]
+        XCTAssertTrue(toggle.waitForExistence(timeout: 15))
+        let panel = app.descendants(matching: .any)["answer-sheet"].firstMatch
+        let scroll = app.scrollViews["drill-content-scroll"]
+        for (above, label) in [(CGFloat(13), "Hide chart"), (5, "Show chart")] {
+            // Each time: the first tap adds a row to the header and moves the page.
+            for _ in 0..<12 {
+                toggle.waitForStableFrame()
+                let way = panel.frame.minY - toggle.frame.midY
+                if abs(way) < 5 { break }
+                // A page takes the first points of a drag to notice it.
+                scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4))
+                    .slowDrag(by: CGVector(dx: 0, dy: max(-160, min(160, way + (way < 0 ? -10 : 10)))))
+            }
+            let edge = panel.frame.minY
+            XCTAssertLessThan(abs(edge - toggle.frame.midY), 5,
+                              "The panel should cut the switch: \(toggle.frame), panel from \(edge)")
+            app.coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: toggle.frame.midX, dy: edge - above)).tap()
+            XCTAssertTrue(toggle.wait(for: \.label, toEqual: label, timeout: 5),
+                          "A tap \(above) points above the panel did nothing")
+        }
+    }
+
     func testGradedChartStartsExpandedAndRemembersCollapseOnReopen() {
         let app = launch()
         let chart = app.buttons["table-chart"]

@@ -99,11 +99,7 @@ struct HoldemBasicsView: View {
             }
         }
         .background(FeltBackground())
-        .simultaneousGesture(DragGesture(minimumDistance: 30).onEnded { value in
-            guard value.startLocation.x < 24, value.translation.width > 80,
-                  abs(value.translation.height) < 60, page != .ladder else { return }
-            go(to: page == .kicker ? .check : .ladder)
-        })
+        .swipesBack(when: page != .ladder) { go(to: page == .kicker ? .check : .ladder) }
         .gtChrome(leading: {
             ChromeButton.close(onClose).accessibilityIdentifier("basics.close")
         })

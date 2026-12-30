@@ -24,6 +24,26 @@ final class NavigationChromeTests: XCTestCase {
         XCTAssertTrue(app.buttons["Back to Settings"].waitForExistence(timeout: 5))
     }
 
+    /// The button beside the edge once stayed pressed during the swipe, and the answer counted.
+    func testSwipeBackBesideAnAnswerGivesNoAnswer() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-glassTable.language", "english"]
+        // Without GT_DEMO_SEED, which would start the second launch without what the first one saved.
+        app.launchEnvironment = ["GT_TEST_STORE_ID": UUID().uuidString, "GT_TEST_FIRST_LESSON": "0",
+                                 "GT_DEMO_NODE": "u2-callFold"]
+        app.launch()
+        let fold = app.buttons["callfold-fold"]
+        XCTAssertTrue(fold.waitForExistence(timeout: 15))
+        fold.waitForStableFrame()
+        let edge = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 10, dy: fold.frame.midY))
+        edge.slowDrag(by: CGVector(dx: 130, dy: 0))
+        XCTAssertTrue(fold.waitForNonExistence(timeout: 5), "The swipe goes back")
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(fold.waitForExistence(timeout: 15), "The question is still open")
+        XCTAssertFalse(app.buttons["reveal-sheet-toggle"].exists)
+    }
+
     private func launch(_ environment: [String: String], korean: Bool,
                         accessibility: Bool) -> XCUIApplication {
         let app = XCUIApplication()

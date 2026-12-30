@@ -153,10 +153,7 @@ struct FreeTableView: View {
             do { try await Task.sleep(for: .milliseconds(400)) } catch { return }
             handAdvanceLocked = false
         }
-        .simultaneousGesture(DragGesture(minimumDistance: 45).onEnded { gesture in
-            if gesture.startLocation.x < 24, gesture.translation.width > 80,
-               abs(gesture.translation.height) < 60 { closeTable() }
-        })
+        .swipesBack { closeTable() }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
                 startReplay()

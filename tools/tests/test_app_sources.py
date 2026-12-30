@@ -13,3 +13,8 @@ class AppSourcesTests(unittest.TestCase):
             self.assertEqual(using, [], other_way)
         self.assertIn('UIActivityViewController(activityItems:',
                       (SOURCES / 'DesignSystem/ShareButton.swift').read_text())
+
+    def test_every_drag_takes_its_touch(self):
+        # A SwiftUI DragGesture leaves the button it starts on pressed, so a swipe back also gave an answer.
+        using = [path.name for path in sorted(SOURCES.rglob('*.swift')) if 'DragGesture(' in path.read_text()]
+        self.assertEqual(using, [], 'Use TouchTakingDrag')

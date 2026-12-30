@@ -22,6 +22,37 @@ final class NumericalRevealFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["Show explanation"].waitForExistence(timeout: 5))
     }
 
+    /// The panel follows a drag from anywhere on it, and a drag presses nothing.
+    func testDraggingTheRevealFoldsAndUnfoldsIt() {
+        let app = application(code: "en", appearance: "light", environment: ["GT_DEMO_CONCEPT": "callFold"])
+        app.launch()
+        let call = app.buttons["callfold-call"]
+        XCTAssertTrue(call.waitForExistence(timeout: 20))
+        call.tap()
+        let grabber = app.buttons["reveal-sheet-toggle"]
+        XCTAssertTrue(grabber.waitForExistence(timeout: 10))
+        XCTAssertEqual(grabber.label, "Hide explanation")
+        let explanation = app.staticTexts.matching(
+            NSPredicate(format: "label CONTAINS %@", "Your share, including ties")).firstMatch
+        let next = app.buttons["Next question"].firstMatch
+        XCTAssertTrue(explanation.waitForExistence(timeout: 5))
+        // The short drags run from one edge of the grabber to the other. It reaches above the panel,
+        // and a tap on it would undo them.
+        for (start, height, distance, label) in [
+            (grabber, 0.5, 80, "Show explanation"), (grabber, 0.5, -80, "Hide explanation"),
+            (grabber, 0.1, 36, "Show explanation"), (grabber, 0.9, -36, "Hide explanation"),
+            (explanation, 0.5, 80, "Show explanation"), (next, 0.5, -80, "Hide explanation")
+        ] as [(XCUIElement, CGFloat, CGFloat, String)] {
+            grabber.waitForStableFrame()
+            start.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: height))
+                .slowDrag(by: CGVector(dx: 0, dy: distance))
+            XCTAssertTrue(grabber.wait(for: \.label, toEqual: label, timeout: 5),
+                          "A drag by \(distance) from \(start) leaves the panel at \(grabber.label)")
+        }
+        XCTAssertTrue(next.exists, "The answered question stays")
+        XCTAssertFalse(call.exists)
+    }
+
     private func application(code: String, appearance: String, environment: [String: String]) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(\(code))", "-glassTable.language", code == "ko" ? "korean" : "english", "-appAppearance", appearance]

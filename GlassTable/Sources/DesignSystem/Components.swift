@@ -949,11 +949,17 @@ struct ActionSheet<Content: View>: View {
                     bottomInset = $0
                 }
         }
-        .simultaneousGesture(DragGesture(minimumDistance: 16).onEnded { value in
-            guard folds else { return }
-            if value.translation.height > 30 { setCollapsed(true) }
-            if value.translation.height < -30 { setCollapsed(false) }
-        })
+        .background {
+            // From anywhere on a graded sheet: down folds it, up unfolds it.
+            TouchTakingDrag(axis: .vertical, isEnabled: folds) {
+                if $0.y > 30 { setCollapsed(true) }
+                if $0.y < -30 { setCollapsed(false) }
+            }
+            // The grabber's target starts above the sheet. Without a grabber the area must not
+            // stick out: on iOS 17 it would keep the taps near it from the page.
+            .padding(.top, folds ? -Self.grabberReach : 0)
+            .accessibilityHidden(true)
+        }
         .onChange(of: band) { oldBand, newBand in
             if newBand == nil { collapsed = false }
             if oldBand == nil, newBand != nil, foldsOnReveal { collapsed = true }

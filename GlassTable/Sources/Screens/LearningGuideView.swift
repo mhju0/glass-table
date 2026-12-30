@@ -42,9 +42,7 @@ struct LearningGuideView: View {
         }
         .id(page)
         .accessibilityIdentifier("guide-content")
-        .simultaneousGesture(DragGesture().onEnded { gesture in
-            if gesture.startLocation.x < 24, gesture.translation.width > 70, page > 0 { page -= 1 }
-        })
+        .swipesBack(when: page > 0) { page -= 1 }
         .background(FeltBackground())
         .safeAreaInset(edge: .bottom) {
             GTStepRow(previous: page > 0 ? { page -= 1 } : nil, previousID: "guide-previous") {

@@ -136,10 +136,7 @@ struct NodeSessionView: View {
                 }
             }
         })
-        .simultaneousGesture(DragGesture(minimumDistance: 45).onEnded { gesture in
-            if (stage == .solo || stage == .together), gesture.startLocation.x < 24, gesture.translation.width > 80,
-               abs(gesture.translation.height) < 60 { dismiss() }
-        })
+        .swipesBack(when: stage == .solo || stage == .together) { dismiss() }
         .onAppear {
             if sessionEpoch == nil { sessionEpoch = model.epoch }
             if tiersAtStart == nil {
@@ -924,10 +921,7 @@ struct FreePlayView: View {
                 ChromeTextButton(title: WalkthroughView.skipTitle(language)) { finishIntro(concept) }
             }
         })
-        .simultaneousGesture(DragGesture(minimumDistance: 45).onEnded { gesture in
-            if introStage == nil, gesture.startLocation.x < 24, gesture.translation.width > 80,
-               abs(gesture.translation.height) < 60 { dismiss() }
-        })
+        .swipesBack(when: introStage == nil) { dismiss() }
         .onAppear {
             if sessionEpoch == nil { sessionEpoch = model.epoch }
             if let round = activeRound,
@@ -1324,10 +1318,7 @@ struct ReviewSessionView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(FeltBackground())
         .gtChrome(leading: { ChromeButton.close { dismiss() } })
-        .simultaneousGesture(DragGesture(minimumDistance: 45).onEnded { gesture in
-            if gesture.startLocation.x < 24, gesture.translation.width > 80,
-               abs(gesture.translation.height) < 60 { dismiss() }
-        })
+        .swipesBack { dismiss() }
         .onAppear {
             if sessionEpoch == nil { sessionEpoch = model.epoch }
             guard !initialized else { return }
