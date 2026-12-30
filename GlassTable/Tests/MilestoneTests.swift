@@ -1,3 +1,4 @@
+import SwiftUI
 import XCTest
 import UserNotifications
 import GlassTableEngine
@@ -161,6 +162,11 @@ final class MilestoneTests: XCTestCase {
                 XCTAssertLessThan(picture.size.height, 480)
             }
         }
+    }
+
+    /// The share sheet shows it beside the app's link. A renamed icon would leave the place empty.
+    func testShareSheetFindsTheAppIcon() {
+        XCTAssertNotNil(ShareButton<EmptyView>.appIcon)
     }
 
     func testStoreLinksCarryNoTrackingAndNoCountry() {

@@ -4,6 +4,24 @@ final class DeviceFeedbackSettingsTests: XCTestCase {
     override func setUpWithError() throws { continueAfterFailure = false }
     func testEnglishLightFeedbackPreferencesPersist() { exercise("en", "light", false) }
     func testKoreanDarkFeedbackPreferencesPersistAX5() { exercise("ko", "dark", true) }
+
+    /// "Tell a friend" sends the App Store link, a finished unit sends its picture.
+    func testShareButtonsOpenTheSystemSheet() {
+        for (id, page) in [("settings-share-app", ["GT_DEMO_SETTINGS": "1"]),
+                           ("milestone-share", ["GT_DEMO_SEED": "1", "GT_DEMO_NODE": "u2-potOdds",
+                                                "GT_DEMO_SESSION_COMPLETE": "1", "GT_DEMO_MILESTONE": "unit"])] {
+            let app = XCUIApplication()
+            app.launchEnvironment = page.merging(["GT_TEST_STORE_ID": UUID().uuidString]) { own, _ in own }
+            app.launchArguments = ["-AppleLanguages", "(en)", "-glassTable.language", "english"]
+            app.launch()
+            let share = app.buttons[id]
+            app.reveal(share, id)
+            share.tap()
+            XCTAssertTrue(app.otherElements["ActivityListView"].waitForExistence(timeout: 30), "\(id) opened no sheet")
+            app.terminate()
+        }
+    }
+
     private func exercise(_ code: String, _ appearance: String, _ ax: Bool) {
         let app = XCUIApplication()
         app.launchEnvironment = ["GT_TEST_STORE_ID": UUID().uuidString, "GT_DEMO_SETTINGS": "1"]

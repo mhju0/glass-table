@@ -178,10 +178,9 @@ struct MilestoneShareSection: View {
                     .clipShape(RoundedRectangle(cornerRadius: GT.Radius.panel, style: .continuous))
                     .frame(maxWidth: .infinity)
                     .accessibilityLabel(spoken)
-                ShareLink(item: Image(uiImage: image),
-                          message: Text(language.text("Glass Table로 홀덤을 배우고 있어요. \(StoreLink.app.absoluteString)",
-                                                      "I'm learning Hold'em with Glass Table. \(StoreLink.app.absoluteString)")),
-                          preview: SharePreview(milestone.title(in: language), image: Image(uiImage: image))) {
+                ShareButton(picture: image, title: milestone.title(in: language),
+                            message: language.text("Glass Table로 홀덤을 배우고 있어요. \(StoreLink.app.absoluteString)",
+                                                   "I'm learning Hold'em with Glass Table. \(StoreLink.app.absoluteString)")) {
                     Label(language.text("공유하기", "Share"), systemImage: "square.and.arrow.up")
                 }
                 .buttonStyle(GTOutlinedAction(fills: true))
@@ -205,11 +204,9 @@ struct DailyHandShareButton: View {
     @State private var image: UIImage?
 
     var body: some View {
-        let shown = Image(uiImage: image ?? UIImage())
-        ShareLink(item: shown,
-                  message: Text(language.text("오늘의 한 판: 콜할까요, 폴드할까요? \(StoreLink.app.absoluteString)",
-                                              "Today's hand: call or fold? \(StoreLink.app.absoluteString)")),
-                  preview: SharePreview(language.text("오늘의 한 판", "Today's hand"), image: shown)) {
+        ShareButton(picture: image ?? UIImage(), title: language.text("오늘의 한 판", "Today's hand"),
+                    message: language.text("오늘의 한 판: 콜할까요, 폴드할까요? \(StoreLink.app.absoluteString)",
+                                           "Today's hand: call or fold? \(StoreLink.app.absoluteString)")) {
             Label(language.text("친구에게 보내기", "Send to a friend"), systemImage: "square.and.arrow.up")
         }
         .buttonStyle(GTOutlinedAction())

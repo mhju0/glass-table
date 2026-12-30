@@ -639,7 +639,7 @@ struct StoreRecoveryView: View {
             }
             .disabled(isReadingImport)
             if let source = model.recoveryFileURL {
-                ShareLink(item: source) {
+                ShareButton(file: source) {
                     Label(language.text("원본 파일 내보내기", "Export original file"), systemImage: "square.and.arrow.up")
                         .gtOutlinedLabel(fills: true)
                 }

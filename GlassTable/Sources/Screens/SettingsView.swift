@@ -221,9 +221,9 @@ struct SettingsView: View {
                     .buttonStyle(GTPress())
                     .accessibilityIdentifier("settings-rate")
                     Divider().padding(.leading, 56)
-                    ShareLink(item: StoreLink.app,
-                              message: Text(language.text("카드 앱 Glass Table로 홀덤을 배워 보세요.",
-                                                          "Learn Hold'em with Glass Table."))) {
+                    ShareButton(app: StoreLink.app,
+                                message: language.text("카드 앱 Glass Table로 홀덤을 배워 보세요.",
+                                                       "Learn Hold'em with Glass Table.")) {
                         settingsRow("square.and.arrow.up", language.text("친구에게 알려 주기", "Tell a friend"),
                             language.text("App Store 링크를 보내요", "Send the App Store link"), chevron: false)
                     }

@@ -147,6 +147,7 @@ focused_ui_half_2=(
   GradedLearningFlowTests/testAXPostflopChartIsExplicitlyAStartingHandReference
   FreeDockFlowTests/testFixedSlotsCancelPressAndPreserveHeightThroughRaiseAndFold
   LearningFlowTests/testLessonTitleAlignsWithCloseAndClearsTheProgressStrip
+  DeviceFeedbackSettingsTests/testShareButtonsOpenTheSystemSheet
 )
 
 part_focused_ui() {
