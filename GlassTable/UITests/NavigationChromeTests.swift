@@ -6,6 +6,24 @@ final class NavigationChromeTests: XCTestCase {
     func testEnglishLightNavigationControls() { exercise(korean: false, accessibility: false) }
     func testKoreanDarkAXNavigationControls() { exercise(korean: true, accessibility: true) }
 
+    /// Rows pass through the room above the tab bar while a page scrolls, and they take
+    /// taps there. On iOS 17 an empty inset in that room swallowed them.
+    func testRowJustAboveTheTabBarTakesATap() {
+        let app = launch(["GT_DEMO_SETTINGS": "1"], korean: false, accessibility: false)
+        let row = app.buttons["settings-backup"]
+        app.reveal(row, "Backup and restore")
+        let middle = CGVector(dx: 0.5, dy: 0.5)
+        let target = app.tabBars.firstMatch.frame.minY - 50
+        let start = row.coordinate(withNormalizedOffset: middle)
+        start.press(forDuration: 0.05,
+                    thenDragTo: start.withOffset(CGVector(dx: 0, dy: target - row.frame.midY)),
+                    withVelocity: .slow, thenHoldForDuration: 0.2)
+        row.waitForStableFrame()
+        XCTAssertEqual(row.frame.midY, target, accuracy: 40, "The row stands just above the bar")
+        row.coordinate(withNormalizedOffset: middle).tap()
+        XCTAssertTrue(app.buttons["Back to Settings"].waitForExistence(timeout: 5))
+    }
+
     private func launch(_ environment: [String: String], korean: Bool,
                         accessibility: Bool) -> XCUIApplication {
         let app = XCUIApplication()

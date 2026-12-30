@@ -73,6 +73,8 @@ on the App Store since 2026-11-19; dated entries below describe the app as it wa
 - When saving fails, the notice about it stands above whichever page is open. The 1:1 practice
   table took no more actions and did not say why, the Play page showed the notice twice, and
   on the pages that Learn opens it covered the button that leads back.
+- On iOS 17, a row close above the tab bar took no tap until the page was scrolled, such as
+  "Graded 1:1 practice" on an iPhone SE. The room kept free for the bar caught the tap.
 - The how-to panel of a skill question gives one hint that fits the question on screen. It
   gave two that often said the same thing, and some spoke of a chart, a board or a second
   seat that was not there.

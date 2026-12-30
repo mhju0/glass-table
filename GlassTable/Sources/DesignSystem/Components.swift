@@ -1319,16 +1319,18 @@ struct GTChoiceButton: View {
 
 /// Clearance for the floating tab bar, for a tab's scrolling content.
 ///
-/// The bar does **not** hand its tab an inset — verified by deleting the padding and
-/// watching 기록's concept list run off the bottom edge — so the clearance has to be
+/// The bar does **not** hand its tab an inset (verified by deleting the padding and
+/// watching 기록's concept list run off the bottom edge), so the clearance has to be
 /// supplied. It was three copies of `.padding(.bottom, 96)`, one per tab, which is
 /// three places to miss when the bar changes.
 ///
-/// Two things it fixes beyond the duplication. As a `safeAreaInset` rather than trailing
-/// padding it also insets the scroll indicator, so the bar stops covering the end of the
-/// scroll track. And `@ScaledMetric` grows the gap with the user's text size, which is
-/// what the bar's own labels do — at the accessibility sizes the fixed 96 left the last
-/// row tucked under it.
+/// Padding of the safe area, not of the content, also insets the scroll indicator, so
+/// the bar stops covering the end of the scroll track. And `@ScaledMetric` grows the gap
+/// with the user's text size, which is what the bar's own labels do: at the accessibility
+/// sizes the fixed 96 left the last row tucked under it.
+///
+/// Not a `safeAreaInset` with an empty view: rows pass through the clearance while the
+/// page scrolls, and on iOS 17 that view took their taps even with hit testing off.
 private struct TabBarClearance: ViewModifier {
     @ScaledMetric(relativeTo: .body) private var height: CGFloat = 96
 
@@ -1336,9 +1338,7 @@ private struct TabBarClearance: ViewModifier {
         _height = ScaledMetric(wrappedValue: height, relativeTo: .body)
     }
     func body(content: Content) -> some View {
-        content.safeAreaInset(edge: .bottom) {
-            Color.clear.frame(height: height).allowsHitTesting(false)
-        }
+        content.safeAreaPadding(.bottom, height + GT.Space.compact)
     }
 }
 
