@@ -7,19 +7,34 @@ final class DeviceFeedbackSettingsTests: XCTestCase {
 
     /// "Tell a friend" sends the App Store link, a finished unit sends its picture.
     func testShareButtonsOpenTheSystemSheet() {
-        for (id, page) in [("settings-share-app", ["GT_DEMO_SETTINGS": "1"]),
-                           ("milestone-share", ["GT_DEMO_SEED": "1", "GT_DEMO_NODE": "u2-potOdds",
-                                                "GT_DEMO_SESSION_COMPLETE": "1", "GT_DEMO_MILESTONE": "unit"])] {
-            let app = XCUIApplication()
-            app.launchEnvironment = page.merging(["GT_TEST_STORE_ID": UUID().uuidString]) { own, _ in own }
-            app.launchArguments = ["-AppleLanguages", "(en)", "-glassTable.language", "english"]
-            app.launch()
-            let share = app.buttons[id]
-            app.reveal(share, id)
-            share.tap()
-            XCTAssertTrue(app.otherElements["ActivityListView"].waitForExistence(timeout: 30), "\(id) opened no sheet")
-            app.terminate()
-        }
+        openShareSheet("settings-share-app", on: ["GT_DEMO_SETTINGS": "1"]).terminate()
+        openShareSheet("milestone-share", on: finishedUnit).terminate()
+    }
+
+    /// A sheet can open and still hand over nothing, so this one goes on to the receiver.
+    func testPictureOfAFinishedUnitReachesFiles() {
+        let app = openShareSheet("milestone-share", on: finishedUnit)
+        let files = app.cells.matching(NSPredicate(format: "label == 'Save to Files'")).firstMatch
+        XCTAssertTrue(files.waitForExistence(timeout: 30), "the sheet does not offer Files")
+        for _ in 0..<4 where !files.isHittable { app.swipeUp() }
+        files.waitForStableFrame()
+        files.tap()
+        XCTAssertTrue(app.collectionViews["File View"].waitForExistence(timeout: 60), "Files did not open")
+    }
+
+    private let finishedUnit = ["GT_DEMO_SEED": "1", "GT_DEMO_NODE": "u2-potOdds",
+                                "GT_DEMO_SESSION_COMPLETE": "1", "GT_DEMO_MILESTONE": "unit"]
+
+    private func openShareSheet(_ id: String, on page: [String: String]) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchEnvironment = page.merging(["GT_TEST_STORE_ID": UUID().uuidString]) { own, _ in own }
+        app.launchArguments = ["-AppleLanguages", "(en)", "-glassTable.language", "english"]
+        app.launch()
+        let share = app.buttons[id]
+        app.reveal(share, id)
+        share.tap()
+        XCTAssertTrue(app.otherElements["ActivityListView"].waitForExistence(timeout: 30), "\(id) opened no sheet")
+        return app
     }
 
     private func exercise(_ code: String, _ appearance: String, _ ax: Bool) {

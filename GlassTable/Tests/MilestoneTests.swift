@@ -164,9 +164,22 @@ final class MilestoneTests: XCTestCase {
         }
     }
 
-    /// The share sheet shows it beside the app's link. A renamed icon would leave the place empty.
-    func testShareSheetFindsTheAppIcon() {
-        XCTAssertNotNil(ShareButton<EmptyView>.appIcon)
+    /// A receiver gets the link or picture itself, never an item provider around it.
+    /// A renamed app icon would leave the place beside the link empty.
+    @MainActor func testShareSheetGetsTheLinkAndThePictureThemselves() {
+        let sheet = UIActivityViewController(activityItems: [""], applicationActivities: nil)
+        let link = SharedItem(link: StoreLink.app)
+        XCTAssertEqual(link.activityViewControllerPlaceholderItem(sheet) as? URL, StoreLink.app)
+        XCTAssertEqual(link.activityViewController(sheet, itemForActivityType: .copyToPasteboard) as? URL, StoreLink.app)
+        XCTAssertEqual(link.activityViewControllerLinkMetadata(sheet)?.title, "Glass Table")
+        XCTAssertNotNil(link.activityViewControllerLinkMetadata(sheet)?.iconProvider)
+
+        let drawn = UIImage(systemName: "suit.spade.fill")!
+        let picture = SharedItem(picture: drawn, title: "The basics")
+        XCTAssertIdentical(picture.activityViewControllerPlaceholderItem(sheet) as? UIImage, drawn)
+        XCTAssertIdentical(picture.activityViewController(sheet, itemForActivityType: .message) as? UIImage, drawn)
+        XCTAssertEqual(picture.activityViewControllerLinkMetadata(sheet)?.title, "The basics")
+        XCTAssertNotNil(picture.activityViewControllerLinkMetadata(sheet)?.imageProvider)
     }
 
     func testStoreLinksCarryNoTrackingAndNoCountry() {

@@ -5,8 +5,11 @@ SOURCES = Path(__file__).parents[2] / 'GlassTable/Sources'
 
 
 class AppSourcesTests(unittest.TestCase):
-    def test_no_share_link(self):
-        # On iOS 17 a ShareLink can crash the app as soon as it is drawn: ShareButton takes its place.
-        using = [path.name for path in sorted(SOURCES.rglob('*.swift')) if 'ShareLink(' in path.read_text()]
-        self.assertEqual(using, [])
-        self.assertIn('struct ShareButton', (SOURCES / 'DesignSystem/ShareButton.swift').read_text())
+    def test_only_the_share_button_shares(self):
+        # On iOS 17 a ShareLink can crash the app as soon as it is drawn. A UIActivityItemsConfiguration
+        # opens the sheet, but what it hands over reached Reminders and Files wrongly or not at all.
+        for other_way in ('ShareLink(', 'UIActivityItemsConfiguration('):
+            using = [path.name for path in sorted(SOURCES.rglob('*.swift')) if other_way in path.read_text()]
+            self.assertEqual(using, [], other_way)
+        self.assertIn('UIActivityViewController(activityItems:',
+                      (SOURCES / 'DesignSystem/ShareButton.swift').read_text())
