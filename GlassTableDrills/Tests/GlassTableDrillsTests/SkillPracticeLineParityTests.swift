@@ -126,6 +126,8 @@ final class SkillPracticeLineParityTests: XCTestCase {
                 example("rfi \(hand) \(seat)") { BeatScript.rfi(spot, language: $0) }
                 reason("rfi \(hand) \(seat)", in: &parity) { gradeRFI(userOpens: true, spot: spot, language: $0).whyText }
             }
+            let opening = RFISpot(hand: cards, seat: RFIChart.earliestSeatOpening(cards) ?? .btn)
+            reason("first seat \(hand)", in: &parity) { gradeRFIFirstSeat(answer: 0, spot: opening, language: $0).whyText }
         }
         for style in Archetype.allCases {
             for seat in RFIChart.seats {
@@ -143,7 +145,8 @@ final class SkillPracticeLineParityTests: XCTestCase {
             }
         }
         let deals = ProcessInfo.processInfo.environment["GT_PARITY_SEEDS"].flatMap(UInt64.init) ?? 3
-        for seed in 1...(deals * 20) {
+        // 93 and 162: a style that bets everything, on a paired board.
+        for seed in Array(1...(deals * 20)) + [93, 162] {
             let spot = ActionReadSpotGenerator.spot(baseSeed: seed, index: 0)
             example("action read \(seed)") { BeatScript.actionRead(spot, language: $0) }
             reason("action read \(seed)", in: &parity) {

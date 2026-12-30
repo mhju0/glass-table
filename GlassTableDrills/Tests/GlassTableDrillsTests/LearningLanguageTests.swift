@@ -239,10 +239,10 @@ struct LearningLanguageTests {
         let read = ActionReadSpotGenerator.spot(baseSeed: seed, index: 0)
         let readWhy = gradeActionRead(estimate: Estimate(point: 50, lo: 40, hi: 60), spot: read, language: .english).whyText
         let acted = read.acted.distribution
-        let held = MadeHand.allCases.filter { acted.share($0) > 0 }
-            .map { DrillTerms.madeHandInSentence($0, in: .english) }.joined(separator: ", ")
-        #expect(readWhy.contains(read.actsWithEverything ? "Every kind of hand is still possible."
-                                 : "Hands left after the \(read.action == .bet ? "bet" : "check"):\n\(held)"), "\(readWhy)")
+        let held = MadeHand.allCases.filter { acted.share($0) > 0 }.map { DrillTerms.madeHandInSentence($0, in: .english) }
+        #expect(readWhy.contains(held.count == MadeHand.allCases.count ? "Every kind of hand is still possible."
+                                 : "Hands left after the \(read.action == .bet ? "bet" : "check"):\n\(held.joined(separator: ", "))"),
+                "\(readWhy)")
         #expect(read.actedBucketList(in: .english).first?.isUppercase == true, "The beat label stays capitalized")
 
         let leans = BeatScript.rangeRead(RangeReadSpotGenerator.spot(baseSeed: seed, index: 0), language: .english)

@@ -152,10 +152,11 @@ final class WorkedExampleTruthTests: XCTestCase {
                 for language in both {
                     let example = words(BeatScript.rfi(spot, language: language))
                     let reason = gradeRFI(userOpens: true, spot: spot, language: language).whyText
+                    let firstSeat = gradeRFIFirstSeat(answer: 0, spot: spot, language: language).whyText
                     if seat == .sb {
                         XCTAssertFalse(example.contains(language.text("일러요", "too early")), example)
                     }
-                    for text in [example, reason] {
+                    for text in [example, reason, firstSeat] {
                         for later in RFIChart.seats
                         where text.contains(language.text("\(later.rawValue)부터 오픈해요", "opens from \(later.rawValue).")) {
                             let from = try XCTUnwrap(RFIChart.seats.firstIndex(of: later))
@@ -213,7 +214,7 @@ final class WorkedExampleTruthTests: XCTestCase {
     }
 
     func testTheKindsNamedAfterAnActionAreTheOnesStillPossible() throws {
-        var empty = 0, paired = 0
+        var empty = 0, paired = 0, everythingBet = 0
         for seed in 1...250 as ClosedRange<UInt64> {
             let spot = ActionReadSpotGenerator.spot(baseSeed: seed, index: 0)
             let acted = spot.acted, full = spot.full
@@ -223,14 +224,16 @@ final class WorkedExampleTruthTests: XCTestCase {
             let left = MadeHand.allCases.filter { acted.distribution.share($0) > 0 }
             if left.count < MadeHand.allCases.filter({ spot.policy.buckets(after: spot.action).contains($0) }).count { empty += 1 }
             if spot.texture.isPaired { paired += 1 }
+            let everyKind = left.count == MadeHand.allCases.count
+            if spot.actsWithEverything, !everyKind { everythingBet += 1 }
             for language in both {
                 let beats = BeatScript.actionRead(spot, language: language)
                 let reason = gradeActionRead(estimate: Estimate(point: 50, lo: 40, hi: 60), spot: spot, language: language).whyText
-                if !spot.actsWithEverything {
-                    let named = left.map { DrillTerms.madeHandInSentence($0, in: language) }.joined(separator: ", ")
-                    XCTAssertTrue(reason.hasSuffix("\n" + named), reason)
-                    XCTAssertEqual(beats[3].detail?.lowercased(), named.lowercased(), words(beats[3]))
-                }
+                let named = everyKind ? language.text("모든 종류의 패", "every kind of hand")
+                    : left.map { DrillTerms.madeHandInSentence($0, in: language) }.joined(separator: ", ")
+                XCTAssertTrue(reason.hasSuffix(everyKind ? language.text("모든 종류의 패가 남아요.", "Every kind of hand is still possible.")
+                                               : "\n" + named), reason)
+                XCTAssertEqual(beats[3].detail?.lowercased(), named.lowercased(), words(beats[3]))
                 let note = language.text("보드에 깔린 페어는 세지 않아요.", "The board's own pair doesn't count.")
                 XCTAssertEqual(reason.contains(note), spot.texture.isPaired, reason)
                 XCTAssertEqual(words(beats[4]).contains(note), spot.texture.isPaired, words(beats[4]))
@@ -241,6 +244,7 @@ final class WorkedExampleTruthTests: XCTestCase {
         }
         XCTAssertGreaterThan(empty, 10)
         XCTAssertGreaterThan(paired, 10)
+        XCTAssertGreaterThan(everythingBet, 2, "a style that bets everything still has no one-pair hand on a paired board")
     }
 
     // The answer to a raise

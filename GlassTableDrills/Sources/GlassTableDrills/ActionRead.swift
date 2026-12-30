@@ -56,11 +56,15 @@ public struct ActionReadSpot: Equatable {
     /// The kinds of hand that are really left after the action. On some boards the rule names a kind
     /// that no hand in the range has made: on a paired board every pair in the hand is two pair.
     public func leftBucketList(in language: LearningLanguage, after acted: ActionRange, inSentence: Bool = false) -> String {
-        guard !actsWithEverything else { return actedBucketList(in: language, inSentence: inSentence) }
+        guard !leavesEveryKind(acted) else { return actedBucketList(in: language, inSentence: inSentence) }
         let list = MadeHand.allCases.filter { acted.distribution.share($0) > 0 }
             .map { DrillTerms.madeHandInSentence($0, in: language) }
             .joined(separator: ", ")
         return inSentence ? list : list.prefix(1).uppercased() + list.dropFirst()
+    }
+
+    fileprivate func leavesEveryKind(_ acted: ActionRange) -> Bool {
+        MadeHand.allCases.allSatisfy { acted.distribution.share($0) > 0 }
     }
 
     /// Everyone shares a pair that lies on the board, so it is not one of theirs.
@@ -197,7 +201,7 @@ public func gradeActionRead(estimate: Estimate, spot: ActionReadSpot,
                        + "탑 페어 이상은 \(moved(shift.strong, flat: "예요.", changed: "어요."))",
                        "Pair or better \(moved(shift.pairs)); top pair or better \(moved(shift.strong)).")]
     }
-    let left = spot.actsWithEverything
+    let left = spot.leavesEveryKind(a)
         ? t("\(spot.actedBucketList(in: .korean))가 남아요.", "\(spot.actedBucketList(in: .english)) is still possible.")
         : t("\(action)한 뒤에는 이런 패가 남아요.", "Hands left after the \(bet ? "bet" : "check"):")
             + "\n" + spot.leftBucketList(in: language, after: a, inSentence: true)

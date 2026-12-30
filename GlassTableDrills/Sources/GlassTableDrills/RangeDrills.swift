@@ -210,7 +210,9 @@ public func gradeRFIFirstSeat(answer: Int, spot: RFISpot,
     func pct(_ seat: Position) -> String { pctText(RFIChart.openPercent[seat] ?? 0) }
     var why: [String]
     if let first = RFIFirstSeat.answers[correct] {
-        why = [t("\(KO.topic(hand)) \(first.rawValue)부터 오픈해요.", "\(hand) opens from \(first.rawValue)."),
+        why = [RFIChart.onlySeatOpening(spot.hand) == nil
+                ? t("\(KO.topic(hand)) \(first.rawValue)부터 오픈해요.", "\(hand) opens from \(first.rawValue).")
+                : t("\(KO.topic(hand)) \(first.rawValue)만 오픈해요.", "Only \(first.rawValue) opens \(hand)."),
                t("\(KO.topic(first.rawValue)) 상위 약 \(pct(first))%를 오픈해요.",
                  "\(first.rawValue) opens about \(pct(first))% of hands.")]
         if correct > 0, let before = RFIFirstSeat.answers[correct - 1] {
