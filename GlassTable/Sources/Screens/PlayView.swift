@@ -95,7 +95,7 @@ struct PlayView: View {
                     sectionHeader(language.text("이어하기", "Continue"))
                 }
                 if let point, let hand {
-                    row(title: language.text("리플레이로 돌아가기", "Return to the replay"),
+                    row(title: language.text("보던 핸드로 돌아가기", "Return to your hand review"),
                         detail: replayReturnDetail(at: point),
                         id: "play-replay-return", featured: true, open: {
                             guard model.prepareFreePlayReview(handID: hand.handID, expectedEpoch: epoch ?? model.epoch)

@@ -34,7 +34,7 @@ enum LearnLessonOutcomes {
         "d1": ("스택에 남은 칩을 계산해요", "Work out the chips left in a stack"),
         "d2": ("낸 칩을 한 번씩만 더해요", "Add each player's chips only once"),
         "d3": ("목표 금액까지 레이즈할 때 더 낼 칩을 계산해요", "Count the extra chips to raise to a total"),
-        "d4": ("폴드한 칩이 팟에 남는 걸 알아요", "Know chips stay in the pot after a fold"),
+        "d4": ("폴드해도 낸 칩은 팟에 남는 걸 알아요", "Know chips stay in the pot after a fold"),
         "d5": ("콜에 필요한 칩을 계산해요", "Find the chips needed to call"),
         "d6": ("한 판의 칩을 따라가며 팟, 스택, 콜 금액을 구해요", "Track the pot, stacks and call amounts"),
         "d7": ("작은 올인 뒤에 또 레이즈할 수 있는지 알아봐요", "Tell if a short all-in reopens raising"),

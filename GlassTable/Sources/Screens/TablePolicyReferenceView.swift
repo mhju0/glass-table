@@ -45,19 +45,19 @@ struct TablePolicyReferenceView: View {
                         Text(language.text(
                             "남은 스택보다 크게 벳할 수 없어요. 리버까지 완성되지 않은 드로우는 노페어로 봐요. "
                             + "그 라운드에 레이즈가 있었거나 스택이 모자라면 레이즈할 패도 콜만 해요. "
-                            + "내가 레이즈하면 상대는 다시 올리지 않고, 폴드하지 않는 패로 콜해요.",
+                            + "내가 레이즈하면 상대는 다시 올리지 않고, 폴드할 패가 아니면 콜해요.",
                             "Bets can't exceed the stack. On the river, a missed draw is no pair. "
                             + "After a raise this round, or with a short stack, hands marked Raise just call. "
-                            + "If you raise their bet, they don't re-raise; they call with any hand they don't fold."))
+                            + "If you raise, they don't re-raise; they call with any hand they don't fold."))
                             .font(GT.body(12.5)).foregroundStyle(GT.onFeltSecondary)
                             .lineSpacing(GT.Typography.bodyLineSpacing)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     Text(language.text(
-                        "프리플랍은 이 표와 별개예요. 상대가 그 자리에서 오픈하는 패로 시작하고, "
-                        + "내 3벳에 콜하면 3벳에 콜하는 패로 좁혀요. "
+                        "프리플랍은 이 표와 별개예요. 상대 레인지는 그 자리에서 오픈하는 패로 시작하고, "
+                        + "내 3벳에 콜하면 3벳에 콜하는 패로 좁혀져요. "
                         + "폴드했을 때는 패를 따로 추정하지 않아요.",
-                        "Preflop doesn't use this chart. It starts from the hands that seat opens. "
+                        "Preflop doesn't use this chart. Their range starts from the hands that seat opens. "
                         + "If they call your 3-bet, it narrows to the hands that call one. "
                         + "After a fold, nothing is estimated."))
                         .font(GT.body(12.5)).foregroundStyle(GT.onFeltSecondary)

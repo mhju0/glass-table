@@ -100,7 +100,7 @@ struct ConceptExplainView: View {
         case .rangeNotation:
             return language.text(
                 "AKs는 같은 무늬 4콤보, AKo는 다른 무늬 12콤보, KK는 6콤보예요. 99+는 99, TT, JJ, QQ, KK, AA를 모두 뜻해요.",
-                "AKs is 4 combos in one suit, AKo is 12 in two suits and KK is 6 combos. 99+ means 99, TT, JJ, QQ, KK and AA.")
+                "AKs is 4 suited combos, AKo is 12 offsuit combos and KK is 6 combos. 99+ means 99, TT, JJ, QQ, KK and AA.")
         case .rfi:
             return language.text(
                 "여덟 명이 앉은 테이블에서 첫 자리는 뒤에 일곱 명이 남아서 좁게 오픈해요. 딜러는 뒤에 두 명만 남아서 더 넓게 오픈해요.",
@@ -115,8 +115,8 @@ struct ConceptExplainView: View {
                 "Say the range is only AK and QJ and the flop is K♠ 7♦ 2♣. The 12 AK combos made a pair, the 16 QJ combos did not. 12 ÷ 28 is about 43%.")
         case .rangeAdvantage:
             return language.text(
-                "A가 가장 높은 보드는 먼저 올린 쪽에 유리해요. 그쪽에 A가 더 많거든요. 그래서 평균 승률이 50 대 50에서 한쪽으로 기울어요.",
-                "An ace-high board favors the first raiser, who holds more aces. So the average win rate tilts to one side of 50-50.")
+                "A가 가장 높은 보드는 먼저 올린 쪽에 유리해요. 그쪽에 A가 더 많거든요. 그래서 평균 승률도 50 대 50에서 그쪽으로 기울어요.",
+                "An ace-high board favors the first raiser, who holds more aces. So the average win rate tilts from 50-50 in their favor.")
         case .evLoss:
             return language.text(
                 "콜의 평균값이 −0.5bb이고 폴드가 0bb라면, 폴드가 가장 나은 선택이에요. 이때 콜을 고르면 0.5bb만큼을 놓친 셈이에요.",
@@ -131,7 +131,7 @@ struct ConceptExplainView: View {
                 "The first seat opens few hands, so answer only with strong ones. The dealer opens many, so answer with more.")
         case .mdf:
             return language.text(
-                "팟 10bb에 상대가 5bb를 걸면, 내 패의 10 ÷ (10 + 5) = 약 67%는 계속해야 해요.",
+                "팟 10bb에 상대가 5bb를 걸면, 내 레인지의 10 ÷ (10 + 5) = 약 67%는 계속해야 해요.",
                 "If they bet 5bb into 10bb, continue with 10 ÷ (10 + 5), about 67% of your hands.")
         }
     }

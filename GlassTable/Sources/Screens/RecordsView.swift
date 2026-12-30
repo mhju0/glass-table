@@ -180,7 +180,7 @@ struct RecordsView: View {
                 }
                 Text(language.text(
                     "속도는 도움 없이, 중간에 끊기지 않고 맞힌 답만 재요. 답과 날짜가 충분히 쌓인 같은 유형끼리만 비교해요.",
-                    "Only right answers without help or breaks are timed. A format is compared with itself, after enough of them."))
+                    "Only right answers without help or breaks are timed. With enough of them, times are compared by question type."))
                     .font(GT.body(12)).foregroundStyle(GT.inkMuted)
                     .fixedSize(horizontal: false, vertical: true)
             } else {
@@ -426,7 +426,7 @@ struct RecordsView: View {
 
     private func calibrationDescription(count: Int) -> String {
         language.text("최근에 범위로 답한 문제 \(count)개의 결과예요. 표본이 적을 때는 이 수치만으로 실력을 판단하지 않아요.",
-                      "From your last \(count) answers given as a range. A small sample can't prove skill on its own.")
+                      "From \(DrillTerms.count(count, " recent answers")) given as a range. A small sample can't prove skill on its own.")
     }
 
     private var emptyState: some View {

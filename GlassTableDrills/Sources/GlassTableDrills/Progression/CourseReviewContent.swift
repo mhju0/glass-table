@@ -370,7 +370,7 @@ public enum CourseReviewContent {
             let lowName = DrillTerms.handWithArticle(low, in: .english)
             let highKorean = DrillTerms.hand(high, in: .korean)
             let lowKorean = DrillTerms.hand(low, in: .korean)
-            return Copy("\(KO.subject(highKorean)) \(lowKorean)보다 강해요.",
+            return Copy("\(KO.subject(highKorean)) \(KO.object(lowKorean)) 이겨요.",
                         "\(DrillTerms.closingAside(highName)) beats \(lowName).")
         }
         guard let (playerCard, rivalCard) = zip(playerFive, rivalFive).first(where: { $0.rank != $1.rank }) else {

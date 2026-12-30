@@ -125,7 +125,7 @@ enum GlossaryCatalog {
               "Everyone folds to you and you raise first. The app's RFI chart is a guide by seat, not the answer for every game.", aliases: ["raise first in", "open raise", "오픈", "오픈 레이즈"]),
         entry("defend-chart", "디펜드 차트", "Defend chart",
               "상대가 먼저 레이즈했을 때 콜·3벳·폴드를 고르는 앱의 기준이에요. 상대의 오픈 폭과 Chen 순서를 쓰고, 내 자리에 따른 차이는 단순화했어요. 차트대로 했다고 꼭 이득이라는 뜻은 아니에요.",
-              "The app's guide to a call, 3-bet or fold against a raise. It uses their opening width and the Chen order, and keeps seat differences simple. Following it isn't always profitable.", aliases: ["defend", "디펜드", "시작 패 차트", "starting-hand chart"]),
+              "The app's guide to a call, 3-bet or fold against a raise. It uses the raiser's opening width and the Chen order, not your exact seat. Following it isn't always profitable.", aliases: ["defend", "디펜드", "시작 패 차트", "starting-hand chart"]),
         entry("equity", "에퀴티", "Equity",
               "남은 카드로 나올 수 있는 모든 경우를 따졌을 때 내가 평균적으로 가져가는 팟의 몫이에요. 무승부로 나눠 받는 몫도 들어가서, 혼자 이길 확률과는 달라요.",
               "Your average share of the pot over every way the remaining cards can come. It includes your share of ties, so it isn't just your chance of winning alone.", aliases: ["equity sense", "팟의 몫"]),
@@ -157,7 +157,7 @@ enum GlossaryCatalog {
               "보이는 카드 때문에 특정 패의 콤보가 줄어드는 효과예요. 콤보를 셀 때는 내 카드와 공용 카드를 모두 빼요.",
               "A card you can see that rules out some combos. When you count combos, leave out your cards and the shared cards."),
         entry("mdf", "MDF · 최소 방어 빈도", "MDF · Minimum defense frequency",
-              "상대 벳 전의 팟 ÷ (그 팟 + 상대 벳)으로 구해요. 이론상 내 레인지에서 폴드하지 말아야 하는 비율이에요. 이만큼 지키면, 이길 가능성이 없는 블러프로는 이득을 볼 수 없어요. 패 하나의 정답이나 모든 상대에게 맞는 비율은 아니에요.",
+              "상대 벳 전의 팟 ÷ (그 팟 + 상대 벳)으로 구해요. 이론상 내 레인지에서 폴드하지 말아야 하는 비율이에요. 이만큼 지키면, 상대가 이길 가능성 없는 블러프로 이득을 보지 못해요. 패 하나의 정답이나 모든 상대에게 맞는 비율은 아니에요.",
               "Pot before the bet ÷ (that pot + the bet). In theory, this much of your range shouldn't fold. Then a bluff that can't win never profits. It isn't the answer for one hand or for every opponent.", aliases: ["minimum defense frequency", "최소 방어 빈도"]),
         entry("vpip", "VPIP · 자발적 참여 비율", "VPIP · Voluntarily put money in pot",
               "프리플랍에서 스스로 칩을 더 낸 핸드의 비율이에요. 블라인드만 낸 핸드는 세지 않아요. 앱의 상대 정보에 나오는 값은 실제 통계가 아니라 연습용으로 정해 둔 성향이에요.",
@@ -281,7 +281,7 @@ enum LearningGuideContent {
             ReferenceText("1:1 채점 연습에는 따로 정한 기준이 있어요. 프리플랍은 공개된 디펜드 차트가 정답이에요. 그 뒤에는 이번 라운드가 끝나면 아무도 더 베팅하지 않는다고 가정하고(체크다운), 기댓값(EV)이 가장 높은 선택이 정답이에요.",
                           "Graded 1:1 practice has its own rules. Preflop, the published defend chart is the answer. After that, the app assumes no bets after this round (checkdown), and the best expected value (EV) is right."),
             ReferenceText("공부한 결정 수에는 더하지만 정확도, 복습 일정, 기술 단계는 바꾸지 않아요. 모든 게임의 정답이나 GTO 해답은 아니에요.",
-                          "Choices count as studied but don't change accuracy, reviews or skill stages. It isn't GTO or right for every game.")
+                          "Choices count as studied but don't change accuracy, reviews or stages. The grading isn't GTO or right for every game.")
         ], termIDs: ["defend-chart", "ev", "ev-loss", "checkdown", "gto"]),
     ]
 }

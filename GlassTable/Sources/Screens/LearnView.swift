@@ -145,7 +145,7 @@ struct LearnView: View {
         } message: { node in
             let count = Curriculum.unfinishedGroundwork(for: node, in: model.state).count
             Text(language.text("이 레슨은 앞의 레슨 \(count)개에서 배운 내용을 써요. 어느 쪽이든 고를 수 있어요.",
-                               "This lesson uses ideas from \(count) earlier lessons. You can choose either one."))
+                               "This lesson uses ideas from \(DrillTerms.count(count, " earlier lessons")). You can choose either one."))
         }
     }
 

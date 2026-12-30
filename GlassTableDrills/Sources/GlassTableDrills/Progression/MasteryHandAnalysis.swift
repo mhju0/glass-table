@@ -130,7 +130,7 @@ extension MasteryCourseContent {
             Copy("폴드가 유리했고 콜했다면 리버에서 졌어요", "Folding had higher EV; a call would've lost"),
         ]
         return scenario(id, Copy("리버 결과가 턴 판단의 답일까요?", "Does the river settle it?"),
-            Copy("턴에서 둘만 남았고 상대가 \(pot) 팟에 \(call) 올인했어요. 내 스택은 충분하고 수수료는 없어요. 상대 패는 보이는 카드로 가정해요. 맨 오른쪽 카드가 리버예요. 턴부터의 EV와 이 리버의 결과를 따로 판단해 보세요.",
+            Copy("턴에서 둘만 남았고 상대가 팟 \(pot)에 \(KO.object(call)) 올인했어요. 내 스택은 충분하고 수수료는 없어요. 상대 패는 보이는 카드로 가정해요. 맨 오른쪽 카드가 리버예요. 턴부터의 EV와 이 리버의 결과를 따로 판단해 보세요.",
                  "Two players are left on the turn. Your opponent shoves \(call) into \(pot) and you can call. No fees. Assume the hand shown. The last card is the river. Judge the turn EV apart from the result."),
             group, answer: won ? (paidOff ? 0 : 1) : (paidOff ? 2 : 3),
             Copy("턴의 판단은 그때 가능했던 모든 리버를 바탕으로 해요. 실제로 어떤 리버가 나왔든 턴에 어느 쪽 EV가 컸는지는 바뀌지 않아요.",
@@ -211,7 +211,7 @@ extension MasteryCourseContent {
         let pot = 2 * open + 1, finalPot = pot + 2 * call
         let callWins = (2 * wins + ties) * finalPot > 2 * rivers.count * call
         return scenario(id, Copy("처음 보는 핸드의 턴 판단", "Work through a new hand"),
-            Copy("블라인드는 1/2, 앤티와 수수료는 없어요. 버튼인 내가 \(KO.instrumental(open)) 오픈했어요. 스몰 블라인드는 폴드, 빅 블라인드는 콜했어요. 플랍에서 둘 다 체크했고 턴에 상대가 \(call) 올인했어요. 내 스택은 충분해요. 표시한 상대 패를 가정하고 리버 한 장 뒤 쇼다운한다고 할 때, 어느 분석이 맞을까요?",
+            Copy("블라인드는 1/2, 앤티와 수수료는 없어요. 버튼인 내가 \(KO.instrumental(open)) 오픈했어요. 스몰 블라인드는 폴드, 빅 블라인드는 콜했어요. 플랍에서 둘 다 체크했고 턴에 상대가 \(KO.object(call)) 올인했어요. 내 스택은 충분해요. 표시한 상대 패를 가정하고 리버 한 장 뒤 쇼다운한다고 할 때, 어느 분석이 맞을까요?",
                  "Blinds are 1/2 with no antes or fees. You open to \(open) on the button, the small blind folds and the big blind calls. Both check the flop, then the opponent shoves \(call) on the turn. You can call. Assume the hand shown, then one river and a showdown. Which analysis is right?"),
             [Copy("플랍에서 마지막 차례예요. \(call)/\(finalPot)보다 평균 팟 몫이 낮아 폴드가 나아요.",
                   "You act last on the flop. Your share falls below \(call)/\(finalPot), so folding has higher EV."),

@@ -79,9 +79,9 @@ public enum DefendChart {
             "\(seat.plainName(in: language)): 상위 약 \(pctText(open))%로 먼저 올려요. "
             + "상위 \(raiseAgain)%는 다시 올리고, "
             + "\(callTo)%까지는 콜이에요. "
-            + "\(KO.topic(hand.description)) 강한 순서로 상위 \(rank)%쯤이라 \(KO.copula(koAction))",
-            "\(seat.plainName(in: language)): opens with about the top \(pctText(open))%. "
-            + "Raise again with the top \(raiseAgain)%; call to \(callTo)%. "
+            + "\(KO.topic(hand.description)) 상위 \(rank)%쯤이라 \(KO.copula(koAction))",
+            "\(seat.plainName(in: language)): opens about the top \(pctText(open))%. "
+            + "Raise again in the top \(raiseAgain)%; call up to \(callTo)%. "
             + "\(hand.description) is near the top \(rank)%, so \(enAction).")
     }
 

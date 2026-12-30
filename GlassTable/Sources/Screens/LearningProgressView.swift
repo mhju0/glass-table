@@ -29,8 +29,8 @@ struct NextStepCopy {
         case .resumeOpening:
             let explored = state.pendingFirstLesson?.exploredCount ?? 0
             return .init(title: language.text("시작 안내 이어서 보기", "Continue getting started"),
-                         detail: language.text("예시 \(explored)/5개를 봤어요. 저장한 카드에서 이어가요.",
-                                               "\(explored)/5 examples done. Your cards are saved."),
+                         detail: language.text("예시 5개 중 \(explored)개를 봤어요. 저장한 카드에서 이어가요.",
+                                               "\(explored) of 5 examples done. Your cards are saved."),
                          action: language.text("이어서", "Continue"), id: "learn-resume-opening")
         case .resumeCourseReview(let scope):
             return .init(title: language.text("복습 이어서 풀기", "Resume your review"),

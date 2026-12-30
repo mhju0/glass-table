@@ -248,7 +248,7 @@ enum BettingUnitContent {
     }
 
     private static func noCallQuestion(_ spot: Spot, startWager: Bool = false) -> Activity {
-        let title = startWager ? Copy("어떻게 첫 베팅을 할까요?", "How do you start betting?")
+        let title = startWager ? Copy("첫 베팅을 하려면?", "How do you start betting?")
             : Copy("칩을 더 내지 않고 계속하려면?", "How do you stay for free?")
         let choices = startWager ? [check, bet, call] : [fold, call, check]
         let answer = startWager ? 1 : 2
@@ -324,7 +324,7 @@ enum BettingUnitContent {
                 example.example(
                     Copy("벳을 받으면 세 가지 선택", "Three ways to answer a bet"),
                     Copy("바로 앞자리에서 칩 4개를 벳했어요.", "The previous seat just bet 4 chips."),
-                    Copy("콜은 4개를 내고 계속해요. 폴드는 이번 핸드에서 빠져요. 레이즈는 걸린 금액을 더 올려요.",
+                    Copy("콜하면 칩 4개를 내고 계속해요. 폴드하면 이번 핸드에서 빠져요. 레이즈하면 걸린 금액이 더 올라요.",
                          "Call by adding 4 chips to stay in. Fold to leave the hand. Raise to increase the wager."),
                     highlight: example.actor, rows: [owedRow(example)]),
                 response(Spot("C5-01", dealer: 1, [.raise(to: 6), .call]), action: .call),

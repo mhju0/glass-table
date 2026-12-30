@@ -31,6 +31,19 @@ final class SkillPracticeLineParityTests: XCTestCase {
         try parity.check("skills", wide: 3)
     }
 
+    /// The graded table's answer to a raise: the raiser's rule and where this hand stands in it.
+    /// The action panel leaves 319 pt for it on a 375 pt iPhone.
+    func testTheDefendChartReasonWrapsToTheSameNumberOfLinesInBothLanguages() throws {
+        var parity = try LineParity()
+        let panel = Slot(name: "table reason", face: .regular, size: 16, width: 319)
+        for seat in RFIChart.seats {
+            for hand in HandClass.all {
+                parity.add("\(hand) \(seat)", panel) { DefendChart.reason(for: hand, vsOpenFrom: seat, language: $0) }
+            }
+        }
+        try parity.check("defend-reasons", wide: 0)
+    }
+
     /// Answer buttons that share a row keep each text on one line in both languages, also on the
     /// narrowest sheet: iOS 26 leaves 319 pt for them on a 375 pt iPhone. `GTChoiceButton` draws a
     /// title at 17 pt, bold once answered, and the words under it at 14 pt.

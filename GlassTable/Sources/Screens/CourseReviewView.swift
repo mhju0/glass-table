@@ -116,7 +116,7 @@ struct CourseReviewView: View {
                 } else {
                     if !fresh.isEmpty {
                         destination(scopeTitle(.spacedMastery),
-                                    detail: language.text("새 문제 \(fresh.count)개", "\(fresh.count) fresh questions"),
+                                    detail: language.text("새 문제 \(fresh.count)개", "\(DrillTerms.count(fresh.count, " fresh questions"))"),
                                     id: "course-review-spaced-mastery", prominent: true) { open(.spacedMastery) }
                     } else if model.state.hasUpcomingMasteryReview {
                         prose(language.text("새 문제 복습은 레슨 다음 날 열려요.",

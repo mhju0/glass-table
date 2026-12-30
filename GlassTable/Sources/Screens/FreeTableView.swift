@@ -302,10 +302,10 @@ struct FreeTableView: View {
 
     private var endGameMessage: String {
         if presentationTable?.street == .finished {
-            return language.text("끝난 빠른 게임 핸드는 기록에 남아요.", "Past quick game hands stay in History.")
+            return language.text("빠른 게임에서 끝난 핸드는 ‘게임 돌아보기’에 남아요.", "Past quick game hands stay in Game review.")
         }
-        return language.text("진행 중인 핸드는 버리고, 끝난 빠른 게임 핸드는 기록에 남아요. 닫으면 게임이 잠시 멈추고, 나중에 이어 할 수 있어요.",
-                             "The unfinished hand is discarded. Past quick game hands stay in History. Closing pauses the game so you can resume.")
+        return language.text("진행 중인 핸드는 버리고, 빠른 게임에서 끝난 핸드는 ‘게임 돌아보기’에 남아요. 테이블을 닫기만 하면 나중에 이어서 할 수 있어요.",
+                             "The unfinished hand is discarded. Past quick game hands stay in Game review. To resume later, just close the table.")
     }
 
     private var replayKey: String {

@@ -61,6 +61,8 @@ on the App Store since 2026-11-19; dated entries below describe the app as it wa
   was in the pot before it.
 - The hint card's second button at the table reads "숨기기" in Korean. "접기" is also what
   players say for folding a hand.
+- Ending a game, or starting a new table over one, says where its finished hands go: "Game
+  review" on Play. The dialogs sent people to a "History" that is not there.
 - The how-to panel of a skill question gives one hint that fits the question on screen. It
   gave two that often said the same thing, and some spoke of a chart, a board or a second
   seat that was not there.
@@ -82,6 +84,9 @@ on the App Store since 2026-11-19; dated entries below describe the app as it wa
   the English ones said "Raise again", an opening question is answered with "Open", and
   computer opponents are no longer "bots" on three pages.
 - Seven small notes and labels are larger. None is drawn under 11 points any more.
+- The worked example about reading a call compares the range with the player's average call.
+  It used everything the player plays, so a range wider than usual was called narrower. Where
+  the two numbers are equal it says so.
 - "Pair or better" is one number everywhere. The answer and the bar beneath it could differ by
   one point, in about one range out of seven.
 - When a royal flush beats a lower straight flush, the reason no longer says that both hands

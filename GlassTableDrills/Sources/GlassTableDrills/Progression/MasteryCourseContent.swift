@@ -187,7 +187,7 @@ enum MasteryCourseContent {
         case .folded:
             return scenario(id, Copy("폴드한 자리가 낸 칩", "Chips from a folded seat"),
                 Copy("A가 올인한 뒤 B와 C는 더 냈어요. C가 다음 스트리트에서 벳하자 B가 폴드했고, C의 새 벳은 돌려줬어요. 표는 각자 낸 칩의 합계예요. 쇼다운에서 A가 C를 이겨요. C는 사이드 팟을 얼마나 받나요?",
-                     "A went all in, then B and C paid more. On the next street C bet, B folded and C got it back. The table shows the totals. A beats C at showdown. How much of the side pot is C's?"),
+                     "A went all in, then B and C paid more. On the next street C bet, B folded and C took the bet back. The table shows the totals. A beats C at showdown. How much of the side pot is C's?"),
                 [same("\(b - a)"), same("\(side)"), same("0")], answer: 1,
                 Copy("폴드한 B는 팟을 받을 수 없지만 낸 칩은 남아요. 메인 팟은 A가 이기고, 사이드 팟은 자격이 남은 사람이 C뿐이라 C가 받아요.",
                      "B's chips stay in the pots after folding, but B is ineligible. A wins the main pot and C is the only eligible player for the side pot."),

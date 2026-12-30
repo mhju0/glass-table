@@ -10,7 +10,7 @@ extension MasteryCourseContent {
                  Copy("리버에 세 명이 남았어요. A가 12를 벳했고 내 차례예요. 뒤에 있는 C는 레이즈할 칩이 있어요. 콜하기 전에 무엇을 생각해야 할까요?",
                       "Three players are on the river. A bets 12 and it's your turn. C, behind you, has chips to raise. What should you consider before calling?"),
                  [Copy("콜하면 바로 쇼다운이에요", "Calling ends the betting"),
-                  Copy("C의 추가 콜이나 레이즈가 가능해요", "C can still call or raise"),
+                  Copy("C가 콜하거나 레이즈할 수 있어요", "C can still call or raise"),
                   Copy("C가 나보다 먼저 행동해요", "C acts before you decide")], answer: 1,
                  Copy("아직 C의 차례가 남았어요. C가 콜하거나 레이즈하면 팟과 상대 레인지가 달라져요.",
                       "C hasn't acted yet. A call or raise by C can change the pot and the range you face.")),
@@ -44,7 +44,7 @@ extension MasteryCourseContent {
         ]
         let answer = net > 0 ? 0 : net == 0 ? 1 : 2
         return scenario(id, Copy("둘 다 폴드해야 이기는 벳", "A bet that needs two folds"),
-            Copy("리버에 상대가 둘이에요. 체크하면 바로 쇼다운해서 항상 져요. 벳에 한 명이라도 콜해도 져요. 상대는 콜이나 폴드만 하고 수수료는 없어요. 표시된 확률로 둘 다 폴드한다면, 벳의 EV는 체크와 비교해 어떤가요?",
+            Copy("리버에 상대가 둘이에요. 체크하면 바로 쇼다운해서 항상 져요. 벳에 한 명이라도 콜하면 져요. 상대는 콜이나 폴드만 하고 수수료는 없어요. 표시된 확률로 둘 다 폴드한다면, 벳의 EV는 체크와 비교해 어떤가요?",
                  "Two opponents on the river. If you check, you always lose. If you bet, any call beats you. No raises or fees. Given how often both fold, how does a bet's EV compare with a check?"),
             options, answer: answer,
             Copy("둘 다 폴드하면 \(KO.object(pot)) 얻어요. 한 명이라도 콜하는 나머지 \(100 - foldBoth)%에는 \(KO.object(bet)) 잃어요. 체크의 순손익은 지금부터 0이에요.",

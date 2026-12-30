@@ -131,8 +131,8 @@ struct TableSetupView: View {
             Button(language.text("새 테이블로 시작", "Start new table"), role: .destructive, action: start)
             Button(language.text("취소", "Cancel"), role: .cancel) {}
         } message: {
-            Text(language.text("새 테이블이 시작되면 진행 중인 핸드가 끝나요. 마친 빠른 게임 핸드는 기록에 남아요.",
-                               "A new table ends your current hand. Past quick game hands stay in History."))
+            Text(language.text("새 테이블이 시작되면 진행 중인 핸드가 끝나요. 빠른 게임에서 마친 핸드는 ‘게임 돌아보기’에 남아요.",
+                               "A new table ends your current hand. Past quick game hands stay in Game review."))
         }
         .modifier(ProgressSaveNotice())
         .sheet(isPresented: $showGuide) { StyleGuideView { showGuide = false } }

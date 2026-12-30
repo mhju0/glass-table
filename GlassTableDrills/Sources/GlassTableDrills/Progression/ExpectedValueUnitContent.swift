@@ -195,7 +195,7 @@ enum ExpectedValueUnitContent {
             rows: rows, steps: steps,
             choices: [ev, firstDistractor, ev + 100 * call.cost].map { chips($0, signed: true) },
             order: order,
-            explanation: Copy("무승부면 팟의 절반을 받고 콜에 낸 칩을 빼요. 각 순손익에 횟수를 곱해 더한 뒤 10으로 나누면 기댓값(EV)이 나와요. 실제 한 핸드의 결과는 이 값과 다를 수 있어요.",
+            explanation: Copy("무승부면 팟의 절반을 받고 콜에 낸 칩을 빼요. 각 순손익에 횟수를 곱해 더한 뒤 10으로 나누면 그 값이 기댓값(EV)이에요. 실제 한 핸드의 결과는 이 값과 다를 수 있어요.",
                               "A tie pays half the pot, minus your call. Multiply each net result by its count, add them and divide by 10. That's the expected value (EV). Real hands vary."),
             worked: worked
         )

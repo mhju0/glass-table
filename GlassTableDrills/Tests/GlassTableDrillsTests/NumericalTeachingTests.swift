@@ -53,10 +53,38 @@ final class NumericalTeachingTests: XCTestCase {
         let ko = BeatScript.rangeRead(spot)[2].detail ?? ""
         XCTAssertTrue(ko.contains("전체 핸드 중 40%"))
         XCTAssertTrue(ko.contains("전체 핸드 중 10%"))
-        XCTAssertTrue(ko.contains("30%p"))
+        XCTAssertTrue(ko.contains("나머지 30%는 콜"))
         let en = BeatScript.rangeRead(spot, language: .english)[2].detail ?? ""
         XCTAssertTrue(en.contains("40% of all hands"))
         XCTAssertTrue(en.contains("10% of all hands"))
+    }
+
+    /// The seat step names the average of the same action: opens beside PFR, calls beside what
+    /// is left of VPIP after the raises. Its words follow the two printed numbers.
+    func testTheSeatStepComparesARangeWithTheAverageOfTheSameAction() throws {
+        for style in Archetype.allCases {
+            for seat in RFIChart.seats {
+                var actions: [RangeReadSpot.Action] = [.opened(seat)]
+                if seat != RFIChart.seats[0] { actions.append(.called(seat: seat, opener: RFIChart.seats[0])) }
+                for action in actions {
+                    let spot = RangeReadSpot(archetype: style, action: action, archetypeShown: true)
+                    let opened = if case .opened = action { true } else { false }
+                    let average = Int(opened ? style.pfr : style.vpip - style.pfr)
+                    let width = try XCTUnwrap(Int(pctText(spot.trueRange.percent)))
+                    let ko = try XCTUnwrap(BeatScript.rangeRead(spot)[3].detail)
+                    let en = try XCTUnwrap(BeatScript.rangeRead(spot, language: .english)[3].detail)
+                    let place = "\(style) \(action) \(width)% beside \(average)%"
+                    XCTAssertTrue(ko.contains(" \(average)%는 모든 자리의 평균"), "\(place): \(ko)")
+                    XCTAssertTrue(en.contains(" \(average)% is the all-seat average"), "\(place): \(en)")
+                    XCTAssertEqual(ko.contains("넓어"), width > average, "\(place): \(ko)")
+                    XCTAssertEqual(ko.contains("좁아"), width < average, "\(place): \(ko)")
+                    XCTAssertEqual(ko.contains("이 자리도 비슷해요"), width == average, "\(place): \(ko)")
+                    XCTAssertEqual(en.contains("wider"), width > average, "\(place): \(en)")
+                    XCTAssertEqual(en.contains("narrower"), width < average, "\(place): \(en)")
+                    XCTAssertEqual(en.contains("about the same as here"), width == average, "\(place): \(en)")
+                }
+            }
+        }
     }
 
     func testAuditAheadSeedIdentityAndTruthfulWalkthrough() {

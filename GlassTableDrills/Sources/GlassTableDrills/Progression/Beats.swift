@@ -234,7 +234,7 @@ public enum BeatScript {
         case let .fractionOfPot(fraction):
             let percent = Int((fraction * 100).rounded())
             beats.append(Beat(t("지금 팟의 \(percent)%", "\(percent)% of the pot"), value: chips(s.correctAnswer),
-                              detail: t("\(s.pot) × \(percent)%. 가장 가까운 한 칩으로 반올림해요.",
+                              detail: t("\(s.pot) × \(percent)%를 칩 1개 단위로 반올림해요.",
                                         "\(s.pot) × \(percent)%, rounded to the nearest chip.")))
         }
         return beats
@@ -362,7 +362,7 @@ public enum BeatScript {
             Beat(t("MDF · 최소 방어 빈도", "MDF · Minimum defense"), value: "\(pctText(s.mdfPct))%",
                  detail: t("팟 \(s.pot) ÷ (팟 \(s.pot) + 벳 \(s.bet)).", "Pot \(s.pot) ÷ (pot \(s.pot) + bet \(s.bet)).")),
             Beat(t("패를 충분히 남겨요", "Keep enough hands"),
-                 detail: t("너무 자주 폴드하면 상대는 아무 패로 벳해도 이익이에요. 한 패가 아니라 레인지 전체의 기준이에요.",
+                 detail: t("너무 자주 폴드하면 상대는 아무 패로나 벳해도 이익이에요. 한 패가 아니라 레인지 전체의 기준이에요.",
                            "Fold too often and they profit with any hand. This standard is for your whole range, not one hand.")),
         ]
     }
@@ -454,7 +454,7 @@ public enum BeatScript {
         if s.opens {
             answer = t("\(KO.topic(hand.description)) \(seat) 레인지 안에 있어요.", "\(hand.description) is inside the \(seat) range.")
         } else if let earliest = RFIChart.earliestSeatOpening(s.hand)?.rawValue {
-            answer = t("\(KO.topic(hand.description)) \(earliest)부터 오픈해요. \(KO.topic(seat)) 일러요.",
+            answer = t("\(KO.topic(hand.description)) \(earliest)부터 오픈해요. \(seat)에선 일러요.",
                        "\(hand.description) opens from \(earliest). \(seat) is too early.")
         } else {
             answer = t("\(KO.topic(hand.description)) 어느 자리에서도 오픈하지 않아요.", "No seat opens \(hand.description) in this chart.")
@@ -491,8 +491,13 @@ public enum BeatScript {
         let truth = s.trueRange, width = pctText(truth.percent)
         let raising = { if case .opened = s.action { return true } else { return false } }()
         let vpip = Int(style.vpip), pfr = Int(style.pfr)
-        let average = raising ? style.pfr : style.vpip
-        let wider = truth.percent >= average
+        // A call leaves the raises out, so its seat is compared with the average call.
+        let average = raising ? style.pfr : style.passiveGap
+        // The printed numbers decide the words, so equal ones are never "wider" or "narrower".
+        let seatEffect = width == pctText(average)
+            ? t("이고, 이 자리도 비슷해요.", ", about the same as here.")
+            : truth.percent > average ? t("이라 여기서는 더 넓어져요.", ", so this range is wider.")
+                                      : t("이라 여기서는 더 좁아져요.", ", so this range is narrower.")
         let actions = s.actionLines(in: language)
 
         var beats = [
@@ -503,17 +508,17 @@ public enum BeatScript {
                  detail: style.beginnerDescription(in: language) + ".", focus: .actionList(actions, lit: nil)),
             Beat(t("숫자로 보면", "The numbers"), value: "VPIP \(vpip)% · PFR \(pfr)%",
                  detail: raising
-                    ? t("레이즈하는 건 PFR \(pfr)%예요. 평균적으로 상위 \(pfr)%를 오픈해요.",
+                    ? t("레이즈하는 비율(PFR)은 \(pfr)%예요. 평균적으로 상위 \(pfr)%를 오픈해요.",
                         "PFR is \(pfr)%: on average they open the top \(pfr)% of hands.")
-                    : t("전체 핸드 중 \(vpip)%로 참여하고, 전체 핸드 중 \(pfr)%로 레이즈해요. 콜은 그 차이인 \(vpip - pfr)%p예요.",
+                    : t("전체 핸드 중 \(vpip)%에 참여하고, 전체 핸드 중 \(pfr)%에서 레이즈해요. 나머지 \(vpip - pfr)%는 콜이에요.",
                         "They play \(vpip)% of all hands and raise \(pfr)% of all hands. The other \(vpip - pfr)% are calls."),
                  focus: .actionList(actions, lit: nil)),
             Beat(t("자리를 반영하면", "Now account for the seat"),
                  value: raising ? t("상위 \(width)%", "Top \(width)%") : t("전체의 \(width)%", "\(width)% of hands"),
                  detail: t("\(KO.topic(seat)) 뒤에 \(s.seat.playersBehind(preflop: true))명이 남았어요. "
-                           + "\(Int(average))%는 모든 자리의 평균이라 여기서는 더 \(wider ? "넓어" : "좁아")져요.",
+                           + "\(Int(average))%는 모든 자리의 평균\(seatEffect)",
                            "\(seat) has \(DrillTerms.count(s.seat.playersBehind(preflop: true), " players")) behind. "
-                           + "\(Int(average))% is the average of all seats, so it is \(wider ? "wider" : "narrower") here."),
+                           + "\(Int(average))% is the all-seat average\(seatEffect)"),
                  focus: .actionList(actions, lit: nil)),
             Beat(t("그래서 이 모양", "That gives this shape"), value: t("\(truth.classes.count)가지 패", "\(truth.classes.count) hands"),
                  detail: raising
@@ -559,7 +564,7 @@ public enum BeatScript {
             // would put the same list in both zones. The detail carries the reading.
             Beat(t("남은 콤보가 만든 것", "What those combos made"), value: t("페어 이상 \(paired)%", "Pair or better \(paired)%"),
                  detail: t("막대의 왼쪽 끝이 약한 쪽이에요. \(missed)%는 페어도 드로우도 없어요.",
-                           "The left end is weak. \(missed)% have neither a pair nor a draw."),
+                           "The left end of the bar is weak. \(missed)% have neither a pair nor a draw."),
                  focus: bar),
             Beat(t("그래서 답은", "So the answer is"), value: "\(paired)%",
                  detail: t("대부분의 레인지는 플랍을 자주 빗나가요. 그래서 페어 없이 벳해도 통할 때가 있어요.",
@@ -636,7 +641,7 @@ public enum BeatScript {
             Beat(t("상황", "What happened"),
                  value: bets ? t("플랍에서 \(size)% 벳", "Bets \(size)% on the flop") : t("플랍에서 체크", "Checks on the flop"),
                  detail: t("\(seat)에서 오픈한 \(s.villain.beginnerTitle(in: .korean)) 상대예요.\n\(DrillTerms.board(s.texture, in: .korean))",
-                           "\(s.villain.beginnerTitle(in: .english)), opened from \(seat).\n\(DrillTerms.board(s.texture, in: .english))"),
+                           "\(seat) opened. Style: \(s.villain.beginnerTitle(in: .english)).\n\(DrillTerms.board(s.texture, in: .english))"),
                  focus: .table, highlight: s.board),
             Beat(t("행동하기 전", "Before the action"), value: t("상위 \(pctText(s.range.percent))%", "Top \(pctText(s.range.percent))%"),
                  detail: t("\(seat)에서 오픈하는 레인지 그대로예요.", "Everything they open with from \(seat)."),
@@ -675,7 +680,7 @@ public enum BeatScript {
             Beat(t("상대가 오픈하는 레인지", "Hands they open with"), value: t("상위 \(pctText(width))%", "Top \(pctText(width))%"),
                  detail: t("이 넓이에 맞춰 내 레인지도 달라져요.", "Your own range follows this width."),
                  focus: .rangeGrid(RFIChart.range(for: s.opener), highlight: nil)),
-            Beat(t("기준을 나누는 법", "How the chart divides hands"),
+            Beat(t("패를 나누는 기준", "How the chart divides hands"),
                  detail: t("상대가 넓게 오픈할수록 더 많은 패로 맞서요.", "The wider they open, the more you play."),
                  focus: .actionList([
                      t("오픈 넓이 \(pctText(width))%", "They open \(pctText(width))%"),
@@ -717,8 +722,8 @@ public enum BeatScript {
                  detail: t("콜 \(s.bet) ÷ (팟 \(s.pot) + 벳 \(s.bet) + 콜 \(s.bet)).", "Call \(s.bet) ÷ (pot \(s.pot) + bet \(s.bet) + call \(s.bet))."),
                  focus: .table),
             Beat(t("콜의 EV", "EV of calling"), value: "\(signedText(ev))bb",
-                 detail: t("\(equity)%는 \(s.pot + s.bet)bb를 얻고, \(WholePercent.complementText(s.equityPct))%는 \(s.bet)bb를 잃어요.",
-                           "\(equity)% to win \(s.pot + s.bet)bb, \(WholePercent.complementText(s.equityPct))% to lose \(s.bet)bb."),
+                 detail: t("\(equity)% 확률로 \(s.pot + s.bet)bb를 얻고, 나머지 \(WholePercent.complementText(s.equityPct))% 확률로 \(s.bet)bb를 잃어요.",
+                           "You win \(s.pot + s.bet)bb \(equity)% of the time and lose \(s.bet)bb the other \(WholePercent.complementText(s.equityPct))%."),
                  focus: .table),
             // The concluding beat is the concept: two prices, and a gap between them.
             Beat(t("폴드는 언제나 0bb", "A fold is always 0bb"), value: t("차이 \(bbText(abs(ev)))bb", "Gap \(bbText(abs(ev)))bb"),

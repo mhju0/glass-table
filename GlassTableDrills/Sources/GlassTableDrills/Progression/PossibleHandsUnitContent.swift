@@ -124,7 +124,7 @@ enum PossibleHandsUnitContent {
             }
         } else {
             answer = 1
-            reason = Copy("상대 카드 두 장이 뒷면이라 이 조합은 여러 가능한 후보 중 하나예요.",
+            reason = Copy("상대 카드 두 장이 뒷면이라 이 조합은 여러 후보 중 하나일 뿐이에요.",
                           "Your opponent's cards are face down, so this hand is only one possibility.")
         }
 
@@ -160,7 +160,7 @@ enum PossibleHandsUnitContent {
         let remaining = cardText(candidates[answer])
         let reason = Copy(
             "\(removed) 모두 내 카드나 공용 카드에 이미 나와 있어요. \(remaining) 두 장은 아직 보이지 않아요.",
-            "\(removed) are already in your hand or on the board. Both \(remaining) are still unseen."
+            "\(removed) are already in your hand or on the board. \(remaining) are both still unseen."
         )
         let rows = worked
             ? [TableCourseRow(Copy("처음 후보", "Starting guesses"),

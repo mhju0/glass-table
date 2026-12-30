@@ -138,7 +138,7 @@ final class GradedLearningFlowTests: XCTestCase {
         // The felt names the opponent's style; the reason under the verdict names the seat that raised.
         let opener = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Opponent · ")).firstMatch
         XCTAssertTrue(opener.exists)
-        XCTAssertTrue(app.staticTexts["table-takeaway"].label.contains("): opens with about the top "),
+        XCTAssertTrue(app.staticTexts["table-takeaway"].label.contains("): opens about the top "),
                       app.staticTexts["table-takeaway"].label)
     }
 
@@ -201,7 +201,7 @@ final class GradedLearningFlowTests: XCTestCase {
         app.buttons["table-fold"].tap()
         let takeaway = app.staticTexts["table-takeaway"]
         XCTAssertTrue(takeaway.waitForExistence(timeout: 5))
-        XCTAssertTrue(takeaway.label.contains("): opens with about the top "), takeaway.label)
+        XCTAssertTrue(takeaway.label.contains("): opens about the top "), takeaway.label)
         XCTAssertTrue(takeaway.label.contains("is near the top"), takeaway.label)
     }
 

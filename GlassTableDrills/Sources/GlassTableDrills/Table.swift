@@ -519,19 +519,6 @@ public struct GradedOption: Equatable {
         }
     }
 
-    /// The choice as the subject inside a sentence: "콜 3bb가", "calling 3bb".
-    public func subject(in language: LearningLanguage) -> String {
-        let name = label(in: language)
-        guard language == .english else { return KO.subject(name) }
-        switch choice {
-        case .fold: return "folding"
-        case .check: return "checking"
-        case .call: return name.replacingOccurrences(of: "Call", with: "calling")
-        case .raise: return name.replacingOccurrences(of: "Raise", with: "raising")
-        case .bet: return name.replacingOccurrences(of: "Bet", with: "betting")
-        }
-    }
-
     public var option: DecisionOption { DecisionOption(label: label, ev: ev) }
 }
 

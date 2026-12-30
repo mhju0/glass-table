@@ -263,7 +263,7 @@ public enum ChipUnitContent {
                        prompt: t("\(name)가 낸 칩 중 몇 개가 팟에 남아 있나요?",
                                  "How many of \(name)'s chips stay in the pot?"),
                        evidence: evidence(spot, through: street), answer: count, distractors: [0, spot.seats[seat].stack],
-                       explanation: t("\(name)가 이미 낸 \(count)개는 팟에 남아요. 폴드해도 이미 낸 칩은 돌려받지 않아요.",
+                       explanation: t("\(name)가 이미 낸 \(count)개는 팟에 남아요. 폴드해도 이미 낸 칩은 돌려받지 못해요.",
                                       "The \(DrillTerms.count(count, " chips")) \(name) already paid \(count == 1 ? "stays" : "stay") in the pot when they fold."))
     }
 

@@ -268,6 +268,6 @@ public func tendencyWord(_ t: RangeTendency,
     case .pairs: return "페어"
     case .suited: return "같은 무늬"
     case .offsuitBroadway: return "다른 무늬 높은 카드"
-    case .connectors: return "가까운 숫자"
+    case .connectors: return "숫자가 가까운 패"
     }
 }

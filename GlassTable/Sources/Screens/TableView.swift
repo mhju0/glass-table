@@ -562,7 +562,7 @@ struct TableView: View {
                 actionLayout {
                     gradedAction(language.text("폴드", "Fold"), role: .fold,
                                  enabled: fold != nil,
-                                 reason: options.isEmpty ? language.text("선택을 계산하고 있어요", "Calculating your choices") : language.text("더 낼 칩이 없어서 폴드하지 않아도 돼요", "Nothing to call, so there's no need to fold")) {
+                                 reason: options.isEmpty ? language.text("선택을 계산하고 있어요", "Calculating your choices") : language.text("칩을 더 내지 않아도 되니 폴드할 필요가 없어요", "Nothing to call, so there's no need to fold")) {
                         if let fold { act(fold.choice) }
                     }.accessibilityIdentifier("table-fold")
                     gradedAction(passive?.actionName(in: language) ?? language.text("체크", "Check"),

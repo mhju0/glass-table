@@ -313,7 +313,7 @@ enum PriceChanceUnitContent {
             handRow("B", Card.parse(hands.1)!, equity: equities.1),
         ]
         return question(
-            id, title: Copy("같은 가격, 다른 가능성", "Same price, other chance"),
+            id, title: Copy("같은 가격, 다른 가능성", "Same price, new chance"),
             prompt: Copy("\(turnModel.text(in: .korean)) A와 B는 내 카드만 다른 두 경우예요. 어느 패로 콜해야 평균적으로 칩이 늘까요?",
                          "\(turnModel.text(in: .english)) You might hold A or B. Which can you call to gain chips on average?"),
             rows: rows, board: deal.board, opponent: deal.opponent, choices: options, answer: answer,

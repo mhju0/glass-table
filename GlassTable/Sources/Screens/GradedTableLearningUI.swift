@@ -20,9 +20,10 @@ enum GradedTableLearning {
                 return language.text("이 시작 패는 차트에서 다시 올리는 쪽에 속해요. 공용 카드가 나오기 전의 기준이에요.",
                                      "The chart raises again with this hand. It covers play before the shared cards.")
             }
-        case let .ev(_, best):
-            return language.text("이후 베팅이 없다면 \(best.subject(in: language)) 평균적으로 가장 유리해요. 실제 플레이에서는 이후 행동도 중요해요.",
-                                 "With no more bets, \(best.subject(in: language)) does best on average. In real play, later actions matter.")
+        case .ev:
+            // The verdict above names the best choice, so this line only says what its numbers leave out.
+            return language.text("이후 베팅이 없다고 보고 계산했어요. 실제 플레이에서는 이후 행동도 중요해요.",
+                                 "The averages assume no more bets. In real play, later actions matter too.")
         }
     }
 
@@ -33,7 +34,7 @@ enum GradedTableLearning {
                                  "Compared with the app's defend chart, not scored by chips lost. 1bb is one big blind's worth of chips.")
         case .ev:
             return language.text("현재 상대 레인지와 공개된 규칙으로 계산해요. 이후 베팅과 레이크는 제외해요. 값은 지금부터 받을 칩에서 더 넣을 칩을 뺀 평균이에요. 이미 팟에 넣은 칩은 세지 않아서 폴드는 0bb예요. 1bb는 빅 블라인드만큼의 칩이에요.",
-                                 "Uses their current range and published rules. No later bets or rake. Values average chips won minus chips added. Chips already in don't count, so a fold is 0bb. 1bb is one big blind's worth of chips.")
+                                 "Uses their range and published rules. No later bets or rake. Each value is average chips won minus chips added. Chips already in don't count, so a fold is 0bb. 1bb is one big blind's worth of chips.")
         }
     }
 }

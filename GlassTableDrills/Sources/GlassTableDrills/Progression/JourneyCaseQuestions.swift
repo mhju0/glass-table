@@ -156,8 +156,8 @@ extension JourneyCaseContent {
                                 same("\(deal.shove) ÷ \(deal.turnPot)")], rotate: deal.open % 3)
         let context = deal.streets
         return MasteryCourseContent.scenario(id, Copy("턴 콜의 본전 기준", "Break-even on the turn"),
-            Copy("\(context.text(in: .korean)) \(deal.turnOpening.text(in: .korean)) 내 스택은 콜할 만큼 있고 앤티와 수수료는 없어요. 콜이 본전이려면 팟의 얼마가 필요할까요?",
-                 "\(context.text(in: .english)) \(deal.turnOpening.text(in: .english)) You can call. No antes or fees. What share of the pot breaks even?"),
+            Copy("\(context.text(in: .korean)) \(deal.turnOpening.text(in: .korean)) 내 스택은 콜할 만큼 있고 앤티와 수수료는 없어요. 본전에 필요한 몫을 구하는 식은 무엇일까요?",
+                 "\(context.text(in: .english)) \(deal.turnOpening.text(in: .english)) You can call, with no antes or fees. How do you find the break-even share?"),
             options.values, answer: options.firstIndex,
             Copy("턴 시작 팟에 상대의 올인과 내 콜을 모두 더해요. 내가 더 내는 칩을 그 최종 팟으로 나눠요.",
                  "Add the all-in and your call to the turn pot. Divide what you pay by that final pot."),
@@ -185,8 +185,8 @@ extension JourneyCaseContent {
         let comparison = (2 * wins + ties) * deal.finalPot - 2 * deal.shove * rivers.count
         let best = comparison > 0 ? 0 : comparison < 0 ? 1 : 2
         return MasteryCourseContent.scenario(id, Copy("가능한 리버를 모두 고려한 결정", "Decide across every river"),
-            Copy("둘만 남았고 팟은 \(KO.copula(deal.turnPot)) \(deal.turnOpening.text(in: .korean)) 콜할 칩은 충분해요. 상대 패는 연습용 가정이에요. 콜하면 리버를 열고 추가 베팅과 수수료 없이 쇼다운해요. 어느 쪽의 EV가 더 높을까요?",
-                 "Two players, pot \(deal.turnPot). \(deal.turnOpening.text(in: .english)) You can call. Assume the hand shown. A call deals the river, with no more bets or fees. Which has higher EV?"),
+            Copy("둘만 남았고 팟은 \(KO.copula(deal.turnPot)) \(deal.turnOpening.text(in: .korean)) 콜할 칩은 충분해요. 상대 패는 연습을 위한 가정이에요. 콜하면 리버를 열고 추가 베팅과 수수료 없이 쇼다운해요. EV가 더 높은 쪽은?",
+                 "Two players, pot \(deal.turnPot). \(deal.turnOpening.text(in: .english)) You can call. Assume the hand shown. A call deals the river, with no more bets or fees. Which EV is higher?"),
             [Copy("콜", "Call"), Copy("폴드", "Fold"), Copy("둘 다 같아요", "Same EV")], answer: best,
             Copy("이기는 리버는 팟 전부, 비기는 리버는 절반을 받아요. 가능한 리버의 평균 팟 몫과 콜의 본전 기준을 비교해요.",
                  "A win pays the whole pot and a tie pays half. Compare your average share across the rivers with the break-even price."),

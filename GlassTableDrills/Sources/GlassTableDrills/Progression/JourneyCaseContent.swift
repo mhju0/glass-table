@@ -40,9 +40,9 @@ enum JourneyCaseContent {
             let action = flopBet == 0
                 ? Copy("플랍에서 둘 다 체크했어요.", "On the flop both players check.")
                 : Copy("플랍에서 버튼이 \(KO.object(flopBet)) 벳하고 빅 블라인드가 콜했어요.",
-                       "On the flop the big blind checks and calls a button bet of \(flopBet).")
+                       "On the flop the button bets \(flopBet) and the big blind calls.")
             return Copy("블라인드는 1/2예요. 첫 자리는 폴드, 버튼은 \(KO.instrumental(open)) 오픈, 스몰 블라인드는 폴드, 빅 블라인드는 콜했어요. \(action.text(in: .korean))",
-                        "Blinds are 1/2. First seat folds, button opens to \(open), small blind folds, big blind calls. \(action.text(in: .english))")
+                        "Blinds are 1/2. The first seat folds, the button opens to \(open) and only the big blind calls. \(action.text(in: .english))")
         }
 
         var potHistory: [Row] {
@@ -52,9 +52,9 @@ enum JourneyCaseContent {
 
         var turnOpening: Copy {
             if onButton {
-                return Copy("상대가 턴에 \(shove) 올인했어요.", "Your opponent shoves \(shove) on the turn.")
+                return Copy("상대가 턴에 \(KO.object(shove)) 올인했어요.", "Your opponent shoves \(shove) on the turn.")
             }
-            return Copy("턴에 내가 체크하자 상대가 \(shove) 올인했어요.",
+            return Copy("턴에 내가 체크하자 상대가 \(KO.object(shove)) 올인했어요.",
                         "You check the turn and your opponent shoves \(shove).")
         }
 
