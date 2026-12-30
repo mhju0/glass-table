@@ -116,9 +116,15 @@ final class FreeTableMotionFlowTests: XCTestCase {
         let app = launch("sidepots", start: "action", speed: 0.1)
         XCTAssertFalse(app.buttons["free-hint-show"].exists, "No hint while the replay owns the table")
         start(app)
-        let fields = value(app).components(separatedBy: "#")[0].components(separatedBy: "|")
-        XCTAssertTrue(fields[0].hasPrefix("action"))
-        XCTAssertGreaterThan(Int(fields[5]) ?? 0, 0, "Chips are visibly in transit")
+        // On a slow runner the tap returns before the replay's first step, so wait for the chips
+        // to leave. The hero's all-in is in flight for three and a half seconds at this speed.
+        let table = app.otherElements["practice-table"]
+        expectation(for: NSPredicate { [weak app] _, _ in
+            guard let app else { return false }
+            let fields = self.value(app).components(separatedBy: "#")[0].components(separatedBy: "|")
+            return fields.count > 5 && fields[0].hasPrefix("action") && (Int(fields[5]) ?? 0) > 0
+        }, evaluatedWith: table)
+        waitForExpectations(timeout: 10)
         XCTAssertFalse(app.buttons["free-hint-show"].exists)
         XCTAssertFalse(app.descendants(matching: .any)["free-hint"].exists)
         capture(app, "hint-hidden-during-hero-allin-flight")
