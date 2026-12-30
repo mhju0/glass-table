@@ -264,8 +264,8 @@ struct SettingsView: View {
                 .gtCard()
             }
             .padding(.horizontal, GT.Space.edge)
+            .gtTabBarClearance()
         }
-        .gtTabBarClearance()
         .background(FeltBackground())
         // Apply the saved choice to Settings and its presented detail sheets.
         .preferredColorScheme(appearance.colorScheme)
@@ -502,8 +502,8 @@ private struct BackupRestoreView: View {
                 }
                 .gtCard()
             }
+            .gtTabBarClearance()
         }
-        .gtTabBarClearance()
         .background(FeltBackground())
         .gtChrome(leading: {
             ChromeButton.back(language.text("설정으로", "Back to Settings")) { dismiss() }

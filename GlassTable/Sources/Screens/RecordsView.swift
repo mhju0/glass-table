@@ -31,8 +31,7 @@ struct RecordsView: View {
             if embedded {
                 content
             } else {
-                ScrollView { content }
-                    .gtTabBarClearance()
+                ScrollView { content.gtTabBarClearance() }
                     .background(FeltBackground())
                     .gtChrome(leading: {
                         ChromeButton.back(language.text("기록으로", "Back to Records")) { dismiss() }

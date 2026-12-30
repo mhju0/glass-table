@@ -7,7 +7,7 @@ final class NavigationChromeTests: XCTestCase {
     func testKoreanDarkAXNavigationControls() { exercise(korean: true, accessibility: true) }
 
     /// Rows pass through the room above the tab bar while a page scrolls, and they take
-    /// taps there. On iOS 17 an empty inset in that room swallowed them.
+    /// taps there. On iOS 17 they take none while that room is an inset of the scroll view.
     func testRowJustAboveTheTabBarTakesATap() {
         let app = launch(["GT_DEMO_SETTINGS": "1"], korean: false, accessibility: false)
         let row = app.buttons["settings-backup"]

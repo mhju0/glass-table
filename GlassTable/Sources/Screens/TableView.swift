@@ -237,8 +237,8 @@ struct TableView: View {
             }
             .fixedSize(horizontal: false, vertical: true)
             .padding(GT.Space.edge)
+            .gtTabBarClearance(20)
         }
-        .gtTabBarClearance(20)
     }
 
     private func start(vs villain: Archetype?) {

@@ -36,8 +36,8 @@ struct TableLookView: View {
                     .font(GT.body(13)).foregroundStyle(GT.onFeltSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            .gtTabBarClearance()
         }
-        .gtTabBarClearance()
         .background(FeltBackground())
         .toolbar(.hidden, for: .tabBar)
         .gtChrome(leading: {

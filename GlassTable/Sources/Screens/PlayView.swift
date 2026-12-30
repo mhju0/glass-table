@@ -150,13 +150,13 @@ struct PlayView: View {
                 styleLink
             }
             .padding(GT.Space.edge)
+            .gtTabBarClearance()
         }
         .background(FeltBackground())
         // Page ground behind the status bar, so nothing scrolls under the clock bare.
         .safeAreaInset(edge: .top, spacing: 0) {
             GT.felt.frame(height: 0).ignoresSafeArea(edges: .top)
         }
-        .gtTabBarClearance()
         .navigationDestination(isPresented: $showSetup) {
             TableSetupView(epoch: epoch ?? model.epoch, quick: setupQuick, replacing: setupTable,
                            prefills: setupPrefills, returnsToTable: returnToTableAfterSetup) {

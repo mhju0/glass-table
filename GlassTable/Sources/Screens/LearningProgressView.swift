@@ -156,8 +156,8 @@ struct LearningProgressView: View {
                 }
             }
             .padding(.bottom, GT.Space.section)
+            .gtTabBarClearance()
         }
-        .gtTabBarClearance()
         .background(FeltBackground())
         .gtChrome(leading: {
             ChromeButton.back(language.text("배우기로", "Back to Learn")) { dismiss() }
@@ -444,8 +444,8 @@ struct LessonResultsView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(GT.Space.edge)
+            .gtTabBarClearance()
         }
-        .gtTabBarClearance()
         .background(FeltBackground())
         .gtChrome(leading: {
             ChromeButton.back(language.text("기록으로", "Back to Records")) { dismiss() }

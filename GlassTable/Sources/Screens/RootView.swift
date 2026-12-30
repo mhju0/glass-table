@@ -705,8 +705,8 @@ struct StoreRecoveryView: View {
 
 /// At accessibility sizes, large text that stops behind the floating glass tab bar mixes
 /// with the tab names (F22). The bar itself is the system's and ignores a background, so
-/// the tab's content gets an opaque felt strip where the bar sits. The scroll end is
-/// already inset above the bar, so nothing becomes unreachable.
+/// the tab's content gets an opaque felt strip where the bar sits. A page's last row
+/// already ends above the bar, so nothing becomes unreachable.
 private struct TabBarScrimAtLargeText: ViewModifier {
     @Environment(\.dynamicTypeSize) private var textSize
 

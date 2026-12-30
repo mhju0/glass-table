@@ -85,8 +85,8 @@ struct LearnView: View {
                     entrances.padding(.top, GT.Space.section)
                 }
                 .padding(GT.Space.edge)
+                .gtTabBarClearance()
         }
-        .gtTabBarClearance()
         .background(FeltBackground())
         .navigationDestination(for: LearnRoute.self) { page(for: $0).modifier(ProgressSaveNotice()) }
         .onAppear {
@@ -318,6 +318,7 @@ struct LearnView: View {
                     guidedHandRow
                 }
                 .padding(GT.Space.edge)
+                .gtTabBarClearance()
             }
             #if DEBUG
             .task {
@@ -328,7 +329,6 @@ struct LearnView: View {
             }
             #endif
         }
-        .gtTabBarClearance()
         .background(FeltBackground())
         .gtChrome(leading: {
             ChromeButton.back(language.text("배우기로", "Back to Learn")) { onReturnToLearn() }
