@@ -80,24 +80,32 @@ struct TableCourseEvidenceView: View {
             }
         } else {
             GeometryReader { proxy in
-                let width = proxy.size.width
-                let height = proxy.size.height
-                let tileWidth = min(94, width * 0.33)
+                let tileWidth = min(94, proxy.size.width * 0.33)
                 ZStack {
                     Ellipse().strokeBorder(GT.tableHairline, lineWidth: 1)
-                        .frame(width: width - tileWidth, height: height - 48)
+                        .frame(width: proxy.size.width - tileWidth, height: proxy.size.height - 48)
                         .accessibilityHidden(true)
                     ForEach(Array(seats.enumerated()), id: \.offset) { offset, seat in
-                        let angle = -Double.pi / 2 + (2 * .pi * Double(offset) / Double(seats.count))
                         seatTile(seat, offset: offset)
                             .frame(width: tileWidth)
-                            .position(x: width / 2 + (width - tileWidth) / 2 * cos(angle),
-                                      y: height / 2 + (height - 66) / 2 * sin(angle))
+                            .position(Self.seatCenter(offset, of: seats.count, in: proxy.size, tileWidth: tileWidth))
                     }
                 }
             }
             .frame(height: seats.count > 4 ? 278 : 222)
         }
+    }
+
+    /// The first seat stands at the top of the ellipse and the others follow clockwise.
+    /// Typed steps outside the view builder: Xcode 26.3 gives up on this arithmetic inside it.
+    private static func seatCenter(_ index: Int, of count: Int, in size: CGSize, tileWidth: CGFloat) -> CGPoint {
+        let turn = 2 * CGFloat.pi * CGFloat(index) / CGFloat(count)
+        let angle = -CGFloat.pi / 2 + turn
+        let across = (size.width - tileWidth) / 2
+        let down = (size.height - 66) / 2
+        let x = size.width / 2 + across * cos(angle)
+        let y = size.height / 2 + down * sin(angle)
+        return CGPoint(x: x, y: y)
     }
 
     private func seatTile(_ seat: TableCourseSeat, offset: Int) -> some View {
