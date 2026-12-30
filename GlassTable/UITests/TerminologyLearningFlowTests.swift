@@ -158,7 +158,13 @@ final class TerminologyLearningFlowTests: XCTestCase {
                 let midpoint = CGPoint(x: frame.midX, y: frame.midY)
                 if frame.width > 0, frame.height > 0, viewport.contains(midpoint), element.isHittable { return }
                 let scroll = drillScroll.exists ? drillScroll : fallbackScroll
-                if frame.height > 0, frame.midY < viewport.minY { scroll.swipeDown() }
+                let distance = viewport.midY - frame.midY
+                if frame.height > 0, abs(distance) < viewport.height {
+                    // A swipe carries a tall control across the whole viewport of a short phone,
+                    // and the next one carries it back. The last stretch is a measured drag.
+                    scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+                        .slowDrag(by: CGVector(dx: 0, dy: min(max(distance, -160), 160)))
+                } else if frame.height > 0, distance > 0 { scroll.swipeDown() }
                 else { scroll.swipeUp() }
             } else {
                 // The inline keypad is lazy: scrolling creates its offscreen buttons.
