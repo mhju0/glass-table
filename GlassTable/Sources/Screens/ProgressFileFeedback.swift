@@ -73,9 +73,14 @@ struct ProgressFileFailure: Identifiable {
     }
 
     static func importing(_ error: Error) -> Self {
-        if case .staleImport = error as? ProgressCommandError {
+        switch error as? ProgressCommandError {
+        case .staleImport:
             return Self(message: "확인하는 동안 기록이 바뀌어 불러오지 않았어요. 파일을 다시 선택해 주세요.",
                         englishMessage: "Your progress changed, so nothing was replaced. Select the file again.")
+        case .unsavedProgress:
+            return Self(message: "아직 저장하지 못한 기록이 있어 불러오지 않았어요. 먼저 ‘다시 저장’을 눌러 주세요.",
+                        englishMessage: "Nothing was replaced. Save your progress with “Retry save” first.")
+        case nil: break
         }
         switch error as? StoreError {
         case .notDecodable:

@@ -4,7 +4,7 @@ import Observation
 import GlassTableEngine
 import GlassTableDrills
 
-enum ProgressCommandError: Error, Equatable { case staleImport }
+enum ProgressCommandError: Error, Equatable { case staleImport, unsavedProgress }
 
 /// The app's single window onto the progression core.
 ///
@@ -1287,9 +1287,9 @@ final class ProgressionModel {
     }
 
     func importPrepared(_ prepared: PreparedProgressImport) throws {
-        guard prepared.expectedEpoch == epoch,
-              prepared.expectedRevision == state.revision,
-              saveError == nil, pendingState == nil else {
+        // Replacing now would drop the answers that wait for "Retry save".
+        guard saveError == nil, pendingState == nil else { throw ProgressCommandError.unsavedProgress }
+        guard prepared.expectedEpoch == epoch, prepared.expectedRevision == state.revision else {
             throw ProgressCommandError.staleImport
         }
         try replace(with: prepared.state)

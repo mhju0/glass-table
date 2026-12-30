@@ -1221,14 +1221,16 @@ final class ProgressionModelTests: XCTestCase {
             XCTAssertFalse(model.record(concept: .outs, band: .spotOn))
             XCTAssertNotNil(model.saveError)
             XCTAssertThrowsError(try model.importPrepared(prepared)) { error in
-                XCTAssertEqual(error as? ProgressCommandError, .staleImport)
+                XCTAssertEqual(error as? ProgressCommandError, .unsavedProgress)
             }
             XCTAssertEqual(try store.exportData(), originalBytes)
             XCTAssertEqual(try store.importData(model.exportData()).record(for: .outs).total, 1)
         }
         model.retrySave()
         XCTAssertEqual(model.record(for: .outs).total, 1)
-        XCTAssertThrowsError(try model.importPrepared(prepared))
+        XCTAssertThrowsError(try model.importPrepared(prepared)) { error in
+            XCTAssertEqual(error as? ProgressCommandError, .staleImport)
+        }
     }
 
     func testFilePickerCancellationIsNotPresentedAsFailure() {

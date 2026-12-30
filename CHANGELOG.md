@@ -74,6 +74,8 @@ on the App Store since 2026-11-19; dated entries below describe the app as it wa
 - When saving fails, the notice about it stands above whichever page is open. The 1:1 practice
   table took no more actions and did not say why, the Play page showed the notice twice, and
   on the pages that Learn opens it covered the button that leads back.
+- Importing a backup while the last save has failed says to save first. It said that progress
+  had changed and asked for the file again, which failed in the same way.
 - On iOS 17, a row close above the tab bar took no tap until the page was scrolled, such as
   "Graded 1:1 practice" on an iPhone SE. The room kept free for the bar was an inset of the
   scroll view, where iOS 17 passes no taps on. It is part of the page's content now.

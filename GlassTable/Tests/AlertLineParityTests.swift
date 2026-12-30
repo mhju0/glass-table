@@ -8,7 +8,8 @@ final class AlertLineParityTests: XCTestCase {
     func testFileMessagesWrapAlikeInBothLanguages() throws {
         let messages: [ProgressFileFailure] = [
             .read, .export, .reset,
-            .importing(ProgressCommandError.staleImport), .importing(CocoaError(.fileWriteOutOfSpace)),
+            .importing(ProgressCommandError.staleImport), .importing(ProgressCommandError.unsavedProgress),
+            .importing(CocoaError(.fileWriteOutOfSpace)),
             .importing(StoreError.notDecodable), .importing(StoreError.unsupportedSchemaVersion(found: 99, supported: 24)),
             .importing(StoreError.invalidProgress), .importing(StoreError.fileTooLarge(maximumBytes: 64 * 1_048_576))
         ]
