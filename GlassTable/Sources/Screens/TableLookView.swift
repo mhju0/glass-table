@@ -47,8 +47,7 @@ struct TableLookView: View {
     }
 
     private var preview: some View {
-        let shape = RoundedRectangle(cornerRadius: GT.Radius.panel, style: .continuous)
-        return HStack(spacing: 6) {
+        HStack(spacing: 6) {
             PlayingCardView(card: Card(rank: 2, suit: 0), size: 54, faceDown: true)
             PlayingCardView(card: Card(rank: 2, suit: 0), size: 54, faceDown: true)
             Spacer(minLength: 8)
@@ -57,8 +56,7 @@ struct TableLookView: View {
         }
         .padding(GT.Space.card)
         .frame(maxWidth: .infinity)
-        .background { shape.fill(current.gradient()) }
-        .overlay { shape.strokeBorder(current.railColor, lineWidth: 3) }
+        .background { TableFeltSurface() }
         .environment(\.tableFelt, current)
         .accessibilityHidden(true)
         .accessibilityIdentifier("table-look-preview")

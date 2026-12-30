@@ -14,7 +14,6 @@ struct TableView: View {
     @Environment(ProgressionModel.self) private var model
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.learningLanguage) private var language
-    @Environment(\.tableFelt) private var tableFelt
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var hand: TableHand?
@@ -276,7 +275,7 @@ struct TableView: View {
                         }
                         .padding(.horizontal, 10).padding(.top, 14)
                         .frame(maxWidth: .infinity)
-                        .background { felt }
+                        .background { TableFeltSurface() }
                         VStack(alignment: .leading, spacing: GT.Space.related) { sheet(hand) }
                             .gtInset(GT.Space.sheet, firstText: .title(18))
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -304,7 +303,7 @@ struct TableView: View {
                     .padding(.horizontal, compactHeight ? 24 : 18)
                     .padding(.top, compactHeight ? 12 : 14)
                     .frame(maxWidth: .infinity, minHeight: geo.size.height)
-                    .background { felt.padding(.horizontal, 8).padding(.bottom, 10) }
+                    .background { TableFeltSurface().padding(.horizontal, 8).padding(.bottom, 10) }
                 }
                 .scrollBounceBehavior(.basedOnSize)
                 // When the zones overflow, the hero's own cards stay in view above the
@@ -353,13 +352,6 @@ struct TableView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-
-    /// The same felt and rail as the free table, drawn behind the graded zones.
-    private var felt: some View {
-        let shape = RoundedRectangle(cornerRadius: TableSurface.radius, style: .continuous)
-        return shape.fill(tableFelt.feltColor)
-            .overlay { shape.strokeBorder(tableFelt.railColor, lineWidth: TableSurface.rail) }
     }
 
     private func feltLabel(_ text: String) -> some View {
@@ -430,6 +422,7 @@ struct TableView: View {
             if case .hero = hand.phase, let event = hand.events.last, lastTurn == nil {
                 Text(event.text(in: language, plain: true))
                     .font(GT.body(15)).foregroundStyle(GT.tableStatus)
+                    .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }

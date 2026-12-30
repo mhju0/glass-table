@@ -27,7 +27,8 @@ on the App Store since 2026-11-19; dated entries below describe the app as it wa
 - Right and wrong answers are named the same way everywhere: "That's right" and "Not quite".
 - "Run it again" is called "보드 다시 깔아 보기" in Korean.
 - Cards lie on the learner's felt in more places: the first lessons, the worked examples, the
-  course lessons, the questions of skill practice and the "Why?" page of a hint.
+  course lessons, the questions of skill practice, saved answers and the "Why?" page of a
+  hint. The 1:1 practice table and the previews in Play and Settings draw that same felt.
 - A seat has one name everywhere, the one on the table ring, with its code beside it: "First
   seat (UTG)" to "Dealer (BTN)". Charts, results and the glossary called the same seats early,
   middle and late.

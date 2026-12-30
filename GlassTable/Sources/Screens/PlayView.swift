@@ -618,12 +618,7 @@ private struct QuickTablePreview: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity)
-        .background {
-            RoundedRectangle(cornerRadius: GT.Radius.panel, style: .continuous)
-                .fill(tableFelt.gradient())
-                .overlay(RoundedRectangle(cornerRadius: GT.Radius.panel, style: .continuous)
-                    .strokeBorder(tableFelt.railColor, lineWidth: 3))
-        }
+        .background { TableFeltSurface() }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(language.text("네 명이 앉는 테이블. 상대 세 명의 스타일은 숨겨져 있어요.",
                                           "A table for four. The three opponents' styles are hidden."))

@@ -280,15 +280,9 @@ private struct RestoredDrillContextView: View {
                 .font(GT.semibold(13)).foregroundStyle(GT.onFeltSecondary)
                 .accessibilityIdentifier(answerID)
             questionContext
-            ForEach(Array((concept == .defend ? [] : script.rows).enumerated()), id: \.offset) { _, row in
-                VStack(alignment: .leading, spacing: 5) {
-                    SectionLabel(text: row.0)
-                    HStack(spacing: 6) {
-                        ForEach(Array(row.1.enumerated()), id: \.offset) { _, card in
-                            PlayingCardView(card: card)
-                        }
-                    }
-                }
+            // The defend chart below shows its own hand.
+            if concept != .defend, !script.rows.isEmpty {
+                FeltCardStack(regions: script.rows.map { (title: $0.0, cards: $0.1) })
             }
             if concept == .rangeRead, let input,
                       let result = RestoredLessonEvidence.rangeReveal(seed: seed, index: index, level: level,
