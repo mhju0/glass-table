@@ -89,38 +89,53 @@ final class GradedTableRecoveryFlowTests: XCTestCase {
         checkRetry(postflop: false, ax: true)
     }
 
-    /// Opened from Play the table is a page over Play's own, unlike in the tests above.
-    func testSaveNoticeStandsOverATableOpenedFromPlay() {
+    /// A page opened from its tab lies over the tab's first page, unlike the table in the
+    /// tests above. It needs a notice of its own, clear of its header and its way back.
+    func testSaveNoticeStandsAboveThePagesEachTabOpens() {
         let app = XCUIApplication()
         app.launchArguments = ["-glassTable.language", "english"]
         app.launchEnvironment = ["GT_TEST_STORE_ID": UUID().uuidString, "GT_TEST_FIRST_LESSON": "0",
                                  "GT_DEMO_TAB": "play", "GT_TEST_TABLE_SAVE_FAILURE": "1"]
         app.launch()
-        let graded = app.buttons["play-graded"]
-        XCTAssertTrue(graded.waitForExistence(timeout: 20))
-        graded.tap()
-        let opponent = app.buttons["opponent-tag"]
-        XCTAssertTrue(opponent.waitForExistence(timeout: 5))
-        for _ in 0..<6 where !opponent.isHittable { app.swipeUp() }
-        opponent.tap()
-        let fold = app.buttons["table-fold"]
-        XCTAssertTrue(fold.waitForExistence(timeout: 10))
-        fold.tap()
-
-        let retry = app.buttons.matching(identifier: "Retry save")
-        XCTAssertTrue(retry.firstMatch.waitForExistence(timeout: 5))
+        for id in ["play-graded", "opponent-tag", "table-fold"] {
+            app.reveal(app.buttons[id], id)
+            app.buttons[id].tap()
+        }
+        XCTAssertTrue(app.staticTexts["Progress was not saved"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["table-continue"].isEnabled)
-        XCTAssertTrue(retry.firstMatch.isHittable, "The table says why it takes no action")
+        leave(by: app.buttons["Back to Play"], in: app, picture: "graded-table")
+
+        app.tabBars.buttons.element(boundBy: 0).tap()
+        app.openStudy()
+        leave(by: app.buttons["study-back"], in: app, picture: "extra-study")
+
+        app.tabBars.buttons.element(boundBy: 2).tap()
+        app.reveal(app.buttons["settings-backup"], "Backup and restore")
+        app.buttons["settings-backup"].tap()
+        leave(by: app.buttons["Back to Settings"], in: app, picture: "backup")
+
+        notices(in: app).first?.tap()
+        XCTAssertTrue(app.staticTexts["Progress was not saved"].waitForNonExistence(timeout: 5))
+    }
+
+    /// XCTest also lists the notices of the pages underneath.
+    private func notices(in app: XCUIApplication) -> [XCUIElement] {
+        app.buttons.matching(identifier: "Retry save").allElementsBoundByIndex.filter(\.isHittable)
+    }
+
+    private func leave(by back: XCUIElement, in app: XCUIApplication, picture name: String,
+                       file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(back.waitForExistence(timeout: 5), name, file: file, line: line)
+        back.waitForStableFrame()
         let picture = XCTAttachment(screenshot: app.screenshot())
-        picture.name = "en-large-graded-table-save-notice"
+        picture.name = "en-large-save-notice-\(name)"
         picture.lifetime = .keepAlways
         add(picture)
-
-        app.buttons["Back to Play"].tap()
-        XCTAssertTrue(graded.waitForExistence(timeout: 5))
-        XCTAssertEqual(retry.count, 1, "Play shows the notice once")
-        retry.firstMatch.tap()
-        XCTAssertTrue(retry.firstMatch.waitForNonExistence(timeout: 5))
+        let notices = notices(in: app)
+        XCTAssertEqual(notices.count, 1, name, file: file, line: line)
+        XCTAssertLessThanOrEqual(notices[0].frame.maxY, back.frame.minY, name, file: file, line: line)
+        back.tap()
+        XCTAssertTrue(back.waitForNonExistence(timeout: 5), name, file: file, line: line)
     }
 
     func testHandEndingSaveFailureBlocksAdvanceUntilRetryThenNextHandCountsOnce() {

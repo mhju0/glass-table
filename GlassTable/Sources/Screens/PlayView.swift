@@ -167,8 +167,9 @@ struct PlayView: View {
                 replayFromStart = true
                 showTable = true
             }
+            .modifier(ProgressSaveNotice())
         }
-        .navigationDestination(isPresented: $showGraded) { TableView() }
+        .navigationDestination(isPresented: $showGraded) { TableView().modifier(ProgressSaveNotice()) }
         .modifier(AsksForRating(atRest: isInFront && !showTable && !showSetup && !showGraded && !showStyles
                                 && archiveDestination == nil))
         .onChange(of: showTable) { _, open in

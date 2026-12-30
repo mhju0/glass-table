@@ -2,10 +2,10 @@
 import SwiftUI
 import GlassTableDrills
 
-/// Attach to each tab and session cover so a failed answer save stays visible
+/// Attach to every page and session cover so a failed answer save stays visible
 /// where the user is practicing, without dismissing their current question.
-/// On a tab it goes on the `NavigationStack`, not on the first page: a page pushed
-/// over that one would hide the notice while its own actions are switched off.
+/// A page pushed over another one needs its own: the first page's notice is hidden
+/// under it, and one on the `NavigationStack` covers its header and its way back.
 struct ProgressSaveNotice: ViewModifier {
     @Environment(ProgressionModel.self) private var model
     @Environment(\.learningLanguage) private var language

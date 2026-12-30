@@ -269,8 +269,8 @@ struct SettingsView: View {
         .background(FeltBackground())
         // Apply the saved choice to Settings and its presented detail sheets.
         .preferredColorScheme(appearance.colorScheme)
-        .navigationDestination(isPresented: $showBackup) { BackupRestoreView() }
-        .navigationDestination(isPresented: $showTableLook) { TableLookView() }
+        .navigationDestination(isPresented: $showBackup) { BackupRestoreView().modifier(ProgressSaveNotice()) }
+        .navigationDestination(isPresented: $showTableLook) { TableLookView().modifier(ProgressSaveNotice()) }
         .sheet(isPresented: $showGlossary, onDismiss: { glossaryButtonFocused = true }) { GlossaryView() }
         .sheet(isPresented: $showGuide) { NavigationStack { LearningGuideView() } }
         .sheet(isPresented: $showLicense) { NavigationStack { OpenSourceLicenseView() } }

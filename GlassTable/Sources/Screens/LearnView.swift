@@ -88,24 +88,7 @@ struct LearnView: View {
         }
         .gtTabBarClearance()
         .background(FeltBackground())
-        .navigationDestination(for: LearnRoute.self) { route in
-            switch route {
-            case .progress:
-                LearningProgressView(onNext: { primary in
-                    onReturnToLearn()
-                    perform(primary)
-                }, onBrowseReviews: { onOpenCourseReview(nil) },
-                   onContinue: onReturnToLearn, onOpenReview: onOpenSkillReview)
-            case .lessonResults:
-                LessonResultsView()
-            case .study:
-                studyPage
-            case .daily(let day):
-                DailyHandView(day: day,
-                              solvedAtOpen: model.hasSolvedDailyHand(on: day),
-                              onClose: onReturnToLearn)
-            }
-        }
+        .navigationDestination(for: LearnRoute.self) { page(for: $0).modifier(ProgressSaveNotice()) }
         .onAppear {
             refreshPairReviewDay()
             #if DEBUG
@@ -264,6 +247,25 @@ struct LearnView: View {
         }
         .buttonStyle(GTPress())
         .accessibilityIdentifier(copy.id)
+    }
+
+    @ViewBuilder private func page(for route: LearnRoute) -> some View {
+        switch route {
+        case .progress:
+            LearningProgressView(onNext: { primary in
+                onReturnToLearn()
+                perform(primary)
+            }, onBrowseReviews: { onOpenCourseReview(nil) },
+               onContinue: onReturnToLearn, onOpenReview: onOpenSkillReview)
+        case .lessonResults:
+            LessonResultsView()
+        case .study:
+            studyPage
+        case .daily(let day):
+            DailyHandView(day: day,
+                          solvedAtOpen: model.hasSolvedDailyHand(on: day),
+                          onClose: onReturnToLearn)
+        }
     }
 
     /// 선택 공부: the optional reviews, electives and the older practice, all still here.
