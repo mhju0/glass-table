@@ -328,6 +328,9 @@ final class ProgressionGoldenFileTests: XCTestCase {
             XCTAssertEqual(answer.countedBand, .spotOn, answer.attemptID)
             XCTAssertEqual(try JSONDecoder().decode(SavedDrillReveal.self, from: answer.reveal).band, answer.band, answer.attemptID)
         }
+        // Without a fixed key order the same file opened as another state now and then.
+        XCTAssertEqual(answers.filter { String(decoding: $0.reveal, as: UTF8.self) == #"{"band":"spotOn","version":1}"# }.count, 6,
+                       "the three credited answers are written with their keys in order, like three of the others")
         XCTAssertEqual(state.answers.filter { !$0.correct }.count, 3, "the log keeps what was recorded")
     }
 

@@ -186,12 +186,14 @@ extension ProgressState {
     /// its verdict agrees with its reason. What earlier sessions recorded stays as it was.
     /// Call it on a checked state only.
     mutating func creditBreakEvenFolds() {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]  // The same file opens as the same state every time.
         func credited(_ answer: RoundAnswer, concept: String, seed: UInt64, index: Int,
                       level: DrillLevel = .learn) -> RoundAnswer {
             guard concept == Concept.callFold.rawValue, answer.band == GradeBand.off.rawValue,
                   (try? JSONDecoder().decode(SavedDrillInput.self, from: answer.input)) == .boolean(false),
                   CallFoldSpotGenerator.spot(baseSeed: seed, index: index, level: level).breaksEven,
-                  let reveal = try? JSONEncoder().encode(SavedDrillReveal(band: GradeBand.spotOn.rawValue))
+                  let reveal = try? encoder.encode(SavedDrillReveal(band: GradeBand.spotOn.rawValue))
             else { return answer }
             var answer = answer
             answer.band = GradeBand.spotOn.rawValue
