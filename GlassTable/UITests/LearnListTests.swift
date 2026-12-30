@@ -15,6 +15,8 @@ final class LearnListTests: XCTestCase {
     func testENLessonLeftPartWayIsMarkedInProgress() { inProgress("en") }
     func testKOLessonPlayedOutOfOrderKeepsTheMark() { outOfOrder("ko") }
     func testENLessonPlayedOutOfOrderKeepsTheMark() { outOfOrder("en") }
+    func testKOLessonAheadOfTheOrderOffersTheEarlierOne() { aheadOfTheOrder("ko", takesEarlier: true) }
+    func testENLessonAheadOfTheOrderStillOpens() { aheadOfTheOrder("en", takesEarlier: false) }
     func testKOEveryLessonPassedLeadsToPractice() { allPassed("ko") }
     func testENEveryLessonPassedLeadsToPractice() { allPassed("en") }
 
@@ -159,6 +161,32 @@ final class LearnListTests: XCTestCase {
         XCTAssertFalse(app.buttons["learn-basics-start"].exists, "Not sent back to Hold'em basics")
         assertOneMark(app)
         attach(app, "\(language)-large-learn-out-of-order-\(passed ? "passed" : "not-passed")")
+    }
+
+    /// A lesson ahead of the suggested order asks first. The dialog names the lesson to
+    /// start with, and each of its two buttons opens the lesson it means.
+    private func aheadOfTheOrder(_ language: String, takesEarlier: Bool) {
+        let ko = language == "ko"
+        let app = launch(language, ax: false, ["GT_TEST_STORE_ID": UUID().uuidString, "GT_TEST_FIRST_LESSON": "0",
+                                               "GT_TEST_FIRST_PLACEMENT": "0"])
+        XCTAssertTrue(app.learnDeck.waitForExistence(timeout: 15))
+        app.openStudy()
+        let row = app.buttons["lesson-u2-callFold"]
+        reach(row, app: app)
+        row.tap()
+        // Ten lessons stand before this one in the list, whatever steps they have.
+        let note = NSPredicate(format: "label CONTAINS %@ AND label CONTAINS %@", ko ? "앞의 레슨 10개" : "10 earlier lessons",
+                               ko ? "‘누가 이길까요?’예요." : "“Who wins?”")
+        XCTAssertTrue(app.staticTexts.matching(note).firstMatch.waitForExistence(timeout: 10))
+        attach(app, "\(language)-large-learn-earlier-lesson")
+        let choice = takesEarlier ? (ko ? "앞 레슨부터 시작" : "Start the earlier one")
+                                  : (ko ? "그래도 이 레슨 시작" : "Start this one anyway")
+        app.buttons[choice].firstMatch.tap()
+        let page = app.descendants(matching: .any)["walkthrough-step-0"]
+        XCTAssertTrue(page.waitForExistence(timeout: 15))
+        let title = takesEarlier ? (ko ? "누가 이길까요?" : "Who wins?")
+                                 : (ko ? "이 가격에 콜할까요?" : "Call at this price?")
+        XCTAssertTrue(page.label.hasPrefix(title), page.label)
     }
 
     /// D38: with nothing left to mark, the list still leads somewhere.

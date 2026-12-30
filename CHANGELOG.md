@@ -63,6 +63,10 @@ on the App Store since 2026-11-19; dated entries below describe the app as it wa
   players say for folding a hand.
 - Ending a game, or starting a new table over one, says where its finished hands go: "Game
   review" on Play. The dialogs sent people to a "History" that is not there.
+- A skill lesson opened ahead of the suggested order asks first. Its dialog now names the
+  lesson to start with and counts lessons. It used to count their steps, so ten earlier
+  lessons read as 16. This dialog and the one that replaces a game take the same number of
+  lines in both languages.
 - The how-to panel of a skill question gives one hint that fits the question on screen. It
   gave two that often said the same thing, and some spoke of a chart, a board or a second
   seat that was not there.

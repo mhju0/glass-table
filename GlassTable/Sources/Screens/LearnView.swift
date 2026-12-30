@@ -133,19 +133,16 @@ struct LearnView: View {
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
             refreshPairReviewDay()
         }
-        .confirmationDialog(language.text("앞 레슨부터 해 볼까요?", "Start with an earlier lesson?"),
+        .confirmationDialog(language.text("앞 레슨부터 해 볼까요?", "Try an earlier lesson?"),
                             isPresented: Binding(get: { early != nil }, set: { if !$0 { early = nil } }),
                             titleVisibility: .visible, presenting: early) { node in
             if let first = Curriculum.unfinishedGroundwork(for: node, in: model.state).first {
-                Button(language.text("‘\(learningNodeTitle(first, language: language))’부터",
-                                     "Start with “\(learningNodeTitle(first, language: language))”")) { onOpenNode(first) }
+                Button(language.text("앞 레슨부터 시작", "Start the earlier one")) { onOpenNode(first) }
             }
-            Button(language.text("그래도 이 레슨 시작", "Open this lesson anyway")) { onOpenNode(node) }
+            Button(language.text("그래도 이 레슨 시작", "Start this one anyway")) { onOpenNode(node) }
             Button(language.text("취소", "Cancel"), role: .cancel) {}
         } message: { node in
-            let count = Curriculum.unfinishedGroundwork(for: node, in: model.state).count
-            Text(language.text("이 레슨은 앞의 레슨 \(count)개에서 배운 내용을 써요. 어느 쪽이든 고를 수 있어요.",
-                               "This lesson uses ideas from \(DrillTerms.count(count, " earlier lessons")). You can choose either one."))
+            Text(earlierLessonsNote(Curriculum.unfinishedGroundwork(for: node, in: model.state)))
         }
     }
 
@@ -938,6 +935,19 @@ struct LearnView: View {
         }
     }
 
+    /// Names the lesson to start with. The name stands here and not on a button: the system
+    /// dialog is about 180 pt wide, and this way both languages take four lines for every lesson.
+    private func earlierLessonsNote(_ steps: [CurriculumNode]) -> String {
+        guard let first = steps.first else { return "" }
+        // A lesson and its later steps are one lesson in the list.
+        let count = Set(steps.map(\.baseID)).count
+        let name = learningNodeTitle(first, language: language)
+        let ending = KO.endsInConsonant(name) ? "이에요." : "예요."
+        let stop = name.hasSuffix("?") ? "" : "."
+        return language.text(
+            "이 레슨은 앞의 레슨 \(count)개에서 배운 내용을 써요.\n먼저 할 레슨은 ‘\(name)’\(ending)",
+            "This lesson uses ideas from \(DrillTerms.count(count, " earlier lessons")).\nThe one to start with is “\(name)\(stop)”")
+    }
 }
 
 func learningNodeTitle(_ node: CurriculumNode, language: LearningLanguage,

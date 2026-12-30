@@ -126,7 +126,7 @@ struct TableSetupView: View {
                                              : language.text("플레이로", "Back to Play")) { dismiss() }
                 .accessibilityIdentifier("table-setup-back")
         })
-        .confirmationDialog(language.text("하던 게임을 바꿀까요?", "Replace your current game?"),
+        .confirmationDialog(language.text("하던 게임을 바꿀까요?", "Replace your game?"),
                             isPresented: $confirmsReplacement, titleVisibility: .visible) {
             Button(language.text("새 테이블로 시작", "Start new table"), role: .destructive, action: start)
             Button(language.text("취소", "Cancel"), role: .cancel) {}
