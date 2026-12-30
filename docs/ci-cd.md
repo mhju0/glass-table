@@ -16,7 +16,7 @@ whose compiler gives up on long arithmetic in a view that 26.6 still accepts.
 | --- | --- | --- | --- |
 | `ci.yml` | pushes to `main`, pull requests, by hand | three parallel jobs: `unit` (tool tests, Drills tests, app build + unit tests, Release launch smoke test), `focused-ui` (focused teaching, recovery, table and control flows, shared by two `focused-ui-half` runners), `release` (device Release build checked by `tools/verify_release.py`) | 22 to 29 min with four free runners |
 | `engine-gate.yml` | Engine changes, Sundays, by hand | `swift test -c release` for GlassTableEngine | about 5 min |
-| `ui-tests.yml` | nightly on `main` (due 03:23 KST, often hours late) when `main` has a commit without a finished run, pull requests that edit it, by hand; a newer push cancels an older branch run | the full UI flow suite, split across five balanced shards, and the focused flows of `ci.yml` on an iPhone 16 with iOS 18 (`ios-18`); in a shard a failed test is retried once only if `.github/flaky-tests.txt` lists it with an open `flaky-test` issue (D63) | 84 to 89 min for each shard since they were balanced again on 2026-12-28, 86 to 100 in the run before; 29 min for `ios-18`. The suite ends with its last shard, which may have to wait for a runner: about 95 min alone, 111 to 153 beside CI |
+| `ui-tests.yml` | nightly on `main` (due 03:23 KST, often hours late) when `main` has a commit without a finished run, pull requests that edit it, by hand; a newer push cancels an older branch run | the full UI flow suite, split across five balanced shards, and the focused flows of `ci.yml` on an iPhone 16 with iOS 18 (`ios-18`); in a shard a failed test is retried once only if `.github/flaky-tests.txt` lists it with an open `flaky-test` issue (D63) or if the simulator lost one of its touches | 84 to 89 min for each shard since they were balanced again on 2026-12-28, 86 to 100 in the run before; 29 min for `ios-18`. The suite ends with its last shard, which may have to wait for a runner: about 95 min alone, 111 to 153 beside CI |
 | `release.yml` | a pushed `v*` tag | requires a CI run that tested the tagged commit, a passing UI suite on it and a green engine gate, then archives, signs and uploads to TestFlight | 8 to 10 min |
 
 Dependabot proposes action updates once a month. Actions are pinned by commit, with the
@@ -52,8 +52,9 @@ engine gate about 3. Both schedules left the full hour on 2026-12-28. Do not pla
 around the nightly run: start the suite by hand.
 
 A failed test is run a second time only if `.github/flaky-tests.txt` lists it with an open
-`flaky-test` issue (D63); any other failure fails the shard on its first attempt. The retry
-uses `test-without-building` in a fresh runner process; a listed test that passes then is
+`flaky-test` issue (D63), or if the simulator's own log shows that it lost a touch while the
+test ran (`tools/ci_lost_touch.py`); any other failure fails the shard on its first attempt.
+The retry uses `test-without-building` in a fresh runner process; a test that passes then is
 named in a `Flaky, passed on retry` warning instead of failing the run. The list is checked
 against open issues before the shards start, so a closed issue still on the list fails the
 run. Xcode’s automatic retry re-ran every class in the shard in run 41166542595, doubling
@@ -112,8 +113,10 @@ simulator's system log:
 - A tap that did nothing can be the simulator's fault. In the same archive, look at
   `--predicate 'process == "backboardd" AND eventMessage CONTAINS "canceling paths"'`. A line
   whose contact is still `touching` means that the simulator lost the end of the tap. The app got
-  a cancelled touch and rightly did nothing. That was one of 773 taps in run 52699093153, three
-  minutes after the simulator's start. Re-run that shard: `gh run rerun --job <job-id>`.
+  a cancelled touch and rightly did nothing. That was one touch of 773 in run 52699093153, and in
+  run 52749192294 one of 780 in one shard and one of 988 in another. The shards now look for that
+  line themselves and run such a test once more. The jobs `ios-18` and `focused-ui-half` do not:
+  re-run them with `gh run rerun --job <job-id>`.
 - So can a wait that ran out although the element was there. `xcrun xcresulttool get
   test-results activities --path X.xcresult --test-id 'Class/test()'` times every step. In that
   same run a lookup that takes 0.1 seconds took five, because the simulator stood still for ten
