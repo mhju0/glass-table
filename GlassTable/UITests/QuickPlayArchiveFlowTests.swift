@@ -41,12 +41,8 @@ final class QuickPlayArchiveFlowTests: XCTestCase {
             let next = app.buttons["coach-next"].exists ? app.buttons["coach-next"] : app.buttons["coach-done"]
             XCTAssertTrue(next.isHittable)
             XCTAssertLessThanOrEqual(next.frame.maxY, app.windows.firstMatch.frame.maxY - 20)
-            let coachScroll = app.scrollViews["coach-scroll"]
             let tail = app.staticTexts["coach-verdict"]
-            for _ in 0..<12 {
-                if tail.isHittable, tail.frame.maxY <= next.frame.minY { break }
-                coachScroll.swipeUp()
-            }
+            reveal(tail, scroll: app.scrollViews["coach-scroll"], footer: next)
             XCTAssertTrue(next.isHittable, "Primary control must stay reachable while content scrolls")
             XCTAssertTrue(tail.isHittable)
             XCTAssertLessThanOrEqual(tail.frame.maxY, next.frame.minY)
@@ -69,19 +65,22 @@ final class QuickPlayArchiveFlowTests: XCTestCase {
     }
 
     /// Drags instead of flings: at the largest text one row nearly fills the page, and a
-    /// fling can jump from above it to below it.
-    private func reveal(_ element: XCUIElement, scroll: XCUIElement) {
+    /// fling can jump from above it to below it. A footer lies over the end of the page.
+    private func reveal(_ element: XCUIElement, scroll: XCUIElement, footer: XCUIElement? = nil) {
         let page = scroll.frame
+        let bottom = footer?.frame.minY ?? page.maxY
+        let height = bottom - page.minY
         for _ in 0..<40 {
             element.waitForStableFrame()
             let row = element.frame
-            if element.isHittable, row.minY >= page.minY, row.maxY <= page.maxY { return }
-            let below = row.maxY > page.maxY
-            let distance = min(below ? row.maxY - page.maxY + 24 : page.minY - row.minY + 24, page.height * 0.5)
-            scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: below ? 0.8 : 0.3))
+            if element.isHittable, row.minY >= page.minY, row.maxY <= bottom { return }
+            let below = row.maxY > bottom
+            let distance = min(max(0, below ? row.maxY - bottom : page.minY - row.minY) + 24, height * 0.5)
+            scroll.coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: page.width / 2, dy: height * (below ? 0.8 : 0.3)))
                 .slowDrag(by: CGVector(dx: 0, dy: below ? -distance : distance))
         }
-        XCTFail("Archived hand is not fully reachable: \(element.frame) in \(page)")
+        XCTFail("\(element) is not fully reachable: \(element.frame) in \(page), above \(bottom)")
     }
 
     private func capture(_ app: XCUIApplication, _ name: String) {

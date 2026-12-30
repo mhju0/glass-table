@@ -444,25 +444,28 @@ struct RootView: View {
             //   GT_DEMO_NODE=<node id>   opens that node's session
             //   GT_DEMO_FREEPLAY=1 · GT_DEMO_SETTINGS=1
             let env = ProcessInfo.processInfo.environment
+            var route: [LearnRoute] = []
             switch env["GT_DEMO_TAB"] {
             case "path", "today", "learn": tab = .learn
-            case "progress": tab = .learn; learnRoute = [.progress]
-            case "study": tab = .learn; learnRoute = [.study]
-            case "lesson-results": tab = .learn; learnRoute = [.progress, .lessonResults]
-            case "records", "activity": tab = .learn; learnRoute = [.progress]
+            case "progress": tab = .learn; route = [.progress]
+            case "study": tab = .learn; route = [.study]
+            case "lesson-results": tab = .learn; route = [.progress, .lessonResults]
+            case "records", "activity": tab = .learn; route = [.progress]
             case "table", "play": tab = .play
             case "settings": tab = .settings
             default: break
             }
-            if env["GT_DEMO_LEARN_ELECTIVES"] == "1" { tab = .learn; learnRoute = [.study] }
+            if env["GT_DEMO_LEARN_ELECTIVES"] == "1" { tab = .learn; route = [.study] }
             // GT_DEMO_DAILY_DONE=1 marks today's hand solved; GT_DEMO_DAILY=1 opens it.
             if env["GT_DEMO_DAILY_DONE"] == "1", env["GT_TEST_STORE_ID"] != nil {
                 tab = .learn
                 model.completeDailyHand(day: model.courseReviewDay, expectedEpoch: model.epoch)
             }
-            if env["GT_DEMO_DAILY"] == "1" { tab = .learn; learnRoute = [.daily(model.courseReviewDay)] }
+            if env["GT_DEMO_DAILY"] == "1" { tab = .learn; route = [.daily(model.courseReviewDay)] }
             if env["GT_DEMO_TABLE"] != nil { tab = .play }
-            if env["GT_DEMO_REPLAY"] != nil { tab = .learn; learnRoute = [.progress] }
+            if env["GT_DEMO_REPLAY"] != nil { tab = .learn; route = [.progress] }
+            // On iOS 17 a page pushed while Learn is still appearing stays blank.
+            if !route.isEmpty { Task { learnRoute = route } }
             if let id = env["GT_DEMO_NODE"], let node = Curriculum.node(id: id) { journey.present(.lesson(node)) }
             if env["GT_TEST_STORE_ID"].flatMap(UUID.init(uuidString:)) != nil,
                let start = env["GT_DEMO_UNIT_A"],

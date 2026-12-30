@@ -15,8 +15,10 @@ final class GuidedHandFlowTests: XCTestCase {
         func tap(_ id: String) {
             let button = app.buttons[id]
             XCTAssertTrue(button.waitForExistence(timeout: 15))
-            for _ in 0..<12 where !button.isHittable { app.swipeUp() }
-            XCTAssertTrue(button.isHittable)
+            // A button whose top edge just shows is hittable, but a tap aims at its centre.
+            func inReach() -> Bool { button.isHittable && button.frame.midY < app.frame.maxY }
+            for _ in 0..<12 where !inReach() { app.swipeUp() }
+            XCTAssertTrue(inReach(), "\(id) is out of reach: \(button.frame) in \(app.frame)")
             button.tap()
         }
         func stage(_ name: String) {
