@@ -623,7 +623,7 @@ struct FirstLessonView: View {
                   language.text("페어가 있는 패는 아무것도 없는 패를 이겨요. 다음에는 두 패를 직접 비교해 봐요.",
                                 "A pair beats a hand with nothing. Next, compare two hands yourself."), identifier: "firstLesson.teachPair.heading")
             Text(language.text("A, K, Q, J도 같은 글자 두 장이면 페어예요.",
-                               "A, K, Q and J work too: two alike make a pair."))
+                               "A, K, Q and J work too: two alike are a pair."))
                 .font(GT.body(17)).foregroundStyle(GT.onFeltSecondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("firstLesson.teachPair.letters")

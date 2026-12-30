@@ -1863,7 +1863,7 @@ private struct RangeNotationDrill: View {
                                    "Pair 6 · same suit 4 · different suits 12"))
                     .font(GT.semibold(12)).foregroundStyle(GT.onFeltMuted)
                 if reveal != nil {
-                    SectionLabel(text: language.text("표에서 보면", "On the chart"))
+                    SectionLabel(text: language.text("표에서 보면", "On the grid"))
                         .padding(.top, 6)
                         .revealEvidenceStart()
                     RangeGridView(range: spot.range)
