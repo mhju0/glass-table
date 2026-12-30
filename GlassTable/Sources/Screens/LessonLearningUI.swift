@@ -148,8 +148,8 @@ func lessonCueSentence(_ concept: Concept, language: LearningLanguage) -> String
         "행동마다 새로 들어온 칩을 더해 보세요. 폴드한 사람이 낸 칩도 팟에 남아요.",
         "Add the chips each action puts in. Chips from players who fold stay in the pot.")
     case .position: return language.text(
-        "프리플랍은 빅 블라인드 다음 자리부터, 플랍부터는 딜러 다음 자리부터 시작해요.",
-        "Preflop starts after the big blind. From the flop on, it starts after the dealer.")
+        "프리플랍은 빅 블라인드 다음 자리부터, 플랍부터는 딜러 다음 자리부터 행동해요.",
+        "Preflop, action starts after the big blind. From the flop on, after the dealer.")
     case .combos: return language.text(
         "두 장 조합을 모두 센 뒤에, 이미 보이는 카드가 들어간 조합은 빼 보세요.",
         "Count two-card combos, then remove any that use a visible card.")
@@ -190,7 +190,7 @@ func lessonCueSentence(_ concept: Concept, language: LearningLanguage) -> String
         "이 상대가 이렇게 행동할 패를 떠올리고, 그중 페어 이상이 얼마나 될지 따져 보세요.",
         "Picture the hands they'd play this way, then judge how many are a pair or better.")
     case .defend: return language.text(
-        "상대가 적은 패로만 오픈하는 자리에 있을수록, 맞서는 내 패도 더 강해야 해요.",
+        "상대 자리에서 오픈하는 패가 적을수록, 맞서는 내 패도 더 강해야 해요.",
         "The fewer hands their seat opens, the stronger your hand should be.")
     case .mdf: return language.text(
         "팟을 팟과 벳의 합으로 나눠 보세요.",

@@ -2307,7 +2307,7 @@ private struct RangeReadDrill: View {
         return VStack(alignment: .leading, spacing: 13) {
             HStack(alignment: .firstTextBaseline) {
                 Text(language.text("상대는 패의 몇 %로 \(actionVerb)했을까요?",
-                                   "What % do they \(actionVerb)?"))
+                                   "What % of hands \(actionVerb) here?"))
                     .font(GT.title(GT.Typography.questionSize)).foregroundStyle(GT.ink)
                 Spacer(minLength: 8)
                 Text("\(pctText(width))%")

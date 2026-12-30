@@ -173,7 +173,7 @@ public enum DrillTerms {
         let rank = Card.displayRanks[high - 2]
         let base: Double = high == 14 ? 10 : high == 13 ? 8 : high == 12 ? 7
             : high == 11 ? 6 : Double(high) / 2
-        let score = signed(Chen.score(hand))
+        let score = decimalText(Chen.score(hand))
         if hand.isPair {
             let points = english ? (base == 1 ? " point" : " points") : "점"
             var line = "\(rank) \(decimalText(base))\(points) × 2 = \(decimalText(base * 2))"
@@ -192,10 +192,5 @@ public enum DrillTerms {
         return stride(from: 0, to: parts.count, by: 2)
             .map { parts[$0..<min($0 + 2, parts.count)].joined(separator: " · ") }
             .joined(separator: "\n") + " = \(score)"
-    }
-
-    /// A score with a typographic minus, matching the rule card.
-    private static func signed(_ x: Double) -> String {
-        x < 0 ? "−" + decimalText(-x) : decimalText(x)
     }
 }
