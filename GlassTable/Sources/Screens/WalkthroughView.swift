@@ -550,39 +550,39 @@ enum Walkthrough {
         let river = language.text("리버", "river")
         switch concept {
         case .showdown:
-            let s = ShowdownSpotGenerator.spot(baseSeed: seed, index: index)
+            let s = ShowdownSpotGenerator.spot(baseSeed: seed, index: index, level: level)
             return (BeatScript.showdown(s, language: language),
                     [(opponent, s.villain.highCardFirst), (shared, s.board), (mine, s.hero.highCardFirst)])
         case .outs:
-            let s = OutsSpotGenerator.spot(baseSeed: seed, index: index)
+            let s = OutsSpotGenerator.spot(baseSeed: seed, index: index, level: level)
             return (BeatScript.outs(s, language: language),
                     [(opponent, s.villain.highCardFirst), ("\(shared) · \(turn)", s.board), (mine, s.hero.highCardFirst)])
         case .equitySense:
-            let s = EquitySenseSpotGenerator.spot(baseSeed: seed, index: index)
+            let s = EquitySenseSpotGenerator.spot(baseSeed: seed, index: index, level: level)
             return (BeatScript.equitySense(s, language: language),
                     [(opponent, s.villain.highCardFirst),
                      ("\(shared) · \(s.board.count == 3 ? flop : turn)", s.board),
                      (mine, s.hero.highCardFirst)])
         case .callFold:
-            let s = CallFoldSpotGenerator.spot(baseSeed: seed, index: index)
+            let s = CallFoldSpotGenerator.spot(baseSeed: seed, index: index, level: level)
             return (BeatScript.callFold(s, language: language),
                     [(opponent, s.villain.highCardFirst), ("\(shared) · \(turn)", s.board), (mine, s.hero.highCardFirst)])
         case .combos:
-            let s = BlockerSpotGenerator.spot(baseSeed: seed, index: index)
+            let s = BlockerSpotGenerator.spot(baseSeed: seed, index: index, level: level)
             return (BeatScript.combos(s, language: language), [(language.text("보이는 카드", "Visible cards"), s.removed)])
         case .potMath:
-            return (BeatScript.potMath(PotMathSpotGenerator.spot(baseSeed: seed, index: index), language: language), [])
+            return (BeatScript.potMath(PotMathSpotGenerator.spot(baseSeed: seed, index: index, level: level), language: language), [])
         case .position:
             return (BeatScript.position(PositionSpotGenerator.spot(baseSeed: seed, index: index, level: level), language: language), [])
         case .potOdds:
-            return (BeatScript.potOdds(BetSpotGenerator.spot(baseSeed: seed, index: index), language: language), [])
+            return (BeatScript.potOdds(BetSpotGenerator.spot(baseSeed: seed, index: index, level: level), language: language), [])
         case .mdf:
-            return (BeatScript.mdf(BetSpotGenerator.spot(baseSeed: seed, index: index), language: language), [])
+            return (BeatScript.mdf(BetSpotGenerator.spot(baseSeed: seed, index: index, level: level), language: language), [])
         case .evCall:
-            return (BeatScript.evCall(EVCallSpotGenerator.spot(baseSeed: seed, index: index), language: language), [])
+            return (BeatScript.evCall(EVCallSpotGenerator.spot(baseSeed: seed, index: index, level: level), language: language), [])
         case .rangeNotation:
             return (BeatScript.rangeNotation(
-                RangeNotationSpotGenerator.spot(baseSeed: seed, index: index), language: language), [])
+                RangeNotationSpotGenerator.spot(baseSeed: seed, index: index, level: level), language: language), [])
         case .rfi:
             let s = RFISpotGenerator.spot(baseSeed: seed, index: index, level: level)
             return (BeatScript.rfi(s, language: language), [(mine, s.hand.highCardFirst)])
@@ -591,13 +591,13 @@ enum Walkthrough {
             return (BeatScript.rangeRead(
                 RangeReadSpotGenerator.spot(baseSeed: seed, index: index, level: level), language: language), [])
         case .hitFrequency:
-            let s = HitFrequencySpotGenerator.spot(baseSeed: seed, index: index)
+            let s = HitFrequencySpotGenerator.spot(baseSeed: seed, index: index, level: level)
             return (BeatScript.hitFrequency(s, language: language), [("\(shared) · \(flop)", s.board)])
         case .rangeAdvantage:
-            let s = RangeAdvantageSpotGenerator.spot(baseSeed: seed, index: index)
+            let s = RangeAdvantageSpotGenerator.spot(baseSeed: seed, index: index, level: level)
             return (BeatScript.rangeAdvantage(s, language: language), [("\(shared) · \(flop)", s.board)])
         case .evLoss:
-            let s = EVLossSpotGenerator.spot(baseSeed: seed, index: index)
+            let s = EVLossSpotGenerator.spot(baseSeed: seed, index: index, level: level)
             return (BeatScript.evLoss(s, language: language), [("\(shared) · \(river)", s.board), (mine, s.hero.highCardFirst)])
         case .actionRead:
             let s = ActionReadSpotGenerator.spot(baseSeed: seed, index: index, level: level)

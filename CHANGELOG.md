@@ -66,7 +66,9 @@ on the App Store since 2026-11-19; dated entries below describe the app as it wa
 - The how-to panel of a skill question gives one hint that fits the question on screen. It
   gave two that often said the same thing, and some spoke of a chart, a board or a second
   seat that was not there.
-- A saved answer reads the same as it did right after the question.
+- A saved answer reads the same as it did right after the question, and it shows the cards it
+  was asked on. In equity, combos, range notation and call or fold, an answer from a harder
+  step could come back with other cards after the app had been closed.
 - The worked example about seats never showed its answer. It does now.
 - The worked example about answering a raise called the calling hands green. The chart draws
   them amber.
