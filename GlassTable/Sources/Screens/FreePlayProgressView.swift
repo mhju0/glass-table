@@ -106,6 +106,7 @@ struct FreePlayQuestSheet: View {
         }
         .background(FeltBackground())
         .modifier(ProgressSaveNotice())
+        .scrollsWithoutPressing()
     }
 }
 
@@ -233,5 +234,6 @@ struct FreePlayReviewSheet: View {
             .background(GT.felt)
         }
         .background(FeltBackground())
+        .scrollsWithoutPressing()
     }
 }

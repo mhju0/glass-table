@@ -275,6 +275,8 @@ private struct DefendChartExplorer: View {
                             }
                         }.padding(4)
                     }
+                    // The chart scrolls sideways too; the sheet itself covers up and down.
+                    .scrollsWithoutPressing(.horizontal)
                     .onAppear {
                         // iOS 18 ignores a scroll requested before the sheet's first layout,
                         // leaving the learner's hand off screen at large text sizes.

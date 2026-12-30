@@ -44,6 +44,28 @@ final class NavigationChromeTests: XCTestCase {
         XCTAssertFalse(app.buttons["reveal-sheet-toggle"].exists)
     }
 
+    /// From iOS 18 on, a scroll in a sheet leaves the button it started on pressed, unless
+    /// something takes the touch away. The course opened a lesson when it was scrolled.
+    func testScrollingTheCourseOpensNoLesson() {
+        let app = launch(["GT_DEMO_LEARN_AT": "complete", "GT_DEMO_COURSE_SHEET": "1"],
+                         korean: false, accessibility: false)
+        let course = app.scrollViews["course-sheet"]
+        XCTAssertTrue(course.waitForExistence(timeout: 20))
+        let lessons = course.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'course-lesson-'"))
+        let middle = CGVector(dx: 0.5, dy: 0.5)
+        let lesson = lessons.element(boundBy: lessons.count / 2)
+        app.bringIntoReach(lesson, on: course, below: app.buttons["course-sheet-close"].frame.maxY + 160)
+        for distance in [-140, 140] as [CGFloat] {
+            let before = lesson.frame.midY
+            lesson.coordinate(withNormalizedOffset: middle).slowDrag(by: CGVector(dx: 0, dy: distance))
+            XCTAssertTrue(course.exists, "A scroll by \(distance) opened a lesson")
+            lesson.waitForStableFrame()
+            XCTAssertEqual(lesson.frame.midY - before, distance, accuracy: 40, "The course scrolls")
+        }
+        lesson.coordinate(withNormalizedOffset: middle).tap()
+        XCTAssertTrue(course.waitForNonExistence(timeout: 5), "A tap opens the lesson")
+    }
+
     private func launch(_ environment: [String: String], korean: Bool,
                         accessibility: Bool) -> XCUIApplication {
         let app = XCUIApplication()

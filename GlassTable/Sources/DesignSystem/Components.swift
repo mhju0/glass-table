@@ -662,8 +662,9 @@ extension EnvironmentValues {
 }
 
 extension View {
-    /// Marks the content of a `.sheet`, so its chrome and content edge clear the corner.
-    func gtSheetSurface() -> some View { environment(\.gtSurface, .sheet) }
+    /// Marks the content of a `.sheet`, so its chrome and content edge clear the corner
+    /// and a scroll presses nothing.
+    func gtSheetSurface() -> some View { environment(\.gtSurface, .sheet).scrollsWithoutPressing() }
 
     /// Side and bottom padding for content under a `gtChrome` bar: the surface's edge.
     /// No top padding — the bar already leaves the gap under its controls.

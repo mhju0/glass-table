@@ -11,6 +11,8 @@ import UIKit
 struct TouchTakingDrag: UIViewRepresentable {
     let axis: Axis
     var isEnabled = true
+    /// The page scrolls, or its sheet moves, with the same drag.
+    var movesThePage = false
     /// How far the finger went.
     var ended: (CGPoint) -> Void = { _ in }
 
@@ -87,6 +89,11 @@ struct TouchTakingDrag: UIViewRepresentable {
             drag.axis == .horizontal ? abs(way.x) > abs(way.y) : abs(way.y) > abs(way.x)
         }
 
+        func gestureRecognizer(_ recognizer: UIGestureRecognizer,
+                               shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
+            drag.movesThePage && other is UIPanGestureRecognizer
+        }
+
         @objc private func moved() {
             if pan.state == .ended { drag.ended(way) }
         }
@@ -102,6 +109,16 @@ extension View {
             }
             .frame(width: 24)
             .accessibilityHidden(true)
+        }
+    }
+
+    /// For the content of a sheet: a scroll presses nothing, as on every other page. From iOS 18 on,
+    /// SwiftUI leaves the button under the finger pressed there, and scrolling the course opened a lesson.
+    func scrollsWithoutPressing(_ axis: Axis = .vertical) -> some View {
+        background {
+            if #available(iOS 18, *) {
+                TouchTakingDrag(axis: axis, movesThePage: true).accessibilityHidden(true)
+            }
         }
     }
 }

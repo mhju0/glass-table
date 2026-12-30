@@ -88,6 +88,9 @@ on the App Store since 2026-11-19; dated entries below describe the app as it wa
   page closed and the answer counted, and in a worked example the swipe went back two steps.
 - In the first lesson, the strip at the left edge that swipes back lay over the start of every
   answer. A tap there works now.
+- Scrolling the course list no longer opens a lesson. Since iOS 18, a slow scroll in a sheet has
+  pressed the row it started on, and so did pulling the sheet closed. The other sheets, such as
+  the hand chart and the learning guide, are safe from it too.
 - The how-to panel of a skill question gives one hint that fits the question on screen. It
   gave two that often said the same thing, and some spoke of a chart, a board or a second
   seat that was not there.
