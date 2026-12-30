@@ -50,12 +50,14 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: unit-logs
+          retention-days: 14
           path: "*.log"
       - name: Keep the result bundle
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: unit-result
+          retention-days: 14
           path: "*.xcresult"
 
   focused-ui-half:
@@ -86,12 +88,14 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: focused-ui-logs-${{ matrix.half }}
+          retention-days: 14
           path: "*.log"
       - name: Keep the result bundle
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: focused-ui-result-${{ matrix.half }}
+          retention-days: 14
           path: "*.xcresult"
 
   # The required check. always() matters: GitHub counts a skipped job as a success, so
@@ -133,4 +137,5 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: release-logs
+          retention-days: 14
           path: "*.log"

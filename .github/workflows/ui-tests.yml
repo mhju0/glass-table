@@ -262,6 +262,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: ui-tests-shard-${{ strategy.job-index }}
+          retention-days: 14
           path: |
             ui-tests.log
             ui-tests.xcresult
@@ -272,6 +273,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: ui-observer-shard-${{ strategy.job-index }}
+          retention-days: 14
           path: |
             ui-tests-observer
             ui-tests-retry-observer

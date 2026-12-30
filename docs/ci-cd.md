@@ -86,6 +86,7 @@ workflow edits in a pull request of their own.
 ### Reading a failure
 
 1. Open the failed shard's `ui-tests-shard-N` artifact, or the CI job's `-result` artifact.
+   Artifacts are kept for 14 days.
    The result bundle holds the screen and its element tree at the moment of the failure.
 2. Run that test alone on a dedicated Audit simulator with `-test-iterations 3`.
 3. Fix the cause. A test that needs a sheet, an animation or a count must wait for it, not
