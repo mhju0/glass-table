@@ -85,15 +85,15 @@ public func gradeDefend(chosen: DefendAction, spot: DefendSpot,
     case 1: band = .close
     default: band = .off
     }
-    // The numbers derive from the same constants the chart uses (spec §4.3) — the
-    // reveal shows the rule, not just the verdict.
+    // The numbers are the chart's own band edges: the reveal shows the rule, not just the verdict.
+    let cuts = DefendChart.cuts(vsOpenFrom: spot.opener)
+    let raiseAgain = exactPctText(cuts.raiseAgain), callTo = exactPctText(cuts.callTo)
     let why = language.text(
         "\(spot.opener.plainName(in: language)): 상위 \(pctText(openPct))%를 오픈해요.\n"
-        + "상위 \(pctText(openPct * DefendChart.threeBetShare))%는 3벳, "
-        + "\(pctText(openPct * DefendChart.defendShare))%까지는 콜이에요.\n"
+        + "나는 상위 \(raiseAgain)%면 3벳, \(callTo)%까지는 콜해요.\n"
         + "\(KO.topic(spot.handClass.description)) \(KO.copula(correct.rawValue))",
         "\(spot.opener.plainName(in: language)): opens the top \(pctText(openPct))%.\n"
-        + "3-bet the top \(pctText(openPct * DefendChart.threeBetShare))%, call up to \(pctText(openPct * DefendChart.defendShare))%.\n"
+        + "3-bet the top \(raiseAgain)%, call up to \(callTo)%.\n"
         + "\(spot.handClass.description) is a \(correct == .threeBet ? "3-bet" : correct == .call ? "call" : "fold").")
     return DefendReveal(band: band, chosen: chosen, correct: correct, whyText: why)
 }

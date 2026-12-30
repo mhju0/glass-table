@@ -148,8 +148,8 @@ final class DefendChartTests: XCTestCase {
     func testReasonStatesTheOpenersRuleAndWhereTheHandSits() {
         let seventySix = HandClass(high: 7, low: 6, suited: false)!
         XCTAssertEqual(DefendChart.reason(for: seventySix, vsOpenFrom: .utg, language: .korean),
-                       "첫 자리 (UTG): 상위 약 15%로 먼저 올려요. 상위 5%는 다시 올리고, "
-                       + "11%까지는 콜이에요. 76o는 상위 42%쯤이라 폴드예요.")
+                       "첫 자리 (UTG): 상위 약 15%로 먼저 올려요. 나는 상위 5%면 다시 올리고, "
+                       + "11%까지는 콜해요. 76o는 상위 42%쯤이라 폴드예요.")
         XCTAssertEqual(DefendChart.reason(for: seventySix, vsOpenFrom: .utg, language: .english),
                        "First seat (UTG): opens about the top 15%. Raise again in the top 5%; "
                        + "call up to 11%. 76o is near the top 42%, so fold.")

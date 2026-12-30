@@ -134,7 +134,7 @@ public enum DrillTerms {
         case .pairs: return "pairs"
         case .suited: return "same-suit hands"
         case .offsuitBroadway: return "offsuit high cards"
-        case .connectors: return "neighboring ranks"
+        case .connectors: return "hands close in rank"
         }
     }
 
@@ -176,13 +176,13 @@ public enum DrillTerms {
         let score = decimalText(Chen.score(hand))
         if hand.isPair {
             let points = english ? (base == 1 ? " point" : " points") : "점"
-            var line = "\(rank) \(decimalText(base))\(points) × 2 = \(decimalText(base * 2))"
-            if base * 2 < 5 { line += english ? " → pair minimum 5" : " → 페어 최소 5" }
-            return line + (base * 2 < 5 ? " = \(score)" : "")
+            var line = "\(rank): \(decimalText(base))\(points) × 2 = \(decimalText(base * 2))"
+            if base * 2 < 5 { line += (english ? " → pair minimum = " : " → 페어 최소 = ") + score }
+            return line
         }
         let penalty = hand.gap == 0 ? 0 : hand.gap == 1 ? 1 : hand.gap == 2 ? 2
             : hand.gap == 3 ? 4 : 5
-        var parts = ["\(rank) \(decimalText(base))"]
+        var parts = ["\(rank): \(decimalText(base))"]
         if hand.suited { parts.append(english ? "same suit +2" : "같은 무늬 +2") }
         if hand.gap > 0 {
             parts.append(english ? "\(hand.gap)-card gap −\(penalty)" : "빈 숫자 \(hand.gap)개 −\(penalty)")

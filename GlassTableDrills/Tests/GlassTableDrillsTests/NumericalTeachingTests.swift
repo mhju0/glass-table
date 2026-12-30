@@ -125,10 +125,10 @@ final class NumericalTeachingTests: XCTestCase {
             let why = gradeOuts(estimate: spot.outCount, spot: spot, language: language).whyText
             for text in [detail, why] {
                 XCTAssertTrue(text.contains(language == .korean ? "무승부" : "nly a tie"))
-                XCTAssertFalse(text.contains(language == .korean ? "상대가 이겨" : "They still win"))
+                XCTAssertFalse(text.contains(language == .korean ? "상대가 이겨" : "opponent still wins"))
             }
             let lossWhy = gradeOuts(estimate: 7, spot: losingSpot, language: language).whyText
-            XCTAssertTrue(lossWhy.contains(language == .korean ? "상대가 이겨" : "They still win"))
+            XCTAssertTrue(lossWhy.contains(language == .korean ? "상대가 이겨" : "opponent still wins"))
             XCTAssertFalse(lossWhy.contains(language == .korean ? "무승부" : "nly a tie"))
             XCTAssertTrue((beats[2].detail ?? "").contains(language == .korean ? "상대가 앞서" : "opponent is ahead"))
         }

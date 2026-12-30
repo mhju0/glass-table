@@ -57,14 +57,19 @@ final class DefendDrillTests: XCTestCase {
 
     // §4.3 — the reveal shows the rule.
 
-    func testTheRevealDerivesItsNumbersFromTheChartConstants() {
-        let s = DefendSpotGenerator.spot(baseSeed: 1, index: 0)
-        let r = gradeDefend(chosen: .call, spot: s)
-        let openPct = RFIChart.openPercent[s.opener] ?? 0
-        XCTAssertTrue(r.whyText.contains(pctText(openPct)), r.whyText)
-        XCTAssertTrue(r.whyText.contains(pctText(openPct * DefendChart.threeBetShare)), r.whyText)
-        XCTAssertTrue(r.whyText.contains(pctText(openPct * DefendChart.defendShare)), r.whyText)
-        XCTAssertTrue(r.whyText.contains(s.correct.rawValue), r.whyText)
+    /// The bands take whole hands, so an edge can sit a point off its nominal share: the reveal
+    /// prints the edge the chart draws.
+    func testTheRevealPrintsTheChartsOwnBandEdges() {
+        for i in 0..<60 {
+            let s = DefendSpotGenerator.spot(baseSeed: 1, index: i)
+            let r = gradeDefend(chosen: .call, spot: s)
+            let openPct = RFIChart.openPercent[s.opener] ?? 0
+            let raised = DefendChart.threeBetRange(vsOpenFrom: s.opener).percent
+            let called = raised + DefendChart.callRange(vsOpenFrom: s.opener).percent
+            XCTAssertTrue(r.whyText.contains(pctText(openPct)), r.whyText)
+            XCTAssertTrue(r.whyText.contains("상위 \(pctText(raised))%면 3벳, \(pctText(called))%까지는 콜"), r.whyText)
+            XCTAssertTrue(r.whyText.contains(s.correct.rawValue), r.whyText)
+        }
     }
 
     // §4.4 — wiring.

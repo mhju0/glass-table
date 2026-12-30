@@ -15,6 +15,7 @@ final class SkillPracticeLineParityTests: XCTestCase {
         let seeds = ProcessInfo.processInfo.environment["GT_PARITY_SEEDS"].flatMap(UInt64.init) ?? 3
         for concept in Concept.allCases { introduction(concept, in: &parity) }
         try openingResults(in: &parity)
+        try rareDeals(in: &parity)
         for seed in 1...seeds {
             let korean = LearningLanguageTests.walkthroughs(seed: seed, language: .korean)
             let english = LearningLanguageTests.walkthroughs(seed: seed, language: .english)
@@ -87,6 +88,70 @@ final class SkillPracticeLineParityTests: XCTestCase {
         parity.add("\(concept)", Slot(name: "purpose", face: .regular, size: 15, width: Slot.card)) { copy($0).why }
     }
 
+    /// Deals the sampled seeds hardly ever produce, and texts that hang on a seat or a style: each
+    /// has a sentence of its own.
+    private func rareDeals(in parity: inout LineParity) throws {
+        func example(_ id: String, _ beats: (LearningLanguage) -> [Beat]) {
+            for (step, pair) in zip(beats(.korean), beats(.english)).enumerated() {
+                workedStep("\(id).\(step)", (ko: pair.0, en: pair.1), plain: false, in: &parity)
+            }
+        }
+        for seat in Position.allCases {
+            for preflop in [true, false] {
+                let spot = PositionSpot(question: .behind(seat, preflop: preflop))
+                example("position \(seat) \(preflop)") { BeatScript.position(spot, language: $0) }
+            }
+        }
+        for pot in BetSpotGenerator.pots {
+            for fraction in BetSpotGenerator.fractions {
+                let spot = BetSpot(pot: pot, bet: max(1, Int((fraction * Double(pot)).rounded())), callers: 1)
+                example("pot odds \(spot.pot) \(spot.bet)") { BeatScript.potOdds(spot, language: $0) }
+            }
+        }
+        for (level, seed) in WorkedExampleTruthTests.exactlyEven + WorkedExampleTruthTests.nearlyEven {
+            let spot = CallFoldSpotGenerator.spot(baseSeed: seed, index: 0, level: level)
+            example("call or fold \(level) \(seed)") { BeatScript.callFold(spot, language: $0) }
+            for calls in [true, false] {
+                reason("call or fold \(level) \(seed)", in: &parity) { gradeCallFold(userCalls: calls, spot: spot, language: $0).whyText }
+            }
+        }
+        for (level, seed) in WorkedExampleTruthTests.noWinningSuitCard + WorkedExampleTruthTests.fourOnTheBoard {
+            let spot = OutsSpotGenerator.spot(baseSeed: seed, index: 0, level: level)
+            example("outs \(level) \(seed)") { BeatScript.outs(spot, language: $0) }
+        }
+        for hand in HandClass.all {
+            let cards = try RFISpot.cards(of: hand)
+            for seat in RFIChart.seats {
+                let spot = RFISpot(hand: cards, seat: seat)
+                example("rfi \(hand) \(seat)") { BeatScript.rfi(spot, language: $0) }
+                reason("rfi \(hand) \(seat)", in: &parity) { gradeRFI(userOpens: true, spot: spot, language: $0).whyText }
+            }
+        }
+        for style in Archetype.allCases {
+            for seat in RFIChart.seats {
+                let opened = RangeReadSpot(archetype: style, action: .opened(seat), archetypeShown: true)
+                example("range \(style) \(seat)") { BeatScript.rangeRead(opened, language: $0) }
+                guard seat != RFIChart.seats[0] else { continue }
+                let called = RangeReadSpot(archetype: style, action: .called(seat: seat, opener: RFIChart.seats[0]), archetypeShown: true)
+                example("range \(style) \(seat) calls") { BeatScript.rangeRead(called, language: $0) }
+            }
+        }
+        for seat in RFIChart.seats {
+            for hand in HandClass.all where hand.description.hasPrefix("A") || hand.description.hasPrefix("7") {
+                let spot = DefendSpot(hand: try RFISpot.cards(of: hand), opener: seat)
+                reason("defend \(hand) \(seat)", in: &parity) { gradeDefend(chosen: .call, spot: spot, language: $0).whyText }
+            }
+        }
+        let deals = ProcessInfo.processInfo.environment["GT_PARITY_SEEDS"].flatMap(UInt64.init) ?? 3
+        for seed in 1...(deals * 20) {
+            let spot = ActionReadSpotGenerator.spot(baseSeed: seed, index: 0)
+            example("action read \(seed)") { BeatScript.actionRead(spot, language: $0) }
+            reason("action read \(seed)", in: &parity) {
+                gradeActionRead(estimate: Estimate(point: 40, lo: 30, hi: 50), spot: spot, language: $0).whyText
+            }
+        }
+    }
+
     /// The line that stands above the chart once an opening question is answered.
     private func openingResults(in parity: inout LineParity) throws {
         for hand in HandClass.all {
@@ -124,15 +189,21 @@ final class SkillPracticeLineParityTests: XCTestCase {
         parity.add(id, Slot(name: "detail", face: .regular, size: 16, width: Slot.card)) { beat($0).detail }
     }
 
+    /// A sheet on iOS 26 and later is 16 pt narrower than on iOS 17 and 18.
+    private func reason(_ id: String, in parity: inout LineParity, _ why: (LearningLanguage) -> String?) {
+        for slot in [Slot(name: "reason", face: .regular, size: 16, width: Slot.sheetCard),
+                     Slot(name: "reason, iOS 26", face: .regular, size: 16, width: Slot.sheetCard - 16)] {
+            parity.add(id, slot, why)
+        }
+    }
+
     private func reasons(_ concept: Concept, seed: UInt64, in parity: inout LineParity) {
-        // A sheet on iOS 26 and later is 16 pt narrower than on iOS 17 and 18.
-        let slots = [Slot(name: "reason", face: .regular, size: 16, width: Slot.sheetCard),
-                     Slot(name: "reason, iOS 26", face: .regular, size: 16, width: Slot.sheetCard - 16)]
         for level in DrillLevel.allCases {
             for answer in answers(concept) {
-                let why = { ConceptReveal(concept: concept, seed: seed, index: 0, level: level, input: answer,
-                                          openerEquityPct: concept == .rangeAdvantage ? 54.2 : nil, language: $0)?.why }
-                for slot in slots { parity.add("\(concept) \(seed) \(level)", slot, why) }
+                reason("\(concept) \(seed) \(level)", in: &parity) {
+                    ConceptReveal(concept: concept, seed: seed, index: 0, level: level, input: answer,
+                                  openerEquityPct: concept == .rangeAdvantage ? 54.2 : nil, language: $0)?.why
+                }
             }
         }
     }

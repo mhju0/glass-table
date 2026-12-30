@@ -44,6 +44,13 @@ public enum RFIChart {
         seats.first { opens(hand, from: $0) }
     }
 
+    /// The one seat that opens this hand, if no other does: the small blind folds the last few
+    /// hands that the button opens.
+    public static func onlySeatOpening(_ hand: [Card]) -> Position? {
+        let openers = seats.filter { opens(hand, from: $0) }
+        return openers.count == 1 ? openers[0] : nil
+    }
+
     /// The Chen score of the weakest hand a seat opens: the seat's edge, where the
     /// chart has to be known rather than guessed.
     public static func cutoffScore(for seat: Position) -> Double {

@@ -278,6 +278,8 @@ public func gradeRFI(userOpens: Bool, spot: RFISpot,
     var why: [String]
     if spot.opens {
         why = [t("\(KO.topic(hand)) \(seat) 레인지 안에 있어요.", "\(hand) is inside the \(seat) range.")]
+    } else if let only = RFIChart.onlySeatOpening(spot.hand) {
+        why = [t("\(KO.topic(hand)) \(only.rawValue)만 오픈해요.", "Only \(only.rawValue) opens \(hand).")]
     } else if let earliest = RFIChart.earliestSeatOpening(spot.hand) {
         why = [t("\(KO.topic(hand)) \(earliest.rawValue)부터 오픈해요.", "\(hand) opens from \(earliest.rawValue).")]
     } else {

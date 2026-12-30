@@ -74,7 +74,7 @@ func excludedRiverReasons(_ spot: OutsSpot, language: LearningLanguage) -> Strin
     }
     if !losses.isEmpty {
         let cards = losses.map(\.display).joined(separator: " · ")
-        reasons.append(language.text("\(KO.topic(cards)) 상대가 이겨서 빼요.", "They still win on \(cards)."))
+        reasons.append(language.text("\(KO.topic(cards)) 상대가 이겨서 빼요.", "Your opponent still wins on \(cards)."))
     }
     return reasons.joined(separator: "\n")
 }

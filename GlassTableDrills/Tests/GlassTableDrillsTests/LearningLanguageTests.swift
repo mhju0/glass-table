@@ -141,7 +141,7 @@ struct LearningLanguageTests {
     @Test func englishTerminologyUsesSemanticCategories() {
         #expect(DrillTerms.madeHand(.draw, in: .english) == "Draw")
         #expect(DrillTerms.action(.threeBet, in: .english) == "3-bet")
-        #expect(DrillTerms.tendency(.connectors, in: .english) == "Neighboring ranks")
+        #expect(DrillTerms.tendency(.connectors, in: .english) == "Hands close in rank")
         #expect(DrillTerms.suit(2, in: .english) == "hearts")
         #expect(DrillTerms.hand(FirstLesson.example.heroBest, in: .english).contains("Pair"))
     }
@@ -226,7 +226,7 @@ struct LearningLanguageTests {
     #expect(DrillTerms.madeHand(.topPair, in: .english) == "Top pair")
     #expect(DrillTerms.madeHandInSentence(.topPair, in: .korean) == MadeHand.topPair.korean)
     #expect([RangeTendency.pairs, .suited, .offsuitBroadway, .connectors].map { DrillTerms.tendencyInSentence($0, in: .english) }
-            == ["pairs", "same-suit hands", "offsuit high cards", "neighboring ranks"])
+            == ["pairs", "same-suit hands", "offsuit high cards", "hands close in rank"])
     #expect(DrillTerms.tendency(.suited, in: .english) == "Same-suit hands")
 
     let groups = MadeHand.allCases.map { DrillTerms.madeHandInSentence($0, in: .english) }
@@ -238,7 +238,8 @@ struct LearningLanguageTests {
 
         let read = ActionReadSpotGenerator.spot(baseSeed: seed, index: 0)
         let readWhy = gradeActionRead(estimate: Estimate(point: 50, lo: 40, hi: 60), spot: read, language: .english).whyText
-        let held = MadeHand.allCases.filter { read.policy.buckets(after: read.action).contains($0) }
+        let acted = read.acted.distribution
+        let held = MadeHand.allCases.filter { acted.share($0) > 0 }
             .map { DrillTerms.madeHandInSentence($0, in: .english) }.joined(separator: ", ")
         #expect(readWhy.contains(read.actsWithEverything ? "Every kind of hand is still possible."
                                  : "Hands left after the \(read.action == .bet ? "bet" : "check"):\n\(held)"), "\(readWhy)")

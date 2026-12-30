@@ -86,8 +86,9 @@ private struct DailyHandAnsweredView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         } sheet: {
             VStack(alignment: .leading, spacing: 12) {
-                Text(spot.correctIsCall ? language.text("이번 판은 콜이 맞아요", "Calling is right here")
-                                        : language.text("이번 판은 폴드가 맞아요", "Folding is right here"))
+                Text(spot.breaksEven ? language.text("이번 판은 어느 쪽이든 본전이에요", "Either choice breaks even here")
+                     : spot.correctIsCall ? language.text("이번 판은 콜이 맞아요", "Calling is right here")
+                     : language.text("이번 판은 폴드가 맞아요", "Folding is right here"))
                     .font(GT.title(GT.Typography.questionSize)).foregroundStyle(GT.ink)
                     .fixedSize(horizontal: false, vertical: true)
                 Text(reveal.whyText)

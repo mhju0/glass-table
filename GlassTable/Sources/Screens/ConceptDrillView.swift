@@ -3002,6 +3002,11 @@ private struct ActionReadDrill: View {
                                         "After the \(spot.action == .bet ? "bet" : "check"), what % of their hands are a pair or better?"))
                         .font(GT.title(GT.Typography.questionSize)).foregroundStyle(GT.ink)
                         .fixedSize(horizontal: false, vertical: true)
+                    if let note = spot.pairedBoardNote(in: language) {
+                        Text(note)
+                            .font(GT.body(14)).foregroundStyle(GT.inkSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                     // Steps of ten keep every answer within the on-target band of some
                     // choice, so the words never cost a learner the grade.
                     if simple {
