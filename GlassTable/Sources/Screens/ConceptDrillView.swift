@@ -777,7 +777,7 @@ private struct IntervalInput: View {
                 Text(language.text("추정", "Estimate"))
                     .font(GT.semibold(12)).foregroundStyle(GT.inkSecondary)
                 Spacer()
-                Text(describe?(point) ?? "\(fmt(point))\(unit)")
+                Text(describe?(point) ?? "\(decimalText(point))\(unit)")
                     .font(GT.title(20).monospacedDigit()).foregroundStyle(GT.ink)
                     .multilineTextAlignment(.trailing)
                     .accessibilityIdentifier("estimate-value")
@@ -795,7 +795,7 @@ private struct IntervalInput: View {
                 Text(language.text("90% 구간", "90% range"))
                     .font(GT.semibold(12)).foregroundStyle(GT.inkSecondary)
                 Spacer()
-                Text("\(fmt(max(range.lowerBound, point - halfWidth)))–\(fmt(min(range.upperBound, point + halfWidth)))\(unit)")
+                Text(bounds)
                     .font(GT.semibold(14).monospacedDigit()).foregroundStyle(GT.inkSecondary)
             }
             HStack(spacing: 10) {
@@ -817,8 +817,11 @@ private struct IntervalInput: View {
         }
     }
 
-    private func fmt(_ x: Double) -> String {
-        abs(x - x.rounded()) < 0.05 ? "\(Int(x.rounded()))" : String(format: "%.1f", x)
+    /// "40–60%", or "−1 to 1bb" where a minus sign would run into the dash.
+    private var bounds: String {
+        let low = max(range.lowerBound, point - halfWidth)
+        let ends = [low, min(range.upperBound, point + halfWidth)].map(decimalText)
+        return ends.joined(separator: low < 0 ? language.text(" ~ ", " to ") : "–") + unit
     }
 }
 

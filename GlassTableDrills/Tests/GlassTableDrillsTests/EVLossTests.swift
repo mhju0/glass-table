@@ -165,8 +165,8 @@ final class EVLossTests: XCTestCase {
         XCTAssertEqual(bbText(-0.02), "0")
         // Not a .x5 tie: %.1f resolves those to even, which is a printf rule rather
         // than anything this app decided, and asserting on it would test the platform.
-        XCTAssertEqual(bbText(-1.24), "-1.2")
-        XCTAssertEqual(bbText(-1.26), "-1.3")
+        XCTAssertEqual(bbText(-1.24), "−1.2")
+        XCTAssertEqual(bbText(-1.26), "−1.3")
         XCTAssertEqual(bbText(2), "2")
     }
 

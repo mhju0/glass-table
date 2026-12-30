@@ -46,12 +46,15 @@ public struct PercentReveal: Equatable {
     public let whyText: String
 }
 
-/// Whole-number percent for UI copy: "67" for 66.7 (D74).
 /// Up to one decimal for amounts that are not percentages: big blinds, chips, points.
+/// A loss gets a real minus sign, the one the worked examples and the results use.
 public func decimalText(_ x: Double) -> String {
-    abs(x - x.rounded()) < 0.05 ? "\(Int(x.rounded()))" : String(format: "%.1f", x)
+    let size = abs(x)
+    let digits = abs(size - size.rounded()) < 0.05 ? "\(Int(size.rounded()))" : String(format: "%.1f", size)
+    return x < 0 && digits != "0" ? "−" + digits : digits
 }
 
+/// Whole-number percent for UI copy: "67" for 66.7 (D74).
 public func pctText(_ x: Double) -> String {
     WholePercent.text(x)
 }

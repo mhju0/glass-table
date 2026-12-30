@@ -77,7 +77,7 @@ public func meanEVLoss(in state: ProgressState) -> Double? {
     return losses.reduce(0, +) / Double(losses.count)
 }
 
-/// "1.4" / "0" / "-2.25" → the same shape `pctText` gives, so bb and % read alike.
+/// "1.4" / "0" / "−2.3": big blinds, with no signed zero.
 public func bbText(_ x: Double) -> String {
     // −0.04 would print as "-0" otherwise, which reads as a signed zero.
     abs(x) < 0.05 ? "0" : decimalText(x)

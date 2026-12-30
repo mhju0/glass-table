@@ -50,5 +50,8 @@ final class BetSpotTests: XCTestCase {
         XCTAssertEqual(pctText(100.0 * 2 / 3), "67")
         XCTAssertEqual(pctText(37.5), "38")
         XCTAssertEqual(decimalText(37.5), "37.5")
+        XCTAssertEqual(decimalText(-2.5), "−2.5")
+        XCTAssertEqual(decimalText(-3), "−3")
+        XCTAssertEqual(decimalText(-0.02), "0")
     }
 }

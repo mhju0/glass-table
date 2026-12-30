@@ -452,7 +452,7 @@ struct LessonEstimateChoices: View {
             ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
         layout {
             ForEach(values, id: \.self) { value in
-                let text = value == value.rounded() ? String(Int(value)) : String(format: "%.1f", value)
+                let text = decimalText(value)
                 GTChoiceButton(title: text + suffix, minHeight: 52) { choose(value) }
                     .accessibilityIdentifier("lesson-estimate-choice-\(text)")
             }
