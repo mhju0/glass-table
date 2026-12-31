@@ -484,8 +484,9 @@ final class FreeTableBackFlowTests: XCTestCase {
         attach(app, "\(language)-AX-hint-why")
         let details = explanation.buttons["free-hint-details"]
         XCTAssertTrue(details.waitForExistence(timeout: 15))
-        reveal(details, app: app, scroll: explanation, windowBottomInset: back.frame.height + 35)
-        // Back toward the start: on a taller phone "Details" already ends the page.
+        // The bar reaches 18 points above its button. Under it, the drag would start on the bar.
+        reveal(details, app: app, scroll: explanation,
+               windowBottomInset: app.windows.firstMatch.frame.maxY - back.frame.minY + 18)
         let value = details.value as? String, top = details.frame.minY
         details.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).slowDrag(by: CGVector(dx: 0, dy: 80))
         details.waitForStableFrame()
