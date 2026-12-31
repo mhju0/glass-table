@@ -291,7 +291,9 @@ same in Korean and English; switching language must not change its layout.
   page and never hugs its text. A fold-out row names its style where it stands
   (`gtDisclosure(inPanel:)`), because a style set above the root view does not reach
   covers and sheets.
-- No text is smaller than 11pt, except card faces, range-grid cells and small symbols.
+- No text is smaller than 11pt, except card faces, range-grid cells and small symbols. A new
+  font size is a whole number: iOS draws 12.5 at 13pt, and a paragraph that was measured at
+  12.5 then takes a line more.
 - Every text and symbol names its colour. Without one it draws pure black on the page.
 - A question or alert hangs on the row or page that asks. On a page that another page
   covers it is never seen, and the tap looks dead. A notice hangs on every page, outside
@@ -313,8 +315,10 @@ same in Korean and English; switching language must not change its layout.
   prototype's `audit-lines.cjs` shows the method. For native, `LessonLineParityTests`,
   `SkillPracticeLineParityTests` and `FreeTableLineParityTests` measure the lesson texts, the
   lesson names, skill practice and the practice table's hint and review,
-  `AlertLineParityTests` the messages about files, and `tools/line-parity/` compares
-  captured screens.
+  `AlertLineParityTests` the messages about files, `ProgressLineParityTests` the lines of
+  Progress, and `tools/line-parity/` compares captured screens.
+- A text that carries a learner's own numbers, dates or names is measured with every
+  combination that can occur. A captured screen shows only one of them.
 
 ### One felt, and a hand told on the table, 2026-12-28
 

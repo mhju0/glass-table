@@ -32,15 +32,17 @@ yet entered says "draft for 1.2" in its heading.
 These go live only with a submitted version, so 1.2 is the moment to decide. Apple's pages
 were read on 2026-12-29; the numbers are from the public charts of 2026-12-28.
 
-1. **Category: Games (primary) with Card, Education (secondary).** An app charts only in its
-   primary category. No poker app is in the Education top 100 in any of ten countries. Korea's
-   Card chart has 14, among them teaching apps with 10 to 34 ratings. Games may carry two
-   subcategories. Casino as the second one is a brand decision: Korea's Casino chart lists only
-   38 apps, so it is the easiest list to enter, and it puts a study app beside slot machines.
+1. **Category: Games (primary) with Card, Education (secondary).** In all 30 charts read, apps
+   appear only in their primary category. No poker app is in the Education top 100 in any of ten
+   countries. Korea's Card chart has 14, among them teaching apps with 10 to 34 ratings. Games
+   may carry two subcategories. Casino as the second one is a brand decision: Korea's Casino
+   chart lists only 38 apps, so it is the easiest list to enter, and it puts a study app beside
+   slot machines.
 2. **English name: "Glass Table: Learn Poker"** (24 characters). The app was not found in the
-   United States for any of eight plain searches such as "learn poker". The name weighs most in
-   search. The Home Screen name stays "Glass Table". This changes the owner's decision of
-   2026-10-16 for English only; the Korean name stays as it is.
+   United States for any of eight plain searches such as "learn poker". Apple's search compares
+   what people type with the name, subtitle, keywords and primary category, and it counts
+   downloads and ratings. The Home Screen name stays "Glass Table". This changes the owner's
+   decision of 2026-10-16 for English only; the Korean name stays as it is.
 3. **More English storefronts** (Canada, United Kingdom, Australia, Singapore, New Zealand). Each
    needs its own check of the simulated-gambling rules first.
 
@@ -111,7 +113,7 @@ No real money and no prizes. Chips are for practice and can't be bought or sold.
 
 ## What's New in 1.2, draft
 
-Covers builds 44 and 45. Neither was on the store.
+Covers the TestFlight builds of 1.2, from 44 on. None of them was on the store.
 
 **한국어**
 
@@ -128,6 +130,9 @@ Covers builds 44 and 45. Neither was on the store.
 레슨, 용어집, 공부 방법을 한국어와 영어 모두 읽기 쉽게 고쳤어요. 레슨에서도 카드는 내가 고른 펠트 위에 놓여요.
 
 작은 아이폰에서 가려지던 가격과 내 카드도 잘 보여요.
+과정 목록을 스크롤할 때 레슨이 열리거나, 밀어서 뒤로 갈 때 답이 눌리던 문제를 고쳤어요.
+선택 공부에서 눌러도 열리지 않던 레슨이 이제 열려요.
+앱을 닫았다 열어도 답한 문제의 카드가 그대로예요. 숫자와 어긋나던 설명도 바로잡았어요.
 
 **English**
 
@@ -144,6 +149,9 @@ Clearer words everywhere
 Lessons, the glossary and the study guide were rewritten in English and Korean. Lesson cards now lie on the felt you picked, too.
 
 On smaller iPhones, the price and your own cards are no longer covered.
+Scrolling the course list no longer opens a lesson, and swiping back no longer counts as an answer.
+Lessons in Extra study that wouldn't open now do.
+An answered question keeps its own cards after you reopen the app, and explanations now match their numbers.
 
 ## Age rating questionnaire (must be completed on the final build)
 

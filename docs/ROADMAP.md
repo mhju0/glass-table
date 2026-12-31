@@ -12,10 +12,10 @@
 player should understand the first minute, want a second day, and be able to send the app to a
 friend. The thesis does not change: honest numbers, published rules, no pressure.
 
-Code alone does not reach a chart. Apple charts an app in one storefront under its primary
-category, by downloads. The category, the words people search for, the screenshots and the
-first ratings decide whether anyone sees the app at all, so the store page is part of the
-work.
+Code alone does not reach a chart. Every storefront has its own charts, and in all 30 category
+charts read on 2026-12-28 apps appear only under their primary category. The category, the
+words people search for, the screenshots and the first ratings decide whether anyone sees the
+app at all, so the store page is part of the work.
 
 ## Now: 1.2
 

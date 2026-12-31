@@ -7,6 +7,19 @@ on the App Store since 2026-11-19; dated entries below describe the app as it wa
 
 ## [1.2] - TestFlight, not submitted to the App Store
 
+### Fixed (2026-12-31)
+- On iOS 17, "Try one more hand" after the Showdown lesson did nothing. It opens the extra hand.
+- Dates read like dates, "review Jan 14" and "1월 14일 복습", where some stood as 2026-12-31. A
+  review most of a year away names its month and year.
+- Texts made from a learner's own numbers take the same number of lines in both languages: a
+  topic's next review, who paid and won how much in a pot, the skills that are due and how an
+  earlier game ended. So do the way back to a hand review and a paragraph of "How this opponent
+  plays".
+- The dots of the learning journal stand under each other however wide the dates are.
+- When no skill is due, Records says "right now" where it said "today": a skill can come due
+  later the same day.
+- The course review says "practiced", as the rest of the English app does.
+
 ### Added (2026-12-29)
 - The first-run guide can end in a quick game: "Play a quick game first" sits under "Follow
   a hand" on its last page (D89).
@@ -91,6 +104,9 @@ on the App Store since 2026-11-19; dated entries below describe the app as it wa
 - Scrolling the course list no longer opens a lesson. Since iOS 18, a slow scroll in a sheet has
   pressed the row it started on, and so did pulling the sheet closed. The other sheets, such as
   the hand chart and the learning guide, are safe from it too.
+- On iOS 17, a tap that closes a menu no longer presses the button below it. Beside the table's
+  menu it could confirm a raise, and beside a computer player's style menu it started the table.
+- A swipe back beside the table's open menu closes the menu only. It closed the table as well.
 - The how-to panel of a skill question gives one hint that fits the question on screen. It
   gave two that often said the same thing, and some spoke of a chart, a board or a second
   seat that was not there.
