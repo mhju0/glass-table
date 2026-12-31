@@ -256,6 +256,7 @@ struct SettingsView: View {
                         Image(systemName: "info.circle")
                             .font(.system(size: 16, weight: .semibold))
                             .foregroundStyle(GT.green).frame(width: 28)
+                            .accessibilityHidden(true)
                         Text(language.text("버전", "Version")).font(GT.semibold(15)).foregroundStyle(GT.ink)
                         Spacer()
                         Text(version).font(GT.body(14)).foregroundStyle(GT.inkMuted)
