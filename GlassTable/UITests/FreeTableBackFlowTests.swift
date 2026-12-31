@@ -485,10 +485,11 @@ final class FreeTableBackFlowTests: XCTestCase {
         let details = explanation.buttons["free-hint-details"]
         XCTAssertTrue(details.waitForExistence(timeout: 15))
         reveal(details, app: app, scroll: explanation, windowBottomInset: back.frame.height + 35)
+        // Back toward the start: on a taller phone "Details" already ends the page.
         let value = details.value as? String, top = details.frame.minY
-        details.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).slowDrag(by: CGVector(dx: 0, dy: -80))
+        details.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).slowDrag(by: CGVector(dx: 0, dy: 80))
         details.waitForStableFrame()
-        XCTAssertLessThan(details.frame.minY, top - 40, "The explanation scrolls")
+        XCTAssertGreaterThan(details.frame.minY, top + 40, "The explanation scrolls")
         XCTAssertEqual(details.value as? String, value, "A scroll that starts on Details does not open it")
         let rule = app.descendants(matching: .any)["free-hint-rule"]
         reveal(rule, app: app, scroll: explanation, windowBottomInset: back.frame.height + 35)
