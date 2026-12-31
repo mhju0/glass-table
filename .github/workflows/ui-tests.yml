@@ -26,7 +26,7 @@ concurrency:
 
 jobs:
   # A failed test is retried only if .github/flaky-tests.txt lists it with an open
-  # flaky-test issue (D63), or if the simulator lost a touch during it. The list is checked
+  # flaky-test issue (D63), or if the test machine failed during it. The list is checked
   # once, before any macOS runner starts: a listed test that no longer exists, or an issue
   # that is closed or unlabelled, fails the run.
   flaky-allowlist:
@@ -234,7 +234,7 @@ jobs:
           # One retry per failed test, not of the whole shard (D57): xcodebuild's own
           # -retry-tests-on-failure re-ran every class in the shard (run 41166542595).
           # Only tests on the flaky-test allowlist are retried (D63), and those in which the
-          # simulator lost a touch: that says nothing about the app.
+          # simulator lost a touch or Xcode missed the app's start: that says nothing about the app.
           failed=$(sed -nE "s/^Test Case '-\[GlassTableUITests\.([A-Za-z0-9_]+) ([A-Za-z0-9_]+)\]' failed .*/\1\/\2/p" ui-tests.log | sort -u)
           grep -E "error: -\[|^Test Case .* failed \(" ui-tests.log | sed 's/^/::warning::First attempt: /' || true
           if [ -z "$failed" ]; then
@@ -245,11 +245,11 @@ jobs:
           not_retried=$(printf '%s\n' $failed | python3 tools/ci_flaky_allowlist.py split)
           if [ -n "$not_retried" ]; then
             not_retried=$(printf '%s\n' $not_retried |
-              python3 tools/ci_lost_touch.py --log ui-tests.log --simulator "$test_simulator")
+              python3 tools/ci_machine_faults.py --log ui-tests.log --simulator "$test_simulator")
           fi
           if [ -n "$not_retried" ]; then
             tail -200 ui-tests.log || true
-            printf '%s\n' $not_retried | sed 's/^/::error::Failed; not retried, because no touch was lost and .github\/flaky-tests.txt does not list it with an open flaky-test issue: /'
+            printf '%s\n' $not_retried | sed 's/^/::error::Failed; not retried, because no fault of the test machine was found and .github\/flaky-tests.txt does not list it with an open flaky-test issue: /'
             exit "$status"
           fi
           status=0
