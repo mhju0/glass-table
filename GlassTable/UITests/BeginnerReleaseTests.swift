@@ -422,7 +422,7 @@ final class BeginnerReleaseTests: XCTestCase {
         app.launch()
         let enlarge = app.buttons["Enlarge and find a hand"]
         XCTAssertTrue(enlarge.waitForExistence(timeout: 15))
-        scrollTo(enlarge, in: app)
+        app.bringIntoReach(enlarge)
         enlarge.tap()
         let own = app.buttons["chart-cell-76o"]
         XCTAssertTrue(own.waitForExistence(timeout: 5))
@@ -440,6 +440,12 @@ final class BeginnerReleaseTests: XCTestCase {
         back.tap()
         XCTAssertTrue(selection.label.contains("Your hand 76o"))
         XCTAssertTrue(own.isHittable)
+        let before = own.frame.minX
+        // The neighbour on the right; only its left part shows.
+        app.buttons["chart-cell-66"].coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5))
+            .slowDrag(by: CGVector(dx: -100, dy: 0))
+        XCTAssertLessThan(own.frame.minX, before - 40, "The chart scrolls sideways")
+        XCTAssertTrue(selection.label.contains("Your hand 76o"), "A scroll picks no other hand")
         let capture = XCTAttachment(screenshot: app.screenshot())
         capture.name = "chart-explorer-english-ax5"; capture.lifetime = .keepAlways
         add(capture)
@@ -526,8 +532,7 @@ final class BeginnerReleaseTests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["quick-game-review"].waitForExistence(timeout: 5))
         let finalHand = app.buttons["archive-hand-10"]
         let archive = app.scrollViews["quick-game-scroll"]
-        for _ in 0..<14 where !finalHand.isHittable { archive.swipeUp() }
-        XCTAssertTrue(finalHand.isHittable)
+        app.bringIntoReach(finalHand, on: archive, below: app.buttons["quick-game-close"].frame.maxY)
         finalHand.tap()
         let recap = app.scrollViews["free-review-content"]
         XCTAssertTrue(recap.waitForExistence(timeout: 5))

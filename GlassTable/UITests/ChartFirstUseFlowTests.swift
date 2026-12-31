@@ -24,13 +24,11 @@ final class ChartFirstUseFlowTests: XCTestCase {
         let axScroll = app.scrollViews["drill-accessibility-scroll"]
         let contentScroll = app.scrollViews["drill-content-scroll"]
         let scroll = axScroll.exists ? axScroll : contentScroll
-        for _ in 0..<16 where !element.isHittable {
-            if scroll.exists {
-                if element.exists, element.frame.maxY <= scroll.frame.minY { scroll.swipeDown() }
-                else { scroll.swipeUp() }
-            } else { app.swipeUp() }
-        }
-        XCTAssertTrue(element.isHittable)
+        let header = app.buttons.matching(NSPredicate(format: "label IN %@",
+            ["Close", "닫기", "Change skill", "기술 바꾸기"])).firstMatch
+        let panel = app.descendants(matching: .any)["answer-sheet"].firstMatch
+        app.bringIntoReach(element, on: scroll, below: header.exists ? header.frame.maxY : nil,
+                           above: !axScroll.exists && panel.exists ? panel.frame.minY : nil)
         XCTAssertLessThanOrEqual(element.frame.maxX, app.windows.firstMatch.frame.maxX + 1)
     }
 
@@ -59,11 +57,12 @@ final class ChartFirstUseFlowTests: XCTestCase {
         let fold = app.buttons["defend-chart-try-folded"]
         reach(fold, app: app)
         fold.tap()
-        XCTAssertFalse(invitation.exists)
+        XCTAssertTrue(invitation.waitForNonExistence(timeout: 5))
         let toggle = app.buttons["defend-practice-chart-toggle"]
         XCTAssertEqual(toggle.label, "Show chart")
+        reach(toggle, app: app)
         toggle.tap()
-        XCTAssertEqual(toggle.label, "Hide chart")
+        XCTAssertTrue(toggle.wait(for: \.label, toEqual: "Hide chart", timeout: 5))
         XCTAssertFalse(invitation.exists)
         XCTAssertFalse(app.descendants(matching: .any)["defend-selected-evidence"].exists)
     }
@@ -110,12 +109,12 @@ final class ChartFirstUseFlowTests: XCTestCase {
             XCTAssertTrue(app.buttons["defend-chart-keep-open"].exists)
             reach(fold, app: app)
             fold.tap()
-            XCTAssertFalse(invitation.exists)
+            XCTAssertTrue(invitation.waitForNonExistence(timeout: 5))
             let toggle = app.buttons["defend-practice-chart-toggle"]
             reach(toggle, app: app)
             XCTAssertEqual(toggle.label, korean ? "차트 보기" : "Show chart")
             toggle.tap()
-            XCTAssertEqual(toggle.label, korean ? "차트 접기" : "Hide chart")
+            XCTAssertTrue(toggle.wait(for: \.label, toEqual: korean ? "차트 접기" : "Hide chart", timeout: 5))
             XCTAssertFalse(invitation.exists)
             XCTAssertFalse(app.descendants(matching: .any)["defend-selected-evidence"].exists)
             app.terminate()
@@ -136,7 +135,41 @@ final class ChartFirstUseFlowTests: XCTestCase {
         XCTAssertEqual(toggle.label, "Show chart")
         reach(toggle, app: app)
         toggle.tap()
-        XCTAssertEqual(toggle.label, "Hide chart")
+        XCTAssertTrue(toggle.wait(for: \.label, toEqual: "Hide chart", timeout: 5))
+    }
+
+    /// On iOS 17 the panel's own drag took the taps in a strip above it, and the switch stayed dead.
+    /// GitHub has no iOS 17: the iPhone 15 pass before a release proves this one (docs/ci-cd.md).
+    func testSwitchCutByThePanelTakesATap() {
+        let app = XCUIApplication()
+        // Larger text, so that the switch starts at the panel or below its edge on every phone.
+        app.launchArguments = ["-glassTable.language", "english", "-appAppearance", "light",
+                               "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryXXXL"]
+        app.launchEnvironment = ["GT_TEST_STORE_ID": UUID().uuidString,
+                                 "GT_DEMO_LEVEL": "newToPoker", "GT_DEMO_NODE": "u8-defend"]
+        app.launch()
+        let toggle = app.buttons["defend-practice-chart-toggle"]
+        XCTAssertTrue(toggle.waitForExistence(timeout: 15))
+        let panel = app.descendants(matching: .any)["answer-sheet"].firstMatch
+        let scroll = app.scrollViews["drill-content-scroll"]
+        for (above, label) in [(CGFloat(13), "Hide chart"), (5, "Show chart")] {
+            // Each time: the first tap adds a row to the header and moves the page.
+            for _ in 0..<12 {
+                toggle.waitForStableFrame()
+                let way = panel.frame.minY - toggle.frame.midY
+                if abs(way) < 5 { break }
+                // A page takes the first points of a drag to notice it.
+                scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4))
+                    .slowDrag(by: CGVector(dx: 0, dy: max(-160, min(160, way + (way < 0 ? -10 : 10)))))
+            }
+            let edge = panel.frame.minY
+            XCTAssertLessThan(abs(edge - toggle.frame.midY), 5,
+                              "The panel should cut the switch: \(toggle.frame), panel from \(edge)")
+            app.coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: toggle.frame.midX, dy: edge - above)).tap()
+            XCTAssertTrue(toggle.wait(for: \.label, toEqual: label, timeout: 5),
+                          "A tap \(above) points above the panel did nothing")
+        }
     }
 
     func testGradedChartStartsExpandedAndRemembersCollapseOnReopen() {

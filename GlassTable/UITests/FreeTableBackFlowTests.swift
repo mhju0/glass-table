@@ -482,6 +482,16 @@ final class FreeTableBackFlowTests: XCTestCase {
         reveal(need, app: app, scroll: explanation, windowBottomInset: back.frame.height + 35)
         XCTAssertTrue(need.label.contains("40%"), need.label)
         attach(app, "\(language)-AX-hint-why")
+        let details = explanation.buttons["free-hint-details"]
+        XCTAssertTrue(details.waitForExistence(timeout: 15))
+        // The bar reaches 18 points above its button. Under it, the drag would start on the bar.
+        reveal(details, app: app, scroll: explanation,
+               windowBottomInset: app.windows.firstMatch.frame.maxY - back.frame.minY + 18)
+        let value = details.value as? String, top = details.frame.minY
+        details.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).slowDrag(by: CGVector(dx: 0, dy: 80))
+        details.waitForStableFrame()
+        XCTAssertGreaterThan(details.frame.minY, top + 40, "The explanation scrolls")
+        XCTAssertEqual(details.value as? String, value, "A scroll that starts on Details does not open it")
         let rule = app.descendants(matching: .any)["free-hint-rule"]
         reveal(rule, app: app, scroll: explanation, windowBottomInset: back.frame.height + 35)
         back.tap()

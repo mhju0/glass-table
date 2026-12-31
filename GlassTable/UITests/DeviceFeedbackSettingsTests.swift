@@ -20,6 +20,7 @@ final class DeviceFeedbackSettingsTests: XCTestCase {
         files.waitForStableFrame()
         files.tap()
         XCTAssertTrue(app.collectionViews["File View"].waitForExistence(timeout: 60), "Files did not open")
+        XCTAssertEqual(app.textFields.firstMatch.value as? String, "2 Items", "the picture and its message")
     }
 
     private let finishedUnit = ["GT_DEMO_SEED": "1", "GT_DEMO_NODE": "u2-potOdds",

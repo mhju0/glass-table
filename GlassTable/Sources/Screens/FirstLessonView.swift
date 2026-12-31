@@ -121,16 +121,7 @@ struct FirstLessonView: View {
             if returning { returning = false }
             else if old != .welcome { history.append(old) }
         }
-        .overlay(alignment: .leading) {
-            Color.clear.frame(width: 28)
-                .contentShape(Rectangle())
-                .gesture(DragGesture(minimumDistance: 45).onEnded { gesture in
-                    if gesture.translation.width > 80,
-                       abs(gesture.translation.height) < 70 { previous() }
-                })
-                .allowsHitTesting(!history.isEmpty)
-                .accessibilityHidden(true)
-        }
+        .swipesBack(when: !history.isEmpty) { previous() }
         .onAppear {
             if !rotationLoaded {
                 openingEpoch = model.epoch

@@ -412,5 +412,6 @@ struct FreeHintExplanation: View {
                 .background(GT.felt)
         }
         .background(FeltBackground())
+        .scrollsWithoutPressing()
     }
 }

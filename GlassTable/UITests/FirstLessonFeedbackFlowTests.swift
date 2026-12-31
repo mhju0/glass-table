@@ -7,6 +7,38 @@ final class FirstLessonFeedbackFlowTests: XCTestCase {
     func testEnglishGuideCompletesFiveRequiredComparisons() { exercise(english: true, accessibility: false) }
     func testKoreanGuideCompletesFiveRequiredComparisonsAX5() { exercise(english: false, accessibility: true) }
 
+    /// The strip that took the swipe back once lay over the start of every choice.
+    func testChoiceWorksFromItsStartAndASwipeFromTheEdgeGoesBack() {
+        let app = XCUIApplication()
+        app.launchEnvironment = ["GT_TEST_STORE_ID": UUID().uuidString, "GT_TEST_FIRST_LESSON": "1"]
+        app.launchArguments = ["-glassTable.language", "english"]
+        app.launch()
+        let start = app.buttons["firstLesson.start"]
+        XCTAssertTrue(start.waitForExistence(timeout: 15))
+        start.tap()
+        let next = app.buttons["firstLesson.next"]
+        XCTAssertTrue(next.waitForExistence(timeout: 5))
+        next.waitForStableFrame()
+        next.tap()
+        let choice = app.buttons["firstLesson.choice.0"]
+        XCTAssertTrue(choice.waitForExistence(timeout: 5))
+        choice.waitForStableFrame()
+        choice.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5)).withOffset(CGVector(dx: 5, dy: 0)).tap()
+        let verdict = app.descendants(matching: .any)["firstLesson.verdict"]
+        XCTAssertTrue(verdict.waitForExistence(timeout: 5), "A tap at the start of \(choice.frame)")
+
+        func swipeBack(_ speed: XCUIGestureVelocity) {
+            let edge = app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5)).withOffset(CGVector(dx: 10, dy: 0))
+            edge.press(forDuration: 0.05, thenDragTo: edge.withOffset(CGVector(dx: 220, dy: 0)),
+                       withVelocity: speed, thenHoldForDuration: 0.1)
+        }
+        swipeBack(.default)
+        XCTAssertTrue(verdict.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["firstLesson.question"].exists, "The question opens again")
+        swipeBack(.slow)
+        XCTAssertTrue(app.staticTexts["firstLesson.teachPair.heading"].waitForExistence(timeout: 5))
+    }
+
     private func exercise(english: Bool, accessibility: Bool) {
         let app = XCUIApplication()
         app.launchEnvironment = ["GT_TEST_STORE_ID": UUID().uuidString, "GT_TEST_FIRST_LESSON": "1"]

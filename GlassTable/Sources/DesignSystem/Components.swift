@@ -662,8 +662,9 @@ extension EnvironmentValues {
 }
 
 extension View {
-    /// Marks the content of a `.sheet`, so its chrome and content edge clear the corner.
-    func gtSheetSurface() -> some View { environment(\.gtSurface, .sheet) }
+    /// Marks the content of a `.sheet`, so its chrome and content edge clear the corner
+    /// and a scroll presses nothing.
+    func gtSheetSurface() -> some View { environment(\.gtSurface, .sheet).scrollsWithoutPressing() }
 
     /// Side and bottom padding for content under a `gtChrome` bar: the surface's edge.
     /// No top padding — the bar already leaves the gap under its controls.
@@ -934,6 +935,17 @@ struct ActionSheet<Content: View>: View {
         .padding(.bottom, GT.Space.sheet)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background { sheetBackground }
+        .background {
+            // From anywhere on a graded sheet: down folds it, up unfolds it.
+            TouchTakingDrag(axis: .vertical, isEnabled: folds) {
+                if $0.y > 30 { setCollapsed(true) }
+                if $0.y < -30 { setCollapsed(false) }
+            }
+            // The grabber's target starts above the sheet. Without a grabber the area must not
+            // stick out: on iOS 17 it would keep the taps near it from the page.
+            .padding(.top, folds ? -Self.grabberReach : 0)
+            .accessibilityHidden(true)
+        }
         .padding(.horizontal, floats ? Self.margin : 0)
         // A floating card reaches into the home-indicator inset the way system sheets do,
         // ending one margin above the screen edge; its inner padding keeps the content
@@ -949,11 +961,6 @@ struct ActionSheet<Content: View>: View {
                     bottomInset = $0
                 }
         }
-        .simultaneousGesture(DragGesture(minimumDistance: 16).onEnded { value in
-            guard folds else { return }
-            if value.translation.height > 30 { setCollapsed(true) }
-            if value.translation.height < -30 { setCollapsed(false) }
-        })
         .onChange(of: band) { oldBand, newBand in
             if newBand == nil { collapsed = false }
             if oldBand == nil, newBand != nil, foldsOnReveal { collapsed = true }

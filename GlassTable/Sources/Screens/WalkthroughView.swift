@@ -116,9 +116,7 @@ struct WalkthroughView: View {
             }.padding(.horizontal, 18).padding(.bottom, 24)
         }
         .safeAreaInset(edge: .bottom, spacing: 0) { navigationActions }
-        .simultaneousGesture(DragGesture().onEnded { gesture in
-            if gesture.startLocation.x < 24, gesture.translation.width > 70 { previousStep() }
-        })
+        .swipesBack { previousStep() }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(FeltBackground())
         .onAppear {

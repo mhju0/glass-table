@@ -24,6 +24,105 @@ final class NavigationChromeTests: XCTestCase {
         XCTAssertTrue(app.buttons["Back to Settings"].waitForExistence(timeout: 5))
     }
 
+    /// The button beside the edge once stayed pressed during the swipe, and the answer counted.
+    func testSwipeBackBesideAnAnswerGivesNoAnswer() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-glassTable.language", "english"]
+        // Without GT_DEMO_SEED, which would start the second launch without what the first one saved.
+        app.launchEnvironment = ["GT_TEST_STORE_ID": UUID().uuidString, "GT_TEST_FIRST_LESSON": "0",
+                                 "GT_DEMO_NODE": "u2-callFold"]
+        app.launch()
+        let fold = app.buttons["callfold-fold"]
+        XCTAssertTrue(fold.waitForExistence(timeout: 15))
+        fold.waitForStableFrame()
+        let edge = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 10, dy: fold.frame.midY))
+        edge.slowDrag(by: CGVector(dx: 130, dy: 0))
+        XCTAssertTrue(fold.waitForNonExistence(timeout: 5), "The swipe goes back")
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(fold.waitForExistence(timeout: 15), "The question is still open")
+        XCTAssertFalse(app.buttons["reveal-sheet-toggle"].exists)
+    }
+
+    /// From iOS 18 on, a scroll in a sheet leaves the button it started on pressed, unless
+    /// something takes the touch away. The course opened a lesson when it was scrolled.
+    func testScrollingTheCourseOpensNoLesson() {
+        let app = launch(["GT_DEMO_LEARN_AT": "complete", "GT_DEMO_COURSE_SHEET": "1"],
+                         korean: false, accessibility: false)
+        let course = app.scrollViews["course-sheet"]
+        XCTAssertTrue(course.waitForExistence(timeout: 20))
+        let lessons = course.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'course-lesson-'"))
+        let middle = CGVector(dx: 0.5, dy: 0.5)
+        let lesson = lessons.element(boundBy: lessons.count / 2)
+        app.bringIntoReach(lesson, on: course, below: app.buttons["course-sheet-close"].frame.maxY + 160)
+        for distance in [-140, 140] as [CGFloat] {
+            let before = lesson.frame.midY
+            lesson.coordinate(withNormalizedOffset: middle).slowDrag(by: CGVector(dx: 0, dy: distance))
+            XCTAssertTrue(course.exists, "A scroll by \(distance) opened a lesson")
+            lesson.waitForStableFrame()
+            XCTAssertEqual(lesson.frame.midY - before, distance, accuracy: 40, "The course scrolls")
+        }
+        lesson.coordinate(withNormalizedOffset: middle).tap()
+        XCTAssertTrue(course.waitForNonExistence(timeout: 5), "A tap opens the lesson")
+    }
+
+    /// On iOS 17, SwiftUI also gives the tap that closes a menu to the button under the finger.
+    func testTapBesideAnOpenMenuPressesNothing() {
+        var app = launch(["GT_DEMO_TAB": "play", "GT_DEMO_PRACTICE": "1"], korean: false, accessibility: false)
+        let raise = app.buttons["free-raise"]
+        XCTAssertTrue(raise.waitForExistence(timeout: 20))
+        expectation(for: NSPredicate(format: "enabled == true"), evaluatedWith: raise)
+        waitForExpectations(timeout: 20)
+        raise.tap()
+        openMenu("free-game-menu", showing: "free-menu-quest", andTapBesideItOn: "free-raise-confirm", in: app)
+        app.terminate()
+
+        app = launch(["GT_DEMO_TAB": "play"], korean: false, accessibility: false)
+        let setup = app.buttons["play-custom"]
+        XCTAssertTrue(setup.waitForExistence(timeout: 15))
+        app.bringIntoReach(setup)
+        setup.tap()
+        openMenu("seat-style-1", showing: "Casual", andTapBesideItOn: "table-start", in: app)
+    }
+
+    /// The tap closes the menu, the button waits for the next one.
+    private func openMenu(_ menu: String, showing item: String, andTapBesideItOn identifier: String,
+                          in app: XCUIApplication) {
+        let button = app.buttons[identifier]
+        XCTAssertTrue(button.waitForExistence(timeout: 10))
+        button.waitForStableFrame()
+        // The page has no elements while the menu is open, so the place is noted before.
+        let spot = app.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: button.frame.midX, dy: button.frame.midY))
+        app.buttons[menu].tap()
+        let choice = app.collectionViews.buttons[item]
+        XCTAssertTrue(choice.waitForExistence(timeout: 5))
+        choice.waitForStableFrame()
+        spot.tap()
+        XCTAssertTrue(choice.waitForNonExistence(timeout: 20), "A tap beside the menu closes it")
+        XCTAssertFalse(button.waitForNonExistence(timeout: 2), "Closing the menu pressed \(identifier)")
+        button.tap()
+        XCTAssertTrue(button.waitForNonExistence(timeout: 10), "The next tap works")
+    }
+
+    /// A swipe back beside the open menu closes the menu, and the table stays.
+    func testSwipeBesideAnOpenMenuKeepsTheTable() {
+        let app = launch(["GT_DEMO_TAB": "play", "GT_DEMO_PRACTICE": "1"], korean: false, accessibility: false)
+        let menu = app.buttons["free-game-menu"], quest = app.buttons["free-menu-quest"]
+        XCTAssertTrue(menu.waitForExistence(timeout: 20))
+        menu.waitForStableFrame()
+        menu.tap()
+        XCTAssertTrue(quest.waitForExistence(timeout: 5))
+        quest.waitForStableFrame()
+        let edge = app.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: 8, dy: app.frame.height * 0.6))
+        edge.slowDrag(by: CGVector(dx: 160, dy: 0))
+        XCTAssertTrue(quest.waitForNonExistence(timeout: 20), "The swipe closes the menu")
+        XCTAssertFalse(menu.waitForNonExistence(timeout: 2), "The table is still open")
+        edge.slowDrag(by: CGVector(dx: 160, dy: 0))
+        XCTAssertTrue(menu.waitForNonExistence(timeout: 5), "The next swipe goes back")
+    }
+
     private func launch(_ environment: [String: String], korean: Bool,
                         accessibility: Bool) -> XCUIApplication {
         let app = XCUIApplication()
@@ -105,7 +204,8 @@ final class NavigationChromeTests: XCTestCase {
         let pot = app.descendants(matching: .any)["table-pot"]
         XCTAssertTrue(hero.exists)
         XCTAssertTrue(pot.exists)
-        let originalHero = hero.label, originalPot = pot.label
+        let amount = app.staticTexts["free-raise-amount"]
+        let originalHero = hero.label, originalPot = pot.label, originalAmount = amount.label
         XCTAssertFalse(originalHero.isEmpty)
         XCTAssertFalse(originalPot.isEmpty)
         capture(app, "navigation-free-\(suffix)")
@@ -117,6 +217,7 @@ final class NavigationChromeTests: XCTestCase {
         capture(app, "navigation-menu-open-\(suffix)")
         XCTAssertNotNil(pressBelowGameMenu(in: app), "The open menu leaves a clear spot below it")
         XCTAssertTrue(endGame.waitForNonExistence(timeout: 20), "A press outside the menu closes it")
+        XCTAssertEqual(amount.label, originalAmount, "and presses nothing below")
         app.buttons["free-raise-cancel"].tap()
         XCTAssertTrue(app.buttons["free-raise"].exists)
         XCTAssertEqual(hero.label, originalHero)

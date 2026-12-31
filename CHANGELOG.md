@@ -79,6 +79,18 @@ on the App Store since 2026-11-19; dated entries below describe the app as it wa
 - On iOS 17, a row close above the tab bar took no tap until the page was scrolled, such as
   "Graded 1:1 practice" on an iPhone SE. The room kept free for the bar was an inset of the
   scroll view, where iOS 17 passes no taps on. It is part of the page's content now.
+- On iOS 17, a button close above the answer panel took no tap either, such as "Show chart" in
+  "An opponent raised" on an iPhone 15. The panel can be dragged to fold its explanation, and
+  iOS 17 gave that drag every tap within a fingertip of the panel.
+- The answer panel folds and unfolds when it is dragged by its handle. The same touch also
+  counted as a tap on the handle, which undid the drag.
+- A swipe back from the left edge no longer presses the button beside it. On a question the
+  page closed and the answer counted, and in a worked example the swipe went back two steps.
+- In the first lesson, the strip at the left edge that swipes back lay over the start of every
+  answer. A tap there works now.
+- Scrolling the course list no longer opens a lesson. Since iOS 18, a slow scroll in a sheet has
+  pressed the row it started on, and so did pulling the sheet closed. The other sheets, such as
+  the hand chart and the learning guide, are safe from it too.
 - The how-to panel of a skill question gives one hint that fits the question on screen. It
   gave two that often said the same thing, and some spoke of a chart, a board or a second
   seat that was not there.
