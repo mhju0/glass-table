@@ -235,3 +235,7 @@ This index is newly consolidated. Earlier records remain intact; missing install
   or who won how much in a pot, take the same number of lines in both languages, and dates read
   like dates. On iOS 17 "Try one more hand" after the Showdown lesson opened nothing; now it opens
   the extra hand. Otherwise the same app as 1.2 (46).
+- Commit `0ee67d5`. CI `52970597183`, full UI run `52970598633` (two jobs passed on a second
+  attempt: Xcode had missed the start of the app in one, and a hold on "+" had done nothing in the
+  iOS 18 job, see [CI and releases](ci-cd.md)) and `scripts/check.sh` passed on that commit;
+  signed upload `53004718862`. TestFlight only.
