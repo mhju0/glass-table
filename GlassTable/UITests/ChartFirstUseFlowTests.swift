@@ -139,6 +139,7 @@ final class ChartFirstUseFlowTests: XCTestCase {
     }
 
     /// On iOS 17 the panel's own drag took the taps in a strip above it, and the switch stayed dead.
+    /// GitHub has no iOS 17: the iPhone 15 pass before a release proves this one (docs/ci-cd.md).
     func testSwitchCutByThePanelTakesATap() {
         let app = XCUIApplication()
         // Larger text, so that the switch starts at the panel or below its edge on every phone.

@@ -935,6 +935,17 @@ struct ActionSheet<Content: View>: View {
         .padding(.bottom, GT.Space.sheet)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background { sheetBackground }
+        .background {
+            // From anywhere on a graded sheet: down folds it, up unfolds it.
+            TouchTakingDrag(axis: .vertical, isEnabled: folds) {
+                if $0.y > 30 { setCollapsed(true) }
+                if $0.y < -30 { setCollapsed(false) }
+            }
+            // The grabber's target starts above the sheet. Without a grabber the area must not
+            // stick out: on iOS 17 it would keep the taps near it from the page.
+            .padding(.top, folds ? -Self.grabberReach : 0)
+            .accessibilityHidden(true)
+        }
         .padding(.horizontal, floats ? Self.margin : 0)
         // A floating card reaches into the home-indicator inset the way system sheets do,
         // ending one margin above the screen edge; its inner padding keeps the content
@@ -949,17 +960,6 @@ struct ActionSheet<Content: View>: View {
                 .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom.rounded() } action: {
                     bottomInset = $0
                 }
-        }
-        .background {
-            // From anywhere on a graded sheet: down folds it, up unfolds it.
-            TouchTakingDrag(axis: .vertical, isEnabled: folds) {
-                if $0.y > 30 { setCollapsed(true) }
-                if $0.y < -30 { setCollapsed(false) }
-            }
-            // The grabber's target starts above the sheet. Without a grabber the area must not
-            // stick out: on iOS 17 it would keep the taps near it from the page.
-            .padding(.top, folds ? -Self.grabberReach : 0)
-            .accessibilityHidden(true)
         }
         .onChange(of: band) { oldBand, newBand in
             if newBand == nil { collapsed = false }
