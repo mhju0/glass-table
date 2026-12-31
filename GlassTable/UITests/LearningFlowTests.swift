@@ -211,7 +211,7 @@ final class LearningFlowTests: XCTestCase {
     func testIndependentLessonReachesSummaryAfterThreeAnswers() {
         let app = XCUIApplication()
         app.launchArguments += ["-AppleLanguages", "(ko)", "-AppleLocale", "ko_KR", "-glassTable.language", "korean"]
-        app.launchEnvironment = ["GT_DEMO_SEED": "1", "GT_DEMO_NODE": "u2-potOdds"]
+        app.launchEnvironment = ["GT_DEMO_SEED": "1", "GT_DEMO_NODE": "u2-potOdds", "GT_DEMO_RATING_REGION": "USA"]
         app.launch()
         for number in 1...3 {
             XCTAssertTrue(app.staticTexts["\(number)/3"].waitForExistence(timeout: 10))
@@ -231,7 +231,7 @@ final class LearningFlowTests: XCTestCase {
     func testLessonUnderThePassMarkRetriesFromTheFirstQuestion() {
         let app = XCUIApplication()
         app.launchArguments += ["-AppleLanguages", "(ko)", "-AppleLocale", "ko_KR", "-glassTable.language", "korean"]
-        app.launchEnvironment = ["GT_DEMO_SEED": "1", "GT_DEMO_NODE": "u2-potOdds"]
+        app.launchEnvironment = ["GT_DEMO_SEED": "1", "GT_DEMO_NODE": "u2-potOdds", "GT_DEMO_RATING_REGION": "USA"]
         app.launch()
         for number in 1...3 {
             XCTAssertTrue(app.staticTexts["\(number)/3"].waitForExistence(timeout: 10))
@@ -668,7 +668,7 @@ final class LearningFlowTests: XCTestCase {
     func testDueReviewIsFiniteAndMovesBetweenConcepts() {
         let app = XCUIApplication()
         app.launchArguments += ["-AppleLanguages", "(ko)", "-AppleLocale", "ko_KR", "-glassTable.language", "korean"]
-        app.launchEnvironment = ["GT_DEMO_SEED": "1", "GT_DEMO_REVIEW": "1"]
+        app.launchEnvironment = ["GT_DEMO_SEED": "1", "GT_DEMO_REVIEW": "1", "GT_DEMO_RATING_REGION": "USA"]
         app.launch()
         XCTAssertTrue(app.staticTexts["복습 1/2"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.firstLessonChoice.waitForExistence(timeout: 5))
@@ -691,7 +691,8 @@ final class LearningFlowTests: XCTestCase {
     func testHeadsUpExerciseKeepsPublishedPolicyAndChartGrading() {
         let app = XCUIApplication()
         app.launchArguments += ["-AppleLanguages", "(ko)", "-AppleLocale", "ko_KR", "-glassTable.language", "korean"]
-        app.launchEnvironment = ["GT_DEMO_TABLE": "tag"]
+        // A Korean region opens with the rating notice, and a tap in its last moment hits the notice.
+        app.launchEnvironment = ["GT_DEMO_TABLE": "tag", "GT_DEMO_RATING_REGION": "USA"]
         app.launch()
         XCTAssertTrue(app.buttons["table-fold"].waitForExistence(timeout: 15))
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(
