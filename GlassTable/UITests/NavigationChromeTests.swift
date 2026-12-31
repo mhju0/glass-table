@@ -105,6 +105,24 @@ final class NavigationChromeTests: XCTestCase {
         XCTAssertTrue(button.waitForNonExistence(timeout: 10), "The next tap works")
     }
 
+    /// A swipe back beside the open menu closes the menu, and the table stays.
+    func testSwipeBesideAnOpenMenuKeepsTheTable() {
+        let app = launch(["GT_DEMO_TAB": "play", "GT_DEMO_PRACTICE": "1"], korean: false, accessibility: false)
+        let menu = app.buttons["free-game-menu"], quest = app.buttons["free-menu-quest"]
+        XCTAssertTrue(menu.waitForExistence(timeout: 20))
+        menu.waitForStableFrame()
+        menu.tap()
+        XCTAssertTrue(quest.waitForExistence(timeout: 5))
+        quest.waitForStableFrame()
+        let edge = app.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: 8, dy: app.frame.height * 0.6))
+        edge.slowDrag(by: CGVector(dx: 160, dy: 0))
+        XCTAssertTrue(quest.waitForNonExistence(timeout: 20), "The swipe closes the menu")
+        XCTAssertFalse(menu.waitForNonExistence(timeout: 2), "The table is still open")
+        edge.slowDrag(by: CGVector(dx: 160, dy: 0))
+        XCTAssertTrue(menu.waitForNonExistence(timeout: 5), "The next swipe goes back")
+    }
+
     private func launch(_ environment: [String: String], korean: Bool,
                         accessibility: Bool) -> XCUIApplication {
         let app = XCUIApplication()

@@ -63,7 +63,7 @@ struct TouchTakingDrag: UIViewRepresentable {
 
         func gestureRecognizer(_ recognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
             guard drag.isEnabled, let area, area.bounds.contains(touch.location(in: area)),
-                  let page = area.pageController,
+                  let page = area.pageController, !page.isCovered,
                   touch.view?.isDescendant(of: page.view) == true else { return false }
             if recognizer.numberOfTouches == 0 { start = touch.location(in: nil) }
             return true
