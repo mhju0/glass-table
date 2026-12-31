@@ -36,16 +36,6 @@ struct TouchTakingDrag: UIViewRepresentable {
             super.didMoveToWindow()
             coordinator?.attach(to: self)
         }
-
-        /// The page this area lies on. A sheet or an alert above it is another one.
-        var page: UIView? {
-            var responder = next
-            while let current = responder {
-                if let controller = current as? UIViewController { return controller.view }
-                responder = current.next
-            }
-            return nil
-        }
     }
 
     final class Coordinator: NSObject, UIGestureRecognizerDelegate {
@@ -73,7 +63,8 @@ struct TouchTakingDrag: UIViewRepresentable {
 
         func gestureRecognizer(_ recognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
             guard drag.isEnabled, let area, area.bounds.contains(touch.location(in: area)),
-                  let page = area.page, touch.view?.isDescendant(of: page) == true else { return false }
+                  let page = area.pageController,
+                  touch.view?.isDescendant(of: page.view) == true else { return false }
             if recognizer.numberOfTouches == 0 { start = touch.location(in: nil) }
             return true
         }
@@ -98,6 +89,23 @@ struct TouchTakingDrag: UIViewRepresentable {
             if pan.state == .ended { drag.ended(way) }
         }
     }
+}
+
+extension UIResponder {
+    /// The controller of the page this view lies on. A sheet or an alert above it is another page.
+    var pageController: UIViewController? {
+        var responder: UIResponder? = self
+        while let current = responder {
+            if let controller = current as? UIViewController { return controller }
+            responder = current.next
+        }
+        return nil
+    }
+}
+
+extension UIViewController {
+    /// A menu or another page lies open above this one.
+    var isCovered: Bool { presentedViewController.map { !$0.isBeingDismissed } ?? false }
 }
 
 extension View {

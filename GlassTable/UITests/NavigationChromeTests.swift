@@ -66,6 +66,45 @@ final class NavigationChromeTests: XCTestCase {
         XCTAssertTrue(course.waitForNonExistence(timeout: 5), "A tap opens the lesson")
     }
 
+    /// On iOS 17, SwiftUI also gives the tap that closes a menu to the button under the finger.
+    func testTapBesideAnOpenMenuPressesNothing() {
+        var app = launch(["GT_DEMO_TAB": "play", "GT_DEMO_PRACTICE": "1"], korean: false, accessibility: false)
+        let raise = app.buttons["free-raise"]
+        XCTAssertTrue(raise.waitForExistence(timeout: 20))
+        expectation(for: NSPredicate(format: "enabled == true"), evaluatedWith: raise)
+        waitForExpectations(timeout: 20)
+        raise.tap()
+        openMenu("free-game-menu", showing: "free-menu-quest", andTapBesideItOn: "free-raise-confirm", in: app)
+        app.terminate()
+
+        app = launch(["GT_DEMO_TAB": "play"], korean: false, accessibility: false)
+        let setup = app.buttons["play-custom"]
+        XCTAssertTrue(setup.waitForExistence(timeout: 15))
+        app.bringIntoReach(setup)
+        setup.tap()
+        openMenu("seat-style-1", showing: "Casual", andTapBesideItOn: "table-start", in: app)
+    }
+
+    /// The tap closes the menu, the button waits for the next one.
+    private func openMenu(_ menu: String, showing item: String, andTapBesideItOn identifier: String,
+                          in app: XCUIApplication) {
+        let button = app.buttons[identifier]
+        XCTAssertTrue(button.waitForExistence(timeout: 10))
+        button.waitForStableFrame()
+        // The page has no elements while the menu is open, so the place is noted before.
+        let spot = app.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: button.frame.midX, dy: button.frame.midY))
+        app.buttons[menu].tap()
+        let choice = app.collectionViews.buttons[item]
+        XCTAssertTrue(choice.waitForExistence(timeout: 5))
+        choice.waitForStableFrame()
+        spot.tap()
+        XCTAssertTrue(choice.waitForNonExistence(timeout: 20), "A tap beside the menu closes it")
+        XCTAssertFalse(button.waitForNonExistence(timeout: 2), "Closing the menu pressed \(identifier)")
+        button.tap()
+        XCTAssertTrue(button.waitForNonExistence(timeout: 10), "The next tap works")
+    }
+
     private func launch(_ environment: [String: String], korean: Bool,
                         accessibility: Bool) -> XCUIApplication {
         let app = XCUIApplication()
@@ -147,7 +186,8 @@ final class NavigationChromeTests: XCTestCase {
         let pot = app.descendants(matching: .any)["table-pot"]
         XCTAssertTrue(hero.exists)
         XCTAssertTrue(pot.exists)
-        let originalHero = hero.label, originalPot = pot.label
+        let amount = app.staticTexts["free-raise-amount"]
+        let originalHero = hero.label, originalPot = pot.label, originalAmount = amount.label
         XCTAssertFalse(originalHero.isEmpty)
         XCTAssertFalse(originalPot.isEmpty)
         capture(app, "navigation-free-\(suffix)")
@@ -159,6 +199,7 @@ final class NavigationChromeTests: XCTestCase {
         capture(app, "navigation-menu-open-\(suffix)")
         XCTAssertNotNil(pressBelowGameMenu(in: app), "The open menu leaves a clear spot below it")
         XCTAssertTrue(endGame.waitForNonExistence(timeout: 20), "A press outside the menu closes it")
+        XCTAssertEqual(amount.label, originalAmount, "and presses nothing below")
         app.buttons["free-raise-cancel"].tap()
         XCTAssertTrue(app.buttons["free-raise"].exists)
         XCTAssertEqual(hero.label, originalHero)
