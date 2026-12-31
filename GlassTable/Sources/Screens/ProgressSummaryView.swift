@@ -181,7 +181,7 @@ struct ProgressSummaryView: View {
                 : due.count == 1 ? skillName(due[0]) : language.text("기술 \(due.count)개", "\(due.count) skills")
             let detail = reviewOpen ? language.text("멈춘 문제부터 이어서 풀어요.", "Pick up the question you stopped on.")
                 : due.count == 1 ? stageWord(model.record(for: due[0]).tier)
-                : due.prefix(3).map(skillName).joined(separator: " · ") + (due.count > 3 ? " …" : "")
+                : Self.firstNames(due, language: language)
             card(highlighted: true, kicker: reviewOpen ? nil : language.text("다시 볼 때예요", "Ready for a refresh"),
                  title: title, detail: detail, action: reviewOpen ? language.text("이어서", "Continue")
                                                                   : language.text("시작", "Start"),
@@ -189,11 +189,18 @@ struct ProgressSummaryView: View {
                 .accessibilityIdentifier("progress-refresh")
         } else {
             card(highlighted: false, kicker: nil, title: language.text("모두 복습했어요", "All caught up"),
-                 detail: language.text("오늘 다시 볼 기술은 없어요.", "No skill needs a refresh today."),
+                 detail: language.text("지금 다시 볼 기술은 없어요.", "No skill needs a refresh right now."),
                  action: language.text("이어서 배우기", "Continue learning"),
                  actionID: "records-continue", perform: onContinue)
                 .accessibilityIdentifier("progress-caught-up")
         }
+    }
+
+    /// The title counts the skills that are due. The first two names stand under each other: side
+    /// by side, one pair in twelve needed a second line in one language only.
+    static func firstNames(_ due: [Concept], language: LearningLanguage) -> String {
+        due.prefix(2).map { skillNames($0, language: language).lead }.joined(separator: "\n")
+            + (due.count > 2 ? " …" : "")
     }
 
     /// After time away: the progress is kept, and the due skills are a quick refresh.
@@ -347,6 +354,7 @@ struct ProgressSummaryView: View {
     private var journal: some View {
         let entries = overview.journal
         let shown = showsWholeJournal ? entries : Array(entries.prefix(Self.visibleJournal))
+        let dates = shown.map { $0.day.text(in: language) }
         let aside = overview.nextDecisionMilestone.map { next in
             language.text("결정 \(next.formatted())개까지 \((next - overview.decisionsStudied).formatted())개 남음",
                           "\(next.formatted()) decisions: \((next - overview.decisionsStudied).formatted()) to go")
@@ -361,7 +369,7 @@ struct ProgressSummaryView: View {
                     .padding(.vertical, 6)
             }
             ForEach(Array(shown.enumerated()), id: \.offset) { index, entry in
-                journalRow(entry, isLast: index == shown.count - 1)
+                journalRow(entry, date: dates[index], among: dates, isLast: index == shown.count - 1)
             }
             if entries.count > Self.visibleJournal {
                 moreButton(expanded: showsWholeJournal, count: entries.count, id: "progress-journal-more") {
@@ -373,9 +381,9 @@ struct ProgressSummaryView: View {
         .accessibilityIdentifier("progress-journal")
     }
 
-    private func journalRow(_ entry: ProgressOverview.JournalEntry, isLast: Bool) -> some View {
+    private func journalRow(_ entry: ProgressOverview.JournalEntry, date: String, among dates: [String],
+                            isLast: Bool) -> some View {
         let (kind, title) = milestoneText(entry.milestone)
-        let date = dayText(entry.day)
         let text = VStack(alignment: .leading, spacing: 1) {
             Text(kind).font(GT.semibold(11)).foregroundStyle(GT.green)
             Text(title).font(GT.semibold(14)).foregroundStyle(GT.onFelt)
@@ -383,8 +391,13 @@ struct ProgressSummaryView: View {
         }
         return HStack(alignment: .top, spacing: 8) {
             if !stacks {
-                Text(date).font(GT.semibold(12).monospacedDigit()).foregroundStyle(GT.onFeltSecondary)
-                    .fixedSize()
+                // As wide as the widest date, so that the dots stand under each other.
+                ZStack(alignment: .leading) {
+                    ForEach(Array(Set(dates)), id: \.self) { Text($0).hidden() }
+                    Text(date).foregroundStyle(GT.onFeltSecondary)
+                }
+                .font(GT.semibold(12).monospacedDigit())
+                .fixedSize()
             }
             ZStack(alignment: .top) {
                 if !isLast { Rectangle().fill(GT.border).frame(width: 2).padding(.top, 12) }
@@ -418,14 +431,6 @@ struct ProgressSummaryView: View {
             (language.text("결정 \(count.formatted())개", "\(count.formatted()) decisions"),
              language.text("시작부터 공부한 결정", "studied since you started"))
         }
-    }
-
-    /// "10월 17일" / "Oct 17". The stored key is an ISO day, which reads as data.
-    private func dayText(_ day: DayKey) -> String {
-        let parts = day.raw.split(separator: "-").compactMap { Int($0) }
-        guard parts.count == 3, (1...12).contains(parts[1]) else { return day.raw }
-        let months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-        return language.text("\(parts[1])월 \(parts[2])일", "\(months[parts[1] - 1]) \(parts[2])")
     }
 
     // MARK: Shared

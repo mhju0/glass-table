@@ -13,13 +13,7 @@ public enum ReviewTiming {
            calendar.isDate(due, inSameDayAs: tomorrow) {
             return language.text("내일 복습", "review tomorrow")
         }
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: language == .korean ? "ko_KR" : "en_US")
-        formatter.calendar = calendar
-        formatter.timeZone = calendar.timeZone
-        formatter.dateStyle = .medium
-        formatter.timeStyle = .none
-        let date = formatter.string(from: due)
-        return language.text("\(date) 복습", "review on \(date)")
+        let day = DayKey(due, calendar: calendar).text(in: language, today: DayKey(now, calendar: calendar))
+        return language.text("\(day) 복습", "review \(day)")
     }
 }

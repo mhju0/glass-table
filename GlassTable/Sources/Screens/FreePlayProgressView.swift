@@ -161,17 +161,20 @@ struct FreePotBreakdown: View {
     }
 
     private func winnerLine(_ seat: Int) -> String {
-        let name = seatName(seat)
-        let paid = review.contributions[seat]
-        let won = review.payouts[seat]
-        let pot = language.text("낸 칩 \(paid) · 받은 팟 \(won)",
-                                "Paid \(DrillTerms.count(paid, " chips")) · Won \(DrillTerms.count(won, " chips"))")
-        guard FreeTableView.wentToShowdown(review), review.board.count == 5,
-              let cards = Card.parse((review.holeCards[seat] + review.board).joined()), cards.count == 7 else {
-            return "\(name) · \(pot)"
+        var hand: HandBrief?
+        if FreeTableView.wentToShowdown(review), review.board.count == 5,
+           let cards = Card.parse((review.holeCards[seat] + review.board).joined()), cards.count == 7 {
+            hand = bestHand(cards)
         }
-        let hand = DrillTerms.hand(bestHand(cards), in: language)
-        return "\(name) · \(pot) · \(hand)"
+        return Self.winnerLine(seat, paid: review.contributions[seat], won: review.payouts[seat], hand: hand, in: language)
+    }
+
+    /// The lines above name chips. With the word twice in this one, English took a line more.
+    static func winnerLine(_ seat: Int, paid: Int, won: Int, hand: HandBrief?, in language: LearningLanguage) -> String {
+        [FreeTableWords.seatName(seat, language: language),
+         language.text("낸 칩 \(paid) · 받은 팟 \(won)", "Paid \(paid) · Won \(won)"),
+         hand.map { DrillTerms.hand($0, in: language) }]
+            .compactMap { $0 }.joined(separator: " · ")
     }
 }
 

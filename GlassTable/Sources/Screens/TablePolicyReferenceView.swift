@@ -58,7 +58,7 @@ struct TablePolicyReferenceView: View {
                         + "내 3벳에 콜하면 3벳에 콜하는 패로 좁혀져요. "
                         + "폴드했을 때는 패를 따로 추정하지 않아요.",
                         "Preflop doesn't use this chart. Their range starts from the hands that seat opens. "
-                        + "If they call your 3-bet, it narrows to the hands that call one. "
+                        + "If they call your 3-bet, it narrows to hands that call one. "
                         + "After a fold, nothing is estimated."))
                         .font(GT.body(12.5)).foregroundStyle(GT.onFeltSecondary)
                         .lineSpacing(GT.Typography.bodyLineSpacing)

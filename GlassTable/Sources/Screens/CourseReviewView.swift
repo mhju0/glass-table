@@ -686,7 +686,7 @@ struct CourseReviewView: View {
                                  "\(DrillTerms.count(session.itemCount, " questions")) answered")
         }
         return language.text("개념 \(session.skills.count)개 복습",
-                             session.skills.count == 1 ? "1 skill practised" : "\(session.skills.count) skills practised")
+                             session.skills.count == 1 ? "1 skill practiced" : "\(session.skills.count) skills practiced")
     }
 
     private func score(_ right: Int, _ total: Int) -> String {

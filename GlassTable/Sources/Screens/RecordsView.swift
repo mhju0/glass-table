@@ -188,7 +188,8 @@ struct RecordsView: View {
                     .font(GT.body(14)).foregroundStyle(GT.inkSecondary)
             }
             if let started = model.state.detailedTrackingStartedAt {
-                Text(language.text("날짜별 기록은 \(DayKey(started).raw)부터예요.", "Daily records start \(DayKey(started).raw)."))
+                let day = DayKey(started).text(in: language, today: DayKey(Date()))
+                Text(language.text("날짜별 기록은 \(day)부터예요.", "Daily records start \(day)."))
                     .font(GT.body(12)).foregroundStyle(GT.inkMuted)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -283,7 +284,7 @@ struct RecordsView: View {
                         }
                     }
                     if let first = report.firstDay, let last = report.lastDay {
-                        Text("\(first) – \(last)")
+                        Text([first, last].map { DayKey(raw: $0)?.text(in: language) ?? $0 }.joined(separator: " – "))
                     }
                     Text(language.text(
                         "공개된 컴퓨터 규칙에서의 프리플랍 행동만 보여 줘요. 최소 100핸드, 5일, 자발적 참여 40번이 필요하고, 경계에 걸치면 이름을 붙이지 않아요. 실력 평가는 아니에요.",
@@ -488,14 +489,16 @@ struct RecordsView: View {
     private func subtitle(_ r: ConceptRecord, stuck: Bool, now: Date) -> String {
         if stuck { return language.text("\(r.consecutiveMisses)번 연속 놓침 · 따라 배우기",
                                         "\(r.consecutiveMisses) misses in a row · guided walkthrough") }
-        let accepted = Int((r.accuracy * 100).rounded())
-        guard let due = r.review.due else {
-            return language.text("\(r.total)문제 · 정확 \(accepted)%",
-                                 "\(DrillTerms.count(r.total, " answers")) · exact \(accepted)%")
-        }
-        let when = ReviewTiming.text(due: due, now: now, language: language)
-        return language.text("\(r.total)문제 · 정확 \(accepted)% · \(when)",
-                             "\(DrillTerms.count(r.total, " answers")) · exact \(accepted)% · \(when)")
+        return Self.answersLine(total: r.total, accuracy: r.accuracy, in: language,
+                                when: r.review.due.map { ReviewTiming.text(due: $0, now: now, language: language) })
+    }
+
+    /// The line under a topic: how many answers, how many of them right, and the next review.
+    static func answersLine(total: Int, accuracy: Double, in language: LearningLanguage, when: String?) -> String {
+        let accepted = Int((accuracy * 100).rounded())
+        return [language.text("\(total)문제 · 정확 \(accepted)%",
+                              "\(DrillTerms.count(total, " answers")) · exact \(accepted)%"), when]
+            .compactMap { $0 }.joined(separator: " · ")
     }
 
     /// Four filled pips, so the tier survives greyscale and reads without the word.

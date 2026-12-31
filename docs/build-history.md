@@ -204,3 +204,34 @@ This index is newly consolidated. Earlier records remain intact; missing install
 - CI `52374299954`, full UI run `52374465904` and `scripts/check.sh` passed on that commit;
   signed upload `52394920677`. TestFlight only: it was not submitted for App Store review.
 - [Release and CI record](records/2026-12-28-run-it-again-and-ci.md).
+
+## 1.2 (45), December 30
+
+- Tag `v1.2-45` on `ca18bd9` (PR #141). At the usual text size Korean and English keep the same
+  lines and places (D89). The first lesson example, the Play home, results and reviews are
+  easier to start and to share, every card table lies on the learner's felt, and a rating
+  request can follow a finished unit, a skill milestone or a second quick game. No schema
+  change: it installs over 1.1 and keeps the progress (56,118 files written by the code of 1.0,
+  1.1 and 1.2 (44) open in it).
+- CI `52790267867`, full UI run `52790267993`, engine gate `52790268195` and `scripts/check.sh`
+  passed on that commit; signed upload `52817185647`. TestFlight only. 1.2 (46) replaced it.
+- [One layout in both languages](records/2026-12-29-one-layout-in-both-languages.md).
+
+## 1.2 (46), December 31
+
+- Tag `v1.2-46` on `4b2e9d1` (PR #142). A swipe back, a drag or a scroll in a sheet no longer
+  presses the button it starts on: the swipe gave an answer, and scrolling the course list
+  opened a lesson. The answer panel folds by its handle. On iOS 17 the buttons close above it
+  work, and a tap that closes a menu no longer presses what lies below, such as the button that
+  confirms a raise. Otherwise the same app as 1.2 (45).
+- CI `52897453338`, full UI run `52897457918` (one shard run again: Xcode had missed two starts
+  of the app) and `scripts/check.sh` passed on that commit, as did the focused flows on an
+  iPhone SE and an iPhone 15 with iOS 17.0 and the Release build on iOS 27.2; signed upload
+  `52945646719`. TestFlight only. 1.2 (47) replaced it.
+
+## 1.2 (47), December 31
+
+- Tag `v1.2-47` (PR #143). Texts made from a learner's own numbers, such as a next review far away
+  or who won how much in a pot, take the same number of lines in both languages, and dates read
+  like dates. On iOS 17 "Try one more hand" after the Showdown lesson opened nothing; now it opens
+  the extra hand. Otherwise the same app as 1.2 (46).

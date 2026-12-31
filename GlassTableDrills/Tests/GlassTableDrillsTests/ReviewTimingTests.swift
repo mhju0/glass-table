@@ -60,13 +60,14 @@ final class ReviewTimingTests: XCTestCase {
         }
     }
 
-    func testMoreDistantReviewUsesLocalizedFutureDate() {
+    func testMoreDistantReviewNamesTheLearnersDay() {
         let now = instant("2026-10-11T14:00:00Z")
-        let due = instant("2026-10-13T20:00:00Z")
         let cal = calendar("Asia/Seoul")
-        XCTAssertEqual(ReviewTiming.text(due: due, now: now, calendar: cal, language: .english),
-                       "review on Oct 14, 2026")
-        XCTAssertEqual(ReviewTiming.text(due: due, now: now, calendar: cal, language: .korean),
-                       "2026. 10. 14. 복습")
+        for (due, english, korean) in [("2026-10-13T20:00:00Z", "review Oct 14", "10월 14일 복습"),
+                                       ("2027-01-03T03:00:00Z", "review Jan 3", "1월 3일 복습"),
+                                       ("2028-12-05T03:00:00Z", "review Dec 2028", "2028년 12월 복습")] {
+            XCTAssertEqual(ReviewTiming.text(due: instant(due), now: now, calendar: cal, language: .english), english)
+            XCTAssertEqual(ReviewTiming.text(due: instant(due), now: now, calendar: cal, language: .korean), korean)
+        }
     }
 }

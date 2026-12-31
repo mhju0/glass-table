@@ -5,8 +5,8 @@ An offline iPhone app for learning No-Limit Hold'em in Korean and English. Short
 Available on the [App Store](https://apps.apple.com/kr/app/id6818035006). [Support](https://mhju0.github.io/glass-table/support.html) · [Privacy](https://mhju0.github.io/glass-table/privacy-policy.html)
 
 <p>
-<img src="docs/readme-assets/store-learn-en-20261203.webp" width="300" alt="The Learn tab: a Hold'em basics starter lesson above the course units">
-<img src="docs/readme-assets/store-table-en-20261203.webp" width="300" alt="A four-player practice hand against computer opponents, with Fold, Call and Raise">
+<img src="docs/readme-assets/store-learn-en-20261230.webp" width="300" alt="The course: Unit 1 with two finished lessons and the next one marked, and Unit 2 below it">
+<img src="docs/readme-assets/store-table-en-20261230.webp" width="300" alt="A four-player practice hand against computer opponents, with Fold, Call and Raise">
 </p>
 
 ## Engineering

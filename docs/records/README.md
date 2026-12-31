@@ -34,6 +34,7 @@ No images, base64, HTML, secrets or personal data.
 
 | Record | Title | Kind |
 | --- | --- | --- |
+| [2026-12-29-one-layout-in-both-languages.md](2026-12-29-one-layout-in-both-languages.md) | 1.2 (47) one layout in both languages, and a faster check hook | report |
 | [2026-12-28-retired-specs.md](2026-12-28-retired-specs.md) | Retired delivery specs and one-off tools | spec notes |
 | [2026-12-28-run-it-again-and-ci.md](2026-12-28-run-it-again-and-ci.md) | 1.2 (44) release and CI check | report |
 | [2026-12-12-delivery-reconciliation.md](2026-12-12-delivery-reconciliation.md) | Glass Table delivery notes, December 12 | audit |

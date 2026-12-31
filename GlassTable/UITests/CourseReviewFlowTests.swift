@@ -150,7 +150,7 @@ final class CourseReviewFlowTests: XCTestCase {
         XCTAssertEqual(element("coverage", app).label, "Skills practiced 9/9")
         tap("next", app)
         XCTAssertEqual(element("title", app).label, "Review complete")
-        XCTAssertEqual(element("coverage", app).label, "9 skills practised")
+        XCTAssertEqual(element("coverage", app).label, "9 skills practiced")
         XCTAssertEqual(element("first-score", app).label, "8 of 9 correct")
         XCTAssertEqual(element("retry-score", app).label, "1 of 1 correct")
         attach(app, "course-review-complete-en-light")

@@ -61,6 +61,21 @@ public struct DayKey: Codable, Hashable, Comparable, CustomStringConvertible, Se
         return calendar.dateComponents([.day], from: a, to: b).day
     }
 
+    /// The day as a learner reads it: "Oct 17" or "10월 17일". The stored key reads as data. From
+    /// eleven months away the year says more than the day: "Oct 2028" or "2028년 10월".
+    public func text(in language: LearningLanguage, today: DayKey? = nil) -> String {
+        let parts = Self.numbers(raw), now = today.map { Self.numbers($0.raw) } ?? parts
+        guard parts.count == 3, now.count == 3, (1...12).contains(parts[1]) else { return raw }
+        let month = ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
+                     "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][parts[1] - 1]
+        if abs((parts[0] - now[0]) * 12 + parts[1] - now[1]) < 11 {
+            return language.text("\(parts[1])월 \(parts[2])일", "\(month) \(parts[2])")
+        }
+        return language.text("\(parts[0])년 \(parts[1])월", "\(month) \(parts[0])")
+    }
+
+    private static func numbers(_ raw: String) -> [Int] { raw.split(separator: "-").compactMap { Int($0) } }
+
     private func startOfDay(_ calendar: Calendar) -> Date? {
         let p = raw.split(separator: "-")
         guard p.count == 3, let y = Int(p[0]), let m = Int(p[1]), let d = Int(p[2])

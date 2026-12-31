@@ -94,7 +94,12 @@ struct QuickPlayArchiveView: View {
                     DisclosureGroup(isExpanded: isOpen(session.id)) {
                         game(session, isNewest: false).padding(.bottom, GT.Space.related)
                     } label: {
-                        Text("\(status(session)) · \(outcome(session))")
+                        // Two lines in both languages; on one, English ran over more often.
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(status(session))
+                            Text(outcome(session)).font(GT.body(14).monospacedDigit())
+                                .foregroundStyle(GT.inkSecondary)
+                        }
                     }
                     .gtDisclosure()
                 }

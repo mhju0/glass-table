@@ -139,8 +139,15 @@ the same simulator timed out as well.
 
 A log that ends in `The test runner hung before establishing connection` ran no test: the
 runner's simulator never answered (run 52358692834). Re-run such a job alone with
-`gh run rerun --job <job-id>`. `gh run view <run-id> --json jobs --jq '.jobs[] | {name,
-databaseId}'` lists the ids; the number in the browser's address is a different one.
+`gh run rerun --job <job-id>`, which GitHub accepts once the whole run has ended. `gh run view
+<run-id> --json jobs --jq '.jobs[] | {name, databaseId}'` lists the ids; the number in the
+browser's address is a different one.
+
+`Timed out while launching application via Xcode` can be the runner's fault as well. The
+artifact `ui-observer-shard-<n>` keeps a sample of the app while a launch is pending. In run
+52897457918 the first test of a shard ended that way, and the second waited 20 minutes for an
+app whose main thread was idle in its run loop: it had started, and Xcode had missed it. The
+other 105 tests passed. Re-run that job alone too.
 
 `Unable to find a device matching the provided destination specifier` after `opened an app`
 ended two jobs on the `xcode-27` runner, where xcodebuild listed no simulator for up to eleven
@@ -189,11 +196,14 @@ Keep one frozen candidate for the checks; record any unresolved failures explici
 2. Open the pull request and wait for CI. Then run the full UI suite once on the branch
    head and wait (about 90 min when no other macOS job runs):
    `gh workflow run ui-tests.yml --ref <branch>`.
-3. Test on the two systems that no runner has: the focused UI flows on an iPhone SE with
-   iOS 17, the oldest one the app supports, and the Release build on iOS 27 (D87). Take the
-   ids of two `Audit` simulators from `xcrun simctl list devices available`:
+3. Test on the two systems that no runner has: the focused UI flows with iOS 17, the oldest
+   one the app supports, on an iPhone SE and on an iPhone 15, and the Release build on iOS 27
+   (D87). Screens end differently without a Home button, so a control can stand in a dead
+   spot on one of the two phones only. Take the ids of three `Audit` simulators from
+   `xcrun simctl list devices available`:
 
    ```sh
+   # Once for each of the two iPhones with iOS 17.
    GATE_SIMULATOR_UDID='replace-with-an-iOS-17-Audit-UDID' ~/.agents/bin/heavy xcode -- \
      scripts/check.sh --part focused-ui
    GATE_SIMULATOR_UDID='replace-with-an-iOS-27-Audit-UDID' ~/.agents/bin/heavy xcode -- \
@@ -206,8 +216,8 @@ Keep one frozen candidate for the checks; record any unresolved failures explici
 
    ```sh
    git fetch origin
-   git tag v1.2-44 <tested-sha>
-   git push origin v1.2-44
+   git tag v1.2-46 <tested-sha>
+   git push origin v1.2-46
    ```
 
    Tagging `main` itself also works once the nightly run, or one started by hand, has passed
@@ -231,12 +241,12 @@ The workflow refuses to upload when:
 Once a missing check has passed, re-run the TestFlight run.
 
 A refused tag can be deleted and pushed again:
-`git push origin :refs/tags/v1.2-44`.
+`git push origin :refs/tags/v1.2-46`.
 
 ## Evidence boundaries
 
-The release workflow has uploaded TestFlight builds 31–38, 1.1 (43) and 1.2 (44). Runs and
-evidence for each build are in [build-history.md](build-history.md) and the release records
+The release workflow has uploaded TestFlight builds 31–38, 1.1 (43) and 1.2 (44) to (46). Runs
+and evidence for each build are in [build-history.md](build-history.md) and the release records
 under [records/](records/README.md). A successful upload is not an App Store submission or
 proof of processing, installation or correct phone behavior. Keep those states in
 the build record. If signing fails, the archive and export logs are kept as a

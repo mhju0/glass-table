@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Michael Ju (github.com/mhju0)
 @testable import GlassTable
 import GlassTableDrills
+import GlassTableEngine
 import XCTest
 
 /// The hint and the hand review put sentences together from the hand at the table. The dock
@@ -58,6 +59,23 @@ final class FreeTableLineParityTests: XCTestCase {
             parity.add("price", coach) { FreeTableWords.breakEven(facts, language: $0) }
         }
         try parity.check("coach")
+    }
+
+    /// Who paid what and won with what, in the result dock and on the review sheet. A straight
+    /// flush is left out: its Korean name is long enough for a second line, and it hardly comes.
+    func testPotBreakdownWrapsAlikeInBothLanguages() throws {
+        var parity = try LineParity()
+        for (seat, chips, category) in product([0, 1, 2, 3], [(2, 5), (12, 48), (40, 100), (100, 400)], Array(0...7)) {
+            for rank in 2...14 {
+                for width in [LineParity.Slot.page - 20, LineParity.Slot.page] {
+                    parity.add("pot", Slot(name: "pot breakdown \(width)", face: .regular, size: 14, width: width)) {
+                        FreePotBreakdown.winnerLine(seat, paid: chips.0, won: chips.1,
+                                                    hand: HandBrief(category: category, topRank: rank), in: $0)
+                    }
+                }
+            }
+        }
+        try parity.check("pot-breakdown")
     }
 
     /// The prices of real hands, played by calling.
