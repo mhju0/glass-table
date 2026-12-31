@@ -7,6 +7,12 @@ on the App Store since 2026-11-19; dated entries below describe the app as it wa
 
 ## [1.2] - TestFlight, not submitted to the App Store
 
+### Fixed after build 47 (2026-12-31)
+- The mail that "Send feedback" opens has an English subject in the English app. It was Korean
+  in both languages.
+- VoiceOver no longer stops at the empty line under the pot before anyone has acted, or at the
+  icon beside the version number in Settings.
+
 ### Fixed (2026-12-31)
 - On iOS 17, "Try one more hand" after the Showdown lesson did nothing. It opens the extra hand.
 - Dates read like dates, "review Jan 14" and "1월 14일 복습", where some stood as 2026-12-31. A

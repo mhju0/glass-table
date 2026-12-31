@@ -29,8 +29,12 @@ yet entered says "draft for 1.2" in its heading.
 
 ## Proposed for 1.2, waiting for the owner
 
-These go live only with a submitted version, so 1.2 is the moment to decide. Apple's pages
-were read on 2026-12-29; the numbers are from the public charts of 2026-12-28.
+The category and the name change only with a submitted version, so 1.2 is the moment to decide
+them. Storefronts can be added at any time ([Apple's table of editable properties][editable], read
+on 2026-12-31). Apple's other pages were read on 2026-12-29; the numbers are from the public
+charts of 2026-12-28.
+
+[editable]: https://developer.apple.com/help/app-store-connect/reference/app-information/required-localizable-and-editable-properties/
 
 1. **Category: Games (primary) with Card, Education (secondary).** In all 30 charts read, apps
    appear only in their primary category. No poker app is in the Education top 100 in any of ten

@@ -26,8 +26,10 @@ struct SettingsView: View {
     @AppStorage(DailyReminder.minutesKey) private var reminderMinutes = DailyReminder.defaultMinutes
     private static let privacyURL =
         URL(string: "https://mhju0.github.io/glass-table/privacy-policy.html")!
-    private static let feedbackURL =
-        URL(string: "mailto:mj.apps.support@gmail.com?subject=Glass%20Table%20%ED%94%BC%EB%93%9C%EB%B0%B1")!
+    static func feedbackURL(in language: LearningLanguage) -> URL {
+        URL(string: "mailto:mj.apps.support@gmail.com?subject="
+            + language.text("Glass%20Table%20%ED%94%BC%EB%93%9C%EB%B0%B1", "Glass%20Table%20feedback"))!
+    }
     private func preferenceRow(_ title: String, _ value: String) -> some View {
         let name = Text(title).font(GT.semibold(15))
         let selection = Text(value).foregroundStyle(GT.inkSecondary)
@@ -230,7 +232,7 @@ struct SettingsView: View {
                     .buttonStyle(GTPress())
                     .accessibilityIdentifier("settings-share-app")
                     Divider().padding(.leading, 56)
-                    Link(destination: Self.feedbackURL) {
+                    Link(destination: Self.feedbackURL(in: language)) {
                         settingsRow("envelope.fill", language.text("피드백 보내기", "Send feedback"),
                             language.text("버그·아이디어를 메일로", "Email a bug or idea"),
                             chevron: false, external: true)
@@ -254,6 +256,7 @@ struct SettingsView: View {
                         Image(systemName: "info.circle")
                             .font(.system(size: 16, weight: .semibold))
                             .foregroundStyle(GT.green).frame(width: 28)
+                            .accessibilityHidden(true)
                         Text(language.text("버전", "Version")).font(GT.semibold(15)).foregroundStyle(GT.ink)
                         Spacer()
                         Text(version).font(GT.body(14)).foregroundStyle(GT.inkMuted)

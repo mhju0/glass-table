@@ -1,16 +1,23 @@
 #!/usr/bin/env python3
-"""Failed UI tests in which the simulator lost a touch. Those earn one retry.
+"""Failed UI tests in which the test machine failed and not the app. Those earn one retry.
 
-Now and then the simulator keeps two records of one finger, and the record that saw it land
-never hears that it was lifted. The app gets a canceled touch and rightly does nothing, so the
-test fails at whatever it waited for next. Only the simulator's own log tells this apart from a
-dead button: it cancels a contact that is still "touching".
+A lost touch. Now and then the simulator keeps two records of one finger, and the record that
+saw it land never hears that it was lifted. The app gets a canceled touch and rightly does
+nothing, so the test fails at whatever it waited for next. Only the simulator's own log tells
+this apart from a dead button: it cancels a contact that is still "touching".
 
-Reads failed tests (`Class/testMethod`) on stdin and prints those that lost no touch while they
-ran. The others are named in a warning. Without a readable log nothing is excused.
+A missed start. Now and then Xcode gives up on starting the app after a minute, or the app runs
+and Xcode never hears of it. The test's log says so, and in other words than for an app that
+crashes, quits or hangs at its start (tried with Xcode 27.3).
+
+Reads failed tests (`Class/testMethod`) on stdin and prints those with neither. The others are
+named in a warning. Without a readable log of the simulator no touch is excused.
 
   --log ui-tests.log --simulator UDID    in the run itself
   --log ui-tests.log --archive PATH      afterwards, on the exported system.logarchive
+
+An archive shows its times in this Mac's zone, and the test log of a GitHub run is in UTC:
+start the second form with TZ=UTC.
 """
 import argparse
 from datetime import datetime, timedelta
@@ -22,9 +29,13 @@ import sys
 STARTED = re.compile(r"^Test Case '-\[GlassTableUITests\.(\w+) (\w+)\]' started\.")
 START_TIME = re.compile(r'^\s*t =\s+[\d.]+s Start Test at (\d{4}-\d\d-\d\d \d\d:\d\d:\d\d\.\d+)')
 FAILED = re.compile(r"^Test Case '-\[GlassTableUITests\.(\w+) (\w+)\]' failed \(([\d.]+) seconds\)")
+ERROR = re.compile(r'error: -\[GlassTableUITests\.(\w+) (\w+)\] : (.*)')
 # The line that both known losses left (runs 52699093153 and 52749192294).
 LOST = ('process == "backboardd" AND category == "TouchEvents" AND eventMessage CONTAINS "canceling paths" '
         'AND eventMessage CONTAINS "; touching;" AND eventMessage CONTAINS " -- HID "')
+# What the known misses left (runs 52897457918 and 52970598633, always a shard's first tests).
+MISSED = re.compile(r'Failed to launch <XCUIApplication.*> via Xcode: Timed out while launching application via Xcode'
+                    r'|Failed to get launch progress for <XCUIApplication.*>: No failure details provided')
 
 
 def failed_windows(lines):
@@ -40,6 +51,15 @@ def failed_windows(lines):
     return found
 
 
+def missed_starts(lines):
+    """The tests whose first error is a start that Xcode missed."""
+    first = {}
+    for line in lines:
+        if match := ERROR.search(line):
+            first.setdefault(f'{match[1]}/{match[2]}', match[3])
+    return {test for test, error in first.items() if MISSED.match(error)}
+
+
 def lost_touches(log_command):
     """When each touch was lost, in the clock of the Mac that ran the simulator."""
     out = subprocess.run([*log_command, '--style', 'ndjson', '--predicate', LOST],
@@ -50,14 +70,16 @@ def lost_touches(log_command):
             for event in events if 'eventMessage' in event]
 
 
-def split(failed, windows, lost):
-    """(tests that lost no touch, {test: when it lost one}), in input order."""
+def split(failed, windows, lost, missed):
+    """(tests that nothing excuses, {test: what the machine did}), in input order."""
     excused = {}
     for test in failed:
         start, end = windows.get(test, (None, None))
         when = next((time for time in lost if start and start <= time <= end), None)
-        if when:
-            excused[test] = when
+        if test in missed:
+            excused[test] = f'Xcode missed the start of the app in {test}.'
+        elif when:
+            excused[test] = f'The simulator lost a touch during {test} at {when:%H:%M:%S}.'
     return [test for test in failed if test not in excused], excused
 
 
@@ -80,9 +102,10 @@ def main(argv=None):
         print(f'::warning::The simulator\'s log could not be read: {error}', file=sys.stderr)
         lost = []
     with open(args.log, errors='replace') as log:
-        remaining, excused = split(failed, failed_windows(log), lost)
-    for test, when in excused.items():
-        print(f'::warning::The simulator lost a touch during {test} at {when:%H:%M:%S}.', file=sys.stderr)
+        lines = log.readlines()
+    remaining, excused = split(failed, failed_windows(lines), lost, missed_starts(lines))
+    for reason in excused.values():
+        print(f'::warning::{reason}', file=sys.stderr)
     for test in remaining:
         print(test)
     return 0

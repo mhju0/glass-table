@@ -620,6 +620,7 @@ struct TableSurface: View {
                     .lineLimit(2).multilineTextAlignment(.center)
                     .frame(minHeight: lastActionHeight)
                     .accessibilityIdentifier("table-last-action")
+                    .accessibilityHidden(center.lastAction == nil)
             }
         }
     }

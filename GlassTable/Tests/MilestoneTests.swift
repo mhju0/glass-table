@@ -203,6 +203,13 @@ final class MilestoneTests: XCTestCase {
         XCTAssertEqual(StoreLink.review.query, "action=write-review")
     }
 
+    func testFeedbackMailHasItsSubjectInTheAppsLanguage() throws {
+        for (language, subject) in [(LearningLanguage.korean, "Glass Table 피드백"), (.english, "Glass Table feedback")] {
+            let mail = try XCTUnwrap(URLComponents(url: SettingsView.feedbackURL(in: language), resolvingAgainstBaseURL: false))
+            XCTAssertEqual(mail.queryItems, [URLQueryItem(name: "subject", value: subject)])
+        }
+    }
+
     func testReminderRepeatsDailyAtTheChosenTimeInEitherLanguage() throws {
         let korean = DailyReminder.request(minutes: 7 * 60 + 30, language: .korean)
         XCTAssertEqual(korean.identifier, DailyReminder.identifier)

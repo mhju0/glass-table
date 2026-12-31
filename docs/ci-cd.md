@@ -52,8 +52,10 @@ engine gate about 3. Both schedules left the full hour on 2026-12-28. Do not pla
 around the nightly run: start the suite by hand.
 
 A failed test is run a second time only if `.github/flaky-tests.txt` lists it with an open
-`flaky-test` issue (D63), or if the simulator's own log shows that it lost a touch while the
-test ran (`tools/ci_lost_touch.py`); any other failure fails the shard on its first attempt.
+`flaky-test` issue (D63), or if the test machine failed during it
+(`tools/ci_machine_faults.py`): the simulator's own log shows that it lost a touch, or the
+test's first error is that Xcode missed the start of the app. Any other failure fails the
+shard on its first attempt.
 The retry uses `test-without-building` in a fresh runner process; a test that passes then is
 named in a `Flaky, passed on retry` warning instead of failing the run. The list is checked
 against open issues before the shards start, so a closed issue still on the list fails the
@@ -126,6 +128,16 @@ simulator's system log:
   ten seconds late, so the app left the screen after the test had reopened it. `leaveAndReturn`
   in the UI tests waits for each step. The recording's clock lagged there; the `SpringBoard`
   lines of the archive gave the true order.
+- So can a test that never got its app. `Timed out while launching application via Xcode` means
+  that Xcode gave up after a minute, and `Failed to get launch progress` that it never heard of
+  the start. In run 52970598633 the next test started the same app ten seconds later. In run
+  52897457918 the app was up and idle while Xcode waited twenty minutes for it. Both happened to
+  the first tests of a shard. The shards run such a test once more too.
+- One failure has no known cause. In run 52970598633 a two-second hold on "+" did nothing
+  (`FreeRaiseFlowTests`, iOS 18.6): the app had the touch 0.02 seconds after it landed, but the
+  recording shows the button pressed only 2.4 seconds later, after the finger had begun to move.
+  None of the app's own recognizers takes that touch. The five runs before it and the repeat
+  passed. A test holds its finger perfectly still, which no hand does.
 
 When a CI job's gate step ran into its limit, the `-logs` artifact shows how far it got.
 Without a `simulator-boot.log` it hung before or in the build. If that file does not end in
@@ -216,8 +228,8 @@ Keep one frozen candidate for the checks; record any unresolved failures explici
 
    ```sh
    git fetch origin
-   git tag v1.2-46 <tested-sha>
-   git push origin v1.2-46
+   git tag v1.2-47 <tested-sha>
+   git push origin v1.2-47
    ```
 
    Tagging `main` itself also works once the nightly run, or one started by hand, has passed
@@ -241,11 +253,11 @@ The workflow refuses to upload when:
 Once a missing check has passed, re-run the TestFlight run.
 
 A refused tag can be deleted and pushed again:
-`git push origin :refs/tags/v1.2-46`.
+`git push origin :refs/tags/v1.2-47`.
 
 ## Evidence boundaries
 
-The release workflow has uploaded TestFlight builds 31–38, 1.1 (43) and 1.2 (44) to (46). Runs
+The release workflow has uploaded TestFlight builds 31–38, 1.1 (43) and 1.2 (44) to (47). Runs
 and evidence for each build are in [build-history.md](build-history.md) and the release records
 under [records/](records/README.md). A successful upload is not an App Store submission or
 proof of processing, installation or correct phone behavior. Keep those states in

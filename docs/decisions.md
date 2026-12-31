@@ -1237,14 +1237,21 @@ must be open with the `flaky-test` label, or the run fails. A fixed flake leaves
 when its issue is closed.
 
 **Exception since 2026-12-30, awaiting the owner's word.** A failed test also gets its one
-retry if the simulator's own log shows that it lost the end of a tap while the test ran
-(`tools/ci_lost_touch.py`). In the last two complete runs before it, three of the ten shards
-failed by one lost tap each, and a new run takes about 107 minutes. The fault is the
-simulator's: the app got a canceled touch and rightly did nothing. The run names the test and
-the time in a warning. The log proves the lost tap, not that the test failed because of it, so
-the test still has to pass its second run. A test that lost no tap is not excused, and an
-unreadable log excuses nothing. To take the exception back, remove the call from
-`ui-tests.yml`.
+retry if the test machine failed during it (`tools/ci_machine_faults.py`). A whole new run takes
+about 107 minutes. Two such faults are known:
+
+- **A lost tap.** The simulator's own log shows that it lost the end of a tap: the app got a
+  canceled touch and rightly did nothing. In the last two complete runs before the exception,
+  three of the ten shards failed by one lost tap each.
+- **A missed start** (since 2026-12-31). Xcode gave up on starting the app, or never heard that
+  it had started, and that is the test's first error. It hit two of the 86 shards of the last 17
+  runs. An app made to crash, quit or hang at its start failed with other errors (tried with
+  Xcode 27.3 on iOS 26.5), so a fault of the app's own start still fails the shard.
+
+The run names the test and the fault in a warning. The sign proves the fault, not that the test
+failed because of it, so the test still has to pass its second run. A test without such a sign
+is not excused, and an unreadable log excuses no tap. To take the exception back, remove the
+call from `ui-tests.yml`.
 
 ### D64 · Learn leads with a swipe deck of the current unit
 **Status: ACTIVE — owner approved mockups E3 and E4 on 2026-11-29.** Amends D51 and D52:

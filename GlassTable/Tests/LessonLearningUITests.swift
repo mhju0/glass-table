@@ -38,6 +38,17 @@ final class LessonLearningUITests: XCTestCase {
         for concept in Concept.allCases { XCTAssertNotNil(ConceptDrillView.glossaryTerm(for: concept)) }
     }
 
+    /// The light bulb opens its hint above the question, so the hint's lines move everything below it.
+    func testHintsTakeTheSameLinesInBothLanguages() throws {
+        var parity = try LineParity()
+        for concept in Concept.allCases {
+            parity.add("\(concept)", .init(name: "hint", face: .semibold, size: 15, width: LineParity.Slot.card)) {
+                lessonCueSentence(concept, language: $0)
+            }
+        }
+        try parity.check("hints", wide: 0)
+    }
+
     func testPositionAndPotOrientationPreserveSavedBeatIndices() {
         for language in [LearningLanguage.korean, .english] {
             for seed: UInt64 in [0, 1, 0x7EAC, 0xBEEF] {

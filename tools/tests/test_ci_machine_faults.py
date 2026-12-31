@@ -8,16 +8,22 @@ import unittest
 
 ROOT = Path(__file__).parents[2]
 
-# Two tests of one shard. The first fails; what it lost is in the simulator's log or not.
+# Two tests of one shard. The first fails, with the error of the case.
 FIRST = '''Test Case '-[GlassTableUITests.FlowTests testOne]' started.
     t =     0.00s Start Test at 2026-12-30 13:01:25.019
     t =     0.55s Set Up
+<unknown>:0: error: -[GlassTableUITests.FlowTests testOne] : %s
 Test Case '-[GlassTableUITests.FlowTests testOne]' failed (90.996 seconds).
 Test Case '-[GlassTableUITests.FlowTests testTwo]' started.
     t =     0.00s Start Test at 2026-12-30 13:02:56.120
 Test Case '-[GlassTableUITests.FlowTests testTwo]' %s (4.000 seconds).
 '''
 SECOND = "Test Case '-[GlassTableUITests.FlowTests testOne]' passed (80.000 seconds).\n"
+
+APP = '<XCUIApplicationImpl: 0x60000172b540 com.michaelju.glasstable at /Users/runner/GlassTable.app>'
+# As runs 52970598633 and 52897457918 wrote them.
+MISSED = (f'Failed to launch {APP} via Xcode: Timed out while launching application via Xcode.',
+          f'Failed to get launch progress for {APP}: No failure details provided')
 
 # The line of run 52749192294, shortened after the first destination.
 LOST = ('canceling paths contacts: [pathIndex: 2; touchIdentifier: 86; touching; locked; destinations: '
@@ -48,8 +54,8 @@ def step_script():
     return textwrap.dedent('\n'.join(lines[start:end])) + '\n'
 
 
-class LostTouchTests(unittest.TestCase):
-    def shard(self, lost_at, second_test='passed', allowed=''):
+class MachineFaultTests(unittest.TestCase):
+    def shard(self, lost_at, error='XCTAssertTrue failed', second_test='passed', allowed=''):
         """Runs the workflow's step. Returns whether it passed, the retries it asked for and its output."""
         with tempfile.TemporaryDirectory() as folder:
             home = Path(folder)
@@ -62,7 +68,7 @@ class LostTouchTests(unittest.TestCase):
             (home / 'GlassTable/UITests/FlowTests.swift').write_text(
                 'final class FlowTests: XCTestCase {\n    func testOne() {}\n    func testTwo() {}\n}\n')
             (home / 'only-testing.txt').write_text('-only-testing:GlassTableUITests/FlowTests\n')
-            (home / 'first.log').write_text(FIRST % second_test)
+            (home / 'first.log').write_text(FIRST % (error, second_test))
             (home / 'second.log').write_text(SECOND)
             if lost_at is not None:
                 events = [{'timestamp': f'2026-12-30 {time}.575296+0000', 'eventMessage': LOST} for time in lost_at]
@@ -86,12 +92,23 @@ class LostTouchTests(unittest.TestCase):
         self.assertIn('::warning::The simulator lost a touch during FlowTests/testOne at 13:02:44.', output)
         self.assertIn('::warning::Flaky, passed on retry: FlowTests/testOne', output)
 
+    def test_a_test_whose_start_xcode_missed_runs_once_more(self):
+        for error in MISSED:
+            with self.subTest(error):
+                passed, retries, output = self.shard([], error=error)
+                self.assertTrue(passed, output)
+                self.assertEqual(len(retries), 1)
+                self.assertIn('::warning::Xcode missed the start of the app in FlowTests/testOne.', output)
+
     def test_any_other_failure_fails_the_shard_at_once(self):
         cases = {
             'nothing was lost': dict(lost_at=[]),
             'it was lost before the test or in the next one': dict(lost_at=['13:01:20', '13:02:58']),
             'the log cannot be read': dict(lost_at=None),
             'a second test failed without a loss': dict(lost_at=['13:02:44'], second_test='failed'),
+            'the start was missed only after another error': dict(
+                lost_at=[], error='XCTAssertTrue failed\n<unknown>:0: error: '
+                                  f'-[GlassTableUITests.FlowTests testOne] : {MISSED[0]}'),
         }
         for name, case in cases.items():
             with self.subTest(name):

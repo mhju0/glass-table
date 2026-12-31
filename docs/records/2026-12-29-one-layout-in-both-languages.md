@@ -74,12 +74,14 @@ wording or layout changed until switching the language keeps a screen in place (
 
 - PR #140 (faster local checks), #141 (the app, tag `v1.2-45` on `ca18bd9`), #142 (swipes and
   drags, tag `v1.2-46` on `4b2e9d1`), #143 (texts with a learner's own numbers, tag `v1.2-47`).
-  Upload runs 52817185647 and 52945646719.
+  Upload runs 52817185647, 52945646719 and 53004718862.
 
 ## Still open
 
 - Of 1,654 lesson texts 12 pairs still end in a very short last line, in both languages alike.
 - At 440 pt 63 of 12,558 sampled texts still take another number of lines in the other language.
+  At 375 pt a few texts with rare numbers do: a pot split four ways, nine or more missed
+  questions, a pot won with a straight flush, 999 decisions in seven days.
 - The rating request cannot be seen in a TestFlight build, only in a development build.
 - Store category, name, storefronts, text and pictures are prepared in `docs/submission.md` and
   wait for the owner (D23).
