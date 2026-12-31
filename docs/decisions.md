@@ -1236,9 +1236,9 @@ list (`tools/ci_flaky_allowlist.py`): every listed test must exist and every lis
 must be open with the `flaky-test` label, or the run fails. A fixed flake leaves the list
 when its issue is closed.
 
-**Exception since 2026-12-30, awaiting the owner's word.** A failed test also gets its one
-retry if the test machine failed during it (`tools/ci_machine_faults.py`). A whole new run takes
-about 107 minutes. Two such faults are known:
+**Exception since 2026-12-30, accepted by the owner on 2026-12-31.** A failed test also gets its
+one retry if the test machine failed during it (`tools/ci_machine_faults.py`). A whole new run
+takes about 107 minutes. Two such faults are known:
 
 - **A lost tap.** The simulator's own log shows that it lost the end of a tap: the app got a
   canceled touch and rightly did nothing. In the last two complete runs before the exception,
