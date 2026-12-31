@@ -63,6 +63,23 @@ A new inner version value is a new meaning for an existing key, so it bumps the
 schema too. The inner checks stay: they are what rejects an impossible combination
 inside an otherwise valid file.
 
+## Grading rules, deals and worked examples
+
+A file stores the seed of an open session and the grade of each answer. Opening it deals
+the questions again and grades every answer again; one that comes out differently makes
+the whole file unreadable. So a grading rule, a generator, the number of worked examples
+and the right answer of a lesson question belong to the format too, although no key
+changes.
+
+- `ShippedGradesTests` holds 1,899 answers as version 1.1 graded them, for every skill and
+  step. A failure there means that people would lose access to their progress.
+- A rule that has to change keeps accepting the old grade (`SavedDrillScore.matches`).
+  Where the reason on screen would contradict that grade, the answer is credited when the
+  file is opened and the lesson score recorded with it is counted again
+  (`creditBreakEvenFolds`). What earlier sessions recorded stays as it was.
+- Whatever is written again while a file is opened sorts its keys, so one file always opens
+  as one state.
+
 ## Schema 6 · Pair lesson pilot
 
 The optional `pairLesson` stores the pilot lesson's question schedule, answers,

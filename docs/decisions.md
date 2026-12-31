@@ -1241,8 +1241,10 @@ retry if the simulator's own log shows that it lost the end of a tap while the t
 (`tools/ci_lost_touch.py`). In the last two complete runs before it, three of the ten shards
 failed by one lost tap each, and a new run takes about 107 minutes. The fault is the
 simulator's: the app got a canceled touch and rightly did nothing. The run names the test and
-the time in a warning. No other failure is excused, and an unreadable log excuses nothing. To
-take the exception back, remove the call from `ui-tests.yml`.
+the time in a warning. The log proves the lost tap, not that the test failed because of it, so
+the test still has to pass its second run. A test that lost no tap is not excused, and an
+unreadable log excuses nothing. To take the exception back, remove the call from
+`ui-tests.yml`.
 
 ### D64 · Learn leads with a swipe deck of the current unit
 **Status: ACTIVE — owner approved mockups E3 and E4 on 2026-11-29.** Amends D51 and D52:
@@ -1721,6 +1723,10 @@ suite now run only when screenshots are kept (`BilingualConsistencyB20Tests`).
   three, and 13 of the 65 tool tests failed, ten of them on their time limit.
 - The full suite starts its simulator before the build since 2026-12-30. In run 52699093153 the
   simulator was still busy with its own start and lost the end of one tap in the first test.
+- One job of the full suite (`ios-18`) runs the focused flows on an iPhone 16 with iOS 18.6
+  since 2026-12-30. Every run had been on iOS 26, so none could show that a row just above the
+  tab bar took no tap on iOS 17. `macos-15` is the only image that has an older system and an
+  Xcode that builds the app. iOS 17 is a local step before a tag (`docs/ci-cd.md`).
 - `focused-ui` gains one *Run it again* flow, the main path of 1.2.
 - The nightly suite and the weekly engine gate no longer start on the full hour, when GitHub
   runs schedules latest. The suite had been 5.5 hours late in the median.
@@ -1799,9 +1805,16 @@ saved games keep the dealt order, because saved picks count card positions.
 - The study guide and 56 glossary entries were rewritten. The guide still described the
   course as it was before the path.
 
+**Words follow the printed numbers.** A verdict in a worked example or a reason is chosen from
+the numbers beside it, after rounding. When a call breaks exactly even, a call and a fold are
+both graded as right (before, the fold was wrong), also in a session that an earlier version
+left open. When a bet or a check moves pairs and strong hands in opposite directions, the reason
+gives both numbers instead of "stronger" or "weaker".
+`WorkedExampleTruthTests` checks this over many deals.
+
 **Two languages, one layout.** Switching the language must not move anything (DESIGN.md).
 Every lesson text was read again in both languages and fitted to the same number of lines.
-The line-parity tests measure over 3,600 lesson, name and skill-practice texts, with the
+The line-parity tests measure over 8,100 lesson, name and skill-practice texts, with the
 panel under a course question, in the app's own font on a 375pt and a 402pt iPhone, so a
 later edit that breaks a pair fails the package tests. Measuring texts alone was not
 enough: reading the place of every element on each screen in both languages found 61
