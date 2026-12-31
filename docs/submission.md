@@ -1,7 +1,7 @@
 # App Store text and answers
 
-Single source of truth for everything entered into App Store Connect.
-Changing anything there and submitting a version are the owner's steps (D23).
+Single source of truth for everything entered into App Store Connect. No version is submitted for
+review without the owner's explicit go (D23).
 
 Field limits: name 30, subtitle 30, keywords 100, promotional text 170, description 4000
 characters. One Apple help page counts keywords in bytes, so the Korean list starts with its
@@ -157,27 +157,27 @@ Scrolling the course list no longer opens a lesson, and swiping back no longer c
 Lessons in Extra study that wouldn't open now do.
 An answered question keeps its own cards after you reopen the app, and explanations now match their numbers.
 
-## Age rating questionnaire (must be completed on the final build)
+## Age rating, as entered
 
-Use the live [Apple questionnaire](https://developer.apple.com/help/app-store-connect/manage-app-information/set-an-app-age-rating)
-and [current regional definitions](https://developer.apple.com/help/app-store-connect/reference/app-information/age-ratings-values-and-definitions).
-Do not translate old age tiers into new ones or select answers to target a lower rating.
-The educational purpose does not remove the table's simulated betting content.
+Entered on 2026-11-12, approved with 1.0 and 1.1, read back on 2026-12-31. A new version keeps
+these answers. Leave them as they are (D58).
 
 | Question | Answer | Rationale |
 |---|---|---|
 | Violence (cartoon/realistic), horror, sexual content, nudity, profanity, drugs/alcohol/tobacco, medical info | None | Absent from the app |
-| Simulated Gambling | **Frequent** (D58) | The free and graded tables depict betting on almost every screen. The historic M1 Infrequent/Mild answer is obsolete. |
+| Simulated Gambling | **None** | As clarified by App Review. The review notes describe the virtual-chip table |
 | Real-money gambling / contests | No | Free study tool, no money in or out |
 | Unrestricted web access | No | Only fixed policy/support destinations; no unrestricted browser |
 | User-generated content / communication | No | None |
 | In-app purchases | No | None |
+| Age override | **18+**, and **19+** in Korea with the RCN `CC-NM-261105-006` | The app is for adults, and GRAC rated it 청소년이용불가 · 사행성 on 2026-11-05 |
 
-For South Korea, Apple requires a **Rating Classification Number (RCN)** for frequent
-simulated gambling, and an education category does not waive it. GRAC rated the app
-청소년이용불가 · 사행성 on 2026-11-05: RCN **`CC-NM-261105-006`**, entered under Age Rating.
-The answers give 18+ worldwide and 19+ in Korea. App Store Korea users see the GRAC launch
-notice and Settings → 등급 정보 (D59).
+The overrides give 18+ worldwide and 19+ in Korea; the answers alone would give a lower rating.
+App Store Korea users see the GRAC launch notice and Settings → 등급 정보 (D59).
+
+If the app changes so that an answer no longer fits, use the live [Apple questionnaire](https://developer.apple.com/help/app-store-connect/manage-app-information/set-an-app-age-rating)
+and the [current regional definitions](https://developer.apple.com/help/app-store-connect/reference/app-information/age-ratings-values-and-definitions).
+Do not pick an answer to reach a lower rating. The educational purpose is no reason for one.
 
 ## App Privacy (nutrition label)
 
@@ -196,9 +196,10 @@ English interfaces. It is written for adult beginners and is not child-targeted.
 - No real-money gambling, no purchasable currency, and no prizes. Learn is a path
   of 14 units with 97 short lessons, plus optional lessons and the older skill
   practice under Extra study. Play is a practice table with virtual chips against
-  one to three computer opponents, and a separate 1:1 exercise grades decisions.
-  Both depict simulated betting, which is why the age rating answers Simulated
-  Gambling = Frequent.
+  one to three computer opponents, where the player can fold, call or raise, and a
+  separate 1:1 exercise grades decisions. Both depict simulated betting and were in
+  1.0 and 1.1. The age-rating answers reflect the previous App Review clarification,
+  with an adult age override.
 - Fully offline: no account, no login, no in-app purchases, no ads, no data
   collection. A finished unit and the daily hand can be shared as a picture through
   the system share sheet. The picture is made on the device.

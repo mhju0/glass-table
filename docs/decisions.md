@@ -1158,7 +1158,8 @@ passed and failed on three unchanged nights. A test that fails on both attempts 
 fails the run. The `ci.yml` focused UI gate on every push and PR is unchanged.
 
 ### D58 · Simulated Gambling answered Frequent; launch after the Korean rating
-**Status: ACTIVE — decided 2026-10-31 (owner delegated the call). Resolves D41.**
+**Status: AMENDED on 2026-11-12 (owner): the entered answer is None, see the last paragraph.
+Decided 2026-10-31 (owner delegated the call). Resolves D41.**
 
 The age-rating questionnaire answers Simulated Gambling = **Frequent**: the free table and
 the graded table depict betting on almost every screen, so Infrequent would understate it.
@@ -1170,6 +1171,12 @@ All territories, Korea included, launch together after the RCN arrives: there is
 submission date yet (D23), and one submission avoids a second metadata and territory pass.
 Launching other territories first stays possible if a date ever needs it. Educational
 purpose, play chips and the absence of real money do not lower the answer.
+
+**Amended on 2026-11-12, written down here on 2026-12-31.** The entered answer is **None**, after a
+clarification from App Review, with an age override to 18+ worldwide and 19+ in Korea. 1.0 and 1.1
+were approved that way, and their review notes describe the virtual-chip table. The store keeps the
+adult rating this decision wanted, now through the overrides. Do not enter Frequent from the text
+above: [`submission.md`](submission.md) has the answers as entered.
 
 ### D59 · Korean rating issued; notice and table for App Store Korea only
 **Status: ACTIVE — owner decided on 2026-11-05/06. Builds on D58.**
