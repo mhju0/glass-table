@@ -4,13 +4,12 @@ Single source of truth for everything entered into App Store Connect. No version
 review without the owner's explicit go (D23).
 
 Field limits: name 30, subtitle 30, keywords 100, promotional text 170, description and What's New
-4000 characters. One Apple help page counts keywords in bytes, so the Korean list starts with its
-most useful words: the first thirteen fit in 100 bytes. If the field refuses the whole list, enter
-those.
+4000 characters. One Apple help page counts keywords in bytes, but the field counts characters: on
+2026-12-31 it took the whole Korean list, 59 characters and 143 bytes.
 
 **On the store now:** 1.1 (43), in Korea and the United States since 2026-12-19. 1.0 opened on
-2026-11-19. The text of 1.1 is in this file's history before 2026-12-29. What is not yet entered is
-marked 1.2, in its heading or its table row.
+2026-11-19. The text of 1.1 is in this file's history before 2026-12-29. What is marked 1.2, in a
+heading or a table row, is entered in the draft below and not on the store.
 
 ## App record
 
@@ -28,32 +27,57 @@ marked 1.2, in its heading or its table row.
 | Privacy policy URL | https://mhju0.github.io/glass-table/privacy-policy.html |
 | Copyright | 2026 Michael Ju |
 
-## Entering 1.2
+## The draft of 1.2
 
-Nothing of 1.2 is in App Store Connect yet (2026-12-31). The name changes only with a new version
-([Apple's table of editable properties][editable]), so the version comes first. Apple asks for the
-role Account Holder, Admin, App Manager or Marketing.
+Version 1.2 is saved in App Store Connect since 2026-12-31. Its status there is "Prepare for
+Submission": it has no build, and nothing was sent to App Review. It holds the names, texts and
+review notes marked 1.2 below, the 28 pictures, and the release option "Manually release this
+version". Read back through Apple's API on the same day: every text equals this file (the review
+notes without the line breaks inside a paragraph), every picture is the same file in the same order,
+and 1.1 did not change.
+
+What is left:
+
+1. **Build:** the newest one that was tried on a phone.
+2. **Age rating:** Apple's two new questions, see [below](#age-rating-as-entered).
+3. **"Add for Review":** the owner's go (D23).
+4. **After approval:** the release by hand. The owner picks the day, to file GRAC's content-change
+   report for the new build (D59).
+
+If a text here changes before then, change it in the draft too.
+
+## Entering a version
+
+A name changes only with a new version ([Apple's table of editable properties][editable]). Apple
+asks for the role Account Holder, Admin, App Manager or Marketing.
 
 [editable]: https://developer.apple.com/help/app-store-connect/reference/app-information/required-localizable-and-editable-properties/
 
-1. **Version:** Distribution, the + beside iOS App, `1.2`. Apple copies the texts and pictures of
-   1.1 into it, so replace every field named below.
-2. **App Information:** the subtitle in each language and the English name. Save. The category, the
-   age rating and the privacy answers stay as they are; the tables here show them.
-3. **Version page, once for each language:** delete the pictures copied from 1.1 (five, in the large
-   size). Add the seven `ko-…` or `en-…` files of `docs/store-assets/medium/`, then the same seven of
-   `docs/store-assets/large/` under "View All Sizes in Media Manager". Then the promotional text,
-   description, keywords and What's New. Save.
-4. **Version page, once:** the newest build that was tried on a phone, the review notes, and the
-   release option: automatic after approval, as for 1.1, unless the owner wants to pick the day.
+1. **Version:** Distribution, the + beside iOS App, the number. Apple copies the texts and pictures
+   of the version on the store into it, so replace every field named below.
+2. **App Information, once for each language:** name and subtitle. Save. The category, the age
+   rating and the privacy answers stay as they are; the tables here show them. If Apple has added a
+   question to the age rating, answer only that one ([below](#age-rating-as-entered)).
+3. **Version page, once for each language:** promotional text, description, keywords and What's New.
    Save.
-5. **Stop there.** "Add for Review" is the owner's go.
+4. **Pictures, once for each language:** they are not in Git, so make them first
+   ([below](#screenshots-for-12)). On the version page, "View All Sizes in Media Manager" opens both
+   sizes. Remove the old pictures. Add the seven files of `docs/store-assets/medium/` whose names
+   start with the language (`ko-` or `en-`) to the medium display, and the seven with the same names
+   in `docs/store-assets/large/` to the large one. Seven files at once keep their order, and pictures
+   are saved without a click on Save.
+5. **Version page, once:** the review notes, the build, and the release option "Manually release this
+   version", so that the owner picks the day. Save.
+6. **Stop there.** "Add for Review" is the owner's go, and it stands right beside Save.
+
+After every reload the page is back on Korean, so look at the version and the language before
+each entry. "Preview", in the pictures' panel, shows the product page and the search result.
 
 **Still a proposal: more English storefronts** (Canada, United Kingdom, Australia, Singapore, New
 Zealand). They can be added at any time. Each needs its own check of the simulated-gambling rules
 first.
 
-## Korean (primary) metadata, draft for 1.2
+## Korean (primary) metadata for 1.2
 
 **부제 (subtitle):** 홀덤 배우기, 포커 족보부터 확률까지
 
@@ -85,7 +109,7 @@ first.
 
 실제 돈이나 경품을 걸지 않아요. 칩은 연습용이라 사고팔거나 현금으로 바꿀 수 없어요. 연습 테이블에는 가상 베팅이 나와요. 이 앱은 실력이나 수익을 보장하지 않아요.
 
-## English (U.S.) metadata, draft for 1.2
+## English (U.S.) metadata for 1.2
 
 **Subtitle:** Texas Hold'em, step by step
 
@@ -117,7 +141,7 @@ Only what you need
 
 No real money and no prizes. Chips are for practice and can't be bought, sold or cashed out. The practice table includes simulated betting. The app doesn't promise skill or winnings.
 
-## What's New in 1.2, draft
+## What's New in 1.2
 
 Covers the TestFlight builds of 1.2, from 44 on. None of them was on the store.
 
@@ -174,6 +198,15 @@ these answers. Leave them as they are (D58).
 | In-app purchases | No | None |
 | Age override | **18+**, and **19+** in Korea with the RCN `CC-NM-261105-006` | The app is for adults, and GRAC rated it 청소년이용불가 · 사행성 on 2026-11-05 |
 
+**Two questions are still open** (read back on 2026-12-31): Shared Location, and Dating and
+Relationships. Apple's [news of 2026-11-02][descriptors] asks for both with the next app update, and
+for every app by 2027-01-12. The notice in App Store Connect asks for them only from 2027-01-15, or
+once another answer changes. Answer both with No before 1.2 is submitted: the app has no location
+access, no profiles and no chat. Change no other answer on the way, and check before saving that
+Simulated Gambling still says None and both overrides still stand.
+
+[descriptors]: https://developer.apple.com/news/?id=yxkh08us
+
 The overrides give 18+ worldwide and 19+ in Korea; the answers alone would give a lower rating.
 App Store Korea users see the GRAC launch notice and Settings → 등급 정보 (D59).
 
@@ -190,7 +223,7 @@ their mail app. The privacy manifest declares no tracking or collected data and
 lists UserDefaults and system boot time as locally used required-reason APIs.
 Validate the signed archive's privacy report before uploading.
 
-## Review notes, draft for 1.2
+## Review notes for 1.2
 
 Glass Table is a free study tool for No-Limit Hold'em with complete Korean and
 English interfaces. It is written for adult beginners and is not child-targeted.
@@ -221,12 +254,15 @@ English interfaces. It is written for adult beginners and is not child-targeted.
   with the cards that were shown. It gives no EV grade for each action. This is not
   a solver or a live-play assistant.
 
-## Screenshots, for 1.2
+## Screenshots for 1.2
 
 Seven pictures for each language, in two sizes. App Store Connect requires a set for the medium
-iPhone with Dynamic Island (1206×2622); the large set (1320×2868) covers the bigger phones.
+iPhone with Dynamic Island (1206×2622); the large set (1320×2868) covers the bigger phones. From
+April 2027 every submission also needs pictures for iPhone Duo ([release notes][duo], 2026-10-05).
 Each picture is one real app screen on the app's own felt, under a two-line caption in
 Pretendard. Captions and screens are listed in `tools/store-pictures/captions.json`.
+
+[duo]: https://developer.apple.com/help/app-store-connect/release-notes/
 
 ```sh
 tools/store-pictures/make.sh          # captures both languages and sizes, then composes

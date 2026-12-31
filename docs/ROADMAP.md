@@ -21,9 +21,9 @@ app at all, so the store page is part of the work.
 
 1. The build on TestFlight: *Run it again* (D84), results told on the table (D85), card
    questions on the felt (D86), and the first-day and sharing work that follows them.
-2. The store page: English name, subtitle, keywords and captioned screenshots. The text is
-   prepared in [`submission.md`](submission.md), and the owner decides when it is submitted.
-   Games as the first category is on hold (D90).
+2. The store page: English name, subtitle, keywords and captioned screenshots. All of it is in
+   App Store Connect as a draft since 2026-12-31 ([`submission.md`](submission.md)), and the owner
+   decides when it is submitted. Games as the first category is on hold (D90).
 
 ## Next
 
