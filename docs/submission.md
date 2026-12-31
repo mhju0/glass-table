@@ -216,7 +216,8 @@ Pretendard. Captions and screens are listed in `tools/store-pictures/captions.js
 tools/store-pictures/make.sh          # captures both languages and sizes, then composes
 ```
 
-The result goes to `docs/store-assets/{medium,large}/{ko,en}-0[1-7]-*.png`. Make the set again
+The result goes to `docs/store-assets/{medium,large}/{ko,en}-0[1-7]-*.png`. Git ignores that
+folder: 28 pictures are 21 MB, and the tag of a build makes them again. Make the set again
 after any change to one of the seven screens, and read every picture before it is entered.
 The demo launch skips the Korean rating notice.
 

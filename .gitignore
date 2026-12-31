@@ -19,6 +19,9 @@ build-device-release/
 .playwright-mcp/
 /tools/line-parity/.build-ocr-lines
 
+# App Store pictures; tools/store-pictures/make.sh makes them again
+/docs/store-assets/
+
 # Rating-board submission packages (videos, forms); kept locally only
 /docs/grac-submission/
 
