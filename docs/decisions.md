@@ -1838,9 +1838,9 @@ screens where a heading, a label beside a value or a settings row still moved.
 
 ### D90 · An English store name that says "Learn Poker"; Games as the first category on hold
 
-**Status: the name is ACTIVE (owner, 2026-12-31) and reaches the store with 1.2. The category is ON
-HOLD until the owner confirms it.** Amends the owner's naming decision of 2026-10-16
-(`open-questions.md` #12), for English only.
+**Status: the name is ACTIVE (owner, 2026-12-31) and reaches the store with 1.2. In 1.2 Education
+stays the first category (owner, 2026-12-31), and Games first is ON HOLD.** Amends the owner's naming
+decision of 2026-10-16 (`open-questions.md` #12), for English only.
 
 The numbers are from Apple's public charts and its search API on 2026-12-28.
 
@@ -1850,10 +1850,11 @@ poker", and Apple compares what people type with the name, the subtitle, the key
 category. The Korean name stays "Glass Table", which is also the name in GRAC's file, and so
 does the name on the Home Screen.
 
-**Category: in 1.2 Education stays first, with Games and Card second.** The owner approved the
-opposite order on 2026-12-31. The case for it: in all 30 charts read, apps appear only in their
-primary category. No poker app is in the Education top 100 in any of ten countries. Korea's Card
-chart has 14, among them teaching apps with 10 to 34 ratings.
+**Category: in 1.2 Education stays first, with Games and Card second.** On 2026-12-31 the owner first
+approved Games first, and chose Education for 1.2 after hearing why that change should wait. The case
+for Games first: in all 30 charts read, apps appear only in their primary category. No poker app is
+in the Education top 100 in any of ten countries. Korea's Card chart has 14, among them teaching
+apps with 10 to 34 ratings.
 
 - **Why it waits:** that case left something out. Every approved version had Education first, and
   a game as the first category can make App Review look at the rating answers again (D58). That
