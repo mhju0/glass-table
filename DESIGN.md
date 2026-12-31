@@ -121,8 +121,9 @@ Use deliberate line breaks sparingly for short static headings; dynamic values a
 accessibility sizes must reflow naturally. Keep shared leading edges, consistent
 text/icon baselines, semantic line spacing and distinct paragraph spacing.
 
-The store name is Glass Table in both languages (owner, 2026-10-16), and so is the name on
-the Home Screen. [`docs/submission.md`](docs/submission.md) holds the store text.
+The Korean store name is Glass Table, and so is the name on the Home Screen in both languages
+(owner, 2026-10-16). From 1.2 the English store name is Glass Table: Learn Poker (D90).
+[`docs/submission.md`](docs/submission.md) holds the store text.
 
 Build and test behavior, then inspect rendered screens on normal and compact iPhones and at accessibility text sizes. Exercise the real UI with XCTest, not only screenshot launch hooks. Preserve prior JSON progress and recovery behavior. An independent frozen-candidate review is required for progression integrity changes. Store submission follows the user's own testing and feedback.
 

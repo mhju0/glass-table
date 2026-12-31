@@ -105,6 +105,8 @@ Read across the entries, a few preferences keep coming back:
 - **Why:** it's the answer that can't be wrong without a lawyer's opinion. It gives up
   under-18 learners in return for zero risk of a re-rating or removal.
 - **Replaces:** "answer after a Korean counsel consult" in the release plan below.
+- **Replaced by:** D58 in [`decisions.md`](decisions.md), as amended on 2026-11-12. The rating is
+  still 18+.
 
 ## 2026-09-25 — Release plan (owner chose on the release research page)
 
