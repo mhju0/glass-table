@@ -469,6 +469,9 @@ struct NodeSessionView: View {
         let passedBefore = !passed && model.state.nodes[node.id]?.cleared == true
         let nextAfterPass = passed && onOpenLesson != nil ? model.nextNode : nil
         let nextLesson = nextAfterPass?.id == node.id ? nil : nextAfterPass
+        // Read here on purpose. On iOS 17.0 a tap on "Try one more hand" set this value and
+        // opened nothing, until the page read it too.
+        _ = showdownPractice
         return ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 Text(summaryTitle(passed: passed, passedBefore: passedBefore))
