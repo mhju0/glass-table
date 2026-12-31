@@ -71,4 +71,17 @@ final class DayKeyTests: XCTestCase {
         XCTAssertNil(DayKey(raw: "not-a-day"))
         XCTAssertNil(DayKey(raw: "2026-13-01"))
     }
+
+    /// A date without its year must not be readable as the same day of another year.
+    func testDayReadsLikeADateAndFarAwayNamesItsYear() throws {
+        let today = try XCTUnwrap(DayKey(raw: "2026-12-31"))
+        for (raw, english, korean) in [("2026-12-31", "Dec 31", "12월 31일"), ("2027-01-02", "Jan 2", "1월 2일"),
+                                       ("2027-10-31", "Oct 31", "10월 31일"), ("2027-11-01", "Nov 2027", "2027년 11월"),
+                                       ("2026-02-01", "Feb 1", "2월 1일"), ("2026-01-31", "Jan 2026", "2026년 1월")] {
+            let day = try XCTUnwrap(DayKey(raw: raw))
+            XCTAssertEqual(day.text(in: .english, today: today), english)
+            XCTAssertEqual(day.text(in: .korean, today: today), korean)
+        }
+        XCTAssertEqual(DayKey(raw: "2025-03-09")?.text(in: .english), "Mar 9")
+    }
 }

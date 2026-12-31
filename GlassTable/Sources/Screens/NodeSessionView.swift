@@ -1435,9 +1435,10 @@ struct ReviewSessionView: View {
             : right ? language.text("맞힘", "Right") : language.text("틀림", "Wrong")
         let symbol = helped ? "questionmark.circle.fill" : right ? "checkmark.circle.fill" : "xmark.circle.fill"
         let ink = helped ? GT.onFeltSecondary : right ? GTBand.spotOnInk : GTBand.offInk
-        let due = model.record(for: concept).review.due.flatMap { $0 > Date() ? $0 : nil }.map {
-            language.text("다음 복습: \($0.formatted(Self.dueStyle.locale(Locale(identifier: "ko"))))",
-                          "Next review: \($0.formatted(Self.dueStyle.locale(Locale(identifier: "en"))))")
+        let now = Date()
+        let due = model.record(for: concept).review.due.flatMap { $0 > now ? $0 : nil }.map {
+            let day = DayKey($0).text(in: language, today: DayKey(now))
+            return language.text("다음 복습: \(day)", "Next review: \(day)")
         }
         return VStack(alignment: .leading, spacing: 2) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -1456,8 +1457,6 @@ struct ReviewSessionView: View {
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("review-result-\(concept.rawValue)")
     }
-
-    private static let dueStyle = Date.FormatStyle().month(.wide).day()
 
     private func reviewSeed(_ concepts: [Concept]) -> UInt64 {
         var hash: UInt64 = 0xcbf2_9ce4_8422_2325

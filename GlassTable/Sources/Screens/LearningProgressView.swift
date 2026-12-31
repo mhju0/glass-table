@@ -94,7 +94,8 @@ struct NextStepCopy {
         if today.daysBetween(day, calendar: Calendar(identifier: .gregorian)) == 1 {
             return language.text("새 문제는 내일 열려요.", "Fresh questions open tomorrow.")
         }
-        return language.text("새 문제는 \(day.raw)에 열려요.", "Fresh questions open on \(day.raw).")
+        let date = day.text(in: language, today: today)
+        return language.text("새 문제는 \(date)에 열려요.", "Fresh questions open on \(date).")
     }
 }
 
@@ -305,8 +306,8 @@ struct LearningProgressView: View {
         if evidence.includesUndatedReviews {
             return language.text("예전에 푼 원 페어 복습도 포함해요.", "Includes one-pair reviews from earlier.")
         }
-        if let day = evidence.historySince {
-            return language.text("\(day.raw)부터 쌓인 복습 답이에요.", "Review answers since \(day.raw).")
+        if let day = evidence.historySince?.text(in: language, today: DayKey(Date())) {
+            return language.text("\(day)부터 쌓인 복습 답이에요.", "Review answers since \(day).")
         }
         return language.text("며칠 뒤 다른 카드로 맞힌 답", "Right answers days later on new cards")
     }

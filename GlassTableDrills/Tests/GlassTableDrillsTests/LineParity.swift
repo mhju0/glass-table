@@ -76,8 +76,10 @@ struct LineParity {
     }
 
     /// Pretendard has no ♦, ♣ or ♠, and the font a Mac takes them from depends on its version.
-    /// They count with the width an iPhone draws, 0.865 of the text size.
-    func width(_ text: some StringProtocol, _ face: Face, _ size: CGFloat) -> CGFloat {
+    /// They count with the width an iPhone draws, 0.865 of the text size. An iPhone draws a
+    /// half size, such as 12.5, at the next whole one.
+    func width(_ text: some StringProtocol, _ face: Face, _ written: CGFloat) -> CGFloat {
+        let size = written.rounded(.up)
         let own = text.filter { !"♦♣♠".contains($0) }
         let font = CTFontCreateWithFontDescriptor(fonts[face]!, size, nil)
         let line = CTLineCreateWithAttributedString(NSAttributedString(
