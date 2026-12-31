@@ -781,7 +781,8 @@ questionnaire, regional path and the other distribution gates in
 **Status: UNKNOWN / DEFERRED**
 
 - **Korean app name / branding** — decided 2026-10-16 (owner): "Glass Table" in both stores,
-  matching the GRAC application (`open-questions.md` #12).
+  matching the GRAC application (`open-questions.md` #12). Amended for English only on
+  2026-12-31 (D90).
 - **A 6-max table-size option** — cheap after 8-max, demand unconfirmed (#14).
 - **`.glasstable` puzzle-sharing schema** — never designed; blocks the post-v1 Lab (#16).
 - **Whether the archetype bot is *useful*, not merely correct** — the top-severity entry in
@@ -1834,3 +1835,35 @@ later edit that breaks a pair fails the package tests. Measuring texts alone was
 enough: reading the place of every element on each screen in both languages found 61
 screens where a heading, a label beside a value or a settings row still moved.
 `tools/line-parity` compares captured screens the same way.
+
+### D90 · An English store name that says "Learn Poker"; Games as the first category on hold
+
+**Status: the name is ACTIVE (owner, 2026-12-31) and reaches the store with 1.2. The category is ON
+HOLD until the owner confirms it.** Amends the owner's naming decision of 2026-10-16
+(`open-questions.md` #12), for English only.
+
+The numbers are from Apple's public charts and its search API on 2026-12-28.
+
+**English name: "Glass Table: Learn Poker"**, with the subtitle "Texas Hold'em, step by step".
+The app was not found in the United States for any of eight plain searches such as "learn
+poker", and Apple compares what people type with the name, the subtitle, the keywords and the
+category. The Korean name stays "Glass Table", which is also the name in GRAC's file, and so
+does the name on the Home Screen.
+
+**Category: in 1.2 Education stays first, with Games and Card second.** The owner approved the
+opposite order on 2026-12-31. The case for it: in all 30 charts read, apps appear only in their
+primary category. No poker app is in the Education top 100 in any of ten countries. Korea's Card
+chart has 14, among them teaching apps with 10 to 34 ratings.
+
+- **Why it waits:** that case left something out. Every approved version had Education first, and
+  a game as the first category can make App Review look at the rating answers again (D58). That
+  would hold up all of 1.2, not only the category.
+- **What waiting costs:** no place in the Card chart until the order changes. A small later version
+  can carry that change by itself.
+- **Not taken:** Casino as a second subcategory. Korea's Casino chart lists only 38 apps, so it is
+  the easiest list to enter, but it puts a study app beside slot machines.
+
+**Keywords do not depend on the order.** Apple's page on App Store search (read on 2026-12-31) says
+that both categories are indexed, and asks not to repeat a word of the name, the subtitle or a
+category. So "card" and "game" left the English list and "카드게임" the Korean one. "chart" and
+"ranges" (차트, 레인지) took their place, and "holdem" stays as the spelling without the apostrophe.

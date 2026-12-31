@@ -3,52 +3,55 @@
 Single source of truth for everything entered into App Store Connect. No version is submitted for
 review without the owner's explicit go (D23).
 
-Field limits: name 30, subtitle 30, keywords 100, promotional text 170, description 4000
-characters. One Apple help page counts keywords in bytes, so the Korean list starts with its
-most useful words: the first twelve fit in 100 bytes.
+Field limits: name 30, subtitle 30, keywords 100, promotional text 170, description and What's New
+4000 characters. One Apple help page counts keywords in bytes, so the Korean list starts with its
+most useful words: the first thirteen fit in 100 bytes. If the field refuses the whole list, enter
+those.
 
 **On the store now:** 1.1 (43), in Korea and the United States since 2026-12-19. 1.0 opened on
-2026-11-19. The text of 1.1 is in this file's history before 2026-12-29. Everything that is not
-yet entered says "draft for 1.2" in its heading.
+2026-11-19. The text of 1.1 is in this file's history before 2026-12-29. What is not yet entered is
+marked 1.2, in its heading or its table row.
 
 ## App record
 
 | Field | Value |
 |---|---|
 | Name (Korean) | Glass Table |
-| Name (English metadata) | Glass Table |
+| Name (English metadata) | From 1.2: **Glass Table: Learn Poker** (D90). On the store now: Glass Table |
 | Primary language | Korean |
 | Bundle ID | com.michaelju.glasstable |
 | SKU | glass-table-ios |
 | Price | Free |
 | Availability | Korea and the United States |
-| Category | Education (primary), Games – Card (secondary) |
+| Category | Education (primary), Games – Card (secondary). Swapping the two is on hold (D90) |
 | Support URL | https://mhju0.github.io/glass-table/support.html |
 | Privacy policy URL | https://mhju0.github.io/glass-table/privacy-policy.html |
 | Copyright | 2026 Michael Ju |
 
-## Proposed for 1.2, waiting for the owner
+## Entering 1.2
 
-The category and the name change only with a submitted version, so 1.2 is the moment to decide
-them. Storefronts can be added at any time ([Apple's table of editable properties][editable], read
-on 2026-12-31). Apple's other pages were read on 2026-12-29; the numbers are from the public
-charts of 2026-12-28.
+Nothing of 1.2 is in App Store Connect yet (2026-12-31). The name changes only with a new version
+([Apple's table of editable properties][editable]), so the version comes first. Apple asks for the
+role Account Holder, Admin, App Manager or Marketing.
 
 [editable]: https://developer.apple.com/help/app-store-connect/reference/app-information/required-localizable-and-editable-properties/
 
-1. **Category: Games (primary) with Card, Education (secondary).** In all 30 charts read, apps
-   appear only in their primary category. No poker app is in the Education top 100 in any of ten
-   countries. Korea's Card chart has 14, among them teaching apps with 10 to 34 ratings. Games
-   may carry two subcategories. Casino as the second one is a brand decision: Korea's Casino
-   chart lists only 38 apps, so it is the easiest list to enter, and it puts a study app beside
-   slot machines.
-2. **English name: "Glass Table: Learn Poker"** (24 characters). The app was not found in the
-   United States for any of eight plain searches such as "learn poker". Apple's search compares
-   what people type with the name, subtitle, keywords and primary category, and it counts
-   downloads and ratings. The Home Screen name stays "Glass Table". This changes the owner's
-   decision of 2026-10-16 for English only; the Korean name stays as it is.
-3. **More English storefronts** (Canada, United Kingdom, Australia, Singapore, New Zealand). Each
-   needs its own check of the simulated-gambling rules first.
+1. **Version:** Distribution, the + beside iOS App, `1.2`. Apple copies the texts and pictures of
+   1.1 into it, so replace every field named below.
+2. **App Information:** the subtitle in each language and the English name. Save. The category, the
+   age rating and the privacy answers stay as they are; the tables here show them.
+3. **Version page, once for each language:** delete the pictures copied from 1.1 (five, in the large
+   size). Add the seven `ko-…` or `en-…` files of `docs/store-assets/medium/`, then the same seven of
+   `docs/store-assets/large/` under "View All Sizes in Media Manager". Then the promotional text,
+   description, keywords and What's New. Save.
+4. **Version page, once:** the newest build that was tried on a phone, the review notes, and the
+   release option: automatic after approval, as for 1.1, unless the owner wants to pick the day.
+   Save.
+5. **Stop there.** "Add for Review" is the owner's go.
+
+**Still a proposal: more English storefronts** (Canada, United Kingdom, Australia, Singapore, New
+Zealand). They can be added at any time. Each needs its own check of the simulated-gambling rules
+first.
 
 ## Korean (primary) metadata, draft for 1.2
 
@@ -56,7 +59,7 @@ charts of 2026-12-28.
 
 **프로모션 텍스트:** 포커 족보를 몰라도 괜찮아요. 짧은 레슨으로 배우고, 컴퓨터 상대와 바로 한 판 쳐 보세요. 끝까지 갔는데 졌다면, 보드를 다시 깔아서 같은 패로 몇 번이나 이기는지 세어 볼 수 있어요.
 
-**키워드:** 텍사스,초보,룰,연습,카드게임,입문,규칙,공부,승률,팟오즈,아웃,시작패,핸드,올인,블러프,레슨,오프라인
+**키워드:** 텍사스,초보,룰,연습,입문,규칙,공부,승률,팟오즈,아웃,시작패,차트,레인지,핸드,올인,블러프,레슨,오프라인
 
 **설명:**
 
@@ -80,16 +83,15 @@ charts of 2026-12-28.
 • 한국어와 영어를 언제든 바꿀 수 있어요.
 • 기록은 내 기기에 저장돼요. 파일로 내보내고 다시 가져올 수 있어요.
 
-실제 돈이나 경품을 걸지 않아요. 칩은 연습용이라 사고팔 수 없어요. 연습 테이블에는 가상 베팅이 나와요. 이 앱은 실력이나 수익을 보장하지 않아요.
+실제 돈이나 경품을 걸지 않아요. 칩은 연습용이라 사고팔거나 현금으로 바꿀 수 없어요. 연습 테이블에는 가상 베팅이 나와요. 이 앱은 실력이나 수익을 보장하지 않아요.
 
 ## English (U.S.) metadata, draft for 1.2
 
-**Subtitle:** Learn Texas Hold'em poker
-(with the name "Glass Table: Learn Poker": Texas Hold'em, step by step)
+**Subtitle:** Texas Hold'em, step by step
 
 **Promotional text:** New to poker? Learn in short lessons, or play the computer right away. Lost a showdown? Run the board again and count how often your hand wins.
 
-**Keywords:** holdem,rules,beginner,hand,rankings,card,game,practice,trainer,lessons,odds,outs,how,play,offline
+**Keywords:** holdem,rules,beginner,hand,rankings,practice,trainer,lessons,odds,outs,how,play,offline,chart,ranges
 
 **Description:**
 
@@ -113,7 +115,7 @@ Only what you need
 • Switch between English and Korean at any time.
 • Your progress is saved on your device. Export it as a file and import it again.
 
-No real money and no prizes. Chips are for practice and can't be bought or sold. The practice table includes simulated betting. The app doesn't promise skill or winnings.
+No real money and no prizes. Chips are for practice and can't be bought, sold or cashed out. The practice table includes simulated betting. The app doesn't promise skill or winnings.
 
 ## What's New in 1.2, draft
 
@@ -188,7 +190,7 @@ their mail app. The privacy manifest declares no tracking or collected data and
 lists UserDefaults and system boot time as locally used required-reason APIs.
 Validate the signed archive's privacy report before uploading.
 
-## Review notes (entered at submission)
+## Review notes, draft for 1.2
 
 Glass Table is a free study tool for No-Limit Hold'em with complete Korean and
 English interfaces. It is written for adult beginners and is not child-targeted.
@@ -205,7 +207,8 @@ English interfaces. It is written for adult beginners and is not child-targeted.
   the system share sheet. The picture is made on the device.
 - No demo account is needed. Lessons on the path open one after another as each
   is finished; one of them, comparing pairs, asks for 6 of 8 correct answers.
-  Everything in Extra study and Play is open from the start.
+  Play and Extra study are open from the start, except "Follow a practice hand",
+  which appears after the unit "Count chips" on the path.
 - The app may ask for a rating with Apple's own request, at most once for each
   version, on the Learn or Play screen after a finished unit or skill check, or a
   second finished quick game.
@@ -218,7 +221,7 @@ English interfaces. It is written for adult beginners and is not child-targeted.
   with the cards that were shown. It gives no EV grade for each action. This is not
   a solver or a live-play assistant.
 
-## Screenshots
+## Screenshots, for 1.2
 
 Seven pictures for each language, in two sizes. App Store Connect requires a set for the medium
 iPhone with Dynamic Island (1206×2622); the large set (1320×2868) covers the bigger phones.
@@ -231,7 +234,8 @@ tools/store-pictures/make.sh          # captures both languages and sizes, then 
 
 The result goes to `docs/store-assets/{medium,large}/{ko,en}-0[1-7]-*.png`. Git ignores that
 folder: 28 pictures are 21 MB, and the tag of a build makes them again. Make the set again
-after any change to one of the seven screens, and read every picture before it is entered.
+after any change to one of the seven screens, and read every picture before it is entered: on a
+new simulator iOS can lay a banner of its own over the app, as it did over two on 2026-12-31.
 The demo launch skips the Korean rating notice.
 
 ## Before each submission
@@ -239,6 +243,7 @@ The demo launch skips the Korean rating notice.
 - The build is VALID in TestFlight and the owner has used it on a phone.
 - What's New covers every build since the version that is on the store.
 - The screenshots, the review notes and the description name the same things as the app.
+- The owner files GRAC's content-change report for a changed build (D59).
 - Another storefront needs its own check of the simulated-gambling rules first. The EU is
   deferred (owner, 2026-09-18).
 - A purchase would change the price, the privacy answers and the review notes together. None is
